@@ -1,0 +1,477 @@
+"""Windows-only glue via ctypes: tray icon, global hotkeys, focus control,
+idle and fullscreen detection. No third-party packages needed."""
+from __future__ import annotations
+
+import ctypes
+import ctypes.wintypes as wt
+import queue
+import struct
+import threading
+
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+try:
+    dwmapi = ctypes.WinDLL("dwmapi")
+except OSError:
+    dwmapi = None
+
+LRESULT = ctypes.c_ssize_t
+WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+
+# messages / flags
+WM_NULL, WM_DESTROY, WM_CLOSE, WM_HOTKEY = 0x0000, 0x0002, 0x0010, 0x0312
+WM_LBUTTONUP, WM_RBUTTONUP, WM_CONTEXTMENU = 0x0202, 0x0205, 0x007B
+WM_APP = 0x8000
+WM_TRAY = WM_APP + 1
+WM_SHOW = WM_APP + 2          # from a second copy: show the window
+SHELL_CLASS = "ScriptoriumShell"
+MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
+GWL_STYLE, GWL_EXSTYLE = -16, -20
+WS_CAPTION = 0x00C00000
+WS_EX_TOPMOST, WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE = 0x8, 0x80, 0x08000000
+SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
+HWND_TOPMOST = wt.HWND(-1)
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 0x1, 0x2, 0x4, 0x10
+SWP_FRAMECHANGED, SWP_SHOWWINDOW = 0x20, 0x40
+GA_ROOT = 2
+NIM_ADD, NIM_MODIFY, NIM_DELETE = 0, 1, 2
+NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_INFO = 0x1, 0x2, 0x4, 0x10
+MF_STRING, MF_SEPARATOR, MF_GRAYED = 0x0, 0x800, 0x1
+TPM_RIGHTBUTTON, TPM_RETURNCMD = 0x2, 0x100
+IMAGE_ICON, LR_LOADFROMFILE, LR_DEFAULTSIZE = 1, 0x10, 0x40
+MONITOR_DEFAULTTOPRIMARY = 1
+ERROR_ALREADY_EXISTS = 183
+
+
+class GUID(ctypes.Structure):
+    _fields_ = [("Data1", wt.DWORD), ("Data2", wt.WORD), ("Data3", wt.WORD),
+                ("Data4", wt.BYTE * 8)]
+
+
+class NOTIFYICONDATAW(ctypes.Structure):
+    _fields_ = [("cbSize", wt.DWORD), ("hWnd", wt.HWND), ("uID", wt.UINT),
+                ("uFlags", wt.UINT), ("uCallbackMessage", wt.UINT), ("hIcon", wt.HICON),
+                ("szTip", wt.WCHAR * 128), ("dwState", wt.DWORD), ("dwStateMask", wt.DWORD),
+                ("szInfo", wt.WCHAR * 256), ("uVersion", wt.UINT),
+                ("szInfoTitle", wt.WCHAR * 64), ("dwInfoFlags", wt.DWORD),
+                ("guidItem", GUID), ("hBalloonIcon", wt.HICON)]
+
+
+class WNDCLASSW(ctypes.Structure):
+    _fields_ = [("style", wt.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                ("cbWndExtra", ctypes.c_int), ("hInstance", wt.HINSTANCE), ("hIcon", wt.HICON),
+                ("hCursor", wt.HANDLE), ("hbrBackground", wt.HBRUSH),
+                ("lpszMenuName", wt.LPCWSTR), ("lpszClassName", wt.LPCWSTR)]
+
+
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT),
+                ("dwFlags", wt.DWORD)]
+
+
+class LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wt.UINT), ("dwTime", wt.DWORD)]
+
+
+def _sig(fn, res, *args):
+    fn.restype, fn.argtypes = res, list(args)
+
+
+_sig(user32.DefWindowProcW, LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+_sig(user32.RegisterClassW, wt.ATOM, ctypes.POINTER(WNDCLASSW))
+_sig(user32.CreateWindowExW, wt.HWND, wt.DWORD, wt.LPCWSTR, wt.LPCWSTR, wt.DWORD,
+     ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.HWND, wt.HMENU,
+     wt.HINSTANCE, wt.LPVOID)
+_sig(user32.DestroyWindow, wt.BOOL, wt.HWND)
+_sig(user32.GetMessageW, wt.BOOL, ctypes.POINTER(wt.MSG), wt.HWND, wt.UINT, wt.UINT)
+_sig(user32.TranslateMessage, wt.BOOL, ctypes.POINTER(wt.MSG))
+_sig(user32.DispatchMessageW, LRESULT, ctypes.POINTER(wt.MSG))
+_sig(user32.PostMessageW, wt.BOOL, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+_sig(user32.FindWindowW, wt.HWND, wt.LPCWSTR, wt.LPCWSTR)
+_sig(user32.AllowSetForegroundWindow, wt.BOOL, wt.DWORD)
+_sig(user32.GetWindowThreadProcessId, wt.DWORD, wt.HWND, ctypes.POINTER(wt.DWORD))
+_sig(user32.PostQuitMessage, None, ctypes.c_int)
+_sig(user32.RegisterHotKey, wt.BOOL, wt.HWND, ctypes.c_int, wt.UINT, wt.UINT)
+_sig(user32.UnregisterHotKey, wt.BOOL, wt.HWND, ctypes.c_int)
+_sig(user32.RegisterWindowMessageW, wt.UINT, wt.LPCWSTR)
+_sig(user32.CreatePopupMenu, wt.HMENU)
+_sig(user32.AppendMenuW, wt.BOOL, wt.HMENU, wt.UINT, ctypes.c_size_t, wt.LPCWSTR)
+_sig(user32.SetMenuDefaultItem, wt.BOOL, wt.HMENU, wt.UINT, wt.UINT)
+_sig(user32.TrackPopupMenu, wt.BOOL, wt.HMENU, wt.UINT, ctypes.c_int, ctypes.c_int,
+     ctypes.c_int, wt.HWND, wt.LPVOID)
+_sig(user32.DestroyMenu, wt.BOOL, wt.HMENU)
+_sig(user32.GetCursorPos, wt.BOOL, ctypes.POINTER(wt.POINT))
+_sig(user32.LoadImageW, wt.HANDLE, wt.HINSTANCE, wt.LPCWSTR, wt.UINT, ctypes.c_int,
+     ctypes.c_int, wt.UINT)
+_sig(user32.LoadIconW, wt.HICON, wt.HINSTANCE, wt.LPVOID)
+_sig(user32.GetForegroundWindow, wt.HWND)
+_sig(user32.SetForegroundWindow, wt.BOOL, wt.HWND)
+_sig(user32.IsWindow, wt.BOOL, wt.HWND)
+_sig(user32.GetAncestor, wt.HWND, wt.HWND, wt.UINT)
+_sig(user32.GetWindowLongPtrW, ctypes.c_ssize_t, wt.HWND, ctypes.c_int)
+_sig(user32.SetWindowLongPtrW, ctypes.c_ssize_t, wt.HWND, ctypes.c_int, ctypes.c_ssize_t)
+_sig(user32.SetWindowPos, wt.BOOL, wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int,
+     ctypes.c_int, ctypes.c_int, wt.UINT)
+_sig(user32.ShowWindow, wt.BOOL, wt.HWND, ctypes.c_int)
+_sig(user32.GetWindowRect, wt.BOOL, wt.HWND, ctypes.POINTER(wt.RECT))
+_sig(user32.GetClassNameW, ctypes.c_int, wt.HWND, wt.LPWSTR, ctypes.c_int)
+_sig(user32.MonitorFromWindow, wt.HMONITOR, wt.HWND, wt.DWORD)
+_sig(user32.MonitorFromPoint, wt.HMONITOR, wt.POINT, wt.DWORD)
+_sig(user32.GetMonitorInfoW, wt.BOOL, wt.HMONITOR, ctypes.POINTER(MONITORINFO))
+_sig(user32.GetLastInputInfo, wt.BOOL, ctypes.POINTER(LASTINPUTINFO))
+_sig(kernel32.GetTickCount, wt.DWORD)
+_sig(kernel32.GetModuleHandleW, wt.HMODULE, wt.LPCWSTR)
+_sig(kernel32.CreateMutexW, wt.HANDLE, wt.LPVOID, wt.BOOL, wt.LPCWSTR)
+_sig(shell32.Shell_NotifyIconW, wt.BOOL, wt.DWORD, ctypes.POINTER(NOTIFYICONDATAW))
+
+HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int, wt.WPARAM, wt.LPARAM)
+WH_GETMESSAGE, WM_CHAR, WM_UNICHAR = 3, 0x0102, 0x0109
+_sig(user32.SetWindowsHookExW, wt.HHOOK, ctypes.c_int, HOOKPROC, wt.HINSTANCE, wt.DWORD)
+_sig(user32.CallNextHookEx, LRESULT, wt.HHOOK, ctypes.c_int, wt.WPARAM, wt.LPARAM)
+_sig(kernel32.GetCurrentThreadId, wt.DWORD)
+
+
+# ---------------------------------------------------------------- helpers
+
+def set_dpi_aware() -> None:
+    try:
+        ctypes.WinDLL("shcore").SetProcessDpiAwareness(1)  # system aware
+    except (OSError, AttributeError):
+        try:
+            user32.SetProcessDPIAware()
+        except AttributeError:
+            pass
+
+
+# Tk 8.6 reads each typed character through Windows' 8-bit text functions, in the
+# code page of the keyboard's language. A character that page doesn't have
+# reaches Tk as "?". Greek's page (1253) has only the monotonic letters, so with
+# the Greek Polytonic keyboard ά typed with the tonos key worked, but ά with the
+# oxia key, and every letter with a breathing, circumflex, grave or iota
+# subscript, came out as "?". (So would ā from a Latin keyboard with macrons.)
+# And if Tk misses a change of keyboard, it decodes with the wrong page and even
+# plain Greek letters come out as "íèñù".
+# The hook below sees each typed character before Tk does and hands every
+# non-ASCII one to Tk as WM_UNICHAR, which Tk reads as Unicode, whatever the page.
+@HOOKPROC
+def _typed_char_hook(code, wparam, lparam):
+    try:
+        if code == 0:                                       # HC_ACTION
+            msg = ctypes.cast(lparam, ctypes.POINTER(wt.MSG)).contents
+            ch = msg.wParam
+            if msg.message == WM_CHAR and 0x80 <= ch <= 0xFFFF and not 0xD800 <= ch < 0xE000:
+                msg.message = WM_UNICHAR
+    except Exception:       # never let a mistake here get in the way of typing
+        pass
+    return user32.CallNextHookEx(None, code, wparam, lparam)
+
+
+_typing_hook = None
+
+
+def read_every_typed_letter() -> None:
+    """Call on the thread that runs Tk, once (see above)."""
+    global _typing_hook
+    if _typing_hook is None:
+        _typing_hook = user32.SetWindowsHookExW(WH_GETMESSAGE, _typed_char_hook, None,
+                                                kernel32.GetCurrentThreadId())
+
+
+def single_instance(name: str) -> bool:
+    """True if no other copy is running. Keeps the mutex for the process' life."""
+    global _mutex
+    _mutex = kernel32.CreateMutexW(None, False, name)
+    return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
+
+
+def show_running() -> bool:
+    """Ask the copy that's already running to show its window (so starting the app
+    again opens it rather than doing nothing)."""
+    hwnd = user32.FindWindowW(SHELL_CLASS, None)
+    if not hwnd:
+        return False
+    pid = wt.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    user32.AllowSetForegroundWindow(pid.value)      # let it come to the front
+    return bool(user32.PostMessageW(hwnd, WM_SHOW, 0, 0))
+
+
+def top_hwnd(tk_widget) -> int:
+    return user32.GetAncestor(tk_widget.winfo_id(), GA_ROOT)
+
+
+def make_overlay_window(hwnd: int) -> None:
+    """Never take focus when shown or clicked, no taskbar button, always on top."""
+    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE,
+                             ex | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST)
+
+
+def set_no_activate(hwnd: int, on: bool) -> None:
+    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    ex = ex | WS_EX_NOACTIVATE if on else ex & ~WS_EX_NOACTIVATE
+    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
+
+
+def show_no_activate(hwnd: int) -> None:
+    user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW)
+
+
+def hide(hwnd: int) -> None:
+    user32.ShowWindow(hwnd, SW_HIDE)
+
+
+def foreground() -> int:
+    return user32.GetForegroundWindow() or 0
+
+
+def activate(hwnd: int) -> bool:
+    return bool(hwnd) and bool(user32.IsWindow(hwnd)) and bool(user32.SetForegroundWindow(hwnd))
+
+
+def rounded_corners(hwnd: int, border_rgb: tuple[int, int, int] | None = None) -> None:
+    """Windows 11 rounded corners (and optional border colour). No-op elsewhere."""
+    if not dwmapi:
+        return
+    pref = ctypes.c_int(2)  # DWMWCP_ROUND
+    dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 33, ctypes.byref(pref), 4)
+    if border_rgb:
+        r, g, b = border_rgb
+        color = wt.DWORD(r | (g << 8) | (b << 16))
+        dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 34, ctypes.byref(color), 4)
+
+
+def dark_title_bar(hwnd: int) -> None:
+    if not dwmapi:
+        return
+    on = ctypes.c_int(1)
+    dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 20, ctypes.byref(on), 4)
+    user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER
+                        | SWP_NOACTIVATE | SWP_FRAMECHANGED)
+
+
+def idle_ms() -> int:
+    lii = LASTINPUTINFO(ctypes.sizeof(LASTINPUTINFO), 0)
+    user32.GetLastInputInfo(ctypes.byref(lii))
+    return (kernel32.GetTickCount() - lii.dwTime) & 0xFFFFFFFF
+
+
+def _class_name(hwnd: int) -> str:
+    buf = ctypes.create_unicode_buffer(256)
+    user32.GetClassNameW(hwnd, buf, 256)
+    return buf.value
+
+
+def is_fullscreen(hwnd: int) -> bool:
+    """True for a real fullscreen window (games, F11 video): no title bar and
+    covering the whole monitor. A maximized window with a title bar is not
+    fullscreen, even when an auto-hiding taskbar lets it fill the screen."""
+    if not hwnd or _class_name(hwnd) in ("Progman", "WorkerW", "Shell_TrayWnd"):
+        return False
+    if user32.GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CAPTION == WS_CAPTION:
+        return False
+    rect = wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(rect))
+    mi = MONITORINFO(ctypes.sizeof(MONITORINFO))
+    user32.GetMonitorInfoW(user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY),
+                           ctypes.byref(mi))
+    m = mi.rcMonitor
+    return rect.left <= m.left and rect.top <= m.top and rect.right >= m.right and rect.bottom >= m.bottom
+
+
+def foreground_is_fullscreen() -> bool:
+    return is_fullscreen(user32.GetForegroundWindow())
+
+
+def work_area_of_main_monitor() -> tuple[int, int, int, int]:
+    """(left, top, right, bottom) of the work area on the main (primary) monitor,
+    the one Windows puts at (0, 0)."""
+    mi = MONITORINFO(ctypes.sizeof(MONITORINFO))
+    mon = user32.MonitorFromPoint(wt.POINT(0, 0), MONITOR_DEFAULTTOPRIMARY)
+    user32.GetMonitorInfoW(mon, ctypes.byref(mi))
+    w = mi.rcWork
+    return w.left, w.top, w.right, w.bottom
+
+
+# ---------------------------------------------------------------- icon
+
+def write_icon(path: str) -> None:
+    """Draw the app icon (32x32, a white card on a violet tile) as an .ico file."""
+    size, ss = 32, 4
+
+    def inside_round_rect(x, y, x0, y0, x1, y1, r):
+        cx = min(max(x, x0 + r), x1 - r)
+        cy = min(max(y, y0 + r), y1 - r)
+        return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+
+    tile, card, line = (124, 92, 255), (255, 255, 255), (124, 92, 255)
+    px = []
+    for y in range(size - 1, -1, -1):           # BMP rows are bottom-up
+        for x in range(size):
+            acc = [0.0, 0.0, 0.0, 0.0]
+            for sy in range(ss):
+                for sx in range(ss):
+                    fx, fy = x + (sx + 0.5) / ss, y + (sy + 0.5) / ss
+                    col = None
+                    if inside_round_rect(fx, fy, 0, 0, 32, 32, 7):
+                        col = tile
+                        if inside_round_rect(fx, fy, 7, 8, 25, 24, 2.5):
+                            col = card
+                            if 10 <= fx <= 22 and (12 <= fy <= 14 or 17.5 <= fy <= 19.5 and fx <= 18):
+                                col = line
+                    if col:
+                        acc[0] += col[2]; acc[1] += col[1]; acc[2] += col[0]; acc[3] += 255
+            n = ss * ss
+            a = acc[3] / n
+            if a:
+                px.append(bytes((int(acc[0] / n * 255 / a), int(acc[1] / n * 255 / a),
+                                 int(acc[2] / n * 255 / a), int(a))))
+            else:
+                px.append(b"\0\0\0\0")
+    pixels = b"".join(px)
+    mask = b"\0" * (4 * size)
+    header = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0,
+                         len(pixels) + len(mask), 0, 0, 0, 0)
+    image = header + pixels + mask
+    icondir = struct.pack("<HHH", 0, 1, 1)
+    entry = struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(image), 6 + 16)
+    with open(path, "wb") as f:
+        f.write(icondir + entry + image)
+
+
+# ---------------------------------------------------------------- shell thread
+
+HOTKEY_REVIEW, HOTKEY_ADD = 1, 2
+# For each action, the first shortcut no other app has claimed is used.
+HOTKEYS = {
+    HOTKEY_REVIEW: [(MOD_CONTROL | MOD_ALT, 0x20, "Ctrl+Alt+Space"),
+                    (MOD_CONTROL | MOD_ALT, ord("R"), "Ctrl+Alt+R"),
+                    (MOD_CONTROL | MOD_SHIFT | MOD_ALT, 0x20, "Ctrl+Shift+Alt+Space")],
+    HOTKEY_ADD: [(MOD_CONTROL | MOD_ALT, ord("N"), "Ctrl+Alt+N"),
+                 (MOD_CONTROL | MOD_SHIFT | MOD_ALT, ord("N"), "Ctrl+Shift+Alt+N")],
+}
+
+
+class Shell(threading.Thread):
+    """Runs a hidden Win32 window that owns the tray icon and global hotkeys.
+
+    Everything it sees is put on `events` for the Tk thread to handle:
+      ("hotkey", id, foreground_hwnd)   ("tray_click",)   ("menu", id)
+    `hotkey_names` maps each hotkey id to the shortcut that was registered
+    (missing if every candidate was taken).
+    `menu_items` is a list of (id, label) or None for a separator; the Tk
+    thread may replace it at any time.
+    """
+
+    def __init__(self, events: queue.Queue, icon_path: str, tip: str):
+        super().__init__(daemon=True, name="win32-shell")
+        self.events, self.icon_path, self.tip = events, icon_path, tip
+        self.menu_items: list = []
+        self.default_item = 0
+        self.hwnd = None
+        self.hotkey_names: dict[int, str] = {}
+        self._taskbar_created = None
+        self.ready = threading.Event()
+
+    def run(self):
+        hinst = kernel32.GetModuleHandleW(None)
+        self._proc_ref = WNDPROC(self._proc)
+        wc = WNDCLASSW()
+        wc.lpfnWndProc = self._proc_ref
+        wc.hInstance = hinst
+        wc.lpszClassName = SHELL_CLASS
+        user32.RegisterClassW(ctypes.byref(wc))
+        self.hwnd = user32.CreateWindowExW(0, wc.lpszClassName, "Scriptorium", 0,
+                                           0, 0, 0, 0, None, None, hinst, None)
+        self.hicon = (user32.LoadImageW(None, self.icon_path, IMAGE_ICON, 0, 0,
+                                        LR_LOADFROMFILE | LR_DEFAULTSIZE)
+                      or user32.LoadIconW(None, ctypes.c_void_p(32512)))
+        self._taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
+        self._notify(NIM_ADD)
+        for hk_id, candidates in HOTKEYS.items():
+            for mods, vk, name in candidates:
+                if user32.RegisterHotKey(self.hwnd, hk_id, mods | MOD_NOREPEAT, vk):
+                    self.hotkey_names[hk_id] = name
+                    break
+        self.ready.set()
+        msg = wt.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+
+    def _nid(self, flags: int) -> NOTIFYICONDATAW:
+        nid = NOTIFYICONDATAW()
+        nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
+        nid.hWnd, nid.uID, nid.uFlags = self.hwnd, 1, flags
+        nid.uCallbackMessage, nid.hIcon = WM_TRAY, self.hicon
+        nid.szTip = self.tip[:127]
+        return nid
+
+    def _notify(self, op: int):
+        shell32.Shell_NotifyIconW(op, ctypes.byref(self._nid(NIF_MESSAGE | NIF_ICON | NIF_TIP)))
+
+    def _proc(self, hwnd, msg, wparam, lparam):
+        if msg == WM_HOTKEY:
+            self.events.put(("hotkey", int(wparam), foreground()))
+            return 0
+        if msg == WM_TRAY:
+            event = lparam & 0xFFFF
+            if event == WM_LBUTTONUP:
+                self.events.put(("tray_click",))
+            elif event in (WM_RBUTTONUP, WM_CONTEXTMENU):
+                self._show_menu()
+            return 0
+        if msg == WM_SHOW:
+            self.events.put(("tray_click",))
+            return 0
+        if msg == self._taskbar_created:   # explorer restarted
+            self._notify(NIM_ADD)
+            return 0
+        if msg == WM_CLOSE:
+            self._notify(NIM_DELETE)
+            for hk_id in HOTKEYS:
+                user32.UnregisterHotKey(hwnd, hk_id)
+            user32.DestroyWindow(hwnd)
+            return 0
+        if msg == WM_DESTROY:
+            user32.PostQuitMessage(0)
+            return 0
+        return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+    def _show_menu(self):
+        menu = user32.CreatePopupMenu()
+        for item in list(self.menu_items):
+            if item is None:
+                user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
+            else:
+                user32.AppendMenuW(menu, MF_STRING, item[0], item[1])
+        if self.default_item:
+            user32.SetMenuDefaultItem(menu, self.default_item, False)
+        pt = wt.POINT()
+        user32.GetCursorPos(ctypes.byref(pt))
+        user32.SetForegroundWindow(self.hwnd)
+        cmd = user32.TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_RETURNCMD,
+                                    pt.x, pt.y, 0, self.hwnd, None)
+        user32.PostMessageW(self.hwnd, WM_NULL, 0, 0)
+        user32.DestroyMenu(menu)
+        if cmd:
+            self.events.put(("menu", cmd))
+
+    # safe to call from the Tk thread --------------------------------------
+    def set_tip(self, tip: str):
+        self.tip = tip
+        if self.hwnd:
+            shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(self._nid(NIF_TIP)))
+
+    def balloon(self, title: str, text: str):
+        if not self.hwnd:
+            return
+        nid = self._nid(NIF_INFO)
+        nid.szInfoTitle, nid.szInfo = title[:63], text[:255]
+        shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(nid))
+
+    def stop(self):
+        if self.hwnd:
+            user32.PostMessageW(self.hwnd, WM_CLOSE, 0, 0)

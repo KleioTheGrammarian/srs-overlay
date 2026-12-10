@@ -1,0 +1,7 @@
+# your cards, settings, texts and built dictionaries (and their downloaded sources):
+# everything in it is made on each computer
+data/
+
+__pycache__/
+*.pyc
+*.log

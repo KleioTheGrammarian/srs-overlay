@@ -1,0 +1,190 @@
+"""`Scriptorium.exe --selftest <folder>`: does a packaged build work?
+
+packaging/build.py runs this on every build, with SCRIPTORIUM_DATA, APPDATA and
+LOCALAPPDATA pointing at empty folders, so it starts like a brand-new copy. It opens
+the app with its windows invisible, checks the welcome window comes up, shows every
+page, makes sure every tool's code is in the build, runs two tools the way the app
+does (in the background, reading what they print), and writes report.json and a
+picture of each page into <folder>. Nothing is written to the registry. Exit code 0
+means every check passed.
+"""
+from __future__ import annotations
+
+import ctypes
+import ctypes.wintypes as wt
+import importlib
+import json
+import os
+import struct
+import sys
+import time
+import traceback
+import zlib
+
+PAGES = ("typing", "cards", "library", "dicts", "grammars", "stats", "settings")
+TOOL_MODULES = ("build_lexicon", "build_latin", "build_library", "build_grammar", "install_odycy")
+
+
+def run(out: str) -> int:
+    os.makedirs(out, exist_ok=True)
+    report = {"checks": [], "failures": [], "tools": {}, "registry_writes": []}
+
+    def check(ok, what):
+        report["checks"].append([bool(ok), what])
+        if not ok:
+            report["failures"].append(what)
+
+    def save():
+        report["ok"] = not report["failures"]
+        with open(os.path.join(out, "report.json"), "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=1)
+
+    try:
+        _run(out, report, check)
+    except Exception:  # noqa: BLE001
+        report["failures"].append("crashed: " + traceback.format_exc())
+    save()
+    return 0 if not report["failures"] else 1
+
+
+def _run(out, report, check):
+    import tkinter as tk
+    import winreg
+    # never the registry: record what would have been written
+    winreg.SetValueEx = lambda k, name, r, t, value: report["registry_writes"].append(["set", name, value])
+    winreg.DeleteValue = lambda k, name: report["registry_writes"].append(["delete", name])
+    orig_init = tk.Toplevel.__init__
+
+    def invisible(self, *a, **k):
+        orig_init(self, *a, **k)
+        self.attributes("-alpha", 0.01)
+
+    tk.Toplevel.__init__ = invisible
+
+    import win32 as w32
+    w32.set_dpi_aware()
+    import app as appmod
+    import firstrun
+    import paths
+    from library_page import ToolJob
+    appmod.keep_startup_entry = lambda wanted: None
+    shown = []
+    sw_init = firstrun.SetupWindow.__init__
+
+    def record(self, *a, **k):
+        shown.append(self)
+        sw_init(self, *a, **k)
+
+    firstrun.SetupWindow.__init__ = record
+
+    report["python"] = sys.version
+    report["frozen"] = paths.FROZEN
+    a = appmod.App(open_window=True)
+    a.shell.balloon = lambda t, m: None
+    report["tk"] = a.root.tk.call("info", "patchlevel")
+    report["data"] = a.dir
+
+    def pump(sec):
+        end = time.time() + sec
+        while time.time() < end:
+            a.root.update()
+            time.sleep(0.02)
+
+    pump(2.0)
+    check(a.dir == os.environ.get("SCRIPTORIUM_DATA", a.dir), "the data folder is the one given")
+    check(len(shown) == 1 and shown[0].top.title() == "Welcome to Scriptorium", "the welcome window opens")
+    import shipped_decks
+    decks = {d.split("::")[0] for d in a.store.decks()}
+    shipped = set(shipped_decks.available())
+    check(shipped >= {"Greek Top 1000", "Latin Top 1000"} and shipped <= decks
+          and all(d.split("::")[0] not in shipped or d in a.store.paused() for d in a.store.decks()),
+          f"the shipped decks are in the deck list, turned off ({', '.join(sorted(shipped)) or 'none found'})")
+    if shown:
+        _capture(shown[0].top, os.path.join(out, "welcome.png"), pump)
+        shown[0].close()
+    m = a.manager
+    m.top.geometry("1300x860+20+20")
+    for key in PAGES:
+        try:
+            m.show_page(key)
+            pump(0.6)
+            _capture(m.top, os.path.join(out, f"page_{key}.png"), pump)
+            check(True, f"page {key}")
+        except Exception:  # noqa: BLE001
+            check(False, f"page {key}: {traceback.format_exc()}")
+
+    try:                                 # Settings → Credits and licenses
+        from dialogs import CreditsWindow
+        CreditsWindow.show(a, m.top)
+        pump(0.6)
+        win = CreditsWindow._open.top
+        _capture(win, os.path.join(out, "credits.png"), pump)
+        check(win.winfo_exists() and win.title() == "Credits and licenses", "the credits window opens")
+        win.destroy()
+    except Exception:  # noqa: BLE001
+        check(False, f"the credits window opens: {traceback.format_exc()}")
+
+    if not paths.FROZEN:                 # run from the sources, the tools are in tools/
+        sys.path.insert(0, os.path.join(paths.APP_DIR, "tools"))
+    for name in TOOL_MODULES:            # their code is in the build (imports only: main() isn't run)
+        try:
+            importlib.import_module(name)
+            check(True, f"tool {name} is in the build")
+        except Exception as e:  # noqa: BLE001
+            check(False, f"tool {name} is in the build: {e!r}")
+
+    for script, args, expect in (("build_library.py", ["--help"], "usage"),
+                                 ("install_odycy.py", ["--help"], "usage")):
+        lines, done = [], []
+        ToolJob(a, script, args, lines.append, done.append)
+        t0 = time.time()
+        while not done and time.time() - t0 < 120:
+            pump(0.2)
+        report["tools"][script] = {"code": done[0] if done else None, "lines": lines[:8]}
+        check(done == [0] and any(expect in l for l in lines),
+              f"{script} {' '.join(args)} runs in the background and its output comes back")
+    a.quit()
+
+
+def _capture(win, path, pump):
+    """A picture of a window, even an invisible one (PrintWindow), as a PNG."""
+    import win32 as w32
+    user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    for f, r, args in [(user32.GetWindowDC, ctypes.c_void_p, [wt.HWND]),
+                       (user32.ReleaseDC, ctypes.c_int, [wt.HWND, ctypes.c_void_p]),
+                       (user32.PrintWindow, wt.BOOL, [wt.HWND, ctypes.c_void_p, wt.UINT]),
+                       (gdi32.CreateCompatibleDC, ctypes.c_void_p, [ctypes.c_void_p]),
+                       (gdi32.CreateCompatibleBitmap, ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]),
+                       (gdi32.SelectObject, ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_void_p]),
+                       (gdi32.GetDIBits, ctypes.c_int, [ctypes.c_void_p, ctypes.c_void_p, wt.UINT, wt.UINT,
+                                                        ctypes.c_void_p, ctypes.c_void_p, wt.UINT]),
+                       (gdi32.DeleteObject, wt.BOOL, [ctypes.c_void_p]),
+                       (gdi32.DeleteDC, wt.BOOL, [ctypes.c_void_p])]:
+        f.restype, f.argtypes = r, args
+    hwnd = w32.top_hwnd(win)
+    pump(0.3)
+    r = wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    w, h = r.right - r.left, r.bottom - r.top
+    hdc = user32.GetWindowDC(hwnd)
+    mdc = gdi32.CreateCompatibleDC(hdc)
+    bmp = gdi32.CreateCompatibleBitmap(hdc, w, h)
+    gdi32.SelectObject(mdc, bmp)
+    user32.PrintWindow(hwnd, mdc, 2)
+    bmi = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 32, 0, 0, 0, 0, 0, 0) + b"\0" * 16
+    buf = ctypes.create_string_buffer(w * h * 4)
+    gdi32.GetDIBits(mdc, bmp, 0, h, buf, ctypes.create_string_buffer(bmi), 0)
+    gdi32.DeleteObject(bmp)
+    gdi32.DeleteDC(mdc)
+    user32.ReleaseDC(hwnd, hdc)
+    data = buf.raw
+    rgb = bytearray(w * h * 3)
+    rgb[0::3], rgb[1::3], rgb[2::3] = data[2::4], data[1::4], data[0::4]
+    raw = b"".join(b"\0" + bytes(rgb[y * w * 3:(y + 1) * w * 3]) for y in range(h))
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))

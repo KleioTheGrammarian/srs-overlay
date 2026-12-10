@@ -1,0 +1,537 @@
+# Greek Top 1000, words 525-1000: the front and meaning of each card, written for
+# this deck (checked against LSJ and Middle Liddell). make_top1000_decks.py ranks
+# the words; this gives each its card. Headword <tab> front (empty: the headword) <tab> meaning
+ἕ	ἕ (gen. οὗ, dat. οἷ)	him, her (3rd person pronoun; epic and Ionic)
+σφεῖς	σφεῖς, σφῶν	they, them (3rd person plural pronoun)
+ἀτάρ		but, yet (epic, poetic)
+φρήν	φρήν, φρενός, ἡ	midriff; heart, mind (often pl.)
+ἑταῖρος	ἑταῖρος, ἑταίρου, ὁ	companion, comrade
+δόμος	δόμος, δόμου, ὁ	house, home; (pl.) palace
+πολίτης	πολίτης, πολίτου, ὁ	citizen
+δῶμα	δῶμα, δώματος, τό	house, home; hall
+εἰσέρχομαι		go in, enter
+ἐξέρχομαι		go out, come out
+γαῖα	γαῖα, γαίης, ἡ	earth, land (poetic for γῆ)
+ἀνίστημι		make stand up, raise; (mid. and intr. tenses) stand up, rise
+νεκρός	νεκρός, νεκροῦ, ὁ	corpse; (pl.) the dead
+δεῦρο		here, hither (to this place); come on!
+κτείνω		kill
+ἄρχων	ἄρχων, ἄρχοντος, ὁ	ruler, commander; archon (Athenian magistrate)
+ἑός	ἑός, ἑή, ἑόν	his own, her own (epic)
+μῦθος	μῦθος, μύθου, ὁ	word, speech; story, tale
+δῆτα		certainly, indeed; (in questions) then
+ἱκνέομαι		come, arrive at, reach; come as a suppliant
+μαθητής	μαθητής, μαθητοῦ, ὁ	learner, pupil; disciple
+ἐμαυτοῦ	ἐμαυτοῦ, ἐμαυτῆς	of myself, myself (reflexive)
+ἀθάνατος	ἀθάνατος, -ον	immortal, undying
+γέρων	γέρων, γέροντος, ὁ	old man; (pl.) elders
+ἐπίσταμαι		know, understand; know how to (+ inf.)
+δόρυ	δόρυ, δόρατος, τό	spear; tree, beam
+εἴπερ		if indeed, if really, if at all
+ἐπαινέω		praise, approve, commend
+πλείων	πλείων, -ον	more, larger (comparative of πολύς); οἱ πλείους the majority
+ὄρνις	ὄρνις, ὄρνιθος, ὁ/ἡ	bird; omen
+φιλέω		love, be fond of; kiss; be wont to (+ inf.)
+ἀπέρχομαι		go away, depart
+μέγαρον	μέγαρον, μεγάρου, τό	great hall, chamber; (pl.) palace, house
+ἐνθάδε		here, there; hither
+ἀποθνήσκω		die, be killed (used as the passive of ἀποκτείνω)
+ἔξεστι	ἔξεστι(ν)	it is allowed, it is possible (+ dat. and inf.)
+ταὐτός	ταὐτός (crasis of ὁ αὐτός)	the same; ταὐτό(ν) the same thing
+ἀναγκαῖος	ἀναγκαῖος, -α, -ον	necessary; constraining; related by blood (οἱ ἀναγκαῖοι kinsmen)
+ἄπειμι		be away, be absent; (from εἶμι) go away
+δῶρον	δῶρον, δώρου, τό	gift
+θεά	θεά, θεᾶς, ἡ	goddess
+ὄχλος	ὄχλος, ὄχλου, ὁ	crowd, mob, the masses; trouble
+ἀναβαίνω		go up, climb, mount; go inland; embark
+εὔχομαι		pray, vow; boast, claim (to be)
+σεαυτοῦ	σεαυτοῦ, σεαυτῆς	of yourself, yourself (reflexive)
+οἴχομαι		be gone, have gone, depart; be lost
+ἐσθίω		eat
+ψήφισμα	ψήφισμα, ψηφίσματος, τό	decree (passed by vote)
+πάλαι		long ago, of old; for a long time now
+ἀποστέλλω		send away, send off, dispatch
+ὅρκος	ὅρκος, ὅρκου, ὁ	oath
+μά		by ... (in oaths: μὰ Δία no, by Zeus)
+μετέχω		have a share in, take part in (+ gen.)
+φόνος	φόνος, φόνου, ὁ	murder, killing, slaughter; blood
+βασιλεία	βασιλεία, βασιλείας, ἡ	kingship, kingdom, reign
+τελέω		complete, accomplish, fulfil; pay; initiate (into mysteries)
+γεννάω		beget, father; give birth to, produce
+πω		yet, up to this time (mostly after a negative: οὔ πω not yet)
+βία	βία, βίας, ἡ	force, violence, strength; βίᾳ by force
+τοι		let me tell you, surely, you know
+δεξιός	δεξιός, -ά, -όν	on the right; skilful, clever; ἡ δεξιά the right hand
+δικαιοσύνη	δικαιοσύνη, δικαιοσύνης, ἡ	justice, righteousness
+ἔρως	ἔρως, ἔρωτος, ὁ	love, desire
+πρόσθεν		before, in front (of); formerly
+ἀναγκάζω		force, compel
+ἀπαγγέλλω		report, announce, bring back word
+χρύσεος	χρύσεος, -η, -ον	golden, of gold (Attic χρυσοῦς)
+ὥρα	ὥρα, ὥρας, ἡ	season; hour, time; the right time; youthful bloom
+χαλκός	χαλκός, χαλκοῦ, ὁ	bronze, copper; bronze weapon
+οἶνος	οἶνος, οἴνου, ὁ	wine
+πόντος	πόντος, πόντου, ὁ	sea, open sea
+ἄγγελος	ἄγγελος, ἀγγέλου, ὁ	messenger; angel
+τύραννος	τύραννος, τυράννου, ὁ	tyrant, absolute ruler
+προσεῖπον		spoke to, addressed (aorist; present προσαγορεύω)
+ῥῆμα	ῥῆμα, ῥήματος, τό	word, saying; (in grammar) verb
+καρδία	καρδία, καρδίας, ἡ	heart
+δάκρυον	δάκρυον, δακρύου, τό	tear
+μοῖρα	μοῖρα, μοίρας, ἡ	share, portion; fate, destiny; death
+καταβαίνω		go down, come down; go down to the sea
+ἄγε		come on! come now! (imperative of ἄγω)
+φωνέω		make a sound, speak, call out
+πύλη	πύλη, πύλης, ἡ	gate (often pl.)
+ἐπιθυμέω		desire, long for (+ gen.)
+ὄμνυμι		swear, take an oath; swear by (+ acc.)
+ὀργή	ὀργή, ὀργῆς, ἡ	anger, wrath; temper, disposition
+κάθημαι		sit, be seated; sit idle
+πεδίον	πεδίον, πεδίου, τό	plain, flat land
+ὄμμα	ὄμμα, ὄμματος, τό	eye; sight
+ἄνεμος	ἄνεμος, ἀνέμου, ὁ	wind
+κῆρυξ	κῆρυξ, κήρυκος, ὁ	herald
+ἀμύνω		ward off, keep off; defend, help (+ dat.); (mid.) defend oneself, take vengeance on
+ἐπειδάν		whenever, when (+ subj.)
+παρίστημι		set beside, present; (mid. and intr. tenses) stand beside, stand by, help
+κατέχω		hold back, restrain; hold fast, occupy, possess
+μέλας	μέλας, μέλαινα, μέλαν	black, dark
+ἐγγύς		near, nearly; near to (+ gen.)
+κύων	κύων, κυνός, ὁ/ἡ	dog
+ὁπότε		when, whenever; since
+προσέρχομαι		come to, approach, go to
+ἐσθλός	ἐσθλός, -ή, -όν	good, noble, brave (poetic)
+νοέω		perceive, notice; think, intend, mean
+ἀείρω		lift, raise (poetic for αἴρω)
+ὑβρίζω		treat violently or insolently, outrage, insult
+ἅπτω		fasten; light (a fire); (mid.) touch, take hold of (+ gen.)
+παρέρχομαι		go past, pass by; come forward (to speak); outstrip
+ἀμείβω		exchange, change; (mid.) answer, reply
+τάχα		quickly, soon; perhaps (τάχ’ ἄν perhaps)
+ἑκών	ἑκών, ἑκοῦσα, ἑκόν	willing, of one's own free will, on purpose
+θνητός	θνητός, -ή, -όν	mortal
+διέρχομαι		go through, pass through; relate in full
+στῆθος	στῆθος, στήθους, τό	chest, breast
+ζωή	ζωή, ζωῆς, ἡ	life; livelihood
+ἐκκλησία	ἐκκλησία, ἐκκλησίας, ἡ	assembly; church
+ἐπιχειρέω		attempt, try (+ inf. or dat.); attack (+ dat.)
+πεζός	πεζός, -ή, -όν	on foot; on land; ὁ πεζός the infantry
+θύρα	θύρα, θύρας, ἡ	door
+μισέω		hate
+σφόδρα		very, very much, exceedingly
+δικαστής	δικαστής, δικαστοῦ, ὁ	judge, juror
+γοῦν		at least then, at any rate
+τύπτω		beat, strike
+ἐκβάλλω		throw out, cast out, banish
+σῖτος	σῖτος, σίτου, ὁ	grain, wheat; food, bread
+χωρέω		go, advance; give way, withdraw; have room for, hold
+τάλαντον	τάλαντον, ταλάντου, τό	talent (a weight; a sum of money, 6,000 drachmas); scales
+ἀγορά	ἀγορά, ἀγορᾶς, ἡ	marketplace, agora; assembly
+κόρη	κόρη, κόρης, ἡ	girl, maiden; daughter
+φαῦλος	φαῦλος, -η, -ον	poor, bad, worthless; ordinary, trivial
+ὕπνος	ὕπνος, ὕπνου, ὁ	sleep
+ἐγείρω		wake, rouse; (mid. and pass.) wake up
+κλαίω		weep, cry; weep for, lament
+ὠφελέω		help, benefit, be of use to
+βέλτιστος	βέλτιστος, -η, -ον	best (superlative of ἀγαθός)
+ἄστυ	ἄστυ, ἄστεως, τό	town, city (often Athens itself)
+νέμω		distribute, allot; manage; pasture; (mid.) possess, occupy
+μένος	μένος, μένους, τό	might, strength, force; spirit, passion
+πλοῖον	πλοῖον, πλοίου, τό	ship, boat
+φιλία	φιλία, φιλίας, ἡ	friendship, affection
+διό		therefore, for which reason (δι’ ὅ)
+στεφανόω		crown, wreathe; surround
+ἔπειμι		(from εἶμι) come upon, approach, attack; (from εἰμί) be upon, be over
+πώποτε		ever yet, ever (after a negative: never yet)
+δίς		twice
+γάμος	γάμος, γάμου, ὁ	marriage, wedding
+πιστός	πιστός, -ή, -όν	faithful, trustworthy; believing; τὰ πιστά pledges
+παιδίον	παιδίον, παιδίου, τό	little child
+ἐπιδείκνυμι		show, display, exhibit; prove
+ὦμος	ὦμος, ὤμου, ὁ	shoulder
+φάσκω		say, claim, assert
+τεύχω		make, build, prepare; cause (poetic)
+ἀγορεύω		speak (in the assembly), say, declare
+χρυσός	χρυσός, χρυσοῦ, ὁ	gold
+ἐπιτίθημι		put on, place upon; impose; (mid.) attack (+ dat.)
+χρηστός	χρηστός, -ή, -όν	useful, good, honest, kind
+σύνειμι		be with, live with, associate with (+ dat.); (from εἶμι) come together
+πρόβατον	πρόβατον, προβάτου, τό	sheep; (pl.) flocks
+ἁμαρτία	ἁμαρτία, ἁμαρτίας, ἡ	mistake, error, fault; sin
+ἀπέχω		be distant, keep away; (mid.) keep away from, abstain from (+ gen.)
+ὕβρις	ὕβρις, ὕβρεως, ἡ	insolence, arrogance, violence, outrage
+ἀγαπάω		love, be fond of; be content with
+ἐκεῖθεν		from there, thence
+κινδυνεύω		run a risk, be in danger; be likely to (+ inf.)
+ἀνέχω		hold up; (mid.) endure, put up with
+στρατεύω		march, campaign; (mid.) serve as a soldier, make war
+ἐντεῦθεν		from here, from there; from then, thereupon
+σκέπτομαι		look at, examine, consider
+γόνυ	γόνυ, γόνατος, τό	knee
+πόσις	πόσις, πόσιος, ὁ	husband (poetic)
+ἀκολουθέω		follow, accompany (+ dat.)
+συλλαμβάνω		collect, gather; seize, arrest; help (+ dat.)
+μισθός	μισθός, μισθοῦ, ὁ	pay, wages; reward
+λυπέω		grieve, distress, cause pain; (pass.) be grieved
+συνάγω		bring together, gather, collect
+ἥρως	ἥρως, ἥρωος, ὁ	hero; warrior
+σχεδόν		near; almost, nearly, roughly
+ψηφίζω		vote; (mid.) vote for, decree
+προφήτης	προφήτης, προφήτου, ὁ	prophet, interpreter of a god
+προδίδωμι		betray, abandon; give beforehand
+εὐδαίμων	εὐδαίμων, -ον	happy, fortunate, blessed; prosperous
+ἐξαπατάω		deceive, trick
+θεάομαι		watch, look at, gaze at
+πλοῦτος	πλοῦτος, πλούτου, ὁ	wealth, riches
+τόξον	τόξον, τόξου, τό	bow; (pl.) bow and arrows
+ἐμβάλλω		throw in, put in; attack, invade
+φυλακή	φυλακή, φυλακῆς, ἡ	guard, garrison; watch; guarding; prison
+καρπός	καρπός, καρποῦ, ὁ	fruit, crop; profit
+μείς	μείς, μηνός, ὁ	month
+πρόσειμι		(from εἰμί) be present, be added, belong to; (from εἶμι) approach
+παραλαμβάνω		receive, take over, inherit; take with one
+σοφία	σοφία, σοφίας, ἡ	wisdom, skill
+ἐρῆμος	ἐρῆμος, -ον	deserted, empty, lonely; bereft of (+ gen.) (later ἔρημος)
+παρακαλέω		call for, summon; encourage, exhort; comfort
+ἐρύω		drag, draw; (mid.) rescue, protect (poetic)
+μέλω		be a care to, concern (μέλει μοι I care about, + gen.)
+ἀσφαλής	ἀσφαλής, -ές	safe, secure; steadfast
+πλούσιος	πλούσιος, -α, -ον	rich, wealthy
+στρατόπεδον	στρατόπεδον, στρατοπέδου, τό	camp; army
+κῦμα	κῦμα, κύματος, τό	wave
+ἀλλότριος	ἀλλότριος, -α, -ον	someone else's, belonging to another; foreign, hostile
+μέλος	μέλος, μέλους, τό	limb; song, tune
+σώφρων	σώφρων, -ον	sensible, prudent, self-controlled, moderate
+λίαν		very, exceedingly; too much
+θεωρέω		watch, look at, observe; consider; be a spectator
+ἄρτι		just now, just
+ξίφος	ξίφος, ξίφους, τό	sword
+ἧμαι		sit, be seated (poetic)
+ἐπέρχομαι		come upon, approach; attack; occur to
+ἀσπίς	ἀσπίς, ἀσπίδος, ἡ	shield; asp (snake)
+τιμωρέω		avenge, help (+ dat.); (mid.) punish, take vengeance on (+ acc.)
+λύπη	λύπη, λύπης, ἡ	grief, pain, distress
+δήπου		surely, I suppose, of course
+ἄμφω	ἄμφω, ἀμφοῖν	both
+στέφανος	στέφανος, στεφάνου, ὁ	crown, wreath, garland
+βλάπτω		harm, hurt, damage
+πληρόω		fill, make full; man (ships); fulfil
+ἕλκω		drag, draw, pull
+σπέρμα	σπέρμα, σπέρματος, τό	seed; offspring, descendants
+γαμέω		marry (of the man; mid. of the woman)
+τάφος	τάφος, τάφου, ὁ	tomb, grave; burial
+ὑπομένω		stay behind; endure, await, stand one's ground
+ὀφείλω		owe; ought (+ inf.)
+ἀποδείκνυμι		show, point out, prove; appoint, declare
+βοάω		shout, cry aloud; call for
+βέλος	βέλος, βέλους, τό	missile, arrow, dart
+διάνοια	διάνοια, διανοίας, ἡ	thought, intention, mind; meaning
+θάπτω		bury
+ἀγνοέω		not know, be ignorant of, fail to recognize
+πέτρα	πέτρα, πέτρας, ἡ	rock, cliff
+πρόγονος	πρόγονος, προγόνου, ὁ	ancestor, forefather
+παραγίγνομαι		be present, arrive; come to help
+σάρξ	σάρξ, σαρκός, ἡ	flesh; body
+μαρτυρέω		bear witness, testify
+ἀγρός	ἀγρός, ἀγροῦ, ὁ	field, farm; countryside
+ἱμάτιον	ἱμάτιον, ἱματίου, τό	cloak, outer garment; (pl.) clothes
+ἀπάγω		lead away, carry off; arrest
+θεραπεύω		serve, attend, care for; heal, treat; court
+ἀναγιγνώσκω		read; recognize; (Ionic) persuade
+λευκός	λευκός, -ή, -όν	white; bright, clear
+ῥέω		flow, run, stream
+γενεά	γενεά, γενεᾶς, ἡ	family, race, birth; generation
+προστάσσω		order, command (+ dat.); assign, appoint
+ἐφίστημι		set over, set upon; (mid. and intr. tenses) stand by, stand over, be in charge of; halt
+πλησίος	πλησίος, -α, -ον	near, close to (+ gen. or dat.); ὁ πλησίον one's neighbour
+καινός	καινός, -ή, -όν	new, fresh, novel
+βασιλεύω		be king, rule (+ gen.)
+οἴκαδε		homeward, home
+κρίσις	κρίσις, κρίσεως, ἡ	decision, judgment; trial
+αἰσχύνω		disgrace, dishonour; (mid. and pass.) be ashamed, feel shame
+δύω		sink, set (of the sun); enter; put on (clothes, armour)
+θαρσέω		be confident, be bold, take courage
+χρώς	χρώς, χρωτός, ὁ	skin, body; complexion
+ἔσχατος	ἔσχατος, -η, -ον	last, furthest, extreme
+λιμήν	λιμήν, λιμένος, ὁ	harbour
+ἀδικία	ἀδικία, ἀδικίας, ἡ	injustice, wrongdoing
+καταλύω		put down, dissolve, destroy; end (a war); halt, lodge
+ἅλς	ἅλς, ἁλός, ὁ/ἡ	salt (ὁ); the sea (ἡ, poetic)
+ἤτοι		truly, surely; ἤτοι ... ἤ either ... or
+ἄρτος	ἄρτος, ἄρτου, ὁ	bread, loaf
+προσέχω		hold to, bring to; προσέχειν τὸν νοῦν pay attention (+ dat.)
+κατοικέω		live in, inhabit, settle
+ψῆφος	ψῆφος, ψήφου, ἡ	pebble; vote; decree
+κρύπτω		hide, conceal
+ἐπιτήδειος	ἐπιτήδειος, -α, -ον	suitable, useful, necessary; friendly; τὰ ἐπιτήδεια provisions
+διδάσκαλος	διδάσκαλος, διδασκάλου, ὁ	teacher
+θρόνος	θρόνος, θρόνου, ὁ	seat, chair; throne
+ἔνειμι		be in, be present; ἔνεστι it is possible
+πατρῷος	πατρῷος, -α, -ον	of one's father, ancestral, hereditary
+χειμών	χειμών, χειμῶνος, ὁ	winter; storm
+ἐπιεικής	ἐπιεικής, -ές	fair, reasonable, decent; fitting
+μεθίημι		let go, release; give up, neglect
+ταύτῃ		in this way; here, on this side
+ἔνιοι	ἔνιοι, -αι, -α	some
+εἰκότως		reasonably, naturally, with good reason
+ἄκρος	ἄκρος, -α, -ον	highest, topmost, outermost; the top of; ἡ ἄκρα height, citadel
+οὔπω		not yet
+τλάω		endure, bear, suffer; dare (+ inf.)
+διαβαίνω		cross, go across
+λογίζομαι		calculate, reckon; consider, conclude
+κτῆμα	κτῆμα, κτήματος, τό	possession, property
+φυγή	φυγή, φυγῆς, ἡ	flight, escape; exile
+φώς	φώς, φωτός, ὁ	man, mortal (poetic)
+ἐπιθυμία	ἐπιθυμία, ἐπιθυμίας, ἡ	desire, longing
+ἀνάγω		lead up, bring up; (mid. and pass.) put out to sea, set sail
+αὐτοῦ	αὐτοῦ (adverb)	here, there, on the spot
+ναυτικός	ναυτικός, -ή, -όν	naval, nautical; τὸ ναυτικόν the fleet
+ἡνίκα		at the time when, when
+ἀνοίγνυμι		open
+σημαίνω		show, indicate, signal; mean, signify; give orders
+παιδεία	παιδεία, παιδείας, ἡ	education, upbringing, culture
+πόθεν		from where? whence?
+εἰσάγω		lead in, bring in, introduce; bring into court
+χορός	χορός, χοροῦ, ὁ	dance; chorus, band of dancers
+θηρίον	θηρίον, θηρίου, τό	wild animal, beast
+διαλέγω		pick out; (mid. διαλέγομαι) talk with, converse, discuss (+ dat.)
+συμβάλλω		throw together; join battle; compare; contribute; (mid.) interpret, guess
+ἀπολύω		release, set free, acquit; dismiss
+παρθένος	παρθένος, παρθένου, ἡ	maiden, girl, virgin
+οὖς	οὖς, ὠτός, τό	ear
+τυραννίς	τυραννίς, τυραννίδος, ἡ	tyranny, absolute rule
+ἐπιβαίνω		step upon, mount, board; go to, attack (+ gen. or dat.)
+δαίς	δαίς, δαιτός, ἡ	meal, feast, banquet
+δικαστήριον	δικαστήριον, δικαστηρίου, τό	law court
+κράτος	κράτος, κράτους, τό	strength, power, might; rule; victory
+ἅρμα	ἅρμα, ἅρματος, τό	chariot
+ὄλεθρος	ὄλεθρος, ὀλέθρου, ὁ	ruin, destruction, death
+δώδεκα		twelve
+ἐπιτρέπω		entrust, hand over; allow, permit (+ dat.)
+ἀδελφή	ἀδελφή, ἀδελφῆς, ἡ	sister
+ἄτη	ἄτη, ἄτης, ἡ	delusion, blindness, folly; ruin
+παιδεύω		bring up, educate, teach
+σεμνός	σεμνός, -ή, -όν	revered, holy, august; solemn; haughty
+σήμερον		today
+συμβουλεύω		advise, counsel (+ dat.); (mid.) consult, take advice
+ξύλον	ξύλον, ξύλου, τό	wood, log, timber; (NT) cross, tree
+πλήσσω		strike, hit
+μακάριος	μακάριος, -α, -ον	blessed, happy, fortunate
+ἔμπροσθεν		in front, before; formerly; in front of (+ gen.)
+κέρδος	κέρδος, κέρδους, τό	gain, profit, advantage
+βοή	βοή, βοῆς, ἡ	shout, cry; battle cry
+μαίνομαι		be mad, rage, be furious
+γελάω		laugh; laugh at
+ἀπορέω		be at a loss, be in doubt; be without means
+ἐλπίζω		hope, expect; hope for
+ἀδίκημα	ἀδίκημα, ἀδικήματος, τό	wrong, injury, injustice
+ἀνίημι		send up; let go, release; relax, neglect
+ἀποπέμπω		send away, dismiss, send back
+ἔνδον		inside, within, at home
+διαπράσσω		accomplish, bring about; (mid.) bring about for oneself, obtain
+τέρπω		delight, gladden; (mid.) enjoy, take delight in
+καίω		burn, kindle, light
+εὐνή	εὐνή, εὐνῆς, ἡ	bed; marriage bed
+ὑψηλός	ὑψηλός, -ή, -όν	high, lofty; proud
+ἐράω		love, be in love with, desire (+ gen.)
+δικάζω		judge, give judgment; (mid.) go to law
+δοξάζω		think, suppose, imagine; (NT) glorify, praise
+πυκνός	πυκνός, -ή, -όν	close, dense, thick; frequent; shrewd
+πεντήκοντα		fifty
+ἐλεέω		pity, have mercy on
+ὑπερβάλλω		throw beyond, overshoot; exceed, surpass; cross (mountains)
+κολάζω		punish, correct, chastise
+πέτομαι		fly
+ἄγριος	ἄγριος, -α, -ον	wild, savage, fierce
+βαδίζω		walk, go
+ὁρίζω		mark out by boundaries, define, determine
+καθίζω		sit down; seat, set
+ἐξελέγχω		refute, convict, test thoroughly
+εἴσω		inside, into, within (+ gen.)
+πρέπω		be clearly seen; be fitting; πρέπει it is fitting (+ dat. and inf.)
+πονέω		toil, labour, work hard; suffer, be in distress
+ψεύδω		deceive; (mid.) lie, speak falsely
+κάτω		down, below, downward; in the underworld
+ἀρχαῖος	ἀρχαῖος, -α, -ον	ancient, old; οἱ ἀρχαῖοι the ancients
+ἥδομαι		be glad, be pleased, enjoy (+ dat.)
+ἡλικία	ἡλικία, ἡλικίας, ἡ	age, time of life; prime of life
+μάντις	μάντις, μάντεως, ὁ	seer, prophet
+ἀστός	ἀστός, ἀστοῦ, ὁ	citizen, townsman
+ἀνδρεῖος	ἀνδρεῖος, -α, -ον	brave, courageous, manly
+ἀπολογέομαι		speak in one's defence, defend oneself
+ἐλευθερία	ἐλευθερία, ἐλευθερίας, ἡ	freedom
+ἀναλίσκω		spend, use up; waste
+ῥήτωρ	ῥήτωρ, ῥήτορος, ὁ	speaker, orator, politician
+ἐπιμελέομαι		take care of, look after (+ gen.); see to it that
+αὐξάνω		increase, enlarge; (pass.) grow
+οὔκουν		not therefore, so not; (in questions) then ... not?
+καθαρός	καθαρός, -ά, -όν	clean, pure; clear
+ἐξουσία	ἐξουσία, ἐξουσίας, ἡ	power, authority; permission, means
+ἀναμιμνήσκω		remind; (mid. and pass.) remember
+καταλείπω		leave behind, abandon; bequeath
+ἀποβαίνω		step off, disembark; turn out, result
+τάχος	τάχος, τάχους, τό	speed, swiftness; ὡς τάχος as quickly as possible
+αἰών	αἰών, αἰῶνος, ὁ	lifetime, life; age, eternity
+ὄψις	ὄψις, ὄψεως, ἡ	sight, vision, appearance; eyes
+ἀήρ	ἀήρ, ἀέρος, ὁ	air; mist
+σφέτερος	σφέτερος, -α, -ον	their own, their
+ὑπερβολή	ὑπερβολή, ὑπερβολῆς, ἡ	excess, superiority; crossing (of mountains); exaggeration
+ἐξελαύνω		drive out, expel; march out
+ἰατρός	ἰατρός, ἰατροῦ, ὁ	doctor, physician
+γενναῖος	γενναῖος, -α, -ον	noble, well-born; excellent, brave
+ἀναχωρέω		go back, withdraw, retreat
+ποιμήν	ποιμήν, ποιμένος, ὁ	shepherd
+δειλός	δειλός, -ή, -όν	cowardly; wretched, miserable
+ἄθλιος	ἄθλιος, -α, -ον	wretched, miserable
+ἅτε		inasmuch as, since (+ participle)
+γῆρας	γῆρας, γήρως, τό	old age
+εἴσειμι		go in, enter; come into court
+ἀποφαίνω		show, display, declare; prove
+φυλή	φυλή, φυλῆς, ἡ	tribe
+ἀμελέω		neglect, not care about (+ gen.)
+χιτών	χιτών, χιτῶνος, ὁ	tunic
+ὁπόσος	ὁπόσος, -η, -ον	as many as, as much as; how many (indirect)
+μηκέτι		no longer, no more
+δουλεύω		be a slave, serve (+ dat.)
+ἰδιώτης	ἰδιώτης, ἰδιώτου, ὁ	private person, private citizen; layman, amateur
+ὁμοῦ		together, at the same place; at once
+χῶρος	χῶρος, χώρου, ὁ	place, space, piece of land
+λαγχάνω		obtain by lot, receive as one's share
+μέτριος	μέτριος, -α, -ον	moderate, within measure, reasonable
+σύμπας	σύμπας, σύμπασα, σύμπαν	all together, the whole
+ποικίλος	ποικίλος, -η, -ον	many-coloured, embroidered; varied, intricate; subtle
+ὄπισθεν		behind, at the back; hereafter; behind (+ gen.)
+ἦθος	ἦθος, ἤθους, τό	character, custom, habit; haunt
+ὅμιλος	ὅμιλος, ὁμίλου, ὁ	crowd, throng
+κηρύσσω		proclaim, announce (as a herald); preach
+δεσμός	δεσμός, δεσμοῦ, ὁ	bond, chain; (pl.) imprisonment
+ὀργίζω		make angry; (pass.) be angry (+ dat.)
+φρόνιμος	φρόνιμος, -ον	sensible, wise, prudent
+προσφέρω		bring to, offer, apply; (mid.) behave towards
+σπονδή	σπονδή, σπονδῆς, ἡ	libation, drink offering; (pl.) truce, treaty
+ἑτοῖμος	ἑτοῖμος, -η, -ον	ready, prepared; at hand
+ἐφίημι		send to, let loose at; allow; (mid.) aim at, long for (+ gen.)
+δεῖπνον	δεῖπνον, δείπνου, τό	dinner, main meal
+πρόθυμος	πρόθυμος, -ον	eager, ready, willing
+ἄλλοτε		at another time; ἄλλοτε ... ἄλλοτε at one time ... at another
+ὑπάγω		lead under, bring under; (intr.) withdraw, go away; (NT) go
+σωφρονέω		be sensible, be moderate, show self-control
+λέων	λέων, λέοντος, ὁ	lion
+ἐπιβουλεύω		plot against (+ dat.); plan
+κέρας	κέρας, κέρως, τό	horn; wing (of an army or fleet)
+προαιρέω		bring forward; (mid.) choose, prefer
+ἔνθεν		from there, from where; then, thereupon
+πίμπλημι		fill (+ gen. of what fills)
+διαιρέω		divide, separate; distinguish, define
+ἐκπέμπω		send out, send away
+ἐνιαυτός	ἐνιαυτός, ἐνιαυτοῦ, ὁ	year
+νύμφη	νύμφη, νύμφης, ἡ	bride, young wife; nymph
+πρεσβεύω		be an ambassador; be the eldest; honour
+ἐπάγω		bring on, lead on, bring against; (mid.) bring in, invite
+τιμωρία	τιμωρία, τιμωρίας, ἡ	vengeance, punishment; help
+καθά		just as
+ἐξαμαρτάνω		err, fail, do wrong
+ἔχθρα	ἔχθρα, ἔχθρας, ἡ	hatred, enmity
+ἐλέγχω		test, examine, question; refute, prove; put to shame
+πύργος	πύργος, πύργου, ὁ	tower
+ἀγωνίζομαι		compete, contend; fight
+ὅπη		where, in which way, how
+σιγάω		be silent, keep silent
+ἀναλαμβάνω		take up, pick up; recover; undertake
+σκότος	σκότος, σκότου, ὁ	darkness
+ἐπαίρω		lift up, raise; urge on; (pass.) be elated
+στρέφω		turn, twist; (pass.) turn around
+διατρίβω		spend (time); stay, delay; be busy with
+δένδρον	δένδρον, δένδρου, τό	tree
+ἐξαιρέω		take out, remove; (mid.) choose; rescue
+ἀσπάζομαι		greet, welcome, embrace
+προσάγω		bring to, lead to; (intr.) advance
+ἀπορία	ἀπορία, ἀπορίας, ἡ	difficulty, perplexity; lack, want
+ἡσυχία	ἡσυχία, ἡσυχίας, ἡ	quiet, stillness, rest
+νοσέω		be sick, be ill
+χρεία	χρεία, χρείας, ἡ	need, want; use, service
+φθάνω		do first, anticipate, be beforehand (+ participle)
+ψευδής	ψευδής, -ές	false, lying
+ἔρις	ἔρις, ἔριδος, ἡ	strife, quarrel, rivalry
+ὅσιος	ὅσιος, -α, -ον	holy, sacred; pious; permitted by divine law
+συγγενής	συγγενής, -ές	related, akin; ὁ συγγενής kinsman
+πτερόν	πτερόν, πτεροῦ, τό	feather, wing
+προσκυνέω		bow down to, prostrate oneself before; worship
+φθέγγομαι		utter a sound, speak
+θυσία	θυσία, θυσίας, ἡ	sacrifice, offering
+μεταβάλλω		change, alter; turn about
+πληγή	πληγή, πληγῆς, ἡ	blow, stroke; wound
+ἕζομαι		sit, sit down
+ἀποστερέω		rob, deprive of, defraud
+πόσος	πόσος, -η, -ον	how much? how many? how great?
+κακία	κακία, κακίας, ἡ	badness, wickedness, vice; cowardice
+φροντίζω		think, consider, worry; take care of (+ gen.)
+κάμνω		toil, labour; grow weary; be sick
+ἀσθενής	ἀσθενής, -ές	weak, feeble; sick
+θέω		run
+ὁποῖος	ὁποῖος, -α, -ον	of what sort (indirect); of the sort which
+ἀρέσκω		please (+ dat.)
+ἀλκή	ἀλκή, ἀλκῆς, ἡ	strength, might; defence, help (poetic)
+θέμις	θέμις, θέμιστος, ἡ	right, custom, law; θέμις ἐστί it is lawful
+σπουδαῖος	σπουδαῖος, -α, -ον	serious, earnest; good, excellent
+σωφροσύνη	σωφροσύνη, σωφροσύνης, ἡ	self-control, moderation, prudence
+ἑορτή	ἑορτή, ἑορτῆς, ἡ	festival, feast
+ἤπειρος	ἤπειρος, ἠπείρου, ἡ	mainland; continent
+ἔσω		inside, within, into (= εἴσω)
+ἁρπάζω		snatch, seize; plunder
+πρόσω		forward, onward; far off
+συνίημι		understand; bring together
+εὐδαιμονία	εὐδαιμονία, εὐδαιμονίας, ἡ	happiness, prosperity, good fortune
+θεράπων	θεράπων, θεράποντος, ὁ	attendant, servant, squire
+ἡσσάομαι	ἡσσάομαι (Attic ἡττάομαι)	be defeated, be inferior, yield (+ gen.)
+τίνω		pay; pay a penalty; (mid.) punish, avenge
+ἐντός		within, inside (+ gen.)
+φιλότης	φιλότης, φιλότητος, ἡ	friendship, love (poetic)
+μῆλον	μῆλον, μήλου, τό	sheep or goat (mostly pl., flocks); apple
+νέκυς	νέκυς, νέκυος, ὁ	corpse; (pl.) the dead
+λίμνη	λίμνη, λίμνης, ἡ	lake, pool, marsh
+στάσις	στάσις, στάσεως, ἡ	faction, civil strife, revolt; standing, position
+φύλαξ	φύλαξ, φύλακος, ὁ	guard, sentinel
+ἄπορος	ἄπορος, -ον	impassable; hard to deal with; without resources
+λεπτός	λεπτός, -ή, -όν	thin, fine, delicate; subtle
+ἐξάγω		lead out, bring out
+νήπιος	νήπιος, -α, -ον	infant, childish, foolish
+θῆλυς	θῆλυς, θήλεια, θῆλυ	female, feminine
+σπεύδω		hurry, hasten; be eager for, strive for
+πέλας		near, close (+ gen.); ὁ πέλας one's neighbour
+ἐξευρίσκω		find out, discover, invent
+ἀείδω		sing (poetic for ᾄδω)
+χάλκεος	χάλκεος, -η, -ον	of bronze (Attic χαλκοῦς)
+ἀντιλέγω		speak against, contradict; reply
+ἄτιμος	ἄτιμος, -ον	dishonoured; deprived of citizen rights
+σπουδή	σπουδή, σπουδῆς, ἡ	haste, speed; eagerness, zeal; seriousness
+συγγνώμη	συγγνώμη, συγγνώμης, ἡ	pardon, forgiveness; συγγνώμην ἔχειν forgive (+ dat.)
+ἀπαντάω		meet (+ dat.); come, arrive
+συνέρχομαι		come together, assemble, meet
+ἥκιστος	ἥκιστος, -η, -ον	least; ἥκιστα least, not at all
+σταθμός	σταθμός, σταθμοῦ, ὁ	day's march, stopping place, quarters; weight
+ἄκων	ἄκων, ἄκουσα, ἆκον	unwilling, against one's will
+εὔνοια	εὔνοια, εὐνοίας, ἡ	goodwill, favour
+μηνύω		disclose, reveal, inform (against)
+συλλέγω		collect, gather
+οὐδαμῶς		in no way, not at all
+μάκαρ	μάκαρ, μάκαρος	blessed, happy
+τριακόσιοι	τριακόσιοι, -αι, -α	three hundred
+δωρεά	δωρεά, δωρεᾶς, ἡ	gift; δωρεάν freely, as a gift
+περίειμι		(from εἰμί) be superior to, survive; (from εἶμι) go around
+κοινωνέω		share, take part in (+ gen.); have dealings with (+ dat.)
+δαιμόνιον	δαιμόνιον, δαιμονίου, τό	divine power, divinity; (NT) demon
+τυφλός	τυφλός, -ή, -όν	blind
+κατατίθημι		put down, lay down; pay; (mid.) lay up, deposit
+διαβάλλω		slander, accuse falsely; throw across, cross
+αἰτιάομαι		accuse, blame
+πρόφασις	πρόφασις, προφάσεως, ἡ	excuse, pretext; alleged cause
+θνήσκω		die, be killed; (perfect τέθνηκα) be dead
+νή		yes, by ... (in oaths: νὴ Δία yes, by Zeus)
+ἐπειδή		since, when, after; because
+προίημι		send forth; give up, abandon; (mid.) give up, neglect
+χαρίζομαι		do a favour, please, gratify (+ dat.); give freely
+τηλικοῦτος	τηλικοῦτος, τηλικαύτη, τηλικοῦτο	so great, so old, of such an age or size
+οὗ		where (relative adverb)
+ᾗ		where; in which way, as
+καθάπερ		just as, exactly as

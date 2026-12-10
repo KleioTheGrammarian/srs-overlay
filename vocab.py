@@ -1,0 +1,407 @@
+"""Which dictionary word each card teaches, how well you know each word, and
+how much of a text's vocabulary that covers.
+
+Cards in Latin letters are Latin cards: the word is the Latin headword on the
+front (or on the back, when the front is English).
+
+A *word* here is one of:
+  'L:λύω'          a headword: every form of λύω counts as this word
+  'F:εἰμί|εστι'    a form counted on its own (ἐστί, ἐστίν), so knowing εἰμί
+                   doesn't mean you know ἐστί, and the other way round
+
+Forms counted on their own: a few defaults (ἐστί(ν), εἰσί(ν), ἦν), any card
+whose front is an irregular form (ἐστί, ἦλθον: little of the headword left
+in it), and whatever you switch in the reader.
+"""
+from __future__ import annotations
+
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+
+import latin
+from greek import GREEK_LETTER, bare, headword_from_card, lang_of, match_key
+from library import EXCLUDED_POS, NOT_WORDS, Lexicon, Library
+from scheduler import STRUGGLING_DIFFICULTY
+
+WORDS_VERSION = "3"     # bump when card_word changes, so the cards' words are worked out again
+LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
+LEVEL_HINTS = ["", "new, still in learning steps, or keeps slipping", "next review under a week away",
+               "1-3 weeks", "3 weeks or more"]
+LEVEL_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", None]   # None: plain text
+KNOWN_FROM = 2      # levels counted as "known" in the library percentages
+
+DEFAULT_SPLITS = {(match_key("εἰμί"), f) for f in ("εστι", "εισι", "ην")}
+# Preverbs (accents and breathings off): πάρεστι is compared with πάρειμι
+# without the παρ-, so it splits off just like ἐστί from εἰμί.
+PREVERBS = sorted(["αμφι", "αμφ", "αντι", "αντ", "ανα", "αν", "απο", "απ", "αφ", "δια", "δι", "εισ",
+                   "εκ", "εξ", "εν", "εμ", "εγ", "επι", "επ", "εφ", "κατα", "κατ", "καθ", "μετα", "μετ",
+                   "μεθ", "παρα", "παρ", "περι", "προσ", "προ", "συν", "συμ", "συλ", "συγ", "συσ", "υπερ",
+                   "υπο", "υπ", "υφ"], key=len, reverse=True)
+ARTICLE = {"Masc": "ὁ", "Fem": "ἡ", "Neut": "τό"}
+_GREEK = re.compile(f"[{GREEK_LETTER}]")
+
+
+def lemma_unit(key: str) -> str:
+    return "L:" + key
+
+
+def form_unit(key: str, form_bare: str) -> str:
+    return f"F:{key}|{form_bare}"
+
+
+def parse_unit(unit: str) -> tuple[str, str | None]:
+    """'L:λύω' -> ('λύω', None);  'F:εἰμί|εστι' -> ('εἰμί', 'εστι')"""
+    if unit.startswith("F:"):
+        k, _, f = unit[2:].partition("|")
+        return k, f
+    return unit[2:], None
+
+
+def norm_form(form: str) -> str:
+    """Bare form with movable ν dropped, so ἐστί and ἐστίν are one word."""
+    b = bare(form)
+    if len(b) >= 4 and b[-2:] in ("ιν", "εν"):
+        return b[:-1]
+    return b
+
+
+def strip_preverb(form_bare: str, lemma_bare: str) -> tuple[str, str]:
+    for pv in PREVERBS:
+        if (form_bare.startswith(pv) and lemma_bare.startswith(pv)
+                and len(form_bare) - len(pv) >= 2 and len(lemma_bare) - len(pv) >= 3):
+            return form_bare[len(pv):], lemma_bare[len(pv):]
+    return form_bare, lemma_bare
+
+
+def spelling_variant(a: str, b: str) -> bool:
+    """Nearly the same letters (νουσ / νοοσ): at most a third of them differ."""
+    a, b = strip_preverb(a, b)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1] <= len(b) / 3
+
+
+def should_split(form_bare: str, lemma_bare: str) -> bool:
+    """True when a form keeps too little of its headword to be recognised from
+    it: ἐστί/εἰμί, πάρεστι/πάρειμι, ἦλθον/ἔρχομαι split; λέγει/λέγω doesn't."""
+    form_bare, lemma_bare = strip_preverb(form_bare, lemma_bare)
+    # undo an augment before comparing: ἔλυσε → λυσε, ἠσθένει → ἀσθενει
+    tries = [form_bare]
+    if form_bare[:1] == "ε" and lemma_bare[:1] != "ε":
+        tries.append(form_bare[1:])
+    if form_bare[:1] in "ηω" and lemma_bare[:1] in "αεοι":
+        tries.append(lemma_bare[0] + form_bare[1:])
+    n = 0
+    for f in tries:
+        k = 0
+        for a, b in zip(f, lemma_bare):
+            if a != b:
+                break
+            k += 1
+        n = max(n, k)
+    return n < min(len(lemma_bare) - 1, max(3, int(0.6 * len(lemma_bare))))
+
+
+def card_level(state: str, interval: float, difficulty: float, lapses: int) -> int:
+    if state != "review" or lapses >= 3 or difficulty >= STRUGGLING_DIFFICULTY:
+        return 1
+    if interval < 7:
+        return 2
+    if interval < 21:
+        return 3
+    return 4
+
+
+@dataclass
+class Coverage:
+    unique: int = 0                       # different words (names etc. left out)
+    tokens: int = 0                       # running words
+    unique_by_level: list = field(default_factory=lambda: [0] * 5)
+    tokens_by_level: list = field(default_factory=lambda: [0] * 5)
+    counts: Counter = field(default_factory=Counter)        # word -> occurrences
+    sample: dict = field(default_factory=dict)              # word -> (lemma, most common form key, pos)
+    unrec: Counter = field(default_factory=Counter)         # headword no dictionary has -> occurrences
+    unrec_sample: dict = field(default_factory=dict)        # that headword -> a form of it
+
+    def pct(self, lo: int = KNOWN_FROM, tokens: bool = False) -> float:
+        by, total = (self.tokens_by_level, self.tokens) if tokens else (self.unique_by_level, self.unique)
+        return 100.0 * sum(by[lo:]) / total if total else 0.0
+
+
+class Vocab:
+    def __init__(self, store, library: Library, lexicon: Lexicon):
+        self.store, self.library, self.lexicon = store, library, lexicon
+        self._stamp = None
+        self.splits: set[tuple[str, str]] = set()
+        self.levels: dict[str, int] = {}
+        self.cards: dict[str, list[int]] = {}
+        self.fixes: dict[tuple[str, str], tuple[str, str]] = {}
+        self.fixes_here: dict[tuple[str, int, int], tuple[str, str, str, str]] = {}
+        self._cov: dict[str, Coverage] = {}
+        # each text's word counts, which don't depend on your cards: kept while the
+        # library, the form rules and your headword fixes stay the same
+        self._base: dict[str, Coverage] = {}
+        self._words_sig = None
+
+    # ------------------------------------------------------------ cards
+    def card_word(self, front: str, back: str = "") -> str:
+        """The word a card teaches, or '' for a phrase or a card that is neither
+        Greek nor Latin."""
+        if not _GREEK.search(front) and not _GREEK.search(back):
+            return self.latin_card_word(front, back)
+        head, _ = headword_from_card(front)
+        if head is None and not _GREEK.search(front):
+            head, _ = headword_from_card(back)        # a reversed card: English on the front
+        if head is None:
+            return ""
+        hk = match_key(head)
+        if hk in self.library.lemma_keys():
+            return lemma_unit(hk)
+        found = self.library.lookup(head)
+        if found and match_key(found[0]) != hk:
+            lk = match_key(found[0])
+            fb = norm_form(head)
+            if (lk, fb) in DEFAULT_SPLITS:
+                return form_unit(lk, fb)
+            if self.lexicon.is_headword(head) and spelling_variant(bare(head), bare(lk)):
+                return lemma_unit(lk)          # another spelling of the headword (νοῦς / νόος)
+            if should_split(bare(head), bare(lk)):
+                return form_unit(lk, fb)
+            return lemma_unit(lk)
+        return lemma_unit(hk)
+
+    def latin_card_word(self, front: str, back: str = "") -> str:
+        """The Latin word a card teaches: the headword on its front, or on its back
+        when the front is English ('king' / 'rēx, rēgis, m.')."""
+        part = getattr(self.lexicon, "la", None)
+        if part is None or not part.available:
+            return ""
+        for side in (front, back):
+            head, _ = latin.headword_from_card(side)
+            if not head:
+                continue
+            hk = match_key(head)
+            if part.is_headword(head) or hk in self.library.lemma_keys():
+                return lemma_unit(hk)
+            heads = [h for h, _ in part.morph.headwords(head)]
+            if heads:
+                lk = match_key(heads[0])
+                if lk != hk and should_split(bare(head), bare(lk)):
+                    return form_unit(lk, norm_form(head))       # tulit on its own, not ferō
+                return lemma_unit(lk)
+        return ""
+
+    def refresh(self, force: bool = False):
+        stamp = (self.store.version, self.library.stamp)
+        if stamp == self._stamp and not force:
+            return
+        self._stamp = stamp
+        eng = self.library.engine()
+        if self.store.setting("words_version") != WORDS_VERSION:
+            self.store.q("UPDATE cards SET word = NULL")       # Latin cards count now: work them out again
+            self.store.set_setting("words_version", WORDS_VERSION)
+            self._stamp = (self.store.version, self.library.stamp)
+        if self.library.available and self.store.setting("words_engine") != eng:
+            # a different lemmatizer may name headwords differently: work them out again
+            self.store.q("UPDATE cards SET word = NULL")
+            self.store.set_setting("words_engine", eng)
+            self._stamp = (self.store.version, self.library.stamp)
+        rows = self.store.word_rows()
+        fill = []
+        words = {}
+        for r in rows:
+            w = r["word"]
+            if w is None:
+                w = self.card_word(r["front"], r["back"])
+                fill.append((w, r["id"]))
+            words[r["id"]] = w
+        if fill and self.library.available:      # remember, once there's a library to check against
+            self.store.set_words(fill)
+
+        splits = set(DEFAULT_SPLITS)
+        splits |= {parse_unit(w) for w in words.values() if w.startswith("F:")}
+        for (k, f), on in self.store.form_rules().items():
+            (splits.add if on else splits.discard)((k, f))
+        self.splits = splits
+
+        self.fixes, self.fixes_here = {}, {}
+        for r in self.store.lemma_fixes():
+            if r["urn"]:
+                self.fixes_here[(r["urn"], r["seq"], r["start"])] = (r["lemma"], r["pos"], r["form_key"],
+                                                                     r["orig_key"])
+            else:
+                self.fixes[(r["form_key"], r["orig_key"])] = (r["lemma"], r["pos"])
+
+        self.levels, self.cards = {}, {}
+        for r in rows:
+            w = words[r["id"]]
+            if not w:
+                continue
+            k, f = parse_unit(w)
+            u = self.unit_for(k, f) if f else w
+            lvl = card_level(r["state"], r["interval"], r["difficulty"], r["lapses"])
+            self.levels[u] = max(self.levels.get(u, 0), lvl)
+            self.cards.setdefault(u, []).append(r["id"])
+        self._cov = {}
+        sig = (self.library.stamp, frozenset(splits), frozenset(self.fixes.items()),
+               frozenset(self.fixes_here.items()))
+        if sig != self._words_sig:
+            self._words_sig, self._base = sig, {}
+
+    # ------------------------------------------------------------ words
+    def resolve(self, lemma: str, lemma_key: str, pos: str, form_key: str, urn: str | None = None,
+                seq: int | None = None, start: int | None = None) -> tuple[str, str, str, str]:
+        """The headword a word counts as, after the fixes you made in the reader:
+        (lemma, key, pos, how) with how '' (the lemmatizer's), 'here' or 'everywhere'."""
+        if urn is not None:
+            f = self.fixes_here.get((urn, seq, start))
+            if f:
+                return f[0], match_key(f[0]), f[1], "here"
+        f = self.fixes.get((form_key, lemma_key))
+        if f:
+            return f[0], match_key(f[0]), f[1], "everywhere"
+        return lemma, lemma_key, pos, ""
+
+    def kind(self, lemma: str, pos: str) -> str:
+        """'word' (counted), 'name', 'unrec' (no dictionary has the headword) or 'skip'."""
+        if pos in NOT_WORDS:
+            return "skip"
+        if pos == "PROPN":
+            return "name"
+        if pos == "X" or not lemma or not self.lexicon.known(lemma):
+            # a capitalised headword no dictionary has is almost always a name
+            # (texts imported before the repair step stored those as X)
+            return "name" if lemma[:1].isupper() else "unrec"
+        return "word"
+
+    def unit_for(self, lemma_key: str, form: str) -> str:
+        fb = norm_form(form)
+        if (lemma_key, fb) in self.splits:
+            return form_unit(lemma_key, fb)
+        return lemma_unit(lemma_key)
+
+    def level(self, unit: str) -> int:
+        return self.levels.get(unit, 0)
+
+    def is_split(self, lemma_key: str, form: str) -> bool:
+        return (lemma_key, norm_form(form)) in self.splits
+
+    def set_split(self, lemma_key: str, form: str, on: bool):
+        fb = norm_form(form)
+        default = (lemma_key, fb) in DEFAULT_SPLITS or any(
+            parse_unit(w) == (lemma_key, fb) for w in self._card_words())
+        self.store.set_form_rule(lemma_key, fb, None if on == default else on)
+        self.refresh(force=True)
+
+    def _card_words(self):
+        return [r["word"] for r in self.store.word_rows() if r["word"]]
+
+    # ------------------------------------------------------------ texts
+    def counted(self, urn: str) -> bool:
+        """Are this text's words counted already, so coverage() is quick?"""
+        self.refresh()
+        return urn in self._cov or urn in self._base
+
+    def coverage(self, urn: str) -> Coverage:
+        """How much of a text's vocabulary your cards cover, by level."""
+        self.refresh()
+        if urn in self._cov:
+            return self._cov[urn]
+        base = self._base.get(urn)
+        if base is None:
+            base = self._base[urn] = self._count_words(urn)
+        cov = Coverage(unique=base.unique, tokens=base.tokens, counts=base.counts, sample=base.sample,
+                       unrec=base.unrec, unrec_sample=base.unrec_sample)
+        for u, n in cov.counts.items():
+            lvl = self.level(u)
+            cov.unique_by_level[lvl] += 1
+            cov.tokens_by_level[lvl] += n
+        self._cov[urn] = cov
+        return cov
+
+    def _count_words(self, urn: str) -> Coverage:
+        """A text's words and how often each occurs (the slow part, without levels)."""
+        lemmas = self.library.lemmas()
+        cov = Coverage()
+        forms: dict[str, Counter] = {}
+
+        def count(lemma, lk, pos, fk, n):
+            kind = self.kind(lemma, pos)
+            if kind == "unrec":
+                k = lk or fk
+                cov.unrec[k] += n
+                cov.unrec_sample.setdefault(k, (lemma, fk))
+                return
+            if kind != "word" or not lk:
+                return
+            u = self.unit_for(lk, fk)
+            cov.counts[u] += n
+            forms.setdefault(u, Counter())[fk] += n
+            if u not in cov.sample:
+                cov.sample[u] = (lemma, fk, pos)
+
+        rows = self.library.work_forms(urn)
+        for lid, fk, pos, n in rows:
+            lemma, lk, _ = lemmas.get(lid, ("", "", ""))
+            count(*self.resolve(lemma, lk, pos, fk)[:3], fk, n)
+        # single words you fixed: take them off what they were, put them on what they are
+        for (u, _seq, _start), (lemma, pos, fk, ok) in self.fixes_here.items():
+            if u != urn:
+                continue
+            was = next(((lemmas[lid][0], lemmas[lid][1], p) for lid, f, p, _ in rows
+                        if f == fk and lid in lemmas and lemmas[lid][1] == ok), None)
+            if was is None:
+                continue
+            count(*self.resolve(was[0], was[1], was[2], fk)[:3], fk, -1)
+            count(lemma, match_key(lemma), pos, fk, 1)
+        for c in (cov.counts, cov.unrec):
+            for k in [k for k, n in c.items() if n <= 0]:
+                del c[k]
+        for u in cov.counts:
+            lemma, _, pos = cov.sample[u]
+            cov.sample[u] = (lemma, forms[u].most_common(1)[0][0], pos)
+        cov.unique = len(cov.counts)
+        cov.tokens = sum(cov.counts.values())
+        return cov
+
+    def unknown(self, cov: Coverage, below: int = 1, limit: int = 200) -> list[tuple[str, int]]:
+        """Most frequent words at a level below `below` (default: not in your cards)."""
+        out = [(u, n) for u, n in cov.counts.most_common() if self.level(u) < below]
+        return out[:limit]
+
+    # ------------------------------------------------------------ making cards
+    def card_text(self, unit: str, lemma: str, pos: str, form: str = "", feats: str = "",
+                  gender: str = "") -> tuple[str, str]:
+        """(front, back) for a new card: the dictionary form on the front, a short
+        gloss on the back. Forms counted on their own get the form on the front."""
+        lex = self.lexicon
+        ready = lex.available_for(lang_of(lemma)) if hasattr(lex, "available_for") else lex.available
+        gloss = lex.gloss(lemma) if ready else ""
+        k, f = parse_unit(unit)
+        if f:
+            return form, f"form of {lemma}" + (f": {gloss}" if gloss else "")
+        front = dictionary_form(lemma, pos, feats, gender, lex)
+        return front, gloss
+
+
+def dictionary_form(lemma: str, pos: str, feats: str = "", gender: str = "",
+                    lexicon: Lexicon | None = None) -> str:
+    """'ὁ ἀγρός', 'ἀγαθός, -ή, -όν', 'rēx, rēgis, m.', or just the headword."""
+    if lang_of(lemma) == "la":
+        part = getattr(lexicon, "la", None) if lexicon is not None else None
+        return part.card_front(lemma) if part is not None and part.available else lemma
+    ends, art = lexicon.lsj_forms(lemma) if lexicon and lexicon.available else ([], "")
+    if pos in ("NOUN",):
+        g = gender or dict(p.split("=", 1) for p in feats.split("|") if "=" in p).get("Gender", "")
+        art = ARTICLE.get(g.split(",")[0], "") or (art if art in ("ὁ", "ἡ", "τό") else "")
+        return f"{art} {lemma}" if art else lemma
+    if pos == "ADJ" and len(ends) >= 2:
+        return f"{lemma}, -{ends[0]}, -{ends[1]}"
+    if pos == "ADJ" and len(ends) == 1:
+        return f"{lemma}, -{ends[0]}"
+    return lemma

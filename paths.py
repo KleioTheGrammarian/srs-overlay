@@ -1,0 +1,87 @@
+"""Where the app keeps its files.
+
+Everything it makes (cards, imported texts, dictionaries) goes in the `data`
+folder next to the program, not in %APPDATA%. A program started from inside a
+Store-installed app (a packaged app's terminal, for instance) is given a private
+copy of AppData, so the same program started two ways could find two different
+sets of files there; the program's own folder is the same however it's started.
+
+The packaged program (Scriptorium.exe, from the installer) keeps them in
+%APPDATA%\\Scriptorium instead, so updating or uninstalling it never touches them.
+
+Set SCRIPTORIUM_DATA to use another folder.
+"""
+from __future__ import annotations
+
+import os
+import sqlite3
+import sys
+
+FROZEN = bool(getattr(sys, "frozen", False))      # the packaged Scriptorium.exe
+APP_DIR = os.path.dirname(os.path.abspath(__file__))  # (packaged: its _internal folder, with copies of the sources)
+_APPDATA = os.environ.get("APPDATA") or os.path.expanduser("~")
+USER_DIR = os.path.join(_APPDATA, "Scriptorium")    # when the program's folder can't be written to
+OLD_DIR = os.path.join(_APPDATA, "SRS Overlay")     # where it kept its files long ago (as SRS Overlay)
+DATABASES = ("cards.db", "library.db", "lexicon.db", "morph.db", "latin.db", "grammar.db")
+
+
+def data_dir() -> str:
+    env = os.environ.get("SCRIPTORIUM_DATA") or os.environ.get("SRS_OVERLAY_DATA")   # (the old name)
+    if env:
+        os.makedirs(env, exist_ok=True)
+        return env
+    if FROZEN:                              # it has only ever kept its files here: nothing to bring over
+        os.makedirs(USER_DIR, exist_ok=True)
+        return USER_DIR
+    d = os.path.join(APP_DIR, "data")
+    if not os.path.isdir(d):
+        try:
+            os.makedirs(d)
+        except OSError:                     # the program's folder can't be written to
+            if not os.path.isdir(USER_DIR):
+                os.makedirs(USER_DIR)
+                bring_over(OLD_DIR, USER_DIR)
+            return USER_DIR
+        bring_over(OLD_DIR, d)
+    return d
+
+
+def bring_over(old: str, new: str) -> None:
+    """First start with a data folder: copy in what the old place had (the old
+    files stay where they are)."""
+    if not os.path.exists(os.path.join(old, "cards.db")):
+        return
+    for name in DATABASES:
+        src = os.path.join(old, name)
+        if os.path.exists(src):
+            copy_db(src, os.path.join(new, name))
+
+
+def copy_db(src: str, dst: str) -> None:
+    """Copy an SQLite database safely, even while something has it open."""
+    a = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+    b = sqlite3.connect(dst)
+    try:
+        a.backup(b)
+    finally:
+        b.close()
+        a.close()
+
+
+def sources_dir() -> str:
+    """Downloaded source files (the lookup table, dictionary sources)."""
+    return os.path.join(data_dir(), "sources")
+
+
+def local_dir() -> str:
+    """%LOCALAPPDATA%\\Scriptorium: OdyCy's Python and environment (big, and not worth roaming)."""
+    return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Scriptorium")
+
+
+def nlp_venv() -> str:
+    """The Python environment with OdyCy (see the README); it stays where it was made,
+    as a Python environment can't be moved: one made under the old name still counts."""
+    new = os.path.join(local_dir(), "nlp-venv")
+    old = os.path.join(os.path.dirname(local_dir()), "SRS Overlay", "nlp-venv")
+    return old if not os.path.isdir(new) and os.path.isdir(old) else new
+

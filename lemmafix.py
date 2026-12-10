@@ -1,0 +1,510 @@
+"""A second opinion on the lemmatizer's headwords.
+
+OdyCy reads each word in its sentence, but about one word in ten comes back
+with a headword no dictionary has: elided forms (οὐδ’ → "οὐδ"), names it
+lower-cases (Κλέαρχος → "κλέαρχος"), forms it copies unchanged (φιλεῖται)
+and stems it invents (ἡγοῦνται → "ἡγοῦ"). Resolver checks every headword
+against Middle Liddell, LSJ and the short definitions and repairs the ones
+that aren't there, using Morpheus, the Perseus morphological analyser,
+which lists every form it can parse with its headword.
+
+Whatever is still not a dictionary word afterwards is left as it is: the
+reader marks it as unrecognised and you can choose the headword yourself.
+
+Standard library only: the import tool runs this from OdyCy's Python too.
+"""
+from __future__ import annotations
+
+import os
+import re
+import sqlite3
+import time
+import unicodedata
+import zipfile
+from collections import Counter, defaultdict
+
+from greek import ACCENTS, ACUTE, APOSTROPHES, ELISION, GREEK_LETTER, WORD_RE, bare, match_key, nfc
+
+MORPHEUS_URL = ("https://github.com/gcelano/LemmatizedAncientGreekXML/raw/master/"
+                "Morpheus/MorpheusUnicode.xml.zip")
+MORPH_VERSION = "1"
+
+# Morpheus part-of-speech letters (first letter of its 9-letter tag)
+MORPH_POS = {"n": "NOUN", "v": "VERB", "t": "VERB", "a": "ADJ", "d": "ADV", "l": "DET", "g": "PART",
+             "c": "CCONJ", "r": "ADP", "p": "PRON", "x": "PRON", "m": "NUM", "i": "INTJ", "e": "INTJ"}
+# Morpheus letters that agree with each part of speech OdyCy gives
+COMPATIBLE = {"VERB": "vt", "AUX": "vt", "NOUN": "n", "PROPN": "n", "ADJ": "atpmx", "DET": "lpax",
+              "PRON": "plx", "ADV": "dg", "ADP": "rd", "CCONJ": "cgd", "SCONJ": "cd", "PART": "gd",
+              "NUM": "ma", "INTJ": "ie"}
+SKIP_POS = {"PUNCT", "SYM", "SPACE"}
+# Words Morpheus reads as something else: compound particles (ἐάντε is ἐάν τε,
+# not ἐάω) and crasis with καί (κἀγώ is καὶ ἐγώ, not ἀγός)
+FIXED = {"εαντε": ("ἐάν", "SCONJ"), "ηντε": ("ἐάν", "SCONJ"), "αντε": ("ἄν", "PART"),
+         "καγω": ("ἐγώ", "PRON"), "καμοι": ("ἐγώ", "PRON"), "καμε": ("ἐγώ", "PRON"),
+         "καμου": ("ἐγώ", "PRON"), "καν": ("ἄν", "PART")}
+VOWELS = set("αεηιουω")
+# An elided word lost its last vowel; before a rough breathing π τ κ became φ θ χ
+ELIDED_VOWELS = "αεοι"
+DEASPIRATE = {"φ": "π", "θ": "τ", "χ": "κ"}
+
+
+def has_accent(word: str) -> bool:
+    return any(ch in ACCENTS for ch in unicodedata.normalize("NFD", word))
+
+_TENSE = {"p": ("Pres", None), "i": ("Past", "Imp"), "a": ("Past", "Perf"), "r": ("Pres", "Perf"),
+          "l": ("Pqp", None), "f": ("Fut", None), "t": ("Fut", "Perf")}
+_MOOD = {"i": ("Mood", "Ind"), "s": ("Mood", "Sub"), "o": ("Mood", "Opt"), "m": ("Mood", "Imp"),
+         "n": ("VerbForm", "Inf"), "p": ("VerbForm", "Part"),
+         "g": ("VerbForm", "Gdv"), "d": ("VerbForm", "Ger"), "u": ("VerbForm", "Sup")}   # Latin
+_SLOTS = [  # (position in the tag, feature, letter -> value)
+    (1, "Person", {"1": "1", "2": "2", "3": "3"}),
+    (2, "Number", {"s": "Sing", "p": "Plur", "d": "Dual"}),
+    (5, "Voice", {"a": "Act", "m": "Mid", "p": "Pass", "e": "MidPass"}),
+    (6, "Gender", {"m": "Masc", "f": "Fem", "n": "Neut"}),
+    (7, "Case", {"n": "Nom", "g": "Gen", "d": "Dat", "a": "Acc", "v": "Voc", "b": "Abl", "l": "Loc"}),
+    (8, "Degree", {"c": "Cmp", "s": "Sup"}),
+]
+
+
+def morph_feats(tag: str) -> dict[str, str]:
+    """'v3spie---' -> {'Person': '3', 'Number': 'Sing', 'Tense': 'Pres', 'Mood': 'Ind', ...}"""
+    tag = (tag or "").ljust(9, "-")
+    d = {}
+    for i, name, values in _SLOTS:
+        if tag[i] in values:
+            d[name] = values[tag[i]]
+    if tag[3] in _TENSE:
+        t, a = _TENSE[tag[3]]
+        d["Tense"] = t
+        if a:
+            d["Aspect"] = a
+    if tag[4] in _MOOD:
+        k, v = _MOOD[tag[4]]
+        d[k] = v
+    return d
+
+
+def feats_string(d: dict[str, str]) -> str:
+    return "|".join(f"{k}={v}" for k, v in sorted(d.items()))
+
+
+def shared_feats(tags: list[str]) -> str:
+    """The features every analysis agrees on (λόγον: all of them; δῶρα: not the case)."""
+    dicts = [morph_feats(t) for t in tags]
+    if not dicts:
+        return ""
+    common = {k: v for k, v in dicts[0].items() if all(d.get(k) == v for d in dicts[1:])}
+    return feats_string(common)
+
+
+def _prefix(a: str, b: str) -> int:
+    n = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        n += 1
+    return n
+
+
+# ---------------------------------------------------------------- the Morpheus table
+
+def build_morph_db(zip_path: str, db_path: str, log=print) -> None:
+    """Turn MorpheusUnicode.xml.zip (220 MB of XML) into a small lookup table."""
+    t0 = time.time()
+    tag_re = re.compile(r"\s*<(f|l|p)>(.*)</\1>\s*$")
+    rows: set[tuple[str, str, str]] = set()
+    cur: dict[str, str] = {}
+    with zipfile.ZipFile(zip_path) as z:
+        name = next(n for n in z.namelist() if n.endswith(".xml"))
+        with z.open(name) as fh:
+            for raw in fh:
+                line = raw.decode("utf-8", "replace")
+                if line.startswith("  <t>"):
+                    cur = {}
+                elif line.startswith("  </t>"):
+                    if cur.get("f") and cur.get("l"):
+                        rows.add((match_key(cur["f"]), nfc(cur["l"]), cur.get("p") or ""))
+                else:
+                    m = tag_re.match(line)
+                    if m:
+                        cur[m.group(1)] = m.group(2)
+    tmp = db_path + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
+    db.executescript("""
+        CREATE TABLE forms (key TEXT NOT NULL, bare TEXT NOT NULL, lemma TEXT NOT NULL, tag TEXT NOT NULL);
+        CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+    """)
+    db.executemany("INSERT INTO forms VALUES (?, ?, ?, ?)",
+                   sorted((k, bare(k), l, t) for k, l, t in rows))
+    db.execute("CREATE INDEX forms_key ON forms(key)")
+    db.execute("CREATE INDEX forms_bare ON forms(bare)")
+    db.execute("INSERT INTO meta VALUES ('version', ?)", (MORPH_VERSION,))
+    db.commit()
+    db.close()
+    os.replace(tmp, db_path)
+    log(f"Morpheus table: {len(rows):,} analyses ({time.time() - t0:.0f}s)")
+
+
+def morph_ready(db_path: str) -> bool:
+    if not os.path.exists(db_path):
+        return False
+    try:
+        db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        row = db.execute("SELECT value FROM meta WHERE key='version'").fetchone()
+        db.close()
+        return bool(row) and row[0] == MORPH_VERSION
+    except sqlite3.Error:
+        return False
+
+
+class Morph:
+    """Read access to the Morpheus table: every headword a form can belong to."""
+
+    def __init__(self, db_path: str):
+        self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) if morph_ready(db_path) else None
+        self._cache: dict[str, list[tuple[str, str]]] = {}
+
+    @property
+    def available(self) -> bool:
+        return self.db is not None
+
+    def analyses(self, form: str, loose: bool = False) -> list[tuple[str, str]]:
+        """[(headword, Morpheus tag)] for a form. Accents are part of the word
+        (κριτῶν is not Κρίτων), so they're ignored only for a form written
+        without any (an enclitic like νυν) or when loose is set."""
+        if self.db is None:
+            return []
+        k = match_key(form)
+        ck = (k, loose)
+        if ck not in self._cache:
+            rows = self.db.execute("SELECT lemma, tag FROM forms WHERE key=?", (k,)).fetchall()
+            if not rows and (loose or not has_accent(k)):
+                rows = self.db.execute("SELECT lemma, tag FROM forms WHERE bare=?", (bare(k),)).fetchall()
+            self._cache[ck] = rows
+        return self._cache[ck]
+
+    def headwords(self, form: str, loose: bool = True) -> list[tuple[str, str]]:
+        """[(headword, part of speech)] in a stable order, one per headword."""
+        out: dict[str, str] = {}
+        for lemma, tag in self.analyses(form, loose):
+            out.setdefault(lemma, MORPH_POS.get(tag[:1], ""))
+        return list(out.items())
+
+
+# ---------------------------------------------------------------- dictionary headwords
+
+class Headwords:
+    """Which headwords the dictionaries have, and which of them are names."""
+
+    def __init__(self, lexicon_path: str):
+        self.heads: dict[str, str] = {}             # key -> headword with a short definition
+        self.entry_keys: set[str] = set()           # keys of every Middle Liddell / LSJ entry
+        self.bare_heads: dict[str, set[str]] = defaultdict(set)
+        self.name_keys: dict[str, str] = {}         # key -> name (every entry with this key is capitalised)
+        self.capital_heads: dict[str, set[str]] = defaultdict(set)   # bare -> capitalised headwords
+        if not os.path.exists(lexicon_path):
+            return
+        db = sqlite3.connect(f"file:{lexicon_path}?mode=ro", uri=True)
+        caps: dict[str, list] = defaultdict(lambda: [0, 0, ""])
+        for head, key, b in db.execute("SELECT head, key, bare FROM shortdefs ORDER BY rank DESC"):
+            self.heads[key] = head
+            self.bare_heads[b].add(head)
+            caps[key][head[:1].isupper()] += 1
+            caps[key][2] = caps[key][2] or head
+        for head, key in db.execute("SELECT head, key FROM entries"):
+            self.entry_keys.add(key)
+            caps[key][head[:1].isupper()] += 1
+            caps[key][2] = caps[key][2] or head
+        self.name_keys = {k: h for k, (lower, upper, h) in caps.items() if upper and not lower}
+        for h in self.name_keys.values():
+            self.capital_heads[bare(h)].add(h)
+        db.close()
+
+    @property
+    def available(self) -> bool:
+        return bool(self.heads)
+
+    def known(self, lemma: str) -> bool:
+        k = match_key(lemma)
+        return k in self.heads or k in self.entry_keys
+
+    def is_name(self, lemma: str) -> bool:
+        return match_key(lemma) in self.name_keys
+
+    def name(self, lemma: str) -> str:
+        """The dictionary's capitalised spelling of a name (σωκράτης -> Σωκράτης)."""
+        return self.name_keys.get(match_key(lemma), lemma)
+
+
+# ---------------------------------------------------------------- the repair step
+
+class Resolver:
+    """Repairs headwords that aren't in any dictionary. `lookup` is the
+    treebank frequency table: form key -> (lemma, pos, frequency)."""
+
+    def __init__(self, lexicon_path: str, morph_path: str, lookup: dict | None = None):
+        self.words = Headwords(lexicon_path)
+        self.morph = Morph(morph_path)
+        self.lookup = lookup or {}
+        self.lemma_freq: Counter = Counter()
+        for lemma, _pos, freq in self.lookup.values():
+            self.lemma_freq[match_key(lemma)] += freq or 0
+        self.stats: Counter = Counter()
+        self._cache: dict[tuple, tuple] = {}
+
+    @property
+    def available(self) -> bool:
+        return self.words.available
+
+    # tokens ---------------------------------------------------------------
+    def repair(self, toks: list[tuple], text: str) -> list[tuple]:
+        """toks: [(start, end, form, lemma, pos, feats)] for one chunk of text.
+        Puts back together what the tokenizer split (οὐδ + ’, κἀ + γὼ, ʼ + μοῦ),
+        then checks every headword."""
+        toks = [list(t) for t in toks]
+        out: list[tuple] = []
+        i, n = 0, len(toks)
+        while i < n:
+            s, e, form, lemma, pos, feats = toks[i]
+            i += 1
+            nxt = toks[i] if i < n else None
+            if not form:
+                continue
+            # prodelision: ʼμοῦ is ἐμοῦ
+            if form[0] in APOSTROPHES and len(form) > 1 and WORD_RE.fullmatch(form[1:]):
+                w = form[1:]
+                out.append((s + 1, e, w, *self.resolve(w, lemma, pos, feats, prodelided=True)))
+                continue
+            if form in APOSTROPHES:
+                attached = bool(out) and out[-1][1] == s
+                if not attached and nxt and nxt[0] == e and WORD_RE.fullmatch(nxt[2]):
+                    s2, e2, w, l2, p2, f2 = nxt
+                    i += 1
+                    out.append((s2, e2, w, *self.resolve(w, l2, p2, f2, prodelided=True)))
+                else:
+                    out.append((s, e, form, lemma, pos, feats))
+                continue
+            if pos in SKIP_POS or not any(ch.isalpha() for ch in form):
+                out.append((s, e, form, lemma, pos, feats))
+                continue
+            if WORD_RE.fullmatch(form) and form[-1] not in APOSTROPHES and nxt and nxt[0] == e:
+                # crasis the tokenizer cut in two: κἀ + γὼ, τἆ + λλα
+                if nxt[2][:1] not in APOSTROPHES and WORD_RE.fullmatch(form + nxt[2]):
+                    whole = text[s:nxt[1]]
+                    hit = self.resolve(whole, whole, "X", "", joined=True)
+                    if hit is not None:
+                        i += 1
+                        out.append((s, nxt[1], whole, *hit))
+                        continue
+                # elision the tokenizer cut off: οὐδ + ’
+                elif nxt[2][:1] in APOSTROPHES:
+                    whole = text[s:e + 1]
+                    hit = self.resolve(whole, lemma, pos, feats, merged=True)
+                    if hit is not None:
+                        out.append((s, e + 1, whole, *hit))
+                        if len(nxt[2]) > 1:          # ’. : the rest is punctuation
+                            toks[i] = [e + 1, nxt[1], nxt[2][1:], nxt[3], "PUNCT", ""]
+                        else:
+                            i += 1
+                        continue
+            if not WORD_RE.fullmatch(form):
+                # punctuation inside a token (ἄνδρες,(δεῖ): each word on its own
+                for m in WORD_RE.finditer(form):
+                    w = m.group()
+                    out.append((s + m.start(), s + m.end(), w, *self.resolve(w, w, "X", "")))
+                continue
+            out.append((s, e, form, *self.resolve(form, lemma, pos, feats)))
+        return out
+
+    def resolve(self, form: str, lemma: str, pos: str, feats: str, merged: bool = False,
+                prodelided: bool = False, joined: bool = False):
+        """-> (lemma, pos, feats) with the headword a dictionary has, where it can be found.
+        merged: the lemmatizer saw this word without its apostrophe, so what it
+        said about it is a guess; returns None if the apostrophe turns out not
+        to be an elision (a closing quote, say). prodelided: ʼμοῦ for ἐμοῦ.
+        joined: two tokens put back together; None if it isn't one word after all."""
+        if pos in SKIP_POS or not self.available or not WORD_RE.fullmatch(form):
+            return lemma, pos, feats
+        key = (form, lemma, pos, feats, merged, prodelided, joined)
+        if key in self._cache:
+            self.stats["cached"] += 1
+            return self._cache[key]
+        if prodelided:
+            full = nfc("ἐ" + form)
+            hit, how = self._resolve(full, full, "X", "", False)
+            if how == "unknown":
+                hit, how = self._resolve(form, nfc(lemma or form), pos, feats, False)
+            else:
+                how = "prodelision"
+        else:
+            hit, how = self._resolve(form, nfc(lemma or form), pos, feats, merged)
+            stem = bare(form.rstrip(APOSTROPHES))
+            if how == "unknown" and (joined or (merged and stem[-1:] in VOWELS and stem[-1:] != "ι")):
+                hit, how = None, "not-joined"     # a quote mark after a word, not an elision
+        self._cache[key] = hit
+        self.stats[how] += 1
+        return hit
+
+    def _resolve(self, form, lemma, pos, feats, merged):
+        words = self.words
+        cap = form[:1].isupper()
+        fixed = FIXED.get(bare(form))
+        if fixed:
+            return (fixed[0], fixed[1], ""), "fixed"
+        # 1. the lemmatizer's headword is in a dictionary
+        trust = not merged or self._fits_elision(form, lemma)
+        if trust and words.known(lemma) and pos == "X":
+            pos, feats = self._pos_for(form, lemma)
+        if trust and words.known(lemma) and pos != "X":
+            if pos != "PROPN" and cap and words.is_name(lemma):
+                return (words.name(lemma), "PROPN", feats), "name"
+            return (lemma, pos, feats), "ok"
+        # 2. the same word spelt differently: οὕτω(ς), accents
+        if pos != "X" and not merged:
+            for alt in self._spellings(lemma):
+                if words.known(alt):
+                    return (alt, pos, feats), "spelling"
+        # 3. Morpheus
+        pick = self._choose(form, lemma, pos, merged)
+        if pick:
+            new, tags = pick
+            letters = {t[:1] for t in tags}
+            if new[:1].isupper() or (cap and words.is_name(new)):
+                return (words.name(new), "PROPN", ""), "morpheus-name"
+            fits = pos in COMPATIBLE and letters & set(COMPATIBLE[pos])
+            if fits and not merged:
+                return (new, pos, feats), "morpheus"
+            mpos = Counter(MORPH_POS.get(t[:1], "X") for t in tags).most_common(1)[0][0]
+            return (new, mpos, shared_feats(tags)), "morpheus"
+        # 4. capitalised and in no dictionary: a name
+        if cap:
+            name = lemma if lemma[:1].isupper() else lemma[:1].upper() + lemma[1:]
+            return (name if bare(name)[:2] == bare(form)[:2] else form, "PROPN", ""), "capital"
+        # 5. give up: the reader shows it as unrecognised
+        if merged or pos == "X":
+            return (form if merged else lemma, "X", ""), "unknown"
+        return (lemma, pos, feats), "unknown"
+
+    def _fits_elision(self, form: str, lemma: str) -> bool:
+        """Could this headword have been elided to this form? (ἄρ’: ἄρα yes; οὐδ’: "οὐδ" no)"""
+        stem = bare(form.rstrip(APOSTROPHES))
+        lb = bare(lemma)
+        if stem and stem[-1] in DEASPIRATE:
+            stem = stem[:-1] + DEASPIRATE[stem[-1]]
+        return len(lb) > len(stem) and lb.startswith(stem)
+
+    def _pos_for(self, form: str, lemma: str) -> tuple[str, str]:
+        """A part of speech for a form the lemmatizer gave a headword but no part of speech."""
+        an = self.morph.analyses(form)
+        tags = [t for l, t in an if match_key(l) == match_key(lemma)] or [t for _, t in an]
+        if tags:
+            return Counter(MORPH_POS.get(t[:1], "X") for t in tags).most_common(1)[0][0], shared_feats(tags)
+        tb = self.lookup.get(match_key(form))
+        if tb and tb[1] and tb[1] not in SKIP_POS:
+            return tb[1], ""
+        return "X", ""
+
+    def _spellings(self, lemma: str) -> list[str]:
+        out = []
+        if "(" in lemma:
+            out += [re.sub(r"\(([^)]*)\)", r"\1", lemma), re.sub(r"\([^)]*\)", "", lemma)]
+        stripped = re.sub(rf"[^{GREEK_LETTER}̀-ͯ{ELISION}]", "", lemma)
+        if stripped and stripped != lemma:
+            out.append(stripped)
+        heads = self.words.bare_heads.get(bare(lemma))
+        if heads and len(heads) == 1:
+            out.append(next(iter(heads)))
+        return [nfc(x) for x in out if x]
+
+    def _choose(self, form, lemma, pos, merged):
+        """The Morpheus headword for a form, when the evidence points to one."""
+        elided = form[-1:] in APOSTROPHES
+        cap = form[:1].isupper()
+        by_lemma: dict[str, list[str]] = defaultdict(list)
+        for l, tag in self.morph.analyses(form):
+            by_lemma[l].append(tag)
+        if elided and not by_lemma:
+            return self._restore(form)
+        if not by_lemma:
+            return None
+        cands = [l for l in by_lemma if self.words.known(l)] or list(by_lemma)
+        if cap and pos in ("NOUN", "PROPN", "ADJ", "X"):
+            # a capitalised word the lemmatizer took for a noun is a name unless
+            # Morpheus knows a name it could be (Μέλητε is Meletus, not μέλω)
+            cands = [l for l in cands if l[:1].isupper() or self.words.is_name(l)]
+            if not cands:
+                return None
+        if len(cands) == 1:
+            return cands[0], by_lemma[cands[0]]
+        # the lemmatizer's own guess, if Morpheus agrees it's possible
+        lk, lb = match_key(lemma), bare(lemma)
+        for same in (lambda l: match_key(l) == lk, lambda l: bare(l) == lb):
+            hits = [l for l in cands if same(l)]
+            if len(hits) == 1:
+                return hits[0], by_lemma[hits[0]]
+        if elided:
+            # which full form is it? the vowel that makes the most common word
+            return self._restore(form, cands) or self._by_frequency(cands, by_lemma)
+        # the treebanks' usual headword for this spelling
+        tb = self.lookup.get(match_key(form))
+        if tb:
+            for l in cands:
+                if match_key(l) == match_key(tb[0]):
+                    return l, by_lemma[l]
+        # the only one that fits the part of speech (not for elided words: OdyCy
+        # saw them without their apostrophe, so its part of speech is a guess)
+        if pos in COMPATIBLE and not merged:
+            fit = [l for l in cands if any(t[:1] in COMPATIBLE[pos] for t in by_lemma[l])]
+            if len(fit) == 1:
+                return fit[0], by_lemma[fit[0]]
+        # the headword that shares most of the form's letters (εἴκοσιν: εἴκοσι, not ἔοικα)
+        fb = bare(form)
+        scored = sorted(((_prefix(fb, bare(l)), l) for l in cands), reverse=True)
+        if scored[0][0] >= 4 and scored[0][0] > scored[1][0]:
+            return scored[0][1], by_lemma[scored[0][1]]
+        # a much more common word
+        return self._by_frequency(cands, by_lemma)
+
+    def _restore(self, form: str, among: list[str] | None = None):
+        """Put back an elided vowel: ποτ’ -> ποτε (ποτέ), πάντ’ -> πάντα (πᾶς),
+        ταῦθ’ -> ταῦτα (οὗτος). Of the forms Morpheus knows, take the one the
+        treebanks have most often, and its headword."""
+        stem = nfc(form.rstrip(APOSTROPHES))
+        stems = [stem]
+        if stem[-1:] in DEASPIRATE:
+            stems.append(stem[:-1] + DEASPIRATE[stem[-1]])
+        accented = has_accent(stem)
+        best: dict[str, int] = {}
+        tags: dict[str, list[str]] = defaultdict(list)
+        for st in stems:
+            for v in ELIDED_VOWELS:
+                for full in ([st + v] if accented else [st + v, nfc(st + v + ACUTE)]):
+                    an = self.morph.analyses(full)
+                    if not an:
+                        continue
+                    tb = self.lookup.get(match_key(full))
+                    freq = tb[2] if tb else 0
+                    lemmas = {l for l, _ in an if self.words.known(l)} or {l for l, _ in an}
+                    if among:
+                        lemmas = {l for l in lemmas if l in among}
+                    if tb and any(match_key(l) == match_key(tb[0]) for l in lemmas):
+                        lemmas = {l for l in lemmas if match_key(l) == match_key(tb[0])}
+                    for l in lemmas:
+                        best[l] = max(best.get(l, 0), freq)
+                        tags[l] += [t for x, t in an if x == l]
+        if not best:
+            return None
+        ranked = sorted(best.items(), key=lambda kv: -kv[1])
+        if len(ranked) == 1 or ranked[0][1] > ranked[1][1]:
+            return ranked[0][0], tags[ranked[0][0]]
+        top = [l for l, f in ranked if f == ranked[0][1]]
+        return self._by_frequency(top, tags)
+
+    def _by_frequency(self, cands: list[str], tags: dict):
+        """A headword much more common than the others (αἰσθάνομαι, not ἀίσθω)."""
+        freq = sorted(((self.lemma_freq[match_key(l)], l) for l in cands), reverse=True)
+        if freq[0][0] >= 10 and freq[0][0] >= 3 * max(1, freq[1][0]):
+            return freq[0][1], tags[freq[0][1]]
+        return None

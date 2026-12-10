@@ -1,0 +1,119 @@
+"""Who made what Scriptorium uses, and under which license: the one list behind
+Settings → Credits and licenses and CREDITS.md.
+
+    python credits.py          rewrite CREDITS.md from this list
+"""
+from __future__ import annotations
+
+import os
+
+# (group, [(name, by, license, url, note)])
+CREDITS = [
+    ("Scriptorium", [
+        ("Scriptorium", "The Scriptorium authors", "GNU GPL, version 3 or later",
+         "https://www.gnu.org/licenses/gpl-3.0.html",
+         "Free software: you may share and change it under the GPL's terms. It comes with no warranty. "
+         "The full text is LICENSE.txt in the program folder (LICENSE in the sources)."),
+    ]),
+    ("Shipped with Scriptorium", [
+        ("Greek Top 1000 (deck)",
+         "Words 1–524 and their meanings: Christopher Francese, Greek Core Vocabulary, Dickinson College "
+         "Commentaries (2014). Words 525–1000: ranked by how often they occur in 1.5 million words of "
+         "Perseus texts (54 works) read by OdyCy; their cards written for Scriptorium, checked against "
+         "LSJ and Middle Liddell",
+         "CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA)",
+         "https://dcc.dickinson.edu/greek-core-list", ""),
+        ("Latin Top 1000 (deck)",
+         "Latin Core Vocabulary, Dickinson College Commentaries",
+         "CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA)",
+         "https://dcc.dickinson.edu/latin-core-list1", ""),
+        ("Python 3.14", "Python Software Foundation", "PSF License Agreement", "https://www.python.org",
+         "Built into the installed program, with the libraries it carries (OpenSSL, SQLite, libffi, "
+         "bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, the Microsoft C runtime). Their licenses are in "
+         "the program folder's licenses\\Python.txt."),
+        ("Tcl/Tk 8.6", "The Tcl/Tk authors", "Tcl/Tk license (BSD-style)", "https://www.tcl-lang.org",
+         "Built into the installed program; draws its windows."),
+        ("PyInstaller", "The PyInstaller team", "GPL 2.0 with an exception for the programs it builds",
+         "https://pyinstaller.org", "Its launcher starts the installed program."),
+        ("Inno Setup", "Jordan Russell and Martijn Laan", "Inno Setup License", "https://jrsoftware.org",
+         "Makes the installer."),
+    ]),
+    ("Greek: downloaded when you set it up", [
+        ("LSJ, A Greek–English Lexicon", "Liddell, Scott and Jones; Perseus Digital Library, Tufts University",
+         "CC BY-SA 4.0", "https://github.com/PerseusDL/lexica", ""),
+        ("Middle Liddell, An Intermediate Greek–English Lexicon",
+         "Liddell and Scott; Perseus Digital Library, Tufts University; Unicode edition by Helma Dik (Logeion)",
+         "CC BY-SA (Perseus); no license stated for the Unicode edition",
+         "https://github.com/helmadik/MiddleLiddell", "Helma Dik asks that both Tufts and she be credited."),
+        ("Short definitions", "The Alpheios project: Wilfred Major's core list, Logeion and Middle Liddell",
+         "No license stated", "https://github.com/alpheios-project/mjm",
+         "The one-line meanings on cards and in the reader."),
+        ("Morpheus forms table", "Morpheus (Perseus Digital Library); table by Giuseppe G. A. Celano",
+         "CC BY-NC 4.0 (non-commercial)", "https://github.com/gcelano/LemmatizedAncientGreekXML",
+         "Repairs the headwords the lemmatizer gets wrong."),
+        ("OdyCy and its lookup table", "Center for Humanities Computing, Aarhus University "
+         "(trained on the Universal Dependencies Ancient Greek treebanks)", "MIT",
+         "https://huggingface.co/chcaa/grc_odycy_joint_sm", "Matches each Greek word to its headword."),
+        ("spaCy and the packages it needs", "Explosion and others", "MIT and other open licenses",
+         "https://spacy.io", "Installed with OdyCy."),
+        ("Python 3.12 for OdyCy", "Python Software Foundation; built by Astral (python-build-standalone)",
+         "PSF License Agreement and the licenses of its libraries",
+         "https://github.com/astral-sh/python-build-standalone", "Installed with OdyCy."),
+        ("uv", "Astral", "MIT or Apache 2.0", "https://github.com/astral-sh/uv",
+         "Installs OdyCy's packages; deleted afterwards."),
+        ("Smyth, A Greek Grammar for Colleges",
+         "Herbert Weir Smyth; Perseus Digital Library, Tufts University; Alpheios project edition",
+         "CC BY-NC-SA 3.0 US (non-commercial)", "https://github.com/alpheios-project/grammar-smyth", ""),
+    ]),
+    ("Latin: downloaded when you set it up", [
+        ("Lewis & Short, A Latin Dictionary; Lewis, An Elementary Latin Dictionary",
+         "Charlton T. Lewis and Charles Short; Perseus Digital Library, Tufts University",
+         "CC BY-SA 4.0", "https://github.com/PerseusDL/lexica", ""),
+        ("Whitaker's Words", "William A. Whitaker", "Free for any use (the author's own grant)",
+         "https://github.com/mk270/whitakers-words", "Latin word forms and short meanings."),
+        ("DCC Latin Core Vocabulary", "Dickinson College Commentaries", "CC BY-SA",
+         "https://dcc.dickinson.edu/latin-core-list1", "Text levels and the commonest words' meanings."),
+        ("LatinCy lookups", "Patrick J. Burns",
+         "Code MIT; its data from Wiktionary (CC BY-SA 3.0) and Universal Dependencies treebanks "
+         "(CC BY-NC-SA 3.0, non-commercial)", "https://github.com/latincy/la-latincy-lookups",
+         "Matches Latin forms to headwords."),
+        ("Allen & Greenough, New Latin Grammar",
+         "J. H. Allen and J. B. Greenough; Perseus Digital Library, Tufts University",
+         "CC BY-SA 4.0", "https://github.com/PerseusDL/canonical-pdlrefwk", ""),
+    ]),
+    ("Texts: downloaded when you import them", [
+        ("Perseus canonical-greekLit and canonical-latinLit", "Perseus Digital Library, Tufts University",
+         "CC BY-SA 4.0", "https://github.com/PerseusDL", ""),
+        ("First1KGreek", "Open Greek and Latin", "CC BY-SA 4.0",
+         "https://github.com/OpenGreekAndLatin/First1KGreek", ""),
+        ("Authors' and works' Greek names", "Wikidata", "CC0", "https://www.wikidata.org", ""),
+    ]),
+]
+
+INTRO = ("Scriptorium is free software under the GNU General Public License, version 3 or later, and "
+         "comes with no warranty. It's built on dictionaries, texts and tools that their makers share "
+         "freely. The installer carries only Scriptorium and the group after it; everything else is "
+         "downloaded by your own computer, from its makers, when you set it up. Some of it is for "
+         "non-commercial use only (CC BY-NC); CC BY-SA asks that what's made from it is shared alike.")
+
+
+def markdown() -> str:
+    out = ["# Credits and licenses", "", INTRO, ""]
+    for group, items in CREDITS:
+        out += [f"## {group}", "", "| What | By | License |", "|---|---|---|"]
+        for name, by, lic, url, note in items:
+            what = f"[{name}]({url})" + (f"<br>{note}" if note else "")
+            out.append(f"| {what} | {by} | {lic} |")
+        out.append("")
+    return "\n".join(out)
+
+
+def write_markdown(path: str | None = None) -> str:
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "CREDITS.md")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(markdown())
+    return path
+
+
+if __name__ == "__main__":
+    print(write_markdown())

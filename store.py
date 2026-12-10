@@ -1,0 +1,630 @@
+"""Card storage in a single SQLite file.
+
+Decks nest with '::' in their names ("Greek Top 1000::1–100"). Anything that
+takes a `deck` argument means that deck and every deck below it.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import os
+import re
+import sqlite3
+import time
+from collections import defaultdict
+from dataclasses import dataclass, fields
+
+import scheduler
+from scheduler import STRUGGLING_DIFFICULTY, CardState, day_start_after
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS cards (
+    id          INTEGER PRIMARY KEY,
+    deck        TEXT NOT NULL DEFAULT 'Default',
+    front       TEXT NOT NULL,
+    back        TEXT NOT NULL,
+    created     REAL NOT NULL,
+    state       TEXT NOT NULL DEFAULT 'new',
+    interval    REAL NOT NULL DEFAULT 0,
+    ease        REAL NOT NULL DEFAULT 2.5,   -- the old scheduler's; unused since FSRS
+    reps        INTEGER NOT NULL DEFAULT 0,
+    lapses      INTEGER NOT NULL DEFAULT 0,
+    due         REAL NOT NULL DEFAULT 0,
+    last_review REAL,
+    stability   REAL NOT NULL DEFAULT 0,
+    difficulty  REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS cards_due ON cards(due);
+CREATE INDEX IF NOT EXISTS cards_deck ON cards(deck);
+CREATE TABLE IF NOT EXISTS reviews (
+    id        INTEGER PRIMARY KEY,
+    card_id   INTEGER NOT NULL,
+    ts        REAL NOT NULL,
+    rating    INTEGER NOT NULL,
+    interval  REAL NOT NULL,
+    ease      REAL NOT NULL,      -- the old scheduler's; 0 since FSRS
+    prev_state TEXT,              -- the card's state before this answer
+    stability REAL,               -- after this answer
+    difficulty REAL
+);
+CREATE INDEX IF NOT EXISTS reviews_ts ON reviews(ts);
+CREATE INDEX IF NOT EXISTS reviews_card ON reviews(card_id);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS paused_decks (name TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS form_rules (
+    lemma_key TEXT NOT NULL, form TEXT NOT NULL, split INTEGER NOT NULL,
+    PRIMARY KEY (lemma_key, form));
+-- headwords you chose in the reader. Everywhere: urn '' (the form wherever the
+-- lemmatizer gave it this headword); just one word: urn, passage and offset.
+CREATE TABLE IF NOT EXISTS lemma_fixes (
+    form_key TEXT NOT NULL, orig_key TEXT NOT NULL, urn TEXT NOT NULL DEFAULT '',
+    seq INTEGER NOT NULL DEFAULT -1, start INTEGER NOT NULL DEFAULT -1,
+    lemma TEXT NOT NULL, pos TEXT NOT NULL, created REAL,
+    PRIMARY KEY (form_key, orig_key, urn, seq, start));
+"""
+
+DEFAULT_SETTINGS = {
+    "mnemotype_seconds": "30",      # the typing test's length: 15, 30, 60, custom or challenge
+    "setup_offered": "",            # 1 = the welcome window (first-run setup) has been shown
+    "setup_pending": "",            # setup steps not finished when the app quit ("dicts:grc,texts:grc")
+    "mnemotype_best": "{}",         # longest challenge run in each language: {lang: seconds}
+    "mnemotype_custom": "120",      # seconds, when custom
+    "mnemotype_lang": "",           # grc or la ('' = the first language you study)
+    "mnemotype_places": "{}",       # where you stopped in each text: {urn: [seq, word]}
+    "languages": "grc,la",
+    "library_lang": "all",          # the Library page's Greek / Latin / All choice      # the languages you study (Settings): grc Greek, la Latin
+    "popup_minutes": "15",      # how often a batch may pop up
+    "batch_size": "3",          # cards per pop-up
+    "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
+    "new_per_day": "20",        # new cards introduced per day
+    "new_order": "added",       # added | random
+    "seeded": "0",              # welcome deck added on first run
+    "shipped_decks": "",        # JSON list of the decks in decks/ already added (shipped_decks.py)
+    "reader_font": "17",        # reader text size (points)
+    "reader_colors": "1",       # colour words by how well you know them
+    "reader_scansion": "1",     # mark long and short syllables over verse
+    "reading_deck": "",         # last deck words were added to from the reader
+    "words_engine": "",         # lemmatizer the cached card words were worked out with
+    "words_version": "",            # vocab.WORDS_VERSION the cards' words were worked out with
+    "start_with_windows": "",   # 1 = start when you sign in (the Run entry is put back if it's missing)
+    "retention": "90",          # % chance of recall a card's next gap is aimed at
+    "scheduler": "",            # scheduler.VERSION the cards were last worked out with
+}
+
+STATE_FIELDS = [f.name for f in fields(CardState)]
+# cards that can come up for review: not turned off, and their deck not turned off
+ACTIVE = "(cards.off = 0 AND cards.deck NOT IN (SELECT name FROM paused_decks))"
+SORTS = {
+    "front": "front COLLATE NOCASE", "back": "back COLLATE NOCASE",
+    "deck": "deck COLLATE NOCASE, created, id",
+    "next": "CASE state WHEN 'new' THEN 1 ELSE 0 END, due, created, id",
+    "gap": "interval", "difficulty": "difficulty", "reps": "reps", "lapses": "lapses",
+    "added": "created, id",
+}
+FILTERS = {
+    "all": "1=1",
+    "due": f"(state != 'new' AND due <= ? AND {ACTIVE})",
+    "new": "state = 'new'",
+    "learning": "state IN ('learning', 'relearning')",
+    "review": "state = 'review'",
+    "struggling": f"(lapses >= 3 OR (state = 'review' AND difficulty >= {STRUGGLING_DIFFICULTY}))",
+    "off": f"NOT {ACTIVE}",
+}
+
+
+@dataclass
+class Card:
+    id: int
+    deck: str
+    front: str
+    back: str
+    created: float
+    sched: CardState
+    off: bool = False             # turned off: never comes up for review
+
+
+def _row_to_card(row: sqlite3.Row) -> Card:
+    return Card(row["id"], row["deck"], row["front"], row["back"], row["created"],
+                CardState(**{k: row[k] for k in STATE_FIELDS}), bool(row["off"]))
+
+
+def _in_deck(deck: str | None, col: str = "cards.deck") -> tuple[str, list]:
+    """SQL condition (and args) for 'in this deck or a deck below it'."""
+    if not deck:
+        return "1=1", []
+    return (f"({col} = ? OR substr({col}, 1, ?) = ?)",
+            [deck, len(deck) + 2, deck + "::"])
+
+
+class Store:
+    def __init__(self, path: str):
+        self.path = path
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(cards)")}
+        if "word" not in cols:       # dictionary word a card teaches (see vocab.py)
+            self.db.execute("ALTER TABLE cards ADD COLUMN word TEXT")
+        if "off" not in cols:        # 1 = turned off: kept, but never comes up for review
+            self.db.execute("ALTER TABLE cards ADD COLUMN off INTEGER NOT NULL DEFAULT 0")
+        self.version = 0              # bumped on every change, so caches know to refresh
+        self._commit()
+        if self.setting("scheduler") != scheduler.VERSION:
+            self._move_to_fsrs()
+
+    def _move_to_fsrs(self) -> None:
+        """Move cards from the old ease-based scheduler to FSRS, or to a newer
+        scheduler.VERSION: back the file up (data/backups/cards.db.before-fsrs.bak
+        the first time), add the new columns, then work out every card's memory
+        again by replaying its answers in order."""
+        answered = self.q("SELECT 1 FROM reviews LIMIT 1").fetchone() is not None
+        if answered and os.path.exists(self.path):
+            folder = os.path.join(os.path.dirname(os.path.abspath(self.path)), "backups")
+            os.makedirs(folder, exist_ok=True)
+            was = self.setting("scheduler")
+            tag = "fsrs" if not was else scheduler.VERSION.replace("/", "-")
+            bak = os.path.join(folder, f"{os.path.basename(self.path)}.before-{tag}.bak")
+            if not os.path.exists(bak):
+                dst = sqlite3.connect(bak)
+                self.db.backup(dst)
+                dst.close()
+        for table, col, decl in (("cards", "stability", "REAL NOT NULL DEFAULT 0"),
+                                 ("cards", "difficulty", "REAL NOT NULL DEFAULT 0"),
+                                 ("reviews", "prev_state", "TEXT"),
+                                 ("reviews", "stability", "REAL"),
+                                 ("reviews", "difficulty", "REAL")):
+            if col not in {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}:
+                self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+        self.replay_all()
+        self.q("INSERT OR REPLACE INTO settings VALUES ('scheduler', ?)", (scheduler.VERSION,))
+        self._commit()
+
+    def replay_all(self) -> None:
+        """Work out every card's state again from its answers. Only the answers
+        since a card was last reset count (`reps` counts those); earlier ones are
+        replayed on their own, just to fill in the history columns."""
+        retention, retry = self.retention(), self.setting_int("popup_minutes")
+        cards = {r["id"]: r for r in self.q("SELECT id, state, reps, interval FROM cards")}
+        answers = defaultdict(list)
+        for r in self.q("SELECT id, card_id, ts, rating FROM reviews ORDER BY card_id, ts, id"):
+            answers[r["card_id"]].append(r)
+        for cid, card in cards.items():
+            rows = answers.get(cid, [])
+            keep = 0 if card["state"] == "new" else min(card["reps"], len(rows))
+            if card["state"] != "new" and not rows:     # answered, but no history: guess
+                self.q("UPDATE cards SET stability=?, difficulty=? WHERE id=?",
+                       (max(card["interval"], 1.0), 5.0, cid))
+                continue
+            for seg, live in ((rows[:len(rows) - keep], False), (rows[len(rows) - keep:], True)):
+                if not seg:
+                    continue
+                final, trail = scheduler.replay([(r["ts"], r["rating"]) for r in seg], retention, retry, cid)
+                self.db.executemany(
+                    "UPDATE reviews SET prev_state=?, stability=?, difficulty=? WHERE id=?",
+                    [(before, after.stability, after.difficulty, r["id"])
+                     for r, (before, after) in zip(seg, trail)])
+                if live:
+                    sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
+                    self.q(f"UPDATE cards SET {sets} WHERE id=?",
+                           [getattr(final, k) for k in STATE_FIELDS] + [cid])
+
+    def _commit(self) -> None:
+        self.version += 1
+        self.db.commit()
+
+    def q(self, sql: str, args=()):
+        return self.db.execute(sql, args)
+
+    # settings -----------------------------------------------------------
+    def setting(self, key: str) -> str:
+        row = self.q("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row[0] if row else DEFAULT_SETTINGS[key]
+
+    def languages(self) -> list[str]:
+        """The languages you study, in order: ['grc', 'la'], ['grc'] or ['la']."""
+        langs = [x for x in ("grc", "la") if x in self.setting("languages").split(",")]
+        return langs or ["grc", "la"]
+
+    def retention(self) -> float:
+        """The chance of recall the scheduler aims each gap at (Settings)."""
+        return min(scheduler.MAX_RETENTION, max(scheduler.MIN_RETENTION, self.setting_int("retention") / 100))
+
+    def setting_int(self, key: str) -> int:
+        try:
+            return int(self.setting(key))
+        except ValueError:
+            return int(DEFAULT_SETTINGS[key])
+
+    def set_setting(self, key: str, value) -> None:
+        self.q("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, str(value)))
+        self._commit()
+
+    # cards --------------------------------------------------------------
+    def add(self, front: str, back: str, deck: str = "Default", now: float | None = None,
+            commit: bool = True, word: str | None = None) -> int:
+        now = time.time() if now is None else now
+        cur = self.q("INSERT INTO cards (deck, front, back, created, due, word) VALUES (?, ?, ?, ?, ?, ?)",
+                     (clean_deck(deck), front.strip(), back.strip(), now, now, word))
+        if commit:
+            self._commit()
+        return cur.lastrowid
+
+    def update_text(self, card_id: int, front: str, back: str, deck: str) -> None:
+        # a new front may teach a different word: let vocab.py work it out again
+        self.q("UPDATE cards SET word = CASE WHEN front = ? THEN word ELSE NULL END, "
+               "front=?, back=?, deck=? WHERE id=?",
+               (front.strip(), front.strip(), back.strip(), clean_deck(deck), card_id))
+        self._commit()
+
+    def delete(self, card_ids: list[int]) -> None:
+        self.db.executemany("DELETE FROM cards WHERE id=?", [(i,) for i in card_ids])
+        self.db.executemany("DELETE FROM reviews WHERE card_id=?", [(i,) for i in card_ids])
+        self._commit()
+
+    def move(self, card_ids: list[int], deck: str) -> None:
+        self.db.executemany("UPDATE cards SET deck=? WHERE id=?",
+                            [(clean_deck(deck), i) for i in card_ids])
+        self._commit()
+
+    def reset(self, card_ids: list[int]) -> None:
+        """Make cards new again (their past reviews stay in the statistics)."""
+        now = time.time()
+        self.db.executemany(
+            "UPDATE cards SET state='new', interval=0, stability=0, difficulty=0, reps=0, lapses=0, "
+            "due=?, last_review=NULL WHERE id=?", [(now, i) for i in card_ids])
+        self._commit()
+
+    def regap_all(self) -> None:
+        """Give every review card the gap the current retention aim asks for."""
+        retention = self.retention()
+        sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
+        rows = self.q("SELECT * FROM cards WHERE state = 'review'").fetchall()
+        for r in rows:
+            new = scheduler.regap(CardState(**{k: r[k] for k in STATE_FIELDS}), retention, r["id"])
+            self.q(f"UPDATE cards SET {sets} WHERE id=?", [getattr(new, k) for k in STATE_FIELDS] + [r["id"]])
+        self._commit()
+
+    def get(self, card_id: int) -> Card | None:
+        row = self.q("SELECT * FROM cards WHERE id=?", (card_id,)).fetchone()
+        return _row_to_card(row) if row else None
+
+    def history(self, card_id: int) -> list[sqlite3.Row]:
+        return self.q("SELECT ts, rating, interval FROM reviews WHERE card_id=? ORDER BY ts DESC",
+                      (card_id,)).fetchall()
+
+    def save_review(self, card: Card, new: CardState, rating: int) -> None:
+        sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
+        self.q(f"UPDATE cards SET {sets} WHERE id=?",
+               [getattr(new, k) for k in STATE_FIELDS] + [card.id])
+        self.q("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state, stability, "
+               "difficulty) VALUES (?,?,?,?,0,?,?,?)",
+               (card.id, new.last_review, rating, new.interval, card.sched.state,
+                new.stability, new.difficulty))
+        self._commit()
+
+    # words (see vocab.py) -----------------------------------------------
+    def word_rows(self) -> list[sqlite3.Row]:
+        return self.q("SELECT id, deck, front, back, word, state, interval, difficulty, lapses, reps, due "
+                      "FROM cards").fetchall()
+
+    def set_words(self, pairs: list[tuple[str, int]]) -> None:
+        """Cache the word each card teaches; [(word, card_id)]. Not a user-visible
+        change, so the version stays put."""
+        self.db.executemany("UPDATE cards SET word=? WHERE id=?", pairs)
+        self.db.commit()
+
+    def form_rules(self) -> dict[tuple[str, str], bool]:
+        return {(r[0], r[1]): bool(r[2]) for r in self.q("SELECT lemma_key, form, split FROM form_rules")}
+
+    def set_form_rule(self, lemma_key: str, form: str, split: bool | None) -> None:
+        if split is None:
+            self.q("DELETE FROM form_rules WHERE lemma_key=? AND form=?", (lemma_key, form))
+        else:
+            self.q("INSERT OR REPLACE INTO form_rules VALUES (?, ?, ?)", (lemma_key, form, int(split)))
+        self._commit()
+
+    def lemma_fixes(self) -> list[sqlite3.Row]:
+        return self.q("SELECT form_key, orig_key, urn, seq, start, lemma, pos FROM lemma_fixes").fetchall()
+
+    def set_lemma_fix(self, form_key: str, orig_key: str, lemma: str | None, pos: str = "",
+                      urn: str = "", seq: int = -1, start: int = -1) -> None:
+        """Use `lemma` for this form (lemma None: back to what the lemmatizer said).
+        With urn/seq/start only for that one word; otherwise wherever the
+        lemmatizer gave this form the headword orig_key."""
+        where = (form_key, orig_key, urn, seq, start)
+        self.q("DELETE FROM lemma_fixes WHERE form_key=? AND orig_key=? AND urn=? AND seq=? AND start=?",
+               where)
+        if lemma is not None:
+            self.q("INSERT INTO lemma_fixes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (*where, lemma, pos, time.time()))
+        self._commit()
+
+    # due cards ----------------------------------------------------------
+    def new_seen_today(self, now: float) -> int:
+        """New cards answered for the first time today (a card you reset counts again)."""
+        start = day_start_after(now, 0)
+        return self.q("SELECT COUNT(DISTINCT card_id) FROM reviews WHERE ts >= ? AND prev_state = 'new'",
+                      (start,)).fetchone()[0]
+
+    def due_cards(self, now: float, limit: int, deck: str | None = None) -> list[Card]:
+        """Cards to show now: failed cards first, then reviews, then new cards
+        (capped by the daily limit). Cards and decks you turned off are skipped."""
+        cond, args = _in_deck(deck)
+        active = ACTIVE
+        rows = self.q(
+            f"SELECT * FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {active} "
+            "ORDER BY CASE WHEN state IN ('learning','relearning') THEN 0 ELSE 1 END, due LIMIT ?",
+            [now, *args, limit]).fetchall()
+        cards = [_row_to_card(r) for r in rows]
+        room = min(limit - len(cards),
+                   self.setting_int("new_per_day") - self.new_seen_today(now))
+        if room > 0:
+            order = "random()" if self.setting("new_order") == "random" else "created, id"
+            rows = self.q(f"SELECT * FROM cards WHERE state = 'new' AND {cond} AND {active} "
+                          f"ORDER BY {order} LIMIT ?", [*args, room]).fetchall()
+            cards += [_row_to_card(r) for r in rows]
+        return cards
+
+    def due_count(self, now: float, deck: str | None = None) -> int:
+        cond, args = _in_deck(deck)
+        active = ACTIVE
+        reviews = self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? "
+                         f"AND {cond} AND {active}", [now, *args]).fetchone()[0]
+        new_total = self.q(f"SELECT COUNT(*) FROM cards WHERE state='new' AND {cond} AND {active}",
+                           args).fetchone()[0]
+        new_room = max(0, self.setting_int("new_per_day") - self.new_seen_today(now))
+        return reviews + min(new_total, new_room)
+
+    def next_due(self) -> float | None:
+        return self.q(f"SELECT MIN(due) FROM cards WHERE state != 'new' AND {ACTIVE}").fetchone()[0]
+
+    # decks --------------------------------------------------------------
+    def decks(self) -> list[str]:
+        return sorted((r[0] for r in self.q("SELECT DISTINCT deck FROM cards")), key=deck_order)
+
+    def deck_counts(self, now: float) -> dict[str, tuple[int, int, int]]:
+        """deck -> (cards due for review now, new cards, total cards, cards turned off),
+        own cards only. Due and new leave out cards that are turned off."""
+        return {r[0]: (r[1], r[2], r[3], r[4]) for r in self.q(
+            f"SELECT deck, SUM(state != 'new' AND due <= ? AND {ACTIVE}), SUM(state = 'new' AND {ACTIVE}), "
+            "COUNT(*), SUM(off) FROM cards GROUP BY deck", (now,))}
+
+    def paused(self) -> set[str]:
+        return {r[0] for r in self.q("SELECT name FROM paused_decks")}
+
+    def set_paused(self, deck: str, on: bool) -> None:
+        cond, args = _in_deck(deck, "deck")
+        names = [r[0] for r in self.q(f"SELECT DISTINCT deck FROM cards WHERE {cond}", args)]
+        if on:
+            self.db.executemany("INSERT OR IGNORE INTO paused_decks VALUES (?)", [(n,) for n in names])
+        else:
+            self.db.executemany("DELETE FROM paused_decks WHERE name=?", [(n,) for n in names])
+        self._commit()
+
+    def set_off(self, ids: list[int], off: bool) -> None:
+        """Turn cards off (kept, with their progress, but never shown) or back on."""
+        self.db.executemany("UPDATE cards SET off=? WHERE id=?", [(int(off), i) for i in ids])
+        self._commit()
+
+    def rename_deck(self, old: str, new: str) -> None:
+        new = clean_deck(new)
+        for table, col in (("cards", "deck"), ("paused_decks", "name")):
+            self.q(f"UPDATE OR IGNORE {table} SET {col} = ? || substr({col}, ?) "
+                   f"WHERE {col} = ? OR substr({col}, 1, ?) = ?",
+                   (new, len(old) + 1, old, len(old) + 2, old + "::"))
+        self._commit()
+
+    def delete_deck(self, deck: str) -> int:
+        cond, args = _in_deck(deck, "deck")
+        ids = [r[0] for r in self.q(f"SELECT id FROM cards WHERE {cond}", args)]
+        self.delete(ids)
+        self.q(f"DELETE FROM paused_decks WHERE {_in_deck(deck, 'name')[0]}", args)
+        self._commit()
+        return len(ids)
+
+    def card_ids(self, deck: str | None) -> list[int]:
+        cond, args = _in_deck(deck, "deck")
+        return [r[0] for r in self.q(f"SELECT id FROM cards WHERE {cond}", args)]
+
+    # browsing -----------------------------------------------------------
+    def search(self, text: str = "", deck: str | None = None, filt: str = "all",
+               sort: str = "next", descending: bool = False, now: float | None = None) -> list[Card]:
+        cond, args = _in_deck(deck)
+        f_sql = FILTERS.get(filt, "1=1")
+        sql = f"SELECT * FROM cards WHERE {cond} AND {f_sql}"
+        args += [now or time.time()] * f_sql.count("?")
+        if text:
+            sql += " AND (front LIKE ? OR back LIKE ?)"
+            args += [f"%{text}%"] * 2
+        order = SORTS.get(sort, SORTS["next"])
+        if descending:
+            order = ", ".join(f"{part} DESC" for part in order.split(", "))
+        return [_row_to_card(r) for r in self.q(f"{sql} ORDER BY {order}", args)]
+
+    # statistics ---------------------------------------------------------
+    def stats(self, now: float, deck: str | None = None) -> dict:
+        cond, args = _in_deck(deck)
+        start = day_start_after(now, 0)
+        counts = dict(self.q(
+            f"SELECT CASE WHEN state IN ('learning','relearning') THEN 'learning' ELSE state END, "
+            f"COUNT(*) FROM cards WHERE {cond} GROUP BY 1", args).fetchall())
+        rev_join = f"reviews r JOIN cards ON cards.id = r.card_id WHERE {cond}"
+        today = self.q(f"SELECT COUNT(*) FROM {rev_join} AND r.ts >= ?", [*args, start]).fetchone()[0]
+        month = start - 29 * 86400
+        ratings = {r: 0 for r in range(1, 11)}
+        ratings.update(dict(self.q(f"SELECT r.rating, COUNT(*) FROM {rev_join} AND r.ts >= ? "
+                                   "GROUP BY r.rating", [*args, month]).fetchall()))
+        # retention: how often review cards were remembered when they came up
+        n, ok = self.q(f"SELECT COUNT(*), SUM(r.rating >= 4) FROM {rev_join} AND r.ts >= ? "
+                       "AND r.prev_state = 'review'", [*args, month]).fetchone()
+        recall = ok / n if n else None
+
+        day_counts = [0] * 30
+        for (ts,) in self.q(f"SELECT r.ts FROM {rev_join} AND r.ts >= ?", [*args, month]):
+            idx = int((ts - month) // 86400)
+            if 0 <= idx < 30:
+                day_counts[idx] += 1
+
+        def studied(day_start):
+            return self.q("SELECT 1 FROM reviews WHERE ts >= ? AND ts < ? LIMIT 1",
+                          (day_start, day_start + 86400)).fetchone() is not None
+
+        # consecutive study days, ending today (or yesterday, if today isn't done yet)
+        streak, day = 0, start if studied(start) else start - 86400
+        while studied(day):
+            streak += 1
+            day -= 86400
+
+        forecast = [0] * 14
+        for (due,) in self.q(f"SELECT due FROM cards WHERE state != 'new' AND {cond} AND {ACTIVE} "
+                             "AND due < ?", [*args, start + 14 * 86400]):
+            forecast[max(0, int((due - start) // 86400))] += 1
+
+        review_due = self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? "
+                            f"AND {cond} AND {ACTIVE}", [now, *args]).fetchone()[0]
+        return {
+            "review_due": review_due,
+            "total": sum(counts.values()),
+            "new": counts.get("new", 0), "learning": counts.get("learning", 0),
+            "review": counts.get("review", 0),
+            "due": self.due_count(now, deck) if deck else self.due_count(now),
+            "reviewed_today": today, "streak": streak, "recall": recall, "recall_n": n,
+            "retention": self.retention(),
+            "ratings": ratings, "per_day": day_counts, "month_start": month,
+            "forecast": forecast, "today_start": start,
+        }
+
+    # import / export ----------------------------------------------------
+    def import_text(self, text: str, default_deck: str, reverse: bool = False) -> tuple[int, int]:
+        """Import cards from text. Understands:
+          * CSV or tab-separated:  front, back[, deck]   (a 'front,back' header is skipped)
+          * 'front : back' lines, with '#' comment lines
+        Returns (added, skipped as duplicates)."""
+        rows = parse_card_text(text)
+        existing = {(r[0], r[1], r[2]) for r in self.q("SELECT front, back, deck FROM cards")}
+        added = dupes = 0
+        now = time.time()
+        for front, back, deck in rows:
+            deck = clean_deck(deck or default_deck)
+            pairs = [(front, back)] + ([(back, front)] if reverse else [])
+            for f, b in pairs:
+                key = (f, b, deck)
+                if key in existing:
+                    dupes += 1
+                    continue
+                existing.add(key)
+                # keep file order: each card a hair later than the one before
+                self.add(f, b, deck, now=now + added * 1e-3, commit=False)
+                added += 1
+        self._commit()
+        return added, dupes
+
+    def import_cards(self, cards) -> tuple[int, int]:
+        """Add cards given as (front, back, deck, off), in order, skipping any
+        already here with the same front, back and deck. Cards with `off` set
+        come in turned off. Returns (added, skipped as duplicates)."""
+        existing = {(r[0], r[1], r[2]) for r in self.q("SELECT front, back, deck FROM cards")}
+        added = dupes = 0
+        now = time.time()
+        off_ids = []
+        for front, back, deck, off in cards:
+            key = (front.strip(), back.strip(), clean_deck(deck))
+            if key in existing:
+                dupes += 1
+                continue
+            existing.add(key)
+            card_id = self.add(*key, now=now + added * 1e-3, commit=False)
+            if off:
+                off_ids.append(card_id)
+            added += 1
+        self.db.executemany("UPDATE cards SET off=1 WHERE id=?", [(i,) for i in off_ids])
+        self._commit()
+        return added, dupes
+
+    def card_texts(self, deck: str | None = None) -> list[tuple[str, str, str]]:
+        """(front, back, deck) of every card in a deck and its sub-decks (all cards for None)."""
+        cond, args = _in_deck(deck, "deck")
+        return [tuple(r) for r in self.q(
+            f"SELECT front, back, deck FROM cards WHERE {cond} ORDER BY deck, created, id", args)]
+
+    def export_tsv(self, path: str, deck: str | None = None) -> int:
+        cond, args = _in_deck(deck, "deck")
+        rows = self.q(f"SELECT front, back, deck FROM cards WHERE {cond} ORDER BY deck, created, id",
+                      args).fetchall()
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, delimiter="\t", lineterminator="\n")
+            w.writerow(["front", "back", "deck"])
+            w.writerows([tuple(r) for r in rows])
+        return len(rows)
+
+    def backup(self, folder: str) -> str:
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, time.strftime("cards-%Y%m%d-%H%M%S.db"))
+        dst = sqlite3.connect(path)
+        self.db.backup(dst)
+        dst.close()
+        return path
+
+
+def clean_deck(name: str) -> str:
+    parts = [p.strip() for p in (name or "").split("::") if p.strip()]
+    return "::".join(parts) or "Default"
+
+
+_COLON = re.compile(r"\s+:\s+")
+
+
+def parse_card_text(text: str) -> list[tuple[str, str, str | None]]:
+    lines = [l for l in text.splitlines() if l.strip()]
+    body = [l for l in lines if not l.lstrip().startswith("#")]
+    sample = "\n".join(body[:50])
+    if sample.count("\t") == 0 and sum(bool(_COLON.search(l)) for l in body[:50]) >= len(body[:50]) / 2:
+        out = []
+        for l in body:
+            parts = _COLON.split(l.strip(), maxsplit=1)
+            if len(parts) == 2 and parts[0] and parts[1]:
+                out.append((parts[0].strip(), parts[1].strip(), None))
+        return out
+    # tab-separated when every line has a tab, even if the cards have more commas
+    # ('sum, esse, fuī, futūrum<tab>be'); otherwise whichever there's more of
+    tabbed = all("\t" in l for l in body[:50])
+    delimiter = "\t" if tabbed or sample.count("\t") >= sample.count(",") else ","
+    out = []
+    for i, row in enumerate(csv.reader(io.StringIO("\n".join(body)), delimiter=delimiter)):
+        row = [c.strip() for c in row]
+        if len(row) < 2 or not row[0] or not row[1]:
+            continue
+        if i == 0 and row[0].lower() == "front" and row[1].lower() == "back":
+            continue
+        out.append((row[0], row[1], row[2] if len(row) > 2 and row[2] else None))
+    return out
+
+
+def deck_order(deck: str):
+    """Sort key for deck names: level by level ('::'), numbers by value, so
+    'Ch 2' comes before 'Ch 10' and '1–100' before '101–200'."""
+    return [[(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"(\d+)", part.lower()) if p]
+            for part in deck.split("::")]
+
+
+WELCOME_CARDS = [
+    ("How does the 1-10 rating scale work?",
+     "1-3: you didn't remember it, so it comes back in minutes.\n"
+     "4-10: you remembered it. The higher the number, the easier it felt "
+     "and the longer until you see it again."),
+    ("What does rating a card 7 mean?",
+     "Right, with normal effort. 7 is neutral: the card's growth rate stays "
+     "the same. Above 7 speeds it up, below 7 slows it down."),
+    ("How do you answer a card with the keyboard?",
+     "Click the card or press {review}. Then Space shows the answer, 1-9 and "
+     "0 (for 10) rate it, and Esc puts it away."),
+    ("How do you add a card from any app?",
+     "Press {add}."),
+    ("Where do you edit, import or delete cards?",
+     "Click the tray icon, or right-click it and choose Manage cards."),
+]
+
+
+def seed_welcome(store: Store, review_key: str, add_key: str) -> None:
+    for front, back in WELCOME_CARDS:
+        store.add(front, back.format(review=review_key, add=add_key), "Welcome")

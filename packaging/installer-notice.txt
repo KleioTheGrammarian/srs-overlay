@@ -1,0 +1,7 @@
+Scriptorium is free software: you can share it and change it under the terms of the GNU General Public License, version 3 or (at your option) any later version.
+
+It comes with NO WARRANTY, to the extent the law allows.
+
+The full license is LICENSE.txt, in the folder Scriptorium installs to.
+
+Its Greek Top 1000 and Latin Top 1000 decks are under CC BY-SA 4.0. The dictionaries, texts and tools it downloads when you set it up keep their makers' own licenses, some of them for non-commercial use only: see Settings > About > Credits and licenses, or CREDITS.md in the same folder.

@@ -1,0 +1,559 @@
+"""The Grammars page: a shelf of reference grammars (Smyth) and a reader for
+them with contents, search, and links between sections."""
+from __future__ import annotations
+
+import os
+import queue
+import threading
+import tkinter as tk
+from tkinter import ttk
+
+import grammar
+from bookview import GOLD, History, LinkText, WordPopup, book_styles, shelf_card
+from reader import greek_family
+from theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+                   FlatButton, entry)
+
+SEARCH_HINT = "Search: a § number, or English, Greek or Latin words"
+
+
+class GrammarPage:
+    def __init__(self, mgr, parent):
+        self.mgr, self.app = mgr, mgr.app
+        s = self.s = mgr.s
+        self.family = greek_family(self.app.root)
+        self.gram = grammar.Grammar(os.path.join(self.app.dir, "grammar.db"))
+        self.book: str | None = None
+        self.page_no: int | None = None
+        self.n_pages = 0
+        self.toc_rows: list[dict] = []
+        self.page_item: dict[int, str] = {}       # page -> its deepest contents row
+        self.item_page: dict[str, int] = {}       # contents row -> page
+        self.sec_range: dict[int, tuple[str, str]] = {}
+        self.hist = History()
+        self.terms: list[str] = []
+        self.popup: WordPopup | None = None
+        self.installing: str | None = None
+        self.install_msg = ""
+        self.install_err = ""
+        self._q: queue.Queue = queue.Queue()
+        self._shelf_sig = None
+        self._quiet = False                         # selecting a contents row without opening it
+        book_styles(self.app.root, s)
+
+        f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
+        f.columnconfigure(0, weight=1)
+        f.rowconfigure(0, weight=1)
+        self.shelf = tk.Frame(f, bg=BG)
+        self.shelf.grid(row=0, column=0, sticky="nsew")
+        self.view = tk.Frame(f, bg=BG)
+        self.view.grid(row=0, column=0, sticky="nsew")
+        self._build_view()
+        self.shelf.tkraise()
+        self.showing = "shelf"
+
+    # ------------------------------------------------------------ shelf
+    def refresh(self):
+        if self.showing == "shelf":
+            self._fill_shelf()
+
+    def _fill_shelf(self, force=False):
+        books = self.gram.books()
+        sig = (tuple(sorted(books)), self.installing, self.install_msg, self.install_err,
+               tuple(self.app.store.languages()))
+        if sig == self._shelf_sig and not force:
+            return
+        self._shelf_sig = sig
+        s = self.s
+        for w in self.shelf.winfo_children():
+            w.destroy()
+        head = tk.Frame(self.shelf, bg=BG)
+        head.pack(fill="x")
+        tk.Label(head, text="Grammars", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left")
+        hint = tk.Label(self.shelf, text="Reference grammars of Ancient Greek and Latin. Section numbers (§) "
+                                         "are links to the section; click any Greek or Latin word to see what "
+                                         "it means and open it in the dictionaries.",
+                        bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+        hint.pack(fill="x", pady=(2, int(14 * s)))
+        hint.bind("<Configure>", lambda e: hint.config(wraplength=max(200, e.width - 4)))
+        langs = self.app.store.languages()
+        shown = [(bid, info) for lang in langs for bid, info in grammar.SOURCES.items()
+                 if info.get("lang", "grc") == lang]
+        last_lang = None
+        for bid, info in shown:
+            lang = info.get("lang", "grc")
+            if len(langs) > 1 and lang != last_lang:
+                tk.Label(self.shelf, text={"grc": "Greek", "la": "Latin"}[lang], bg=BG, fg=TEXT_DIM,
+                         font=("Segoe UI Semibold", 12), anchor="w").pack(fill="x", pady=(int(4 * s), int(6 * s)))
+            last_lang = lang
+            have = books.get(bid)
+            status = ""
+            if have:
+                details = f"{have['sections']:,} numbered sections  ·  {info['credit']}"
+                buttons = [("Open", lambda b=bid: self.open_book(b), "primary")]
+            else:
+                details = f"Not set up yet: downloads about {info['size_mb']} MB once, then works offline.  ·  " \
+                          f"{info['credit']}"
+                if self.installing == bid:
+                    buttons, status = [], self.install_msg or "Starting…"
+                else:
+                    buttons = [("Download and set up", lambda b=bid: self.install(b), "primary")]
+                    status = self.install_err
+            card = shelf_card(self.shelf, s, f"{info['short']} · {info['title']}",
+                              f"{info['author']}, {info['year']}", info["about"], details, buttons, status)
+            card.pack(fill="x", pady=(0, int(10 * s)))
+            if have:
+                for w in [card] + card.winfo_children():
+                    if isinstance(w, tk.Label):
+                        w.bind("<Double-1>", lambda e, b=bid: self.open_book(b))
+
+    def install(self, bid: str):
+        if self.installing:
+            return
+        self.installing, self.install_msg, self.install_err = bid, "Starting…", ""
+        self._fill_shelf()
+        self.gram.close()
+        data = self.app.dir
+
+        def work():
+            try:
+                grammar.install(bid, data, os.path.join(data, "sources"), log=lambda m: self._q.put(("log", m)))
+                self._q.put(("done", ""))
+            except Exception as e:  # noqa: BLE001 - shown to the user
+                self._q.put(("error", f"Couldn't set it up: {e}"))
+
+        threading.Thread(target=work, daemon=True).start()
+        self.frame.after(150, self._poll)
+
+    def _poll(self):
+        finished = None
+        while not self._q.empty():
+            kind, msg = self._q.get()
+            if kind == "log":
+                self.install_msg = msg.strip()
+            else:
+                finished = (kind, msg)
+        if finished is None:
+            if self.showing == "shelf":
+                self._fill_shelf()
+            self.frame.after(200, self._poll)
+            return
+        bid = self.installing
+        self.installing = None
+        self.gram.reload()
+        if finished[0] == "error":
+            self.install_err = finished[1]
+            self._fill_shelf()
+        else:
+            self.install_msg = ""
+            self._fill_shelf()
+            if self.mgr.page == "grammars" and self.showing == "shelf":
+                self.open_book(bid)
+
+    def languages_changed(self):
+        """Settings changed the languages you study: the shelf shows theirs."""
+        if self.showing == "shelf":
+            self._fill_shelf()
+
+    def show_shelf(self):
+        self._close_popup()
+        self.showing = "shelf"
+        self._fill_shelf(force=True)
+        self.shelf.tkraise()
+
+    # ------------------------------------------------------------ viewer
+    def _build_view(self):
+        s, v = self.s, self.view
+        v.columnconfigure(1, weight=1)
+        v.rowconfigure(1, weight=1)
+        bar = tk.Frame(v, bg=BG)
+        bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
+        FlatButton(bar, "‹ All grammars", self.show_shelf, kind="ghost", padx=8, pady=4).pack(side="left")
+        self.back_btn = FlatButton(bar, "←", self.back, kind="ghost", padx=8, pady=2, font=("Segoe UI", 12))
+        self.back_btn.pack(side="left", padx=(int(8 * s), 0))
+        self.fwd_btn = FlatButton(bar, "→", self.forward, kind="ghost", padx=8, pady=2, font=("Segoe UI", 12))
+        self.fwd_btn.pack(side="left")
+        self.title = tk.Label(bar, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 15))
+        self.title.pack(side="left", padx=(int(10 * s), 0))
+        self.search = entry(bar, width=40)
+        self.search.pack(side="right", ipady=4, ipadx=6)
+        self._placeholder(self.search, SEARCH_HINT)
+        self.search.bind("<Return>", lambda e: self.do_search())
+        self.search.bind("<Escape>", lambda e: self.clear_search())
+
+        # left: contents, or search results
+        left = self.left = tk.Frame(v, bg=SURFACE, width=int(330 * s))
+        left.grid(row=1, column=0, sticky="nsew", padx=(0, int(12 * s)))
+        left.grid_propagate(False)
+        left.columnconfigure(0, weight=1)
+        left.rowconfigure(1, weight=1)
+        lh = tk.Frame(left, bg=SURFACE, padx=int(12 * s), pady=int(8 * s))
+        lh.grid(row=0, column=0, sticky="ew")
+        self.left_title = tk.Label(lh, text="Contents", bg=SURFACE, fg=MUTED, font=("Segoe UI Semibold", 9),
+                                   anchor="w", justify="left")
+        self.left_title.pack(side="left", fill="x", expand=True)
+        self.clear_btn = FlatButton(lh, "Back to contents", self.clear_search, kind="ghost", font=F_SMALL,
+                                    padx=6, pady=1)
+        stack = tk.Frame(left, bg=SURFACE)
+        stack.grid(row=1, column=0, sticky="nsew")
+        stack.rowconfigure(0, weight=1)
+        stack.columnconfigure(0, weight=1)
+        self.toc_box = tk.Frame(stack, bg=SURFACE)
+        self.res_box = tk.Frame(stack, bg=SURFACE)
+        for box in (self.toc_box, self.res_box):
+            box.grid(row=0, column=0, sticky="nsew")
+            box.rowconfigure(0, weight=1)
+            box.columnconfigure(0, weight=1)
+        t = self.toc = ttk.Treeview(self.toc_box, style="Book.Treeview", columns=("range",), show="tree",
+                                    selectmode="browse")
+        t.column("#0", width=int(226 * s), stretch=True)
+        t.column("range", width=int(82 * s), stretch=False, anchor="e")
+        t.tag_configure("top", foreground=TEXT, font=("Segoe UI Semibold", 10))
+        t.grid(row=0, column=0, sticky="nsew")
+        sb = ttk.Scrollbar(self.toc_box, orient="vertical", command=t.yview)
+        sb.grid(row=0, column=1, sticky="ns")
+        t.configure(yscrollcommand=sb.set)
+        t.bind("<<TreeviewSelect>>", lambda e: self._toc_pick())
+        r = self.results = ttk.Treeview(self.res_box, style="Book.Treeview", columns=("snip",), show="tree",
+                                        selectmode="browse")
+        r.column("#0", width=int(62 * s), stretch=False)
+        r.column("snip", width=int(230 * s), stretch=True)
+        r.grid(row=0, column=0, sticky="nsew")
+        rsb = ttk.Scrollbar(self.res_box, orient="vertical", command=r.yview)
+        rsb.grid(row=0, column=1, sticky="ns")
+        r.configure(yscrollcommand=rsb.set)
+        r.bind("<<TreeviewSelect>>", lambda e: self._result_pick())
+        self.toc_box.tkraise()
+
+        # right: the page
+        right = tk.Frame(v, bg=BG)
+        right.grid(row=1, column=1, sticky="nsew")
+        right.rowconfigure(1, weight=1)
+        right.columnconfigure(0, weight=1)
+        nav = tk.Frame(right, bg=BG)
+        nav.grid(row=0, column=0, sticky="ew", pady=(0, int(4 * s)))
+        self.toc_btn = FlatButton(nav, "Hide contents", self.toggle_contents, kind="ghost", font=F_SMALL,
+                                  padx=8, pady=3)
+        self.toc_btn.pack(side="left")
+        self.prev_btn = FlatButton(nav, "‹ Previous", lambda: self.turn(-1), kind="ghost", font=F_SMALL,
+                                   padx=8, pady=3)
+        self.prev_btn.pack(side="left")
+        self.next_btn = FlatButton(nav, "Next ›", lambda: self.turn(1), kind="ghost", font=F_SMALL,
+                                   padx=8, pady=3)
+        self.next_btn.pack(side="right")
+        self.where = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL)
+        self.where.pack(side="left", fill="x", expand=True)
+        fam = self.family
+        styles = {
+            "": {"font": ("Segoe UI", 11), "foreground": TEXT_DIM},
+            "g": {"font": (fam, 13), "foreground": TEXT},
+            "gb": {"font": (fam, 13, "bold"), "foreground": TEXT},
+            "la": {"font": (fam, 12, "italic"), "foreground": TEXT},
+            "lab": {"font": (fam, 12, "bold"), "foreground": TEXT},
+            "b": {"font": ("Segoe UI Semibold", 11), "foreground": TEXT},
+            "i": {"font": ("Segoe UI", 11, "italic"), "foreground": TEXT_DIM},
+            "tr": {"font": ("Segoe UI", 11, "italic"), "foreground": GOLD},
+            "c": {"font": ("Segoe UI", 9), "foreground": MUTED},
+            "num": {"font": ("Segoe UI Semibold", 11), "foreground": ACCENT_HI},
+            "r": {"font": ("Segoe UI", 11), "foreground": ACCENT_HI, "underline": True},
+            "crumb": {"font": ("Segoe UI", 9), "foreground": MUTED, "spacing3": int(6 * s)},
+            "h0": {"font": ("Segoe UI Semibold", 19), "foreground": TEXT, "spacing1": int(4 * s),
+                   "spacing3": int(10 * s)},
+            "h1": {"font": ("Segoe UI Semibold", 16), "foreground": TEXT, "spacing1": int(4 * s),
+                   "spacing3": int(8 * s)},
+            "h2": {"font": ("Segoe UI Semibold", 14), "foreground": TEXT, "spacing1": int(4 * s),
+                   "spacing3": int(8 * s)},
+            "h3": {"font": ("Segoe UI Semibold", 12), "foreground": TEXT, "spacing1": int(4 * s),
+                   "spacing3": int(6 * s)},
+        }
+        self.text = LinkText(right, styles, s, bg=BG, on_word=self._word, on_ref=self._ref)
+        self.text.frame.grid(row=1, column=0, sticky="nsew")
+        tx = self.text.t
+        tx.tag_configure("para", spacing3=int(9 * s))
+        tx.tag_configure("dial", lmargin1=int(26 * s), lmargin2=int(26 * s))
+        tx.tag_configure("sech", spacing1=int(8 * s), spacing3=int(4 * s))
+        tx.tag_configure("foot", spacing1=int(18 * s))
+        tx.tag_raise("hover")
+        tx.tag_raise("sel")
+        tx.bind("<MouseWheel>", lambda e: self._close_popup(), add="+")
+        tx.bind("<ButtonPress-1>", lambda e: self._close_popup(), add="+")
+        for w in (tx, self.toc, self.results, self.search):
+            w.bind("<Alt-Left>", lambda e: self.back() or "break")
+            w.bind("<Alt-Right>", lambda e: self.forward() or "break")
+            w.bind("<Escape>", lambda e: self._close_popup(), add="+")
+
+    def toggle_contents(self):
+        """More room for the page (and its wide tables)."""
+        if self.left.winfo_ismapped():
+            self.left.grid_remove()
+            self.toc_btn.config(text="Show contents")
+        else:
+            self.left.grid()
+            self.toc_btn.config(text="Hide contents")
+
+    def _placeholder(self, e: tk.Entry, text: str):
+        def show(_=None):
+            if not e.get():
+                e.insert(0, text)
+                e.config(fg=MUTED)
+
+        def hide(_=None):
+            if e.get() == text:
+                e.delete(0, "end")
+            e.config(fg=TEXT)
+        e.bind("<FocusIn>", hide, add="+")
+        e.bind("<FocusOut>", show, add="+")
+        show()
+
+    def focus_search(self):
+        if self.showing == "view":
+            self.search.focus_set()
+            self.search.select_range(0, "end")
+
+    def open_book(self, bid: str):
+        if not self.gram.books().get(bid):
+            return
+        self.showing = "view"
+        self.view.tkraise()
+        if self.book != bid:
+            self.book = bid
+            info = self.gram.books()[bid]
+            self.title.config(text=f"{info['short']} · {info['title']}")
+            self.n_pages = self.gram.page_count(bid)
+            self._fill_toc()
+            self.hist = History()
+            self.clear_search()
+            self.show_page(0)
+        self._nav_state()
+
+    def _fill_toc(self):
+        t = self.toc
+        t.delete(*t.get_children())
+        self.toc_rows = self.gram.toc(self.book)
+        self.page_item, self.item_page = {}, {}
+        parents: list[str] = []
+        for e in self.toc_rows:
+            depth = e["depth"]
+            parents = parents[:depth]
+            parent = parents[-1] if parents else ""
+            rng = ""
+            if e["first"]:
+                rng = e["first"] if e["first"] == e["last"] else f"{e['first']}–{e['last']}"
+            iid = t.insert(parent, "end", text=e["title"], values=(rng,), tags=("top",) if depth == 0 else ())
+            parents.append(iid)
+            self.page_item[e["page"]] = iid            # the deepest heading on a page wins
+            self.item_page[iid] = e["page"]
+
+    # ------------------------------------------------------------ pages
+    def show_page(self, page: int, ord_: int | None = None, terms: list[str] | None = None, push: bool = True,
+                  y: float | None = None):
+        if self.book is None or not (0 <= page < self.n_pages):
+            return
+        self._close_popup()
+        cur = self.hist.current
+        if cur is not None:
+            cur["y"] = self.text.t.yview()[0]
+        if push:
+            self.hist.push({"page": page, "ord": ord_, "terms": terms or [], "y": None})
+        self.terms = terms or []
+        if page != self.page_no:
+            self._render(page)
+        hit = self.text.highlight(self.terms)
+        if y is not None:
+            self.text.t.update_idletasks()
+            self.text.t.yview_moveto(y)
+        elif ord_ is not None and ord_ in self.sec_range:
+            a, b = self.sec_range[ord_]
+            self.text.scroll_to(a, above=1)
+            self.text.flash(a, b)
+        elif hit:
+            self.text.scroll_to(hit, above=2)
+        else:
+            self.text.t.yview_moveto(0)
+        self._sync_toc(page)
+        self._nav_state()
+
+    def _render(self, page: int):
+        self.page_no = page
+        heads, crumbs, secs = self.gram.page(self.book, page)
+        lt = self.text
+        lt.clear()
+        self.sec_range = {}
+        if crumbs:
+            lt.write(" › ".join(crumbs) + "\n", "s_crumb")
+        for depth, title in heads:
+            lt.runs([[title, f"h{min(depth, 3)}"]])
+            lt.write("\n", f"s_h{min(depth, 3)}")
+        for sec in secs:
+            start = lt.t.index("end-1c")
+            extra = ("dial",) if "D" in sec["n"].split(" ") else ()      # Smyth's dialect notes
+            blocks = []
+            for kind, data in sec["blocks"]:          # tables one after another share their columns
+                if kind == "t" and blocks and blocks[-1][0] == "t":
+                    blocks[-1] = ["t", blocks[-1][1] + [[]] + data]
+                else:
+                    blocks.append([kind, data])
+            for kind, data in blocks:
+                if kind == "t":
+                    lt.table(data, extra, indent=int(26 * self.s) if extra else int(10 * self.s))
+                elif kind == "h":
+                    lt.runs(data, ("sech", "s_b") + extra)
+                    lt.write("\n", "sech", *extra)
+                else:
+                    lt.runs(data, ("para",) + extra)
+                    lt.write("\n", "para", *extra)
+            self.sec_range[sec["ord"]] = (start, lt.t.index("end-1c"))
+        # previous / next
+        lt.write("\n", "foot")
+        if page > 0:
+            lt.link("‹ " + self._page_title(page - 1), "prev")
+        if page < self.n_pages - 1:
+            if page > 0:
+                lt.write("      ")
+            lt.link(self._page_title(page + 1) + " ›", "next")
+        lt.write("\n")
+        lt.done()
+        heads_txt = heads[-1][1] if heads else (crumbs[-1] if crumbs else "")
+        nums = [x["n"].split(" ")[0] for x in secs if x["n"]]
+        span = ""
+        if nums:
+            span = f"§ {nums[0]}" if nums[0] == nums[-1] else f"§§ {nums[0]}–{nums[-1]}"
+        self.where.config(text="   ·   ".join(x for x in (heads_txt, span) if x))
+
+    def _page_title(self, page: int) -> str:
+        heads, crumbs, secs = self.gram.page(self.book, page)
+        title = heads[-1][1] if heads else (crumbs[-1] if crumbs else "")
+        nums = [x["n"].split(" ")[0] for x in secs if x["n"]]
+        return f"{title} (§ {nums[0]})" if nums and title else (title or (f"§ {nums[0]}" if nums else ""))
+
+    def _sync_toc(self, page: int):
+        iid = self.page_item.get(page)
+        if iid is None:                    # a page of sections without a heading of its own
+            for p in range(page, -1, -1):
+                if p in self.page_item:
+                    iid = self.page_item[p]
+                    break
+        if iid and self.toc.selection() != (iid,):
+            self._quiet = True
+            self.toc.selection_set(iid)
+            self.toc.see(iid)
+            self.toc.after_idle(lambda: setattr(self, "_quiet", False))
+
+    def _toc_pick(self):
+        if self._quiet:
+            return
+        sel = self.toc.selection()
+        if not sel:
+            return
+        page = self.item_page.get(sel[0])
+        if page is not None and page != self.page_no:
+            self.show_page(page)
+
+    def turn(self, step: int):
+        if self.page_no is not None:
+            self.show_page(self.page_no + step)
+
+    def show_section(self, ord_: int, terms=None):
+        page = self.gram.page_of(self.book, ord_)
+        if page is not None:
+            self.show_page(page, ord_, terms)
+
+    def back(self):
+        cur = self.hist.current
+        if cur is not None:
+            cur["y"] = self.text.t.yview()[0]
+        item = self.hist.back()
+        if item:
+            self.show_page(item["page"], item["ord"], item["terms"], push=False, y=item["y"])
+
+    def forward(self):
+        cur = self.hist.current
+        if cur is not None:
+            cur["y"] = self.text.t.yview()[0]
+        item = self.hist.forward()
+        if item:
+            self.show_page(item["page"], item["ord"], item["terms"], push=False, y=item["y"])
+
+    def _nav_state(self):
+        h = self.hist
+        self.back_btn.config(fg=TEXT if h.i > 0 else SURFACE_HI)
+        self.fwd_btn.config(fg=TEXT if h.i < len(h.items) - 1 else SURFACE_HI)
+        p = self.page_no or 0
+        self.prev_btn.config(fg=MUTED if p > 0 else BG)
+        self.next_btn.config(fg=MUTED if p < self.n_pages - 1 else BG)
+
+    # ------------------------------------------------------------ links
+    def _ref(self, target: str):
+        if target == "prev":
+            self.turn(-1)
+        elif target == "next":
+            self.turn(1)
+        else:
+            try:
+                self.show_section(int(target))
+            except ValueError:
+                pass
+
+    def _word(self, word: str, e):
+        self._close_popup()
+        if not word:
+            return
+        self.popup = WordPopup(self.view, self.text.t, self.app.lexicon, word, e.x, e.y, self.family, self.s,
+                               self.open_dictionary)
+
+    def _close_popup(self):
+        if self.popup is not None:
+            self.popup.close()
+            self.popup = None
+
+    def open_dictionary(self, word: str, dict_name: str | None):
+        page = self.mgr.pages.get("dicts")
+        if page is None:
+            return
+        self.mgr.show_page("dicts")
+        page.look_up(word, dict_name)
+
+    # ------------------------------------------------------------ search
+    def do_search(self):
+        q = self.search.get().strip()
+        if not q or q == SEARCH_HINT or self.book is None:
+            self.clear_search()
+            return
+        ord_ = self.gram.find_number(self.book, q)
+        if ord_ is not None:
+            self.clear_search()
+            self.show_section(ord_)
+            return
+        hits = self.gram.search(self.book, q)
+        terms = self.gram.terms(q)
+        r = self.results
+        r.delete(*r.get_children())
+        self._hits = {}
+        for h in hits:
+            label = f"§ {h['n']}" if h["n"] else "·"
+            iid = r.insert("", "end", text=label, values=(h["snippet"],))
+            self._hits[iid] = (h, terms)
+        more = "+" if len(hits) >= 400 else ""
+        self.left_title.config(text=f"{len(hits)}{more} sections with “{q}”" if hits else f"Nothing found for “{q}”")
+        self.clear_btn.pack(side="right")
+        self.res_box.tkraise()
+        if hits:
+            first = r.get_children()[0]
+            r.selection_set(first)
+            r.focus(first)
+
+    def _result_pick(self):
+        sel = self.results.selection()
+        if not sel or sel[0] not in getattr(self, "_hits", {}):
+            return
+        h, terms = self._hits[sel[0]]
+        self.show_section(h["ord"], terms)
+
+    def clear_search(self):
+        self.left_title.config(text="Contents")
+        self.clear_btn.pack_forget()
+        self.toc_box.tkraise()
+        if self.terms:
+            self.terms = []
+            self.text.highlight([])
+        return "break"

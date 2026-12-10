@@ -1,0 +1,189 @@
+"""How hard a Greek or Latin text is to read, as a level from 1 to 10.
+
+What a reader meets, measured four ways:
+  - new words: how many different words outside the core vocabulary (Wilfred
+    Major's list of the ~1,100 commonest headwords, about 80% of most Greek)
+    turn up per 100 words, counted in stretches of 1,000 words so a word that
+    keeps coming back is only new once;
+  - sentence length;
+  - verse (poetic word order and vocabulary);
+  - plain style: Koine narrative (the Gospels, the Septuagint) uses almost
+    none of the particles (μέν, δή, γε, ἄν, ἄρα…) of classical Attic, and reads
+    more easily than its vocabulary suggests.
+
+The weights come from fitting about 50 well-known texts to the order they're
+usually read in: the Gospel of John is level 1, Mark 2, Plato's shorter
+dialogues 3 to 4, Xenophon and Lysias 4, Herodotus 5, tragedy and Homer 7 to 8,
+Aeschylus and Pindar 9 and up. It sees vocabulary and sentence length but not
+syntax, so a text like Thucydides comes out easier than it reads.
+
+Latin is measured against the Dickinson College core list (about 1,000 words),
+and graded by how many new words per 100 are uncommon ones: outside both the
+core list and the words Whitaker's Words rates common (its frequency codes A to
+C), which tells the hard texts from the easy ones better than the core list
+alone. Sentence length and verse count too. Fitted to about 30 texts in the
+order a classics course reads them: Nepos 3, Cicero's speeches 4, Caesar and
+Pliny 5, Ovid 5 to 6, the Aeneid 7, Catullus, Horace and Lucretius 8, Juvenal
+and Statius 9, Persius 10. Texts hard for their syntax or allusions (Tacitus,
+Sallust, Propertius, Cicero's letters) come out easier than they read.
+
+Imported texts are graded from their own lemmatized words; texts in the catalog
+from a sample, lemmatized with the lookup table (tools/build_library.py
+--grade-catalog).
+"""
+from __future__ import annotations
+
+import json
+import re
+
+from greek import match_key
+
+WINDOW = 1000           # words per stretch
+MIN_WORDS = 150         # shorter than this: no grade
+HEAPS = 0.8             # different words grow as length ** HEAPS (for texts under WINDOW)
+SENT_END = re.compile("[.;·;·?!]")
+SENT_END_LA = re.compile("[.?!]+")           # in Latin a semicolon only joins clauses
+PARTICLES = {match_key(w) for w in "μέν δή γε ἄν που τοι περ ἄρα μήν τοίνυν γοῦν δῆτα ἀτάρ αὖ ἦ δήπου "
+                                   "μέντοι".split()}
+
+LABELS = {1: "Beginner", 2: "Beginner", 3: "Elementary", 4: "Elementary", 5: "Intermediate",
+          6: "Intermediate", 7: "Advanced", 8: "Advanced", 9: "Very hard", 10: "Very hard"}
+BANDS = [("1–2", "Beginner", 1, 3), ("3–4", "Elementary", 3, 5), ("5–6", "Intermediate", 5, 7),
+         ("7–8", "Advanced", 7, 9), ("9–10", "Very hard", 9, 11)]
+
+
+class Core(set):
+    """Keys of a core vocabulary. For Latin, .common also has the words Whitaker's
+    Words rates common (frequency A to C), core words included."""
+    common: frozenset = frozenset()
+
+
+COMMON_FREQ = 2         # Whitaker's frequency index: 0 = A (very frequent), 1 = B, 2 = C (common)
+
+
+def core_keys(lexicon_db) -> set[str]:
+    """Keys of the core vocabulary, from lexicon.db or latin.db (an open sqlite3 connection)."""
+    if lexicon_db is None:
+        return set()
+    try:
+        keys = {k for (k,) in lexicon_db.execute("SELECT key FROM shortdefs WHERE src='Major'")}
+    except Exception:  # noqa: BLE001  (latin.db, or no dictionaries built)
+        keys = set()
+    if keys:
+        return keys
+    try:                                        # latin.db: the Dickinson College core list
+        core = Core(k for (k,) in lexicon_db.execute("SELECT key FROM core"))
+        common = {match_key(lemma) for (lemma,) in lexicon_db.execute(
+            "SELECT lemma FROM wh_entries WHERE freq <= ?", (COMMON_FREQ,))}
+        core.common = frozenset(common | core)
+        return core
+    except Exception:  # noqa: BLE001
+        return set()
+
+
+def _new_per_100(seq: list[str], known) -> float:
+    """Different words outside `known` per 100 words, counted in stretches of WINDOW."""
+    n = len(seq)
+    if n >= WINDOW:
+        wins = [seq[i:i + WINDOW] for i in range(0, n - WINDOW + 1, WINDOW)]
+        if n - len(wins) * WINDOW >= WINDOW // 2:       # the last part, overlapping the one before
+            wins.append(seq[-WINDOW:])
+        return sum(len({k for k in w if k not in known}) for w in wins) / len(wins) / WINDOW * 100
+    # different words grow slower than length: scale up to a full stretch
+    return len({k for k in seq if k not in known}) / n * 100 * (WINDOW / n) ** (HEAPS - 1)
+
+
+def measure(passages, core: set[str], lang: str = "grc") -> dict | None:
+    """passages: iterable of (kind, text, keys), keys being the headword key of
+    every word that counts (names already left out). Returns the numbers the
+    level comes from, or None for a text too short to grade."""
+    seq: list[str] = []
+    sents = verse = 0
+    ends = SENT_END_LA if lang == "la" else SENT_END
+    for kind, text, keys in passages:
+        if kind not in ("p", "l"):
+            continue
+        sents += len(ends.findall(text))
+        seq.extend(keys)
+        if kind == "l":
+            verse += len(keys)
+    n = len(seq)
+    if n < MIN_WORDS or not core:
+        return None
+    new = _new_per_100(seq, core)
+    out = {"new": round(new, 2), "core": round(100 * sum(k in core for k in seq) / n, 1),
+           "sent": round(n / max(1, sents), 1), "verse": round(verse / n, 2), "words": n}
+    if lang == "la":
+        out["lang"] = "la"
+        common = getattr(core, "common", None)
+        if common:
+            out["rare"] = round(_new_per_100(seq, common), 2)
+    else:
+        out["prt"] = round(100 * sum(k in PARTICLES for k in seq) / n, 2)
+    return out
+
+
+def level(m: dict | None) -> float | None:
+    """1.0 to 10.99: the whole part is the level, the rest where in it the text falls."""
+    if not m:
+        return None
+    if m.get("lang") == "la":
+        sent, verse = min(m["sent"], 40), m["verse"]
+        if "rare" in m:
+            x = -1.24 + 0.82 * m["rare"] + 0.12 * sent + 1.12 * verse
+        else:                                   # graded before uncommon words were counted
+            x = -1.65 + 0.28 * m["new"] + 0.08 * sent + 1.34 * verse
+        return round(min(10.99, max(1.0, x)), 2)
+    plain = min(1.0, max(0.0, 1.5 - m.get("prt", 2.0)))
+    plain *= min(1.0, max(0.0, (30 - m["new"]) / 15))   # but not when the vocabulary is hard anyway
+    x = 1.25 + 0.12 * m["new"] + 0.13 * min(m["sent"], 40) + 2.5 * m["verse"] - 2.4 * plain
+    return round(min(10.99, max(1.0, x)), 2)
+
+
+def stale(m: dict | None) -> bool:
+    """Measured the old way, so worth measuring again: Latin from before uncommon
+    words were counted."""
+    return bool(m) and m.get("lang") == "la" and "rare" not in m
+
+
+def label(lvl: float | None) -> str:
+    return LABELS[int(lvl)] if lvl else ""
+
+
+def short(lvl: float | None) -> str:
+    """'4 · Elementary'"""
+    return f"{int(lvl)} · {label(lvl)}" if lvl else ""
+
+
+def explain(m: dict) -> str:
+    """Why a text has its level, in a sentence."""
+    if m["verse"] > 0.6:
+        kind = "verse"
+    elif m.get("lang") != "la" and m.get("prt", 2.0) < 1.0:
+        kind = "plain style (few particles, like the New Testament)"
+    elif m["verse"] < 0.2:
+        kind = "prose"
+    else:
+        kind = "prose and verse"
+    if m.get("lang") == "la":
+        rare = (f", {m['rare']:.0f} of them uncommon (outside the words Whitaker's Words rates common)"
+                if "rare" in m else "")
+        return (f"About {m['new']:.0f} new words in every 100 for a reader who knows the 1,000 core "
+                f"words{rare}; {m['core']:.0f}% of the running text is core vocabulary; sentences "
+                f"average {m['sent']:.0f} words; {kind}.")
+    return (f"About {m['new']:.0f} new words in every 100 for a reader who knows the 1,100 core words "
+            f"({m['core']:.0f}% of the running text is core vocabulary); sentences average "
+            f"{m['sent']:.0f} words; {kind}.")
+
+
+def load(info: str | None) -> dict | None:
+    if not info:
+        return None
+    try:
+        return json.loads(info)
+    except ValueError:
+        return None
+
+
+def dump(m: dict | None) -> str | None:
+    return json.dumps(m, separators=(",", ":")) if m else None

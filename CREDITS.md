@@ -1,0 +1,52 @@
+# Credits and licenses
+
+Scriptorium is free software under the GNU General Public License, version 3 or later, and comes with no warranty. It's built on dictionaries, texts and tools that their makers share freely. The installer carries only Scriptorium and the group after it; everything else is downloaded by your own computer, from its makers, when you set it up. Some of it is for non-commercial use only (CC BY-NC); CC BY-SA asks that what's made from it is shared alike.
+
+## Scriptorium
+
+| What | By | License |
+|---|---|---|
+| [Scriptorium](https://www.gnu.org/licenses/gpl-3.0.html)<br>Free software: you may share and change it under the GPL's terms. It comes with no warranty. The full text is LICENSE.txt in the program folder (LICENSE in the sources). | The Scriptorium authors | GNU GPL, version 3 or later |
+
+## Shipped with Scriptorium
+
+| What | By | License |
+|---|---|---|
+| [Greek Top 1000 (deck)](https://dcc.dickinson.edu/greek-core-list) | Words 1–524 and their meanings: Christopher Francese, Greek Core Vocabulary, Dickinson College Commentaries (2014). Words 525–1000: ranked by how often they occur in 1.5 million words of Perseus texts (54 works) read by OdyCy; their cards written for Scriptorium, checked against LSJ and Middle Liddell | CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA) |
+| [Latin Top 1000 (deck)](https://dcc.dickinson.edu/latin-core-list1) | Latin Core Vocabulary, Dickinson College Commentaries | CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA) |
+| [Python 3.14](https://www.python.org)<br>Built into the installed program, with the libraries it carries (OpenSSL, SQLite, libffi, bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, the Microsoft C runtime). Their licenses are in the program folder's licenses\Python.txt. | Python Software Foundation | PSF License Agreement |
+| [Tcl/Tk 8.6](https://www.tcl-lang.org)<br>Built into the installed program; draws its windows. | The Tcl/Tk authors | Tcl/Tk license (BSD-style) |
+| [PyInstaller](https://pyinstaller.org)<br>Its launcher starts the installed program. | The PyInstaller team | GPL 2.0 with an exception for the programs it builds |
+| [Inno Setup](https://jrsoftware.org)<br>Makes the installer. | Jordan Russell and Martijn Laan | Inno Setup License |
+
+## Greek: downloaded when you set it up
+
+| What | By | License |
+|---|---|---|
+| [LSJ, A Greek–English Lexicon](https://github.com/PerseusDL/lexica) | Liddell, Scott and Jones; Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
+| [Middle Liddell, An Intermediate Greek–English Lexicon](https://github.com/helmadik/MiddleLiddell)<br>Helma Dik asks that both Tufts and she be credited. | Liddell and Scott; Perseus Digital Library, Tufts University; Unicode edition by Helma Dik (Logeion) | CC BY-SA (Perseus); no license stated for the Unicode edition |
+| [Short definitions](https://github.com/alpheios-project/mjm)<br>The one-line meanings on cards and in the reader. | The Alpheios project: Wilfred Major's core list, Logeion and Middle Liddell | No license stated |
+| [Morpheus forms table](https://github.com/gcelano/LemmatizedAncientGreekXML)<br>Repairs the headwords the lemmatizer gets wrong. | Morpheus (Perseus Digital Library); table by Giuseppe G. A. Celano | CC BY-NC 4.0 (non-commercial) |
+| [OdyCy and its lookup table](https://huggingface.co/chcaa/grc_odycy_joint_sm)<br>Matches each Greek word to its headword. | Center for Humanities Computing, Aarhus University (trained on the Universal Dependencies Ancient Greek treebanks) | MIT |
+| [spaCy and the packages it needs](https://spacy.io)<br>Installed with OdyCy. | Explosion and others | MIT and other open licenses |
+| [Python 3.12 for OdyCy](https://github.com/astral-sh/python-build-standalone)<br>Installed with OdyCy. | Python Software Foundation; built by Astral (python-build-standalone) | PSF License Agreement and the licenses of its libraries |
+| [uv](https://github.com/astral-sh/uv)<br>Installs OdyCy's packages; deleted afterwards. | Astral | MIT or Apache 2.0 |
+| [Smyth, A Greek Grammar for Colleges](https://github.com/alpheios-project/grammar-smyth) | Herbert Weir Smyth; Perseus Digital Library, Tufts University; Alpheios project edition | CC BY-NC-SA 3.0 US (non-commercial) |
+
+## Latin: downloaded when you set it up
+
+| What | By | License |
+|---|---|---|
+| [Lewis & Short, A Latin Dictionary; Lewis, An Elementary Latin Dictionary](https://github.com/PerseusDL/lexica) | Charlton T. Lewis and Charles Short; Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
+| [Whitaker's Words](https://github.com/mk270/whitakers-words)<br>Latin word forms and short meanings. | William A. Whitaker | Free for any use (the author's own grant) |
+| [DCC Latin Core Vocabulary](https://dcc.dickinson.edu/latin-core-list1)<br>Text levels and the commonest words' meanings. | Dickinson College Commentaries | CC BY-SA |
+| [LatinCy lookups](https://github.com/latincy/la-latincy-lookups)<br>Matches Latin forms to headwords. | Patrick J. Burns | Code MIT; its data from Wiktionary (CC BY-SA 3.0) and Universal Dependencies treebanks (CC BY-NC-SA 3.0, non-commercial) |
+| [Allen & Greenough, New Latin Grammar](https://github.com/PerseusDL/canonical-pdlrefwk) | J. H. Allen and J. B. Greenough; Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
+
+## Texts: downloaded when you import them
+
+| What | By | License |
+|---|---|---|
+| [Perseus canonical-greekLit and canonical-latinLit](https://github.com/PerseusDL) | Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
+| [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek) | Open Greek and Latin | CC BY-SA 4.0 |
+| [Authors' and works' Greek names](https://www.wikidata.org) | Wikidata | CC0 |
