@@ -30,7 +30,7 @@ IDLE_BEFORE_POPUP_MS = 1500     # wait for a pause in your typing...
 MAX_WAIT_FOR_PAUSE_S = 90       # ...but not forever
 FIRST_POPUP_AFTER_S = 20
 
-MENU_REVIEW, MENU_ADD, MENU_MANAGE, MENU_PAUSE, MENU_QUIT = 1, 2, 3, 4, 9
+MENU_REVIEW, MENU_ADD, MENU_MANAGE, MENU_PAUSE, MENU_REVIEW_SEEN, MENU_QUIT = 1, 2, 3, 4, 5, 9
 
 
 class App:
@@ -78,6 +78,7 @@ class App:
         self.vocab = Vocab(self.store, self.library, self.lexicon)
         self.readers: dict = {}           # urn -> open Reader
         self.import_job = None            # a running text import (library_page.ImportJob)
+        self.quitting = False
         self.setup = None                 # setting up dictionaries and texts (firstrun.Setup)
         self.import_dialog = None
         self.odycy_ok: bool | None = None
@@ -104,12 +105,21 @@ class App:
 
     # ------------------------------------------------------------ loop
     def _pump(self):
+        """Tray clicks, the tray menu, the shortcuts and starting the app again all come
+        through here: one of them going wrong is logged, and the rest still work."""
         try:
             while True:
-                self._handle(self.events.get_nowait())
-        except queue.Empty:
-            pass
-        self.root.after(50, self._pump)
+                try:
+                    ev = self.events.get_nowait()
+                except queue.Empty:
+                    break
+                try:
+                    self._handle(ev)
+                except Exception:  # noqa: BLE001
+                    self._log_exception(*sys.exc_info())
+        finally:
+            if not self.quitting:
+                self.root.after(50, self._pump)
 
     def _handle(self, ev):
         kind = ev[0]
@@ -128,6 +138,8 @@ class App:
             cmd = ev[1]
             if cmd == MENU_REVIEW:
                 self.review_now()
+            elif cmd == MENU_REVIEW_SEEN:
+                self.review_seen()
             elif cmd == MENU_ADD:
                 self.open_card_dialog()
             elif cmd == MENU_MANAGE:
@@ -153,7 +165,9 @@ class App:
         if ov.visible or self.is_paused() or now < self.next_popup_at:
             self.waiting_since = None
             return
-        if self.store.due_count(now) == 0:
+        # nothing due: practice, if you asked for it (Settings: studied cards keep coming)
+        practice = (self.store.due_count(now) == 0)
+        if practice and not (self.store.setting("practice_popups") == "1" and self.store.has_seen()):
             return
         if self.typing:
             self.held_back = "a typing test is running"
@@ -167,7 +181,10 @@ class App:
                 and now - self.waiting_since < MAX_WAIT_FOR_PAUSE_S):
             return
         self.waiting_since = None
-        self.review_now(quiet=True)
+        if practice:
+            self.review_seen(quiet=True)
+        else:
+            self.review_now(quiet=True)
 
     def _slow_tick(self):
         self.changed(refresh_manager=False)
@@ -190,7 +207,23 @@ class App:
                     if nxt and nxt > now else "Add some cards to get started.")
             self.shell.balloon("Nothing due", when)
 
+    def review_seen(self, engage: bool = False, prev_fg: int = 0, quiet: bool = False,
+                    deck: str | None = None):
+        """Cards you've studied, never new ones: those due, then practice (see Store.seen_cards)."""
+        if self.overlay.visible:
+            return
+        cards = self.store.seen_cards(time.time(), self.store.setting_int("batch_size"), deck)
+        if cards:
+            self.overlay.present(cards, engage=engage, prev_fg=prev_fg)
+        elif not quiet:
+            self.shell.balloon("No cards studied yet",
+                               "Cards you've studied come up here; new ones never do.")
+
     def record(self, card, rating: int):
+        if card.practice:                   # practice: when it's due stays as it was
+            self.store.save_practice(card, rating, time.time())
+            self.changed()
+            return
         store = self.store
         new = scheduler.schedule(card.sched, rating, time.time(), None,
                                  store.retention(), store.setting_int("popup_minutes"), card.id)
@@ -233,6 +266,7 @@ class App:
         """Something changed: update tray tooltip, menu and manager."""
         now = time.time()
         due = self.store.due_count(now)
+        seen = self.store.seen_due_count(now)
         if self.is_paused():
             tip = "Scriptorium · paused"
         else:
@@ -240,6 +274,7 @@ class App:
         self.shell.set_tip(tip)
         self.shell.menu_items = [
             (MENU_REVIEW, f"Review now ({due} due)\t{self.hotkey(w32.HOTKEY_REVIEW)}"),
+            (MENU_REVIEW_SEEN, f"Review seen cards ({seen} due)" if seen else "Practise seen cards"),
             (MENU_ADD, f"Add card…\t{self.hotkey(w32.HOTKEY_ADD)}"),
             (MENU_MANAGE, "Manage cards…"),
             None,
@@ -254,6 +289,7 @@ class App:
                 r.cards_changed()
 
     def quit(self):
+        self.quitting = True
         if self.import_job:
             self.import_job.stop()
         self.shell.stop()

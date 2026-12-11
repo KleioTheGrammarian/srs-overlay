@@ -168,11 +168,17 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS catalog (
     urn TEXT PRIMARY KEY, author TEXT, title TEXT, source TEXT, edition TEXT, size INTEGER);
 CREATE TABLE IF NOT EXISTS names (id TEXT PRIMARY KEY, grc TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sections (
+    urn TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER NOT NULL, n TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS sections_urn ON sections(urn, seq);
 """
 # columns added later; Library adds them to older files
-ADDED_COLUMNS = {"works": ["author_grc TEXT", "title_grc TEXT", "grade_info TEXT"],
+ADDED_COLUMNS = {"works": ["author_grc TEXT", "title_grc TEXT", "grade_info TEXT", "parser INTEGER"],
                  "catalog": ["author_grc TEXT", "title_grc TEXT", "grade_info TEXT"]}
 SAMPLE_BYTES = 120_000          # how much of each catalog text is read to grade it
+# what read a work (works.parser): 2 keeps the sections that start inside a paragraph
+# (Plato's 173b–d inside a speech that starts at 173a); before, only the first was kept
+PARSER = 2
 
 
 def log(*a):
@@ -195,18 +201,55 @@ SKIP = {"note", "bibl", "speaker", "head", "rdg", "sic", "orig", "del", "fw", "r
         "figure", "label"}
 
 
-def text_of(el) -> str:
+def text_of(el, sections: bool = False) -> str:
     """Text of an element, leaving out notes, apparatus readings etc. (but keeping
-    the text that follows them)."""
+    the text that follows them). sections: mark where each section milestone is
+    ("\x00173b\x01"), for split_sections."""
     parts = [el.text or ""]
     for ch in el:
         tag = ch.tag.replace(TEI, "") if isinstance(ch.tag, str) else ""
         if tag == "gap":
             parts.append(" … ")
+        elif sections and tag == "milestone" and (ch.get("unit") or "").lower() == "section" and ch.get("n"):
+            parts.append(f"\x00{ch.get('n').strip()}\x01")
         elif tag not in SKIP:
-            parts.append(text_of(ch))
+            parts.append(text_of(ch, sections))
         parts.append(ch.tail or "")
     return "".join(parts)
+
+
+SECTION_MARK = re.compile("\x00([^\x01]*)\x01")
+STEPHANUS = re.compile(r"\d+[a-z]")       # a page and its part: 173a (Plato), 1094b (Aristotle)
+
+
+def split_sections(s: str) -> tuple[str, list[tuple[int, str]]]:
+    """Cleaned text with section marks in it (text_of(..., sections=True)) -> the text
+    without them, and [(where the section's first word starts, its number)]: 0 for one
+    that starts before the first word, the text's length for one after the last."""
+    pieces, marks, i, size = [], [], 0, 0
+    for m in SECTION_MARK.finditer(s):
+        pieces.append(s[i:m.start()])
+        size += len(pieces[-1])
+        marks.append((size, m.group(1)))
+        i = m.end()
+    pieces.append(s[i:])
+    joined = "".join(pieces)
+    # where a mark stood between two spaces, one goes; none at the start or end
+    keep, new_at = [], []
+    for ch in joined:
+        new_at.append(len(keep))
+        if ch == " " and (not keep or keep[-1] == " "):
+            continue
+        keep.append(ch)
+    new_at.append(len(keep))
+    text = "".join(keep).rstrip(" ")
+    out = []
+    for at, n in marks:
+        j = min(new_at[at], len(text))
+        while j < len(text) and text[j] == " ":       # at the word after it
+            j += 1
+        out.append((j, n))
+    return text, out
 
 
 def clean(s: str) -> str:
@@ -239,10 +282,13 @@ def parse_partial(xml: bytes):
         raise
 
 
-def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc") -> list[tuple[str, str, str]]:
+def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc",
+              sections: dict | None = None) -> list[tuple[str, str, str]]:
     """Return [(cite, kind, text)]: kind is 'p' (prose), 'l' (verse line),
     'sp' (speaker) or 'h' (heading). partial: xml is only the start of the file.
-    lang: 'grc' or 'la', the language of the words that make a passage worth keeping."""
+    lang: 'grc' or 'la', the language of the words that make a passage worth keeping.
+    sections: if given, filled with {passage index: [(offset, section)]} for the
+    sections that start inside a paragraph (its cite is the one it starts in)."""
     words = word_re(lang)
     root = parse_partial(xml) if partial else ET.fromstring(xml)
     units = citation_units(root)
@@ -260,9 +306,11 @@ def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc") -> list[tupl
     def has_textpart(el):
         return any(c.tag == f"{TEI}div" and c.get("type") == "textpart" for c in el)
 
-    def emit(cite, kind, text):
+    def emit(cite, kind, text, inside=None):
         text = clean(text)
         if text and words.search(text):
+            if inside and sections is not None:
+                sections[len(out)] = inside
             out.append((cite, kind, text))
 
     def walk_lines(el, cite):
@@ -322,21 +370,26 @@ def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc") -> list[tupl
 
     def prose_para(p, cite):
         """A prose paragraph. Dialogue speakers ('<label>ΣΩ.</label>') become an
-        'sp' item before it; Stephanus-style section milestones ('2a') its cite."""
+        'sp' item before it. Stephanus-style section milestones ('2a'): its cite is the
+        section it starts in (one before its first word, else the last one before it);
+        the ones after that are kept with where they start (sections)."""
         label = p.find(f".//{TEI}label")
         if label is not None:
             name = clean("".join(label.itertext()))
             if name:
                 out.append(("", "sp", name))
-        ms = [m.get("n") for m in p.iter(f"{TEI}milestone")
-              if (m.get("unit") or "").lower() == "section" and m.get("n")]
-        sec = ms[0] if ms else last_section[0]
-        if ms:
-            last_section[0] = ms[-1]
+        text, found = split_sections(clean(text_of(p, sections=True)))
+        at_start = [n for at, n in found if at == 0]
+        sec = at_start[-1] if at_start else last_section[0]
+        if found:
+            last_section[0] = found[-1][1]
+        inside = [(at, n) for at, n in found if 0 < at < len(text)]
         c = list(cite)
         if sec and c and sec.startswith(c[-1]) and sec != c[-1]:
             c[-1] = sec
-        emit(".".join(c), "p", text_of(p))
+        elif sec and c and STEPHANUS.fullmatch(sec) and any(n.startswith(c[-1]) for _, n in inside):
+            c[-1] = sec         # its page (Apology 18) starts inside it: it begins in the last one (17d)
+        emit(".".join(c), "p", text, inside)
 
     if has_textpart(edition):
         walk(edition, [])
@@ -678,6 +731,15 @@ def pick_engine(want: str, sources_dir: str):
 class Library:
     def __init__(self, path: str):
         self.db = sqlite3.connect(path, timeout=30)
+        # WAL: the app's window reads library.db while texts are saved, and neither waits
+        # for the other (the app sets it too: see library.use_wal)
+        try:
+            self.db.execute("PRAGMA busy_timeout = 1000")
+            self.db.execute("PRAGMA journal_mode = WAL")
+        except sqlite3.OperationalError:
+            pass
+        finally:
+            self.db.execute("PRAGMA busy_timeout = 30000")
         self.db.executescript(SCHEMA)
         for table, cols in ADDED_COLUMNS.items():
             have = {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}
@@ -719,9 +781,12 @@ class Library:
                             [(k, r[0], r[1], r[3]) for k, r in lk.keyed.items()])
         self.db.commit()
 
-    def save_work(self, urn, meta, edition, source, passages, tokens, engine):
+    def save_work(self, urn, meta, edition, source, passages, tokens, engine, sections=None):
         db = self.db
         db.execute("DELETE FROM passages WHERE urn=?", (urn,))
+        db.execute("DELETE FROM sections WHERE urn=?", (urn,))
+        db.executemany("INSERT INTO sections VALUES (?, ?, ?, ?)",
+                       [(urn, seq, at, n) for seq, marks in (sections or {}).items() for at, n in marks])
         db.execute("DELETE FROM work_forms WHERE urn=?", (urn,))
         forms: Counter = Counter()
         n_tokens = 0
@@ -742,10 +807,11 @@ class Library:
         db.executemany("INSERT INTO work_forms VALUES (?, ?, ?, ?, ?)",
                        [(urn, lid, fk, pos, n) for (lid, fk, pos), n in forms.items()])
         db.execute("INSERT OR REPLACE INTO works (urn, author, title, edition, source, n_tokens, engine, "
-                   "imported, author_grc, title_grc, grade_info) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   "imported, author_grc, title_grc, grade_info, parser) "
+                   "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    (urn, meta["author"], meta["title"], edition, source, n_tokens, engine,
                     time.time(), meta.get("author_grc", ""), meta.get("title_grc", ""),
-                    meta.get("grade_info")))
+                    meta.get("grade_info"), PARSER))
         db.commit()
         return n_tokens
 
@@ -1018,6 +1084,7 @@ def grade_catalog(lib: "Library", lookup: Lookup, morph: Morph | None, core: set
     t0 = time.time()
     with ThreadPoolExecutor(8) as ex:
         for i in range(0, len(todo), 48):         # a batch at a time: downloads wait for grading
+            levels = []                           # written when the batch is in, so the app isn't kept waiting
             for (urn, _, _), xml, err in ex.map(get, todo[i:i + 48]):
                 m = None
                 if xml is not None:
@@ -1036,9 +1103,10 @@ def grade_catalog(lib: "Library", lookup: Lookup, morph: Morph | None, core: set
                     failed += 1
                     log(f"  {urn}: couldn't be graded ({err})")
                     continue
-                lib.db.execute("UPDATE catalog SET grade_info=? WHERE urn=?", (grade.dump(m) or "{}", urn))
+                levels.append((grade.dump(m) or "{}", urn))
                 done += 1
-            lib.db.commit()
+            with lib.db:
+                lib.db.executemany("UPDATE catalog SET grade_info=? WHERE urn=?", levels)
             log(f"Graded {done:,} of {len(todo):,} ({time.time() - t0:.0f}s)…")
     log(f"Levels done: {done:,} works graded" + (f", {failed:,} failed (run it again to retry)" if failed else "")
         + ".")
@@ -1123,7 +1191,8 @@ def main():
     def process(urn, meta, edition, source, xml):
         t0 = time.time()
         lang = lang_of_urn(urn)
-        passages = parse_tei(xml, lang=lang)
+        marks: dict[int, list[tuple[int, str]]] = {}
+        passages = parse_tei(xml, lang=lang, sections=marks)
         if not passages:
             log(f"  {urn}: no {'Latin' if lang == 'la' else 'Greek'} text found, skipped")
             return
@@ -1143,7 +1212,7 @@ def main():
             toks = lemmatize_passages(engine, passages, resolver)
         if lang_core:
             meta["grade_info"] = grade.dump(grade_work(passages, toks, lang_core, lang)) or "{}"
-        n = lib.save_work(urn, meta, edition, source, passages, toks, engine.name)
+        n = lib.save_work(urn, meta, edition, source, passages, toks, engine.name, marks)
         unrec = sum(1 for (_, kind, _), pt in zip(passages, toks) if kind not in ("sp", "h")
                     for t in pt if words.fullmatch(t[2]) and t[4] not in ("PROPN", "PUNCT", "SYM")
                     and (t[4] == "X" or not known(t[3])))
@@ -1158,6 +1227,8 @@ def main():
             log(f"[{n}/{len(jobs)}] Fetching {urn}…")
             meta, edition, source, xml = from_github(urn, catalog)
             process(urn, meta, edition, source, xml)
+        except sqlite3.Error as e:
+            cant_save(lib, urn, e)
         except Exception as e:  # noqa: BLE001
             log(f"  {urn}: failed: {e}")
     for urn, meta, edition, source, xml in items:
@@ -1165,9 +1236,22 @@ def main():
             continue
         try:
             process(urn, meta, edition, source, xml)
+        except sqlite3.Error as e:
+            cant_save(lib, urn, e)
         except Exception as e:  # noqa: BLE001
             log(f"  {urn}: failed: {e}")
     log("Done.")
+
+
+def cant_save(lib: "Library", urn: str, e: Exception):
+    """The library database can't be written (busy for half a minute, or damaged):
+    every text after this one would be lost the same way, so stop and say so."""
+    try:
+        lib.db.rollback()
+    except sqlite3.Error:
+        pass
+    raise SystemExit(f"Stopped: {urn} couldn't be saved to the library ({e}). "
+                     "The texts before it are saved; import the rest again.")
 
 
 if __name__ == "__main__":

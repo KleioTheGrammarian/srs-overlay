@@ -21,10 +21,10 @@ from library import both_names, group_of, work_names
 from paths import nlp_venv
 from theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED,
                    SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry)
-from vocab import KNOWN_FROM, LEVEL_COLORS, LEVEL_HINTS, LEVEL_NAMES, parse_unit
+from vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_colors, parse_unit
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-BAR_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", "#E6E7EC"]
+BAR_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", "#E6E7EC"]   # Known: plain text is light grey here
 WARN = "#EE7D45"
 SOURCES = {"greekLit": "Perseus", "first1k": "First1KGreek", "latinLit": "Perseus (Latin)"}
 LANG_NAMES = {"grc": "Greek", "la": "Latin"}
@@ -127,19 +127,33 @@ class ToolJob:
         self.q.put(None)
 
     def _poll(self):
+        """Pass on what the tool printed; when it's finished, look at the library again
+        and say so. Anything here going wrong is logged, and the rest still happens:
+        otherwise the app would think the tool was still running."""
+        finished = False
         try:
             while True:
-                line = self.q.get_nowait()
+                try:
+                    line = self.q.get_nowait()
+                except queue.Empty:
+                    break
                 if line is None:
+                    finished = True
                     self.app.import_job = None
-                    self.app.library.reload()
-                    self.app.changed()
-                    self.on_done(self.proc.returncode)
-                    return
-                self.on_line(line)
-        except queue.Empty:
-            pass
-        self.app.root.after(150, self._poll)
+                    for step in (self.app.library.reload, self.app.changed,
+                                 lambda: self.on_done(self.proc.returncode)):
+                        self._guard(step)
+                    break
+                self._guard(lambda: self.on_line(line))
+        finally:
+            if not finished:
+                self.app.root.after(150, self._poll)
+
+    def _guard(self, fn):
+        try:
+            fn()
+        except Exception:  # noqa: BLE001
+            self.app._log_exception(*sys.exc_info())
 
     def stop(self):
         if self.proc.poll() is None:
@@ -159,13 +173,13 @@ class LibraryPage:
     def __init__(self, mgr, parent):
         self.mgr, self.app = mgr, mgr.app
         s = self.s = mgr.s
-        self.sort, self.sort_desc = "known", True
+        self.sort, self.sort_desc = "custom", False     # "custom": your order; else a column
         self.selected: str | None = None
         self.covs = {}
         self.grades: dict[str, dict | None] = {}
         self._todo: list[tuple[str, str]] = []  # ("count" | "grade", urn): work still to do, one per tick
         self._gen = 0
-        self._drag: dict | None = None      # a text being dragged onto a category
+        self._drag: dict | None = None      # a text or category being dragged
         f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
         f.columnconfigure(0, weight=1)
         f.rowconfigure(3, weight=1)
@@ -186,6 +200,8 @@ class LibraryPage:
             self.lang_chips[key] = c
         FlatButton(head, "Import texts…", self.open_import, kind="primary").pack(side="right")
         FlatButton(head, "New category…", lambda: self.new_category(), kind="ghost").pack(side="right", padx=(0, 8))
+        # sorted by a column: this goes back to the order you've put things in
+        self.order_btn = FlatButton(head, "Back to your order", self.your_order, kind="ghost")
         hint = self.hint = tk.Label(f, text=self._hint_text(self.app.store.languages()),
                                     bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
         hint.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 8))
@@ -201,7 +217,7 @@ class LibraryPage:
         wrap.grid(row=3, column=0, sticky="nsew")
         wrap.rowconfigure(0, weight=1)
         wrap.columnconfigure(0, weight=1)
-        cols = [("author", "Author", 215, False), ("title", "Title", 280, True), ("level", "Level", 118, False),
+        cols = self._cols = [("author", "Author", 215, False), ("title", "Title", 280, True), ("level", "Level", 118, False),
                 ("words", "Words", 70, False),
                 ("known", "Known", 64, False), ("cards", "In cards", 70, False), ("running", "Running text", 96, False)]
         # categories nest: a category's fold arrow is indented this far for each category it's in
@@ -229,6 +245,8 @@ class LibraryPage:
         t.bind("<B1-Motion>", self._motion)
         t.bind("<ButtonRelease-1>", self._release)
         t.bind("<Button-3>", self._menu)
+        t.bind("<Alt-Up>", lambda e: self.nudge(-1))
+        t.bind("<Alt-Down>", lambda e: self.nudge(1))
         t.bind("<<TreeviewOpen>>", lambda e: self._folded(False))
         t.bind("<<TreeviewClose>>", lambda e: self._folded(True))
         self.empty = tk.Frame(wrap, bg=SURFACE, padx=int(24 * s), pady=int(20 * s))
@@ -265,11 +283,13 @@ class LibraryPage:
         self.bar.bind("<Configure>", lambda e: self._draw_bar())
         leg = tk.Frame(d, bg=SURFACE)
         leg.grid(row=3, column=0, sticky="ew")
-        self.leg = []
+        self.leg, self.leg_squares = [], []
         for lvl in (4, 3, 2, 1, 0):
             row = tk.Frame(leg, bg=SURFACE)
             row.pack(fill="x")
-            tk.Label(row, text="■", bg=SURFACE, fg=BAR_COLORS[lvl], font=F_UI).pack(side="left")
+            sq = tk.Label(row, text="■", bg=SURFACE, fg=BAR_COLORS[lvl], font=F_UI)
+            sq.pack(side="left")
+            self.leg_squares.append(sq)
             name = tk.Label(row, text=LEVEL_NAMES[lvl], bg=SURFACE, fg=TEXT_DIM, font=F_SMALL)
             name.pack(side="left", padx=(4, 0))
             n = tk.Label(row, bg=SURFACE, fg=TEXT, font=F_SMALL)
@@ -302,6 +322,7 @@ class LibraryPage:
         FlatButton(btns, "Pre-read deck…", self.preread).pack(side="left", padx=(8, 0))
         FlatButton(btns, "Remove", self.remove, kind="ghost", font=F_SMALL).pack(side="right")
         self._bar_levels = [0] * 5
+        self.colors_changed()               # the bar's colours: yours or the usual ones
         # a category selected: its own buttons in place of the text's details
         self._text_parts = [self.bar, leg, self.d_running, unk_head, uw, btns]
         self.cat_btns = tk.Frame(d, bg=SURFACE)
@@ -361,9 +382,10 @@ class LibraryPage:
         return (f"Level: how hard a text is, from {scale}, judged by its vocabulary, sentence length and "
                 "style. Percentages count different words, leaving out names. Known: words whose card "
                 "you've passed (young, growing or known). In cards: any card, even one not studied yet. "
-                "Running text counts every word as you'd read it, repeats included. Sort texts into your "
-                "own categories, and categories into categories: drag a text or a category onto one, or "
-                "right-click it; click a category to fold it.")
+                "Running text counts every word as you'd read it, repeats included. Put texts and "
+                "categories in any order: drag one above or below another, or onto a category to put it "
+                "in there (Alt+↑ and Alt+↓ move the one picked). Click a column's heading to sort by it; "
+                "click a category to fold it.")
 
     def refresh(self):
         lib = self.app.library
@@ -440,24 +462,37 @@ class LibraryPage:
                 self._show(urn)
         if self._todo:
             self.app.root.after(1, lambda: self._count_next(gen))
-        elif self.sort not in ("author", "title"):
+        elif self.sort not in ("author", "title", "custom"):
             self._fill()                  # every number is in: sort by them now
 
     def _banner(self):
         lib = self.app.library
         # OdyCy reads Greek only: Latin texts have their own lemmatizer
-        old = [w for w in lib.works() if w["engine"] != "odycy" and lang_of_urn(w["urn"]) == "grc"] \
-            if "grc" in self.app.store.languages() else []
+        langs = self.app.store.languages()
+        works = {w["urn"]: w for w in lib.works() if lang_of_urn(w["urn"]) in langs}
+        old = [w for w in works.values() if w["engine"] != "odycy" and lang_of_urn(w["urn"]) == "grc"]
+        # read before the sections inside a paragraph were kept (Plato's 173b–d)
+        unsectioned = [u for u in lib.unsectioned() if u in works]
 
         def show(ok):
             if not self.frame.winfo_exists():
                 return
-            if ok and old and not getattr(self.app, "import_job", None):
+            busy = getattr(self.app, "import_job", None)
+            # reading again with the lookup table what OdyCy read would make it worse
+            again = [u for u in unsectioned if ok or works[u]["engine"] != "odycy"]
+            if ok and old and not busy:
                 self.banner_lbl.config(text=f"OdyCy is installed. Re-read {len(old)} text"
                                             f"{'s' if len(old) != 1 else ''} with it for more accurate "
                                             "word counts and parses.")
                 self.banner_btn.config(text=f"Re-read with OdyCy")
                 self.banner_btn._command = lambda: self.open_import(urns=[w["urn"] for w in old])
+                self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+            elif again and not busy:
+                n = len(again)
+                self.banner_lbl.config(text=f"Re-read {n} text{'s' if n != 1 else ''} to see every section "
+                                            "number inside a paragraph (173b, 173c…), not just the first.")
+                self.banner_btn.config(text="Re-read")
+                self.banner_btn._command = lambda: self.open_import(urns=again)
                 self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
             else:
                 self.banner.grid_remove()
@@ -470,9 +505,14 @@ class LibraryPage:
             return "…" if lang_of_urn(urn) in self.cores else ""
         return grade.short(grade.level(g)) or "–"
 
-    def _row(self, urn):
+    def _row(self, urn, indent: int | None = None):
+        """A text's row. indent: as far as the name of the category it's in (so a text after
+        a category inside the same one doesn't look as if it's in that category)."""
         w, c = self.works[urn], self.covs.get(urn)
         author, title = work_names(w)
+        if indent is None:
+            indent = max(0, self._depth(urn) - 1) if self.tree.exists(urn) else 0
+        author = getattr(self, "_padstr", " ") * indent + author
         if c is None:
             return (author, title, self._level(urn), "…", "", "", "")
         return (author, title, self._level(urn), f"{c.unique:,}", f"{c.pct(KNOWN_FROM):.0f}%", f"{c.pct(1):.0f}%",
@@ -494,73 +534,101 @@ class LibraryPage:
             self.sort_desc = not self.sort_desc
         else:
             self.sort, self.sort_desc = key, key not in ("author", "title")
+        self._headings()
         self._fill()
+
+    def your_order(self):
+        self.sort, self.sort_desc = "custom", False
+        self._headings()
+        self._fill()
+
+    def _headings(self):
+        """An arrow on the column it's sorted by, and the way back to your order."""
+        for key, title, *_ in self._cols:
+            arrow = (" ▼" if self.sort_desc else " ▲") if key == self.sort else ""
+            self.tree.heading(key, text=title + arrow)
+        if self.sort == "custom":
+            self.order_btn.pack_forget()
+        elif not self.order_btn.winfo_ismapped():
+            self.order_btn.pack(side="right", padx=(0, 8))
+
+    def _text_key(self, w):
+        """Texts you haven't placed yourself: by author, then title, as shown."""
+        return tuple(sort_key(x) for x in work_names(w))
+
+    def _arranged(self, lay, key) -> list[str]:
+        """What's listed in one place of layout() and shown here: in your order, or sorted
+        by a column (its categories first, in your order)."""
+        items = [i for i in lay.get(key, []) if i.startswith("cat:") or i in self.works]
+        if self.sort == "custom":
+            return items
+        texts = sorted((i for i in items if not i.startswith("cat:")), key=self._key, reverse=self.sort_desc)
+        return [i for i in items if i.startswith("cat:")] + texts
 
     def _fill(self):
         t = self.tree
         t.delete(*t.get_children())
         lib = self.app.library
-        order = sorted(self.works, key=self._key, reverse=self.sort_desc)
+        lay = lib.layout(self._text_key)
         cats = lib.categories()
         depth = 0
         if cats:
-            # categories in categories; in each, first the categories inside it, then its
-            # own texts (sorted the same way everywhere)
-            tree = self._cat_tree(cats)
-            kids = defaultdict(list)
-            for c, _ in tree:
-                kids[c["parent"]].append(c)
-            reach = {c["id"] for c, _ in tree}
-            of = lib.category_of()
-            where = {u: of[u] if of.get(u) in reach else lib.NONE for u in order}
-            texts = defaultdict(list)
-            for u in order:
-                texts[where[u]].append(u)
-            # texts filtered out (the other language), so a category holding only those is left out too
-            hidden = Counter(cid for u, cid in of.items() if u not in self.works and cid in reach)
-            tally: dict[int, tuple[int, int]] = {}
+            # categories in categories, and texts, each where you put it; a category
+            # holding only texts filtered out (the other language) is left out
+            tally: dict[str, tuple[int, int]] = {}
 
-            def count(cid):
+            def count(key):
                 """(texts shown, texts filtered out) in a category, all the way down."""
-                shown, other = len(texts[cid]), hidden[cid]
-                for c in kids[cid]:
-                    a, b = count(c["id"])
-                    shown, other = shown + a, other + b
-                tally[cid] = (shown, other)
+                shown = other = 0
+                for i in lay.get(key, []):
+                    if i.startswith("cat:"):
+                        a, b = count(i)
+                        shown, other = shown + a, other + b
+                    elif i in self.works:
+                        shown += 1
+                    else:
+                        other += 1
+                tally[key] = (shown, other)
                 return shown, other
 
-            for c in kids[lib.NONE]:
-                count(c["id"])
-            pad = self._pad()
+            for i in lay.get("", []):
+                if i != "cat:0":
+                    count(i)
+            named = {f"cat:{c['id']}": c for c in cats}
+            pad = self._padstr = self._pad()
 
-            def add(parent_iid, cid, d):
+            def add(parent_iid, key, d):
                 nonlocal depth
-                for c in kids[cid]:
-                    shown, other = tally[c["id"]]
-                    if other and not shown:
-                        continue
-                    depth = max(depth, d)
-                    gid = f"cat:{c['id']}"
-                    t.insert(parent_iid, "end", iid=gid, open=not c["collapsed"], tags=("cat",),
-                             values=(pad * d + c["name"], "", "", "", "", "", ""))
-                    add(gid, c["id"], d + 1)
-                    for urn in texts[c["id"]]:
-                        t.insert(gid, "end", iid=urn, values=self._row(urn))
-                    t.set(gid, "title", self._summary_of(gid))
+                for i in self._arranged(lay, key):
+                    if i == "cat:0":
+                        texts = self._arranged(lay, "cat:0")
+                        if texts:
+                            t.insert("", "end", iid="cat:0", open=not lib.collapsed_none(), tags=("cat",),
+                                     values=("Not in a category", self._cat_summary(texts), "", "", "", "", ""))
+                            for urn in texts:
+                                t.insert("cat:0", "end", iid=urn, values=self._row(urn, 0))
+                    elif i.startswith("cat:"):
+                        shown, other = tally.get(i, (0, 0))
+                        if other and not shown:
+                            continue
+                        depth = max(depth, d)
+                        c = named[i]
+                        t.insert(parent_iid, "end", iid=i, open=not c["collapsed"], tags=("cat",),
+                                 values=(pad * d + c["name"], "", "", "", "", "", ""))
+                        add(i, i, d + 1)
+                        t.set(i, "title", self._summary_of(i))
+                    else:
+                        t.insert(parent_iid, "end", iid=i, values=self._row(i, max(0, d - 1)))
 
-            add("", lib.NONE, 0)
-            if texts[lib.NONE]:
-                t.insert("", "end", iid="cat:0", open=not lib.collapsed_none(), tags=("cat",),
-                         values=("Not in a category", self._cat_summary(texts[lib.NONE]), "", "", "", "", ""))
-                for urn in texts[lib.NONE]:
-                    t.insert("cat:0", "end", iid=urn, values=self._row(urn))
+            add("", "", 0)
         else:
-            for urn in order:
-                t.insert("", "end", iid=urn, values=self._row(urn))
+            for urn in self._arranged(lay, "cat:0"):
+                t.insert("", "end", iid=urn, values=self._row(urn, 0))
         self._arrow_column(bool(cats), depth)
         sel = self.selected
         if sel and t.exists(sel):
             t.selection_set(sel)
+            t.focus(sel)
             if self._unfolded(sel):                   # see() would unfold a folded category
                 t.see(sel)
         else:
@@ -659,12 +727,10 @@ class LibraryPage:
             return None
         if row.startswith("cat:") and "indicator" in t.identify_element(e.x, e.y):
             return None                     # the arrow folds it by itself
-        if row == "cat:0":                  # "Not in a category" can't be moved: fold it now
-            self._fold(row, t.item(row, "open"))
-            return None
-        # a text or a category: dragged onto a category, it goes in there; a category
-        # clicked without dragging folds or unfolds when the button comes up
-        self._drag = {"row": row, "x": e.x, "y": e.y, "on": False, "target": None, "top": False}
+        # anything can be dragged: above or below another row to go there, or onto a
+        # category to go in it; a category clicked without dragging folds or unfolds
+        # when the button comes up
+        self._drag = {"row": row, "x": e.x, "y": e.y, "on": False}
         return None
 
     def _fold(self, gid, close: bool):
@@ -686,14 +752,11 @@ class LibraryPage:
         return "break"
 
     def _motion(self, e):
-        d, t, lib = self._drag, self.tree, self.app.library
+        d, t = self._drag, self.tree
         if not d:
             return None
         if not d["on"]:
             if abs(e.y - d["y"]) < 6 and abs(e.x - d["x"]) < 6:
-                return None
-            if not lib.categories():
-                self._drag = None           # nowhere to drop it
                 return None
             d["on"] = True
             t.configure(cursor="hand2")
@@ -701,43 +764,168 @@ class LibraryPage:
             t.yview_scroll(-1, "units")
         elif e.y > t.winfo_height() - 24:
             t.yview_scroll(1, "units")
-        row = t.identify_row(e.y)
-        gid = (row if row.startswith("cat:") else t.parent(row) or None) if row else None
-        moving = self._cat_id(d["row"])
-        d["top"] = False
-        if moving is not None:              # a category goes inside another one
-            if gid is None:
-                d["top"] = not row          # below the last row: to the top level
-            elif gid == "cat:0" or not lib.can_move_category(moving, self._cat_id(gid)):
-                gid = None
-        if gid != d["target"]:
-            if d["target"] and t.exists(d["target"]):
-                t.item(d["target"], tags=("cat",))
-            if gid:
-                t.item(gid, tags=("drop",))
-            d["target"] = gid
+        self._show_drop(self._drop_at(d["row"], e.y))
         return "break"
 
     def _release(self, e):
         d, self._drag = self._drag, None
         if not d:
             return None
-        t, lib = self.tree, self.app.library
+        t = self.tree
         if not d["on"]:
             if d["row"].startswith("cat:") and t.exists(d["row"]):
                 self._fold(d["row"], t.item(d["row"], "open"))
             return None
         t.configure(cursor="")
-        gid = d["target"]
-        if gid and t.exists(gid):
-            t.item(gid, tags=("cat",))
-        moving = self._cat_id(d["row"])
-        if moving is not None:
-            dest = self._cat_id(gid) if gid else (lib.NONE if d["top"] else None)
-            if dest is not None and dest != lib.category_parent(moving):
-                self.move_category(moving, dest)
-        elif gid and gid != t.parent(d["row"]):
-            self.move_to([d["row"]], self._cat_id(gid))
+        z = self._drop_at(d["row"], e.y)
+        self._show_drop(None)
+        if z:
+            self.place(d["row"], z["key"], z["anchor"], z["after"])
+        return "break"
+
+    def _container_of(self, iid) -> str:
+        """Where a row is listed in Library.layout()."""
+        p = self.tree.parent(iid)
+        return p if p else ("" if self._tree_col else "cat:0")
+
+    def _fits(self, item, key) -> bool:
+        """Can a text or category be listed there? Texts go in categories (or in none),
+        not among them at the top; Not in a category stays at the top."""
+        if item == "cat:0":
+            return key == ""
+        if item.startswith("cat:"):
+            return key == "" or (key != "cat:0" and self.app.library.can_move_category(
+                self._cat_id(item), self._cat_id(key)))
+        return key != "" or not self._tree_col
+
+    def _depth(self, iid) -> int:
+        n, p = 0, self.tree.parent(iid)
+        while p:
+            n, p = n + 1, self.tree.parent(p)
+        return n
+
+    def _drop_at(self, item, y) -> dict | None:
+        """Where a dragged row would go, let go of at y: {"key": where it's listed (see
+        Library.layout), "anchor": the row it goes before or after (None: last), "after",
+        and "line": (y, depth) of the line that shows where, or "into": the category it
+        goes in}. On a category's row: its top quarter is above it, its bottom quarter
+        below it (or first inside it, if it's open), the middle inside it."""
+        t = self.tree
+        row = t.identify_row(y)
+        if not row:                         # below the last row
+            rows = list(self._visible())
+            bb = t.bbox(rows[-1]) if rows else None
+            if not bb:
+                return None
+            if item.startswith("cat:"):     # a category: last at the top level
+                return {"key": "", "anchor": None, "after": True, "line": (bb[1] + bb[3], 0)}
+            row, frac = rows[-1], 1.0
+        else:
+            bb = t.bbox(row)
+            if not bb:
+                return None
+            frac = (y - bb[1]) / max(1, bb[3])
+        if row == item:
+            return None
+        key, depth = self._container_of(row), self._depth(row)
+        before = {"key": key, "anchor": row, "after": False, "line": (bb[1], depth)}
+        after = {"key": key, "anchor": row, "after": True, "line": (bb[1] + bb[3], depth)}
+        if row.startswith("cat:"):
+            into = {"key": row, "anchor": None, "after": True, "into": row}
+            kids = t.get_children(row)
+            if t.item(row, "open") and kids:
+                after = {"key": row, "anchor": kids[0], "after": False, "line": (bb[1] + bb[3], depth + 1)}
+            if self._container_of(item) == row:
+                into = None                 # it's in there already
+            zone = ([before, into] if frac < 0.25 else [after, into] if frac > 0.75 else
+                    [into, before if frac < 0.5 else after])
+        else:
+            zone = [before if frac < 0.5 else after]
+        for z in zone:
+            if z and z["anchor"] != item and self._fits(item, z["key"]):
+                return z
+        return None
+
+    def _show_drop(self, z):
+        """Light up the category a dragged row would go in, or draw a line where it'd go."""
+        t = self.tree
+        lit = getattr(self, "_lit", None)
+        if lit and lit != (z or {}).get("into") and t.exists(lit):
+            t.item(lit, tags=("cat",))
+        self._lit = (z or {}).get("into")
+        if self._lit:
+            t.item(self._lit, tags=("drop",))
+        line = getattr(self, "_line", None)
+        if line is None:
+            line = self._line = tk.Frame(t, bg=ACCENT_HI, height=max(2, int(2 * self.s)))
+        if z and z.get("line"):
+            y, depth = z["line"]
+            x = int(4 * self.s) + depth * self.indent if self._tree_col else 0
+            h = max(2, int(2 * self.s))
+            line.place(x=x, y=max(0, min(y - h // 2, t.winfo_height() - h)), width=max(10, t.winfo_width() - x),
+                       height=h)
+            line.lift()
+        else:
+            line.place_forget()
+
+    def _tree_iid(self, key) -> str | None:
+        """The row that holds what's listed in `key` (see Library.layout)."""
+        if key == "cat:0" and not self._tree_col:
+            return ""
+        return key if key == "" or self.tree.exists(key) else None
+
+    def place(self, item, key, anchor=None, after=False):
+        """Put a text or a category in `key` (see Library.layout), before or after `anchor`
+        (None: last), and unfold where it went. Sorted by a column, placing it next to
+        another keeps the order you see there, and the list goes back to your order."""
+        lib, t = self.app.library, self.tree
+        if not self._fits(item, key):
+            return
+        lay = lib.layout(self._text_key)
+        if item.startswith("cat:") and item != "cat:0":
+            cid, parent = self._cat_id(item), self._cat_id(key) if key else lib.NONE
+            if parent != lib.category_parent(cid):
+                name = self._cat_name(cid)
+                same = lib.find_category(name, parent)
+                if same is not None and same != cid:
+                    where = f"in {self._cat_name(parent)}" if parent else "at the top level"
+                    messagebox.showinfo("Move category", f"There's already a category called {name} {where}.",
+                                        parent=self.mgr.top)
+                    return
+                lib.move_category(cid, parent)
+        elif not item.startswith("cat:") and item not in lay.get(key, []):
+            lib.set_category([item], self._cat_id(key))
+        items = list(lay.get(key, []))
+        if anchor is not None and self.sort != "custom":
+            holder = self._tree_iid(key)
+            shown = list(t.get_children(holder)) if holder is not None else []
+            slots = [k for k, i in enumerate(items) if i in shown]
+            for k, i in zip(slots, shown):
+                items[k] = i
+            self.sort = "custom"
+            self._headings()
+        if item in items:
+            items.remove(item)
+        if anchor is not None and anchor in items:
+            items.insert(items.index(anchor) + (1 if after else 0), item)
+        else:
+            items.append(item)
+        lib.arrange(items)
+        if key == "cat:0":
+            lib.set_collapsed(lib.NONE, False)
+        elif key:
+            self._unfold_to(self._cat_id(key))   # open it, so you can see it went there
+        self.selected = item
+        self._fill()
+
+    def nudge(self, step: int, row=None):
+        """Move a row (else the one picked) one place up (-1) or down (1), among what's with it."""
+        t, sel = self.tree, row or self.selected
+        if sel and t.exists(sel):
+            sibs = list(t.get_children(t.parent(sel)))
+            k = sibs.index(sel) + step
+            if 0 <= k < len(sibs):
+                self.place(sel, self._container_of(sel), sibs[k], after=step > 0)
         return "break"
 
     def _unfold_to(self, cid: int):
@@ -754,31 +942,14 @@ class LibraryPage:
         return next((c["name"] for c in self.app.library.categories() if c["id"] == cid), "")
 
     def move_to(self, urns, cid: int):
-        lib = self.app.library
-        lib.set_category(urns, cid)
-        if cid == lib.NONE:
-            lib.set_collapsed(cid, False)
-        else:
-            self._unfold_to(cid)            # open it, so the text can be seen where it went
-        self.selected = urns[0]
-        self._fill()
+        """Put texts last in a category (NONE: in none)."""
+        for urn in urns:
+            self.place(urn, f"cat:{cid}")
 
     def move_category(self, cid: int, parent: int):
-        """Put a category inside another (NONE: at the top level)."""
-        lib = self.app.library
-        if not lib.can_move_category(cid, parent):
-            return
-        name = self._cat_name(cid)
-        same = lib.find_category(name, parent)
-        if same is not None and same != cid:
-            where = f"in {self._cat_name(parent)}" if parent else "at the top level"
-            messagebox.showinfo("Move category", f"There's already a category called {name} {where}.",
-                                parent=self.mgr.top)
-            return
-        lib.move_category(cid, parent)
-        self._unfold_to(parent)
-        self.selected = f"cat:{cid}"
-        self._fill()
+        """Put a category last inside another (NONE: at the top level)."""
+        if self.app.library.can_move_category(cid, parent):
+            self.place(f"cat:{cid}", self.app.library.container(parent))
 
     def new_category(self, urns=None, parent: int = 0):
         lib = self.app.library
@@ -867,6 +1038,7 @@ class LibraryPage:
             m.add_cascade(label="Move to category", menu=sub)
             if cur is not None and any(c["id"] == cur for c in cats):
                 m.add_command(label="Take out of its category", command=lambda: self.move_to([row], lib.NONE))
+            self._nudge_items(m, row)
             m.add_separator()
             m.add_command(label="Remove from library…", command=self.remove)
         else:
@@ -887,13 +1059,28 @@ class LibraryPage:
                     sub.add_command(label=("✓  " if c["id"] == cur else "     ") + indent * d + c["name"],
                                     command=lambda p=c["id"]: self.move_category(cid, p))
                 m.add_cascade(label="Move into", menu=sub)
+                self._nudge_items(m, row)
                 m.add_command(label="Delete category…", command=lambda: self.delete_category(cid))
+                m.add_separator()
+            elif row == "cat:0":
+                t.selection_set(row)
+                self._nudge_items(m, row)
                 m.add_separator()
             m.add_command(label="New category…", command=lambda: self.new_category())
             if cats:
                 m.add_command(label="Fold all", command=lambda: self.fold_all(True))
                 m.add_command(label="Unfold all", command=lambda: self.fold_all(False))
         m.tk_popup(e.x_root, e.y_root)
+
+    def _nudge_items(self, m, row):
+        """Move up and Move down, for a row with something above or below it."""
+        t = self.tree
+        sibs = list(t.get_children(t.parent(row)))
+        k = sibs.index(row)
+        if k > 0:
+            m.add_command(label="Move up", accelerator="Alt+↑", command=lambda: self.nudge(-1, row))
+        if k < len(sibs) - 1:
+            m.add_command(label="Move down", accelerator="Alt+↓", command=lambda: self.nudge(1, row))
 
     def _selected(self):
         sel = self.tree.selection()
@@ -986,6 +1173,13 @@ class LibraryPage:
         else:
             self.cat_btns.grid_remove()
 
+    def colors_changed(self):
+        """Your reader colours (Settings) colour the bar and its legend too."""
+        self.colors = [mine or usual for mine, usual in zip(level_colors(self.app.store), BAR_COLORS)]
+        for sq, lvl in zip(self.leg_squares, (4, 3, 2, 1, 0)):
+            sq.config(fg=self.colors[lvl])
+        self._draw_bar()
+
     def _draw_bar(self):
         cv = self.bar
         cv.delete("all")
@@ -1000,7 +1194,7 @@ class LibraryPage:
         for lvl in (4, 3, 2, 1, 0):
             part = w * self._bar_levels[lvl] / total
             if part > 0:
-                cv.create_rectangle(x, 0, x + part, h, fill=BAR_COLORS[lvl], width=0)
+                cv.create_rectangle(x, 0, x + part, h, fill=self.colors[lvl], width=0)
                 x += part
 
     # ------------------------------------------------------------ actions
@@ -1368,8 +1562,11 @@ class ImportDialog:
         self._running(True)
 
         last = [time.time()]
+        why = [""]                      # the tool's own words when it stops itself
 
         def line(l):
+            if l.startswith("Stopped: "):
+                why[0] = l
             if self.top.winfo_exists():
                 self._say(l)
                 if l.startswith("Graded ") and time.time() - last[0] > 4:
@@ -1379,7 +1576,7 @@ class ImportDialog:
         def done(code):
             if self.top.winfo_exists():
                 self._running(False)
-                self._say("Finished." if code == 0 else f"Stopped (exit code {code}).")
+                self._say("Finished." if code == 0 else why[0] or f"Stopped (exit code {code}).")
                 self._load()
                 self.picked -= self.have
                 if self.only_picked and not self.picked:

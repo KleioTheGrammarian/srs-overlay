@@ -71,6 +71,23 @@ deleted once the dictionaries are built, as only the built files are needed.
   *Hold cards back while a fullscreen app is in front* in Settings. When cards are being
   held back, the manager's sidebar says why.
 - It shows up to *Cards per pop-up* cards, then waits *Pop up every* minutes.
+- When nothing is due (the day's reviews and new cards are done), it stops, unless you
+  turn on *When nothing is due, keep popping up cards you've already studied, as practice*
+  in Settings (off to start). Then each pop-up brings studied cards as practice (see below),
+  so you can review all day.
+
+## Review seen cards and practice
+
+**Review seen cards**, under **Review now** in the manager's sidebar (also in the tray menu,
+and when you right-click a deck), never shows a new card, however many new ones are left
+for today. It shows the studied cards that are due first, as ordinary reviews. When fewer
+than a batch are due it fills up with studied cards that aren't due yet, as **practice**;
+with none due the button reads **Practise seen cards**. A practice card says *PRACTICE* at
+the top, and your answer **doesn't change anything**: not when the card is due, not its
+history, not your statistics. Practice only decides which cards come next: one you missed
+in practice comes back first, then the ones practised longest ago (or never), the nearest to
+due first. Like Review now, it uses the deck picked in the sidebar, and skips cards and decks
+that are turned off.
 
 ## The 1–10 scale and how cards are scheduled
 
@@ -148,8 +165,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
 - **Statistics**: what's due today, your streak, how often you remembered cards when
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
-- **Settings**: pop-up timing, the languages you study, how much you aim to remember,
-  new cards per day and their order, start with Windows, your data (open folder, back
+- **Settings**: pop-up timing and practice pop-ups, the languages you study, how much you
+  aim to remember, new cards per day and their order, the reader's colours, start with Windows, your data (open folder, back
   up, export all cards, export for Anki), and **Credits and licenses** (who made the
   dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
   sets how likely you should be to remember a card when it comes back: higher means
@@ -274,18 +291,29 @@ when the computer has just started.
 - **Categories**: sort your texts into your own categories (Greek, Latin, Plato, Year 2,
   Poetry…), and categories into categories, as deep as you like: Greek → Poetry → Homer.
   **New category…** makes one at the top level; right-click a category (or select it) →
-  **New category inside…** makes one in it. Drag a text onto a category to put it there,
-  or right-click a text → **Move to category**. Drag a category onto another to put it
-  inside, or right-click it → **Move into**, which can also take it back to the top level.
+  **New category inside…** makes one in it. Drag a text onto the middle of a category's
+  row to put it there (last), or right-click a text → **Move to category**. Drag a category
+  onto another to put it inside, or right-click it → **Move into**, which can also take it
+  back to the top level; let go of one below the last row to put it last at the top level.
   A name has to be unique only among its neighbours, so Poetry can sit under both Greek
   and Latin. Click a category to fold it or open it again (it stays that way). Its row
   shows how many texts it holds, counting the categories inside it, and their levels;
   right-click it, or select it, to rename, move or delete it. Deleting a category keeps
   everything in it: its texts and categories move up into the category it was in (from
   the top level, texts leave categories and its categories go to the top level), and a
-  category that meets one of the same name there is merged with it. Texts in no category
-  are listed under *Not in a category*. Inside each category its own categories come
-  first, by name, then its texts, sorted by the column you click.
+  category that meets one of the same name there is merged with it, and what was in it
+  takes its place. Texts in no category are listed under *Not in a category*.
+- **Your order**: put texts and categories in any order. Drag one above or below another
+  (a line shows where it'll go), in the same category or another; texts and categories
+  can mix, and *Not in a category* can go anywhere at the top level. **Alt+↑** and
+  **Alt+↓**, or right-click → **Move up** / **Move down**, move the one picked a place.
+  A new category goes after the other categories where you make it (above the texts
+  there); a new import goes last in *Not in a category*. What you haven't placed yourself comes last: categories by name, then texts
+  by author and title. Click a column's heading to
+  sort by it (each category's texts, after its categories); **Back to your order** returns
+  to yours. Dragging a text next to another while sorted keeps the order you see there as
+  your order. Your order is kept in `library.db`, with Greek and Latin texts each keeping
+  their place while only one language is shown.
 - **Most common words not in your cards**, and **Pre-read deck…** to turn the top ones
   into cards before you start (they go to `Pre-read::<title>`; untick any you don't want).
 
@@ -302,6 +330,11 @@ well you know them:
 | green | growing: 1–3 weeks |
 | plain | known: 3 weeks or more |
 
+Those are the usual colours: **Settings → Reader colours** changes any of them (click a
+colour to pick another; a sample line shows how they look on the page), and **Use the
+usual colours** puts them back. The Library's bars use the same colours. **Colours: off**
+in the reader's header shows every word plainly.
+
 - **Hover** a word for its headword, parse and gloss (bottom bar).
 - **Click** it for its dictionary entry on the right: Middle Liddell, or switch to LSJ;
   for Latin, Lewis, or switch to Lewis & Short. The box at the top looks up any word.
@@ -311,6 +344,10 @@ well you know them:
   partis, f.`, `ferō, ferre, tulī, lātum`) and on the back a short gloss, the form you met
   with its parse, and the sentence with its citation, all editable before saving.
 - **Pre-read this page…** makes cards for the page's words that aren't in your cards yet.
+- **Section numbers**: each paragraph starts with the section it starts in, and a section
+  that starts inside it (Plato's 173b–d, in a speech that starts at 173a) is shown, small,
+  before its first word. Texts imported before an update that kept these show only the
+  first; the Library page offers to **Re-read** them.
 - **Underlined grey** words have a headword no dictionary has, so they aren't counted
   (the legend shows how many are on the page). Right-click one and **Choose its
   headword…**; for any other word, **Wrong headword? Choose another…**. The dialog
@@ -392,7 +429,8 @@ for Greek: it's the classical canon with careful editions; First1KGreek adds
 Hellenistic, Roman-era and Christian authors. **Greek starter set** and **Latin starter
 set** tick ten well-known works of that language to begin with. Search works in English, Greek or Latin, Greek with or
 without accents (ξενοφων finds Ξενοφῶν). A catalog from before Latin was added has no
-Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** opens the same window with only the
+Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** (or **Re-read**, for texts imported
+before section numbers inside paragraphs were kept) opens the same window with only the
 texts to re-read listed and ticked; **Show the whole catalog** shows everything.
 **Levels in the catalog**: pick a level in the drop-down to see only texts of about that
 difficulty, or click **Level** to sort. Works in the catalog are graded from their first
@@ -597,7 +635,10 @@ Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (M
 forms), all SQLite, plus
 `backups\` and `sources\` (downloaded files the tools build from). Errors are logged to
 `error.log`. Keep the `data` folder when you update or move the program. Set
-`SCRIPTORIUM_DATA` to use another folder.
+`SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two
+companions, `library.db-wal` and `library.db-shm`: the library is in WAL mode, so the
+window reads it while an import saves texts. They go when it closes; to copy the folder
+by hand, quit Scriptorium first.
 
 It isn't kept in `%APPDATA%` because a program started from inside a Store-installed app
 (an AI assistant's terminal, for instance) gets that app's private copy of AppData. The

@@ -51,6 +51,11 @@ CREATE INDEX IF NOT EXISTS reviews_ts ON reviews(ts);
 CREATE INDEX IF NOT EXISTS reviews_card ON reviews(card_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS paused_decks (name TEXT PRIMARY KEY);
+-- practice (cards studied but not due, from Review seen cards or practice pop-ups):
+-- when each card was last practised and whether you missed it then. Never a review:
+-- it doesn't change when the card is due, or count in the statistics.
+CREATE TABLE IF NOT EXISTS practice (
+    card_id INTEGER PRIMARY KEY, ts REAL NOT NULL, missed INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS form_rules (
     lemma_key TEXT NOT NULL, form TEXT NOT NULL, split INTEGER NOT NULL,
     PRIMARY KEY (lemma_key, form));
@@ -76,6 +81,8 @@ DEFAULT_SETTINGS = {
     "popup_minutes": "15",      # how often a batch may pop up
     "batch_size": "3",          # cards per pop-up
     "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
+    "practice_popups": "0",     # 1 = when nothing is due, pop-ups bring studied cards as practice
+    "level_colors": "",         # your reader colours: JSON list, one per level ("" = the usual one)
     "new_per_day": "20",        # new cards introduced per day
     "new_order": "added",       # added | random
     "seeded": "0",              # welcome deck added on first run
@@ -121,6 +128,7 @@ class Card:
     created: float
     sched: CardState
     off: bool = False             # turned off: never comes up for review
+    practice: bool = False        # shown as practice (not due): answering it changes nothing
 
 
 def _row_to_card(row: sqlite3.Row) -> Card:
@@ -259,6 +267,7 @@ class Store:
     def delete(self, card_ids: list[int]) -> None:
         self.db.executemany("DELETE FROM cards WHERE id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM reviews WHERE card_id=?", [(i,) for i in card_ids])
+        self.db.executemany("DELETE FROM practice WHERE card_id=?", [(i,) for i in card_ids])
         self._commit()
 
     def move(self, card_ids: list[int], deck: str) -> None:
@@ -364,6 +373,47 @@ class Store:
                           f"ORDER BY {order} LIMIT ?", [*args, room]).fetchall()
             cards += [_row_to_card(r) for r in rows]
         return cards
+
+    def seen_cards(self, now: float, limit: int, deck: str | None = None) -> list[Card]:
+        """Cards you've studied, never new ones (Review seen cards; pop-ups when nothing is
+        due): the ones due first, as reviews (failed cards first). Then, to fill the batch,
+        ones not due yet, as practice (card.practice): one you missed in practice first,
+        then the ones practised longest ago, or never, the nearest to due first."""
+        cond, args = _in_deck(deck)
+        rows = self.q(
+            f"SELECT * FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {ACTIVE} "
+            "ORDER BY CASE WHEN state IN ('learning','relearning') THEN 0 ELSE 1 END, due LIMIT ?",
+            [now, *args, limit]).fetchall()
+        cards = [_row_to_card(r) for r in rows]
+        if len(cards) < limit:
+            rows = self.q(
+                f"SELECT cards.* FROM cards LEFT JOIN practice p ON p.card_id = cards.id "
+                f"WHERE state != 'new' AND due > ? AND {cond} AND {ACTIVE} "
+                "ORDER BY COALESCE(p.missed, 0) DESC, COALESCE(p.ts, 0), due, cards.id LIMIT ?",
+                [now, *args, limit - len(cards)]).fetchall()
+            for r in rows:
+                card = _row_to_card(r)
+                card.practice = True
+                cards.append(card)
+        return cards
+
+    def seen_due_count(self, now: float, deck: str | None = None) -> int:
+        """Studied cards due now (what Review seen cards has to review, before practice)."""
+        cond, args = _in_deck(deck)
+        return self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {ACTIVE}",
+                      [now, *args]).fetchone()[0]
+
+    def has_seen(self, deck: str | None = None) -> bool:
+        """Is there a studied card that can come up (for practice)?"""
+        cond, args = _in_deck(deck)
+        return self.q(f"SELECT 1 FROM cards WHERE state != 'new' AND {cond} AND {ACTIVE} LIMIT 1",
+                      args).fetchone() is not None
+
+    def save_practice(self, card: Card, rating: int, now: float) -> None:
+        """A practice answer: remembered for picking the next practice cards, nothing else."""
+        self.q("INSERT OR REPLACE INTO practice VALUES (?, ?, ?)",
+               (card.id, now, int(scheduler.grade(rating) == scheduler.AGAIN)))
+        self._commit()
 
     def due_count(self, now: float, deck: str | None = None) -> int:
         cond, args = _in_deck(deck)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import glob
+import json
 import os
 import re
 import time
@@ -21,6 +22,7 @@ from mnemotype_page import MnemoTypePage
 from scheduler import (DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap,
                        recall_chance)
 from store import deck_order
+from vocab import LEVEL_HINTS, LEVEL_NAMES, level_colors
 from theme import (ACCENT, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED,
                    ON_COLOR, RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton,
                    check_images, entry, text_box)
@@ -135,9 +137,15 @@ class Manager:
 
         tk.Label(sb, text="Scriptorium", bg=SIDEBAR, fg=TEXT, font=("Segoe UI Semibold", 13)
                  ).grid(row=0, column=0, sticky="w", padx=(4, 0))
-        self.review_btn = FlatButton(sb, "Review now", lambda: self.app.review_now(deck=self.deck),
+        rv = tk.Frame(sb, bg=SIDEBAR)
+        rv.grid(row=1, column=0, sticky="ew", pady=(int(14 * s), int(10 * s)))
+        self.review_btn = FlatButton(rv, "Review now", lambda: self.app.review_now(deck=self.deck),
                                      kind="primary", pady=int(7 * s))
-        self.review_btn.grid(row=1, column=0, sticky="ew", pady=(int(14 * s), int(10 * s)))
+        self.review_btn.pack(fill="x")
+        # cards you've studied only, never new ones; when none are due, practice
+        self.seen_btn = FlatButton(rv, "Review seen cards", lambda: self.app.review_seen(deck=self.deck),
+                                   font=F_SMALL, pady=int(4 * s))
+        self.seen_btn.pack(fill="x", pady=(int(6 * s), 0))
 
         nav = tk.Frame(sb, bg=SIDEBAR)
         nav.grid(row=2, column=0, sticky="ew")
@@ -259,11 +267,13 @@ class Manager:
         m = menu(self.top)
         if row == ALL:
             m.add_command(label="Review now", command=lambda: self.app.review_now())
+            m.add_command(label="Review seen cards", command=lambda: self.app.review_seen())
             m.add_command(label="Export all cards…", command=lambda: self.export(None))
             m.add_command(label="Export all for Anki…", command=lambda: self.export_anki(None))
         else:
             on = self._deck_state.get(row) == "on"
             m.add_command(label="Review this deck now", command=lambda: self.app.review_now(deck=row))
+            m.add_command(label="Review its seen cards", command=lambda: self.app.review_seen(deck=row))
             m.add_command(label="Add card here…", command=lambda: self.app.open_card_dialog(deck=row))
             m.add_separator()
             m.add_command(label="Turn this deck off" if on else "Turn this deck on",
@@ -429,6 +439,8 @@ class Manager:
         due = self.app.store.due_count(time.time(), self.deck) if self.deck else \
             self.app.store.due_count(time.time())
         self.review_btn.config(text=f"Review now  ·  {due} for today" if due else "Review now")
+        seen = self.app.store.seen_due_count(time.time(), self.deck or None)
+        self.seen_btn.config(text=f"Review seen cards  ·  {seen} due" if seen else "Practise seen cards")
         self.refresh_tree()
         self.refresh_pause()
         self.refresh_page()
@@ -981,6 +993,18 @@ class SettingsPage:
         self._check(body, "Hold cards back while a fullscreen app is in front "
                           "(games, videos)", self.fullscreen,
                     lambda: store.set_setting("skip_fullscreen", int(self.fullscreen.get())))
+        self.practice = tk.BooleanVar(value=store.setting("practice_popups") == "1")
+        self._check(body, "When nothing is due, keep popping up cards you've already studied, as practice",
+                    self.practice, lambda: (store.set_setting("practice_popups", int(self.practice.get())),
+                                            self.app.changed()))
+        tk.Label(body, text="So you can review all day: once the day's reviews and new cards are done, each "
+                            "pop-up brings studied cards, the ones you missed in practice first, then the "
+                            "ones practised longest ago. Practice never changes when a card is due, and "
+                            "isn't counted in your statistics. Review seen cards, under Review now, does the "
+                            "same whenever you like (due cards first).",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
 
         self._section(body, "Languages I study")
         langs = store.languages()
@@ -1028,6 +1052,39 @@ class SettingsPage:
             "new_order", "random" if self.order.get() == "Shuffled" else "added"))
         self.order.grid(row=self.row, column=1, sticky="w", pady=4)
         self.row += 1
+
+        self._section(body, "Reader colours")
+        tk.Label(body, text="Words in the reader are coloured by how well you know them, and the Library's "
+                            "bars use the same colours. Click a colour to change it.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        self.row += 1
+        self.swatches = []
+        for lvl in range(5):
+            self._label(body, LEVEL_NAMES[lvl])
+            wrap = tk.Frame(body, bg=BG)
+            wrap.grid(row=self.row, column=1, sticky="w", pady=3)
+            sw = tk.Label(wrap, width=5, bg=BG, cursor="hand2", highlightthickness=1, highlightbackground=LINE)
+            sw.pack(side="left", ipady=int(2 * s))
+            code = tk.Label(wrap, bg=BG, fg=TEXT_DIM, font=F_SMALL, cursor="hand2", width=10, anchor="w")
+            code.pack(side="left", padx=(8, 0))
+            if LEVEL_HINTS[lvl]:
+                tk.Label(wrap, text=LEVEL_HINTS[lvl], bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(4, 0))
+            for w in (sw, code):
+                w.bind("<ButtonRelease-1>", lambda e, l=lvl: self.pick_color(l))
+            self.swatches.append((sw, code))
+            self.row += 1
+        # how they look on the reader's page, one word for each level
+        self.sample = tk.Frame(body, bg=BG, highlightthickness=1, highlightbackground=LINE,
+                               padx=int(14 * s), pady=int(8 * s))
+        self.sample.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(int(8 * s), 0))
+        self.row += 1
+        self.sample_words = []
+        self._sample_text()
+        FlatButton(body, "Use the usual colours", lambda: self.save_colors([""] * 5), kind="ghost",
+                   font=F_SMALL).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.row += 1
+        self.show_colors()
 
         self._section(body, "Shortcuts")
         self.keys = tk.Label(body, bg=BG, fg=TEXT, font=F_UI, justify="left", anchor="w")
@@ -1105,6 +1162,56 @@ class SettingsPage:
         self.app.store.regap_all()
 
     # ------------------------------------------------------------ OdyCy
+    # ------------------------------------------------------------ reader colours
+    def _sample_text(self):
+        """A line in the reader's font, its words coloured one level each."""
+        from reader import greek_family
+        for w in self.sample_words:
+            w.destroy()
+        langs = self.app.store.languages()
+        words = ("ἐν ἀρχῇ ἦν ὁ λόγος" if "grc" in langs else "arma virumque canō Trōiae quī").split()
+        font = (greek_family(self.app.root), max(11, self.app.store.setting_int("reader_font") - 2))
+        self.sample_words = [tk.Label(self.sample, text=w, bg=BG, font=font) for w in words]
+        for w in self.sample_words:
+            w.pack(side="left", padx=(0, int(8 * self.s)))
+
+    def _my_colors(self) -> list[str]:
+        try:
+            mine = json.loads(self.app.store.setting("level_colors") or "[]")
+        except ValueError:
+            mine = []
+        mine = [c if isinstance(c, str) else "" for c in (mine if isinstance(mine, list) else [])]
+        return (mine + [""] * 5)[:5]
+
+    def show_colors(self):
+        colors = level_colors(self.app.store)
+        for lvl, (sw, code) in enumerate(self.swatches):
+            sw.config(bg=colors[lvl] or TEXT)
+            code.config(text=colors[lvl].upper() if colors[lvl] else "plain text")
+        for lvl, w in enumerate(self.sample_words):
+            w.config(fg=colors[lvl] or TEXT)
+
+    def pick_color(self, lvl: int):
+        from tkinter import colorchooser
+        now = level_colors(self.app.store)[lvl] or TEXT
+        _, picked = colorchooser.askcolor(color=now, parent=self.mgr.top,
+                                          title=f"Colour for {LEVEL_NAMES[lvl].lower()}")
+        if picked:
+            mine = self._my_colors()
+            mine[lvl] = picked.upper()
+            self.save_colors(mine)
+
+    def save_colors(self, mine: list[str]):
+        """Keep your colours ("" for the usual one) and show them everywhere at once."""
+        self.app.store.set_setting("level_colors", json.dumps(mine) if any(mine) else "")
+        self.show_colors()
+        for r in list(self.app.readers.values()):
+            if r.top.winfo_exists():
+                r.colors_changed()
+        lib = self.mgr.pages.get("library")
+        if lib is not None:
+            lib.colors_changed()
+
     def show_odycy(self):
         """What matches Greek words to their headwords, and a button to change it."""
         from firstrun import SetupWindow, odycy_installed
@@ -1179,6 +1286,8 @@ class SettingsPage:
             self.lang_vars[changed].set(True)
             on = [changed]
         self.app.store.set_setting("languages", ",".join(on))
+        self._sample_text()                     # the colours' sample line, in a language you study
+        self.show_colors()
         for key in ("library", "dicts", "grammars", "typing"):
             page = self.mgr.pages.get(key)
             if page is not None and hasattr(page, "languages_changed"):

@@ -22,7 +22,7 @@ import shutil
 import subprocess
 import sys
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 PYTHON = "3.14"                 # the Python the program is built with (and tested on)
 PYINSTALLER = "pyinstaller==6.22.3"
 

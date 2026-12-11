@@ -27,7 +27,7 @@ from lemmafix import MORPH_POS, shared_feats
 from library import work_names
 from theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED,
                    SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, text_box)
-from vocab import KNOWN_FROM, LEVEL_COLORS, LEVEL_HINTS, LEVEL_NAMES, norm_form, parse_unit, should_split
+from vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_colors, norm_form, parse_unit, should_split
 
 GREEK_FONTS = ["Gentium Plus", "Gentium Book Plus", "Brill", "Palatino Linotype", "Cambria",
                "Times New Roman"]
@@ -102,8 +102,28 @@ def paginate(passages) -> list[tuple[int, int]]:
     return pages or [(0, 0)]
 
 
-def page_label(passages, a: int, b: int) -> str:
-    cites = [p[1] for p in passages[a:b] if p[1] and p[2] in ("p", "l")]
+def with_section(cite: str, n: str) -> str:
+    """A paragraph's cite with a section that starts inside it in place of its own
+    (173a, 173b -> 173b; 1.327a, 327c -> 1.327c)."""
+    parts = cite.split(".") if cite else []
+    return ".".join(parts[:-1] + [n])
+
+
+def cite_at(cite: str, marks, offset: int) -> str:
+    """The cite of a place in a paragraph: the last section starting before it, or its own."""
+    for at, n in marks:
+        if at > offset:
+            break
+        cite = with_section(cite, n)
+    return cite
+
+
+def page_label(passages, a: int, b: int, sections: dict | None = None) -> str:
+    cites = []
+    for p in passages[a:b]:
+        if p[1] and p[2] in ("p", "l"):
+            cites.append(p[1])
+            cites += [with_section(p[1], n) for _, n in (sections or {}).get(p[0], ())]
     if not cites:
         return "—"
     first, last = cites[0], cites[-1]
@@ -152,9 +172,11 @@ class Reader:
         self.scansion_on = self.app.store.setting("reader_scansion") == "1"
         self._scans: dict[int, meter.Scansion | None] = {}
         self._scan_canvases: list[tk.Canvas] = []
-        self.labels = [page_label(self.passages, a, b) for a, b in self.pages]
+        self.sections = self.lib.sections(urn)       # sections starting inside paragraphs
+        self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
         self.font_size = self.app.store.setting_int("reader_font")
         self.colors_on = self.app.store.setting("reader_colors") == "1"
+        self.level_colors = level_colors(self.app.store)     # yours, or the usual ones
         self.family = greek_family(app.root)
         self.spans: list[tuple[int, int, dict]] = []
         self.starts: list[int] = []
@@ -239,12 +261,13 @@ class Reader:
         s = self.s
         bar = tk.Frame(self.top, bg=BG, padx=int(18 * s))
         bar.grid(row=1, column=0, sticky="ew", pady=(0, int(6 * s)))
-        self.legend = []
+        self.legend, self.legend_dots = [], []
         for lvl in range(5):
             f = tk.Frame(bar, bg=BG)
             f.pack(side="left", padx=(0, int(16 * s)))
-            dot = tk.Label(f, text="●", bg=BG, fg=LEVEL_COLORS[lvl] or TEXT, font=F_UI)
+            dot = tk.Label(f, text="●", bg=BG, fg=self.level_colors[lvl] or TEXT, font=F_UI)
             dot.pack(side="left")
+            self.legend_dots.append(dot)
             lbl = tk.Label(f, bg=BG, fg=TEXT_DIM, font=F_SMALL)
             lbl.pack(side="left", padx=(3, 0))
             for w in (f, dot, lbl):
@@ -416,7 +439,7 @@ class Reader:
         t.tag_configure("head", font=(fam, size + 5, "bold"), spacing1=int(size * 0.6 * s),
                         spacing3=int(size * 0.9 * s))
         for lvl in range(5):
-            color = LEVEL_COLORS[lvl] if self.colors_on and LEVEL_COLORS[lvl] else TEXT
+            color = self.level_colors[lvl] if self.colors_on and self.level_colors[lvl] else TEXT
             t.tag_configure(f"L{lvl}", foreground=color)
         t.tag_configure("name", foreground=TEXT)
         t.tag_configure("unk", foreground=TEXT_DIM)
@@ -478,7 +501,7 @@ class Reader:
         inline_sp = None
         first_line = True
         for i in range(a, b):
-            _, cite, kind, text, toks = self.passages[i]
+            seq, cite, kind, text, toks = self.passages[i]
             if kind == "h":
                 ins(text + "\n", ("head",))
                 continue
@@ -511,16 +534,31 @@ class Reader:
                 if inline_sp:
                     ins(inline_sp + "  ", (tag, "spin"))
                     inline_sp = None
-            base, cur = pos, 0
+            # the sections that start inside the paragraph, each shown before its first word
+            marks = self.sections.get(seq, []) if kind == "p" else []
+            cur, mi = 0, 0
             for s0, e0, lid, mid in toks:
                 if s0 < cur:
                     continue
+                while mi < len(marks) and marks[mi][0] <= s0:
+                    at = max(marks[mi][0], cur)
+                    ins(text[cur:at], (tag,))
+                    ins(marks[mi][1] + " ", (tag, "cite"))
+                    cur, mi = at, mi + 1
                 ins(text[cur:s0], (tag,))
                 info = self._token_info(i, s0, e0, lid, mid, text)
+                start = pos
                 ins(text[s0:e0], (tag, info["tag"]))
-                self.spans.append((base + s0, base + e0, info))
+                self.spans.append((start, pos, info))
                 cur = e0
+            for at, n in marks[mi:]:
+                at = max(at, cur)
+                ins(text[cur:at], (tag,))
+                ins(n + " ", (tag, "cite"))
+                cur = at
             ins(text[cur:] + "\n", (tag,))
+            if marks:                     # the next paragraph's cite shows only if it's another
+                prev_parts = with_section(cite, marks[-1][1]).split(".")
         t.configure(state="disabled")
         self.starts = [sp[0] for sp in self.spans]
         self._legend()
@@ -900,7 +938,7 @@ class Reader:
             self.fix_btn.pack(side="left")
         if info["unit"]:
             lvl = info["level"]
-            self.w_dot.config(fg=LEVEL_COLORS[lvl] or TEXT)
+            self.w_dot.config(fg=self.level_colors[lvl] or TEXT)
             ids = self.vocab.cards.get(info["unit"], [])
             self.w_status.config(text=self._card_status(lvl, ids, info))
             self.card_btn.config(text="Edit card" if ids else "Add to cards")
@@ -1066,7 +1104,7 @@ class Reader:
     def context(self, info) -> tuple[str, str]:
         """(the sentence a word is in, its citation)"""
         i = info["pidx"]
-        _, cite, kind, text, _ = self.passages[i]
+        seq, cite, kind, text, _ = self.passages[i]
         a, b = self.pages[self.page]
         if kind == "l":
             idxs = [j for j in range(max(a, i - 4), min(b, i + 5)) if self.passages[j][2] == "l"]
@@ -1077,6 +1115,7 @@ class Reader:
                 joined += self.passages[j][3] + " "
         else:
             joined, off = text, info["start"]
+            cite = cite_at(cite, self.sections.get(seq, ()), off)
         left = 0
         for m in SENTENCE_END.finditer(joined, 0, off):
             left = m.end()
@@ -1135,6 +1174,13 @@ class Reader:
         self.colors_on = not self.colors_on
         self.app.store.set_setting("reader_colors", "1" if self.colors_on else "0")
         self._color_btn_text()
+        self._configure_text()
+
+    def colors_changed(self):
+        """Your colours were changed in Settings: use them."""
+        self.level_colors = level_colors(self.app.store)
+        for lvl, dot in enumerate(self.legend_dots):
+            dot.config(fg=self.level_colors[lvl] or TEXT)
         self._configure_text()
 
     def _color_btn_text(self):

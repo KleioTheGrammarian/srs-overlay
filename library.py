@@ -44,7 +44,24 @@ def work_names(w: dict) -> tuple[str, str]:
     return both_names(w.get("author_grc"), w.get("author")), both_names(w.get("title_grc"), w.get("title"))
 
 
+def use_wal(db: sqlite3.Connection, timeout_ms: int) -> None:
+    """library.db is shared with the import tool (tools/build_library.py): in WAL mode
+    reading never waits for it saving a text, nor it for the window reading. The mode
+    stays with the file; if the tool is busy with it just now, it's set next time."""
+    try:
+        db.execute("PRAGMA busy_timeout = 1000")
+        db.execute("PRAGMA journal_mode = WAL")
+    except sqlite3.OperationalError:
+        pass
+    finally:
+        db.execute(f"PRAGMA busy_timeout = {timeout_ms}")
+
+
 class Library:
+    """The window's view of library.db. Every write is one transaction (`with self.db:`),
+    undone if it fails: a write left half-done would keep the file locked, and the import
+    tool, unable to save, would lose every text it imported."""
+
     def __init__(self, path: str):
         self.path = path
         self.db: sqlite3.Connection | None = None
@@ -57,37 +74,52 @@ class Library:
             self.db = None
         if os.path.exists(self.path):
             self.db = sqlite3.connect(self.path, timeout=15)
-            self.db.execute("CREATE TABLE IF NOT EXISTS positions "
-                            "(urn TEXT PRIMARY KEY, page INTEGER NOT NULL, ts REAL)")
-            self.db.execute("CREATE TABLE IF NOT EXISTS names (id TEXT PRIMARY KEY, grc TEXT NOT NULL)")
-            # your own categories for texts (one each), which can hold categories of their own,
-            # and which are folded shut; names are unique among a category's neighbours
-            self.db.execute("CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY, "
-                            "name TEXT NOT NULL COLLATE NOCASE, parent INTEGER NOT NULL DEFAULT 0, "
-                            "collapsed INTEGER NOT NULL DEFAULT 0, UNIQUE (parent, name))")
-            if "parent" not in {r[1] for r in self.db.execute("PRAGMA table_info(categories)")}:
-                # categories from before they could nest: all at the top level
-                self.db.executescript(
-                    "CREATE TABLE categories_new (id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, "
-                    "parent INTEGER NOT NULL DEFAULT 0, collapsed INTEGER NOT NULL DEFAULT 0, "
-                    "UNIQUE (parent, name));"
-                    "INSERT INTO categories_new (id, name, collapsed) SELECT id, name, collapsed FROM categories;"
-                    "DROP TABLE categories;"
-                    "ALTER TABLE categories_new RENAME TO categories;")
-            self.db.execute("CREATE TABLE IF NOT EXISTS category_works (urn TEXT PRIMARY KEY, "
-                            "category INTEGER NOT NULL)")
-            self.db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
-            for table in ("works", "catalog"):        # Greek names and grades, added later
-                have = {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}
-                for col in ("author_grc", "title_grc", "grade_info"):
-                    if have and col not in have:
-                        self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
-            self.db.commit()
+            use_wal(self.db, 15_000)
+            with self.db:
+                self._setup()
         self._lemmas: dict[int, tuple[str, str, str]] | None = None
         self._morphs: dict[int, tuple[str, str]] | None = None
         self._keys: dict[str, int] | None = None
         self._forms: dict[str, list] = {}
+        self._unsectioned: list[str] | None = None
         self.stamp += 1
+
+    def _setup(self):
+        """The tables the window adds to what the import tool makes."""
+        self.db.execute("CREATE TABLE IF NOT EXISTS positions "
+                        "(urn TEXT PRIMARY KEY, page INTEGER NOT NULL, ts REAL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS names (id TEXT PRIMARY KEY, grc TEXT NOT NULL)")
+        # your own categories for texts (one each), which can hold categories of their own,
+        # and which are folded shut; names are unique among a category's neighbours
+        self.db.execute("CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY, "
+                        "name TEXT NOT NULL COLLATE NOCASE, parent INTEGER NOT NULL DEFAULT 0, "
+                        "collapsed INTEGER NOT NULL DEFAULT 0, UNIQUE (parent, name))")
+        if "parent" not in {r[1] for r in self.db.execute("PRAGMA table_info(categories)")}:
+            # categories from before they could nest: all at the top level
+            self.db.executescript(
+                "CREATE TABLE categories_new (id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, "
+                "parent INTEGER NOT NULL DEFAULT 0, collapsed INTEGER NOT NULL DEFAULT 0, "
+                "UNIQUE (parent, name));"
+                "INSERT INTO categories_new (id, name, collapsed) SELECT id, name, collapsed FROM categories;"
+                "DROP TABLE categories;"
+                "ALTER TABLE categories_new RENAME TO categories;")
+        self.db.execute("CREATE TABLE IF NOT EXISTS category_works (urn TEXT PRIMARY KEY, "
+                        "category INTEGER NOT NULL)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+        # your order of the Library page: texts (urn), categories ("cat:<id>") and Not in a
+        # category ("cat:0"), each placed among what's with it (see layout)
+        self.db.execute("CREATE TABLE IF NOT EXISTS arrangement (item TEXT PRIMARY KEY, pos INTEGER NOT NULL)")
+        # where a section starts inside a paragraph (Plato's 173b–d in a speech from 173a)
+        self.db.execute("CREATE TABLE IF NOT EXISTS sections (urn TEXT NOT NULL, seq INTEGER NOT NULL, "
+                        "at INTEGER NOT NULL, n TEXT NOT NULL)")
+        self.db.execute("CREATE INDEX IF NOT EXISTS sections_urn ON sections(urn, seq)")
+        for table in ("works", "catalog"):        # Greek names and grades, added later
+            have = {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}
+            for col in ("author_grc", "title_grc", "grade_info"):
+                if have and col not in have:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
+            if table == "works" and have and "parser" not in have:      # what read it (see sections)
+                self.db.execute("ALTER TABLE works ADD COLUMN parser INTEGER")
 
     @property
     def available(self) -> bool:
@@ -103,7 +135,7 @@ class Library:
         if self.db is None:
             return []
         cols = ["urn", "author", "title", "edition", "source", "n_tokens", "engine", "imported",
-                "author_grc", "title_grc", "grade_info"]
+                "author_grc", "title_grc", "grade_info", "parser"]
         out = [dict(zip(cols, r)) for r in self.q(
             f"SELECT {', '.join(cols)} FROM works ORDER BY author COLLATE NOCASE, title COLLATE NOCASE")]
         if any(not w["author_grc"] or not w["title_grc"] for w in out):
@@ -121,10 +153,12 @@ class Library:
         return next((w for w in self.works() if w["urn"] == urn), None)
 
     def delete_work(self, urn: str):
-        for t in ("works", "passages", "work_forms", "positions", "category_works"):
-            self.q(f"DELETE FROM {t} WHERE urn=?", (urn,))
-        self.db.commit()
+        with self.db:
+            for t in ("works", "passages", "work_forms", "positions", "category_works", "sections"):
+                self.q(f"DELETE FROM {t} WHERE urn=?", (urn,))
+            self.q("DELETE FROM arrangement WHERE item=?", (urn,))
         self._forms.pop(urn, None)
+        self._unsectioned = None
         self.stamp += 1
 
     # categories -----------------------------------------------------------
@@ -151,8 +185,14 @@ class Library:
         return dict(self.q("SELECT urn, category FROM category_works")) if self.db is not None else {}
 
     def add_category(self, name: str, parent: int = NONE) -> int:
-        cur = self.q("INSERT INTO categories (name, parent) VALUES (?, ?)", (name.strip(), parent))
-        self.db.commit()
+        """A new category goes after the other categories where it's made (first, if there
+        are none): above the texts there, and categories made one after another in that order."""
+        with self.db:
+            cur = self.q("INSERT INTO categories (name, parent) VALUES (?, ?)", (name.strip(), parent))
+        new = f"cat:{cur.lastrowid}"
+        items = [i for i in self.layout().get(self.container(parent), []) if i != new]
+        last = max((k for k, i in enumerate(items) if i.startswith("cat:") and i != "cat:0"), default=-1)
+        self.arrange(items[:last + 1] + [new] + items[last + 1:])
         return cur.lastrowid
 
     def find_category(self, name: str, parent: int = NONE) -> int | None:
@@ -161,8 +201,8 @@ class Library:
         return row[0] if row else None
 
     def rename_category(self, cid: int, name: str):
-        self.q("UPDATE categories SET name=? WHERE id=?", (name.strip(), cid))
-        self.db.commit()
+        with self.db:
+            self.q("UPDATE categories SET name=? WHERE id=?", (name.strip(), cid))
 
     def category_parent(self, cid: int) -> int:
         row = self.q("SELECT parent FROM categories WHERE id=?", (cid,)).fetchone()
@@ -188,16 +228,30 @@ class Library:
     def move_category(self, cid: int, parent: int):
         """Put a category inside another (NONE: at the top level). Check can_move_category
         and that `parent` has no category of the same name first."""
-        self.q("UPDATE categories SET parent=? WHERE id=?", (parent, cid))
-        self.db.commit()
+        with self.db:
+            self.q("UPDATE categories SET parent=? WHERE id=?", (parent, cid))
 
     def delete_category(self, cid: int):
         """The category goes; what was in it (texts and categories) moves up into its
-        parent. At the top level its texts end up in no category, and its categories at
-        the top level. A category that meets one of the same name there is merged into it."""
-        self._empty_into(cid, self.category_parent(cid))
-        self.q("DELETE FROM categories WHERE id=?", (cid,))
-        self.db.commit()
+        parent, where it was. At the top level its texts end up in no category (last there),
+        and its categories at the top level. A category that meets one of the same name
+        there is merged into it."""
+        parent = self.category_parent(cid)
+        before = self.layout()
+        with self.db:
+            self._empty_into(cid, parent)
+            self.q("DELETE FROM categories WHERE id=?", (cid,))
+            self.q("DELETE FROM arrangement WHERE item=?", (f"cat:{cid}",))
+        after = self.layout()
+        where = self.container(parent)
+        spliced = []
+        for i in before.get(where, []):
+            spliced += before.get(f"cat:{cid}", []) if i == f"cat:{cid}" else [i]
+        order = []
+        for key, start in ((where, spliced), ("cat:0", before.get("cat:0", []) + spliced)):
+            now = after.get(key, [])
+            order += [i for i in dict.fromkeys(start) if i in now] + [i for i in now if i not in start]
+        self.arrange(order)
 
     def _empty_into(self, cid: int, dest: int):
         """Move what's in category `cid` into category `dest` (NONE: out of categories)."""
@@ -213,24 +267,77 @@ class Library:
                 self._empty_into(child, same)
                 self.q("DELETE FROM categories WHERE id=?", (child,))
 
+    # your order -----------------------------------------------------------
+    @staticmethod
+    def container(cid: int) -> str:
+        """Where a category's contents are listed in layout(): "" for the top level (NONE)."""
+        return f"cat:{cid}" if cid else ""
+
+    def arrangement(self) -> dict[str, int]:
+        return dict(self.q("SELECT item, pos FROM arrangement")) if self.db is not None else {}
+
+    def arrange(self, items: list[str]):
+        """Put these in this order, first to last, among what's with each of them: texts
+        (urns), categories ("cat:<id>") and Not in a category ("cat:0")."""
+        with self.db:
+            self.db.executemany("INSERT OR REPLACE INTO arrangement VALUES (?, ?)",
+                                [(it, i) for i, it in enumerate(items)])
+
+    def layout(self, text_key=None) -> dict[str, list[str]]:
+        """What the Library page lists, and where, in your order: "" (the top level) ->
+        its categories ("cat:<id>") and "cat:0" (Not in a category); "cat:<id>" -> the
+        categories and texts in it; "cat:0" -> the texts in no category. Every text, of
+        every language. What you haven't placed comes after what you have: categories by
+        name, then texts by text_key(work) (else by author and title)."""
+        if self.db is None:
+            return {}
+        cats = self.categories()
+        kids: dict[int, list[int]] = {}
+        for c in cats:
+            kids.setdefault(c["parent"], []).append(c["id"])
+        reach, todo = set(), list(kids.get(self.NONE, []))
+        while todo:                                     # categories in a loop are left out
+            i = todo.pop()
+            if i not in reach:
+                reach.add(i)
+                todo += kids.get(i, [])
+        out: dict[str, list[str]] = {"": [], "cat:0": []}
+        for c in cats:
+            if c["id"] in reach:
+                out.setdefault(self.container(c["parent"]), []).append(f"cat:{c['id']}")
+        out[""].append("cat:0")
+        of = self.category_of()
+        works = self.works()
+        if text_key:
+            works.sort(key=text_key)
+        for w in works:
+            cid = of.get(w["urn"])
+            out.setdefault(f"cat:{cid}" if cid in reach else "cat:0", []).append(w["urn"])
+        pos = self.arrangement()
+        last = float("inf")
+        for items in out.values():
+            items.sort(key=lambda i: pos.get(i, last))   # stable: the rest keep their order
+        return out
+
     def set_category(self, urns, cid: int):
         """Put texts in a category (NONE: take them out of theirs)."""
         urns = list(urns)
-        self.db.executemany("DELETE FROM category_works WHERE urn=?", [(u,) for u in urns])
-        if cid != self.NONE:
-            self.db.executemany("INSERT INTO category_works VALUES (?, ?)", [(u, cid) for u in urns])
-        self.db.commit()
+        with self.db:
+            self.db.executemany("DELETE FROM category_works WHERE urn=?", [(u,) for u in urns])
+            if cid != self.NONE:
+                self.db.executemany("INSERT INTO category_works VALUES (?, ?)", [(u, cid) for u in urns])
 
     def collapsed_none(self) -> bool:
         row = self.q("SELECT value FROM meta WHERE key='uncategorized_collapsed'").fetchone()
         return bool(row and row[0] == "1")
 
     def set_collapsed(self, cid: int, collapsed: bool):
-        if cid == self.NONE:
-            self.q("INSERT OR REPLACE INTO meta VALUES ('uncategorized_collapsed', ?)", ("1" if collapsed else "0",))
-        else:
-            self.q("UPDATE categories SET collapsed=? WHERE id=?", (int(collapsed), cid))
-        self.db.commit()
+        with self.db:
+            if cid == self.NONE:
+                self.q("INSERT OR REPLACE INTO meta VALUES ('uncategorized_collapsed', ?)",
+                       ("1" if collapsed else "0",))
+            else:
+                self.q("UPDATE categories SET collapsed=? WHERE id=?", (int(collapsed), cid))
 
     # grades ---------------------------------------------------------------
     def grade(self, urn: str) -> dict | None:
@@ -257,8 +364,8 @@ class Library:
 
         m = grade.measure(items(), core, lang or lang_of_urn(urn)) or {}
         if core:                            # without the dictionaries there's nothing to keep
-            self.q("UPDATE works SET grade_info=? WHERE urn=?", (json.dumps(m, separators=(",", ":")), urn))
-            self.db.commit()
+            with self.db:
+                self.q("UPDATE works SET grade_info=? WHERE urn=?", (json.dumps(m, separators=(",", ":")), urn))
         return m
 
     def engine(self) -> str:
@@ -307,6 +414,28 @@ class Library:
         return [(seq, cite or "", kind, text, json.loads(toks)) for seq, cite, kind, text, toks in self.q(
             "SELECT seq, cite, kind, text, toks FROM passages WHERE urn=? ORDER BY seq", (urn,))]
 
+    def sections(self, urn: str) -> dict[int, list[tuple[int, str]]]:
+        """{passage seq: [(offset, section)]}: the sections that start inside a paragraph
+        (its cite is the one it starts in), in order."""
+        out: dict[int, list[tuple[int, str]]] = {}
+        if self.db is not None:
+            for seq, at, n in self.q("SELECT seq, at, n FROM sections WHERE urn=? ORDER BY seq, at", (urn,)):
+                out.setdefault(seq, []).append((at, n))
+        return out
+
+    # works read before sections inside paragraphs were kept, that have them (Stephanus-
+    # style cites: 173a). Plain sections (Xenophon's 1.1.1) were always paragraphs of their own.
+    PARSER = 2
+
+    def unsectioned(self) -> list[str]:
+        """Works to read again to see every section number (see sections)."""
+        if self._unsectioned is None:
+            self._unsectioned = [u for (u,) in self.q(
+                "SELECT urn FROM works w WHERE COALESCE(parser, 0) < ? AND EXISTS (SELECT 1 FROM passages p "
+                "WHERE p.urn = w.urn AND p.kind = 'p' AND p.cite GLOB '*[0-9][a-z]')", (self.PARSER,))] \
+                if self.db is not None else []
+        return self._unsectioned
+
     def lines(self, urn: str) -> list[tuple[int, str, str]]:
         """[(seq, cite, text)] of a work's verse lines and paragraphs (no headings or speakers)."""
         if self.db is None:
@@ -320,8 +449,11 @@ class Library:
 
     def set_position(self, urn: str, page: int):
         if self.db is not None:
-            self.q("INSERT OR REPLACE INTO positions VALUES (?, ?, ?)", (urn, page, time.time()))
-            self.db.commit()
+            try:
+                with self.db:
+                    self.q("INSERT OR REPLACE INTO positions VALUES (?, ?, ?)", (urn, page, time.time()))
+            except sqlite3.OperationalError:    # busy just now (an import saving): kept at the next page
+                pass
 
 
 class Dictionaries:

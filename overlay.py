@@ -50,6 +50,9 @@ class Overlay:
         self.progress_lbl.pack(side="left", padx=(8, 0))
         self.kb_lbl = tk.Label(head, text="KEYBOARD", bg=SURFACE_HI, fg=TEXT_DIM,
                                font=("Segoe UI Semibold", 7), padx=6, pady=1)
+        # a card that isn't due, shown for practice: answering it changes nothing
+        self.practice_lbl = tk.Label(head, text="PRACTICE", bg=SURFACE_HI, fg=TEXT_DIM,
+                                     font=("Segoe UI Semibold", 7), padx=6, pady=1)
         close = FlatButton(head, "✕", self.dismiss, kind="ghost", padx=8, pady=2)
         close.pack(side="right")
         edit = FlatButton(head, "Edit", self._edit, kind="ghost", font=F_SMALL, padx=8, pady=2)
@@ -119,6 +122,10 @@ class Overlay:
         self.deck_lbl.config(text=c.deck.upper())
         self.progress_lbl.config(text=f"{self.index + 1} of {len(self.cards)}"
                                  if len(self.cards) > 1 else "")
+        if c.practice:
+            self.practice_lbl.pack(side="left", padx=(10, 0), after=self.progress_lbl)
+        else:
+            self.practice_lbl.pack_forget()
         self.front_lbl.config(text=c.front)
         self.back_lbl.config(text=c.back)
         for w in (self.divider, self.back_lbl, self.rating):
@@ -132,8 +139,8 @@ class Overlay:
             return
         self.revealed = True
         store = self.app.store
-        self.previews = scheduler.preview(self.card.sched, time.time(), store.retention(),
-                                          store.setting_int("popup_minutes"), key=self.card.id)
+        self.previews = {} if self.card.practice else scheduler.preview(
+            self.card.sched, time.time(), store.retention(), store.setting_int("popup_minutes"), key=self.card.id)
         self.reveal_btn.pack_forget()
         self.divider.pack(fill="x", before=self.actions, pady=(0, int(12 * self.s)))
         self.back_lbl.pack(fill="x", before=self.actions, pady=(0, int(14 * self.s)))
@@ -211,6 +218,7 @@ class Overlay:
             return
         fresh = self.app.store.get(self.card.id)
         if fresh:
+            fresh.practice = self.card.practice
             self.cards[self.index] = self.card = fresh
             self.deck_lbl.config(text=fresh.deck.upper())
             self.front_lbl.config(text=fresh.front)
@@ -220,7 +228,10 @@ class Overlay:
     def _hover(self, chip, r, on):
         color = RATING_COLORS[r]
         chip.config(bg=color if on else SURFACE, fg=ON_COLOR if on else color)
-        if on:
+        if on and self.card and self.card.practice:
+            self.hint_lbl.config(fg=TEXT, text=f"{r}  ·  {scheduler.RATING_LABELS[r]}  ·  practice: still "
+                                               f"due {self._due_text()}")
+        elif on:
             when = self.previews.get(r, "")
             self.hint_lbl.config(fg=TEXT, text=f"{r}  ·  {scheduler.RATING_LABELS[r]}  ·  "
                                                f"{scheduler.band_name(r)}, back in {when}")
@@ -231,6 +242,8 @@ class Overlay:
         if self.engaged:
             text = ("1–9, 0 = 10  ·  Esc closes" if self.revealed
                     else "Space shows the answer  ·  Esc closes")
+        elif self.revealed and self.card and self.card.practice:
+            text = f"Practice: your answer won't change when it's due ({self._due_text()})"
         elif self.revealed:
             text = "How easy was it? Hover a number to see when it comes back"
         else:
@@ -238,6 +251,10 @@ class Overlay:
             text = (f"Click the card or press {key} to use the keyboard" if key
                     else "Click the card to use the keyboard")
         self.hint_lbl.config(fg=MUTED, text=text)
+
+    def _due_text(self) -> str:
+        gap = self.card.sched.due - time.time() if self.card else 0
+        return f"in {scheduler.format_gap(gap)}" if gap > 0 else "now"
 
     def _layout(self):
         self.win.update_idletasks()

@@ -15,6 +15,7 @@ in it), and whatever you switch in the reader.
 """
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -28,7 +29,20 @@ WORDS_VERSION = "3"     # bump when card_word changes, so the cards' words are w
 LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
 LEVEL_HINTS = ["", "new, still in learning steps, or keeps slipping", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
-LEVEL_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", None]   # None: plain text
+LEVEL_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", None]   # the usual ones; None: plain text
+HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def level_colors(store) -> list[str | None]:
+    """The colours words are shown in, by level: yours (Settings → Reader colours,
+    a JSON list with "" for the usual one) or the usual ones. None: plain text."""
+    try:
+        mine = json.loads(store.setting("level_colors") or "[]")
+    except ValueError:
+        mine = []
+    mine = mine if isinstance(mine, list) else []
+    return [c if i < len(mine) and isinstance(c := mine[i], str) and HEX_COLOR.fullmatch(c) else usual
+            for i, usual in enumerate(LEVEL_COLORS)]
 KNOWN_FROM = 2      # levels counted as "known" in the library percentages
 
 DEFAULT_SPLITS = {(match_key("εἰμί"), f) for f in ("εστι", "εισι", "ην")}
