@@ -3,10 +3,10 @@
 A new copy has no dictionaries and no texts. The first time its window opens, the
 welcome window offers to set up the languages you study: each one's dictionaries
 (downloaded and built once, then everything works offline), then its ten starter
-texts, and (for Greek) OdyCy, the accurate lemmatizer, with a Python of its own. It runs
+texts, and OdyCy or LatinCy, the accurate lemmatizers, with a Python of their own. It runs
 the same tools as the README's terminal commands, one after another in the background,
 and shows how far they've got; closing the window doesn't stop them. The Dictionaries
-page's "Download and set up", and Settings' "Install OdyCy", open the same window.
+page's "Download and set up", and Settings' "Install OdyCy" and "Install LatinCy", open the same window.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from dialogs import bring_forward, place_center, style_window
-from library_page import ImportJob, ToolJob, nlp_python
+from library_page import MODELS, ImportJob, ToolJob, nlp_python
 from theme import ACCENT, BG, F_LABEL, F_SMALL, F_UI, LINE, MUTED, TEXT, TEXT_DIM, FlatButton
 
 LANG_NAMES = {"grc": "Ancient Greek", "la": "Latin"}
@@ -53,6 +53,15 @@ STEPS = {
                   ("Downloading the OdyCy model", 0.35), ("Downloading spaCy", 0.45), ("Resolved", 0.5),
                   ("Prepared", 0.82), ("Installed", 0.86), ("Checking", 0.9)],
     },
+    ("latincy", "la"): {
+        "title": "LatinCy, which reads Latin in its sentences",
+        "what": "reads each word in its sentence: amīcī the genitive, or amīcī the friends",
+        "size": "about 155 MB to download, 310 MB on disk",
+        "tool": "install_latincy.py",
+        "marks": [("Downloading uv", 0.03), ("Downloading Python", 0.1), ("Making", 0.2),
+                  ("Downloading the LatinCy model", 0.25), ("Downloading spaCy", 0.5), ("Resolved", 0.55),
+                  ("Prepared", 0.82), ("Installed", 0.86), ("Checking", 0.9)],
+    },
     ("texts", "grc"): {
         "title": "Ten Greek starter texts",
         "what": "Homer, Plato, Xenophon, Herodotus, Sophocles, John and more",
@@ -78,14 +87,22 @@ def needs_setup(app, lang: str) -> list[tuple[str, str]]:
     return steps
 
 
+# installing the model that reads a language in its sentences
+MODEL_STEPS = {"grc": ("odycy", "grc"), "la": ("latincy", "la")}
+
+
+def model_installed(lang: str) -> bool:
+    return nlp_python(lang) is not None
+
+
 def odycy_installed() -> bool:
-    return nlp_python() is not None
+    return model_installed("grc")
 
 
 def wanted(app, st: tuple[str, str]) -> bool:
     """Is this step still to do?"""
-    if st[0] == "odycy":
-        return not odycy_installed()
+    if st in MODEL_STEPS.values():
+        return not model_installed(st[1])
     return st in needs_setup(app, st[1])
 
 
@@ -110,7 +127,7 @@ def maybe_welcome(app) -> None:
         SetupWindow(app, welcome=True)
 
 
-def refresh_pages(app, keys=("library", "dicts", "grammars", "typing", "settings")) -> None:
+def refresh_pages(app, keys=("library", "dicts", "grammars", "typing", "production", "settings")) -> None:
     """The pages that show what's set up (and the languages you study) look again."""
     mgr = getattr(app, "manager", None)
     if mgr is None:
@@ -119,6 +136,14 @@ def refresh_pages(app, keys=("library", "dicts", "grammars", "typing", "settings
         page = mgr.pages.get(key)
         if page is not None and hasattr(page, "languages_changed"):
             page.languages_changed()
+
+
+def let_go(app, lang: str) -> None:
+    """Stop the Production page's model, so its files and the tables can be replaced or removed."""
+    mgr = getattr(app, "manager", None)
+    page = mgr.pages.get("production") if mgr is not None else None
+    if page is not None:
+        page.let_go(lang)
 
 
 def _showing(win) -> bool:
@@ -209,6 +234,7 @@ class Setup:
             self._tell()
             self.app.root.after(2000, self._next)
             return
+        let_go(self.app, st[1])             # what's about to be repaired or built mustn't be in use
         info = STEPS[st]
         self.state[st] = "running"
         self.started[st] = time.time()
@@ -241,7 +267,7 @@ class Setup:
                 self.progress[st] = 1.0
             elif BUILDING.match(line):      # "Building LSJ…", "  lsj: 116,502 entries" (not an error's lines)
                 self.progress[st] = min(0.95, max(self.progress[st], 0.7) + info["build_step"])
-        elif st[0] == "odycy":
+        elif st in MODEL_STEPS.values():
             bare = line.strip()             # (uv's own lines come indented)
             for prefix, at in info["marks"]:
                 if bare.startswith(prefix):
@@ -267,9 +293,9 @@ class Setup:
             if ok:                          # the downloads are only needed to build it again
                 for sub in STEPS[st]["sources"]:
                     shutil.rmtree(os.path.join(self.app.dir, "sources", sub), ignore_errors=True)
-        elif st[0] == "odycy":              # the tool checked it reads Greek: texts from here on use it
-            ok = code == 0 and odycy_installed()
-            self.app.odycy_ok = True if ok else None
+        elif st in MODEL_STEPS.values():    # the tool checked it reads: texts from here on use it
+            ok = code == 0 and model_installed(st[1])
+            setattr(self.app, MODELS[st[1]][1], True if ok else None)
         else:                               # the tool carries on past a work it can't fetch: did any come?
             ok = code == 0 and st not in needs_setup(self.app, st[1])
         if ok:
@@ -280,8 +306,9 @@ class Setup:
         else:
             self.state[st] = "failed"
             self.error = self._explain(self.problem or self.line)
-            if st[0] == "odycy":            # nothing after needs it: texts are read with the lookup table
-                self.error = "OdyCy couldn't be installed. " + self.error.replace("Something went wrong: ", "")
+            if st in MODEL_STEPS.values():  # nothing after needs it: texts are read without
+                self.error = f"{MODELS[st[1]][0]} couldn't be installed. " + \
+                    self.error.replace("Something went wrong: ", "")
             else:
                 self.stopping = True        # what comes after may need it
         self._refresh_app()
@@ -364,25 +391,27 @@ class SetupWindow:
                     "built once, and after that everything works offline. Choose what to set up:",
                     fg=TEXT_DIM, pady=(int(8 * s), int(14 * s)))
         studied = self.app.store.languages()
-        self.langs = {}
+        self.langs, self.models, self.model_boxes = {}, {}, {}
         for lang in ("grc", "la"):
             var = tk.BooleanVar(value=lang in studied)
             self.langs[lang] = var
             info = STEPS[("dicts", lang)]
             ttk.Checkbutton(self.body, text=LANG_NAMES[lang], variable=var,
-                            command=self._greek_ticked).pack(anchor="w")
+                            command=lambda lang=lang: self._ticked(lang)).pack(anchor="w")
             self._label(f"{info['what']} · {info['size']}", fg=MUTED, font=F_SMALL,
                         pady=(0, int(8 * s)), padx=int(24 * s))
-            if lang == "grc":
-                self.odycy = tk.BooleanVar(value=var.get() and not odycy_installed())
-                self.odycy_box = ttk.Checkbutton(self.body, text="With OdyCy, the accurate lemmatizer",
-                                                 variable=self.odycy)
-                self.odycy_box.pack(anchor="w", padx=(int(24 * s), 0))
-                self._label("Matches each word to its headword by reading its sentence: far fewer wrong "
-                            "headwords. About 130 MB more to download.", fg=MUTED, font=F_SMALL,
-                            pady=(0, int(8 * s)), padx=int(48 * s))
-                if odycy_installed():
-                    self.odycy_box.state(["disabled"])
+            have = model_installed(lang)
+            model = self.models[lang] = tk.BooleanVar(value=var.get() and not have)
+            box = self.model_boxes[lang] = ttk.Checkbutton(
+                self.body, text={"grc": "With OdyCy, the accurate lemmatizer",
+                                 "la": "With LatinCy, the same for Latin"}[lang], variable=model)
+            box.pack(anchor="w", padx=(int(24 * s), 0))
+            self._label({"grc": "Matches each word to its headword by reading its sentence: far fewer wrong "
+                                "headwords. About 130 MB more to download.",
+                         "la": "Tells rosa from rosā by the sentence. About 155 MB more to download."}[lang],
+                        fg=MUTED, font=F_SMALL, pady=(0, int(8 * s)), padx=int(48 * s))
+            if have or not var.get():
+                box.state(["disabled"])
         self.texts = tk.BooleanVar(value=True)
         ttk.Checkbutton(self.body, text="Also import ten well-known texts in each", variable=self.texts).pack(
             anchor="w", pady=(int(4 * s), 0))
@@ -398,10 +427,10 @@ class SetupWindow:
         FlatButton(bar, "Set up", self._go, kind="primary").pack(side="left")
         self.top.bind("<Return>", lambda e: self._go())
 
-    def _greek_ticked(self):
-        if not odycy_installed():
-            self.odycy_box.state(["!disabled"] if self.langs["grc"].get() else ["disabled"])
-            self.odycy.set(self.langs["grc"].get())
+    def _ticked(self, lang: str):
+        if not model_installed(lang):
+            self.model_boxes[lang].state(["!disabled"] if self.langs[lang].get() else ["disabled"])
+            self.models[lang].set(self.langs[lang].get())
 
     def _later(self):
         self.app.store.set_setting("setup_offered", "1")
@@ -417,13 +446,15 @@ class SetupWindow:
         refresh_pages(self.app)             # the pages show the languages you study
         steps = []
         for lang in langs:
+            model = MODEL_STEPS[lang]
+            install = self.models[lang].get() and not model_installed(lang)
             for st in needs_setup(self.app, lang):
-                if st[0] == "texts" and lang == "grc" and self.odycy.get() and not odycy_installed():
-                    steps.append(("odycy", "grc"))      # first, so the texts are read with it
+                if st[0] == "texts" and install:
+                    steps.append(model)                 # first, so the texts are read with it
                 if st[0] == "dicts" or self.texts.get():
                     steps.append(st)
-            if lang == "grc" and self.odycy.get() and ("odycy", "grc") not in steps and not odycy_installed():
-                steps.append(("odycy", "grc"))
+            if install and model not in steps:
+                steps.append(model)
         if not steps:
             self.top.destroy()
             return
@@ -501,9 +532,11 @@ class SetupWindow:
             return
         self.head.config(text="All set" if sp.ok else "Setup stopped" if not sp.error else "Setup didn't finish")
         self.line.config(text="")
-        if sp.ok and sp.steps == [("odycy", "grc")]:
-            self.msg.config(text="New Greek texts are read with OdyCy. The Library offers to re-read the ones "
-                                 "you have.", fg=TEXT_DIM)
+        if sp.ok and sp.steps and all(st in MODEL_STEPS.values() for st in sp.steps):
+            got = " and ".join(f"{LANG_NAMES[lang].replace('Ancient ', '')} texts are read with {MODELS[lang][0]}"
+                               for _, lang in sp.steps)
+            self.msg.config(text=f"New {got}, and the Production page can look over sentences of your own. The Library "
+                                 "offers to re-read the texts you have.", fg=TEXT_DIM)
             target = "library"
         elif sp.ok:
             what = "Your texts are on the Library page" if any(st[0] == "texts" for st in sp.steps) \

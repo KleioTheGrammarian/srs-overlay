@@ -1,5 +1,9 @@
 """The Grammars page: a shelf of reference grammars (Smyth) and a reader for
-them with contents, search, and links between sections."""
+them with contents, search, and links between sections.
+
+A citation of a text you have (Xenophon's Anabasis in Smyth) opens it in the reader at what
+was quoted, and under a section is what can be looked for in your texts: its topic ("optatives
+in a sentence with ἄν") and the passages it quotes (grammar_links.py)."""
 from __future__ import annotations
 
 import os
@@ -9,7 +13,9 @@ import tkinter as tk
 from tkinter import ttk
 
 import grammar
-from bookview import GOLD, History, LinkText, WordPopup, book_styles, shelf_card
+import grammar_links
+from bookview import History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card, write_section
+from library import lang_of_urn
 from reader import greek_family
 from theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                    FlatButton, entry)
@@ -39,6 +45,10 @@ class GrammarPage:
         self._q: queue.Queue = queue.Queue()
         self._shelf_sig = None
         self._quiet = False                         # selecting a contents row without opening it
+        self.cites: dict[str, object] = {}          # link -> the citation on this page it stands for
+        self.searches: list = []                    # what this page offers to look for in your texts
+        self._lib_stamp = None
+        self._langs_texts: set[str] = set()         # your texts in the language of the open grammar
         book_styles(self.app.root, s)
 
         f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
@@ -56,6 +66,11 @@ class GrammarPage:
     def refresh(self):
         if self.showing == "shelf":
             self._fill_shelf()
+        elif self.page_no is not None and self._lib_stamp != self.app.library.stamp:
+            y = self.text.t.yview()[0]              # a text came or went: its citations are links
+            self._render(self.page_no)
+            self.text.highlight(self.terms)
+            self.text.t.yview_moveto(y)
 
     def _fill_shelf(self, force=False):
         books = self.gram.books()
@@ -244,35 +259,10 @@ class GrammarPage:
         self.where = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL)
         self.where.pack(side="left", fill="x", expand=True)
         fam = self.family
-        styles = {
-            "": {"font": ("Segoe UI", 11), "foreground": TEXT_DIM},
-            "g": {"font": (fam, 13), "foreground": TEXT},
-            "gb": {"font": (fam, 13, "bold"), "foreground": TEXT},
-            "la": {"font": (fam, 12, "italic"), "foreground": TEXT},
-            "lab": {"font": (fam, 12, "bold"), "foreground": TEXT},
-            "b": {"font": ("Segoe UI Semibold", 11), "foreground": TEXT},
-            "i": {"font": ("Segoe UI", 11, "italic"), "foreground": TEXT_DIM},
-            "tr": {"font": ("Segoe UI", 11, "italic"), "foreground": GOLD},
-            "c": {"font": ("Segoe UI", 9), "foreground": MUTED},
-            "num": {"font": ("Segoe UI Semibold", 11), "foreground": ACCENT_HI},
-            "r": {"font": ("Segoe UI", 11), "foreground": ACCENT_HI, "underline": True},
-            "crumb": {"font": ("Segoe UI", 9), "foreground": MUTED, "spacing3": int(6 * s)},
-            "h0": {"font": ("Segoe UI Semibold", 19), "foreground": TEXT, "spacing1": int(4 * s),
-                   "spacing3": int(10 * s)},
-            "h1": {"font": ("Segoe UI Semibold", 16), "foreground": TEXT, "spacing1": int(4 * s),
-                   "spacing3": int(8 * s)},
-            "h2": {"font": ("Segoe UI Semibold", 14), "foreground": TEXT, "spacing1": int(4 * s),
-                   "spacing3": int(8 * s)},
-            "h3": {"font": ("Segoe UI Semibold", 12), "foreground": TEXT, "spacing1": int(4 * s),
-                   "spacing3": int(6 * s)},
-        }
-        self.text = LinkText(right, styles, s, bg=BG, on_word=self._word, on_ref=self._ref)
+        self.text = LinkText(right, grammar_styles(fam, s), s, bg=BG, on_word=self._word, on_ref=self._ref)
         self.text.frame.grid(row=1, column=0, sticky="nsew")
         tx = self.text.t
-        tx.tag_configure("para", spacing3=int(9 * s))
-        tx.tag_configure("dial", lmargin1=int(26 * s), lmargin2=int(26 * s))
-        tx.tag_configure("sech", spacing1=int(8 * s), spacing3=int(4 * s))
-        tx.tag_configure("foot", spacing1=int(18 * s))
+        tx.tag_configure("mine", spacing1=int(2 * s), spacing3=int(14 * s))
         tx.tag_raise("hover")
         tx.tag_raise("sel")
         tx.bind("<MouseWheel>", lambda e: self._close_popup(), add="+")
@@ -378,31 +368,24 @@ class GrammarPage:
         heads, crumbs, secs = self.gram.page(self.book, page)
         lt = self.text
         lt.clear()
-        self.sec_range = {}
+        self.sec_range, self.cites, self.searches, searched = {}, {}, [], set()
+        lib = self.app.library
+        self._lib_stamp = lib.stamp
+        lang = grammar_links.grammar_rules.LANG[self.book]
+        urns = self._langs_texts = {w["urn"] for w in lib.works() if lang_of_urn(w["urn"]) == lang}
         if crumbs:
             lt.write(" › ".join(crumbs) + "\n", "s_crumb")
         for depth, title in heads:
             lt.runs([[title, f"h{min(depth, 3)}"]])
             lt.write("\n", f"s_h{min(depth, 3)}")
         for sec in secs:
-            start = lt.t.index("end-1c")
-            extra = ("dial",) if "D" in sec["n"].split(" ") else ()      # Smyth's dialect notes
-            blocks = []
-            for kind, data in sec["blocks"]:          # tables one after another share their columns
-                if kind == "t" and blocks and blocks[-1][0] == "t":
-                    blocks[-1] = ["t", blocks[-1][1] + [[]] + data]
-                else:
-                    blocks.append([kind, data])
-            for kind, data in blocks:
-                if kind == "t":
-                    lt.table(data, extra, indent=int(26 * self.s) if extra else int(10 * self.s))
-                elif kind == "h":
-                    lt.runs(data, ("sech", "s_b") + extra)
-                    lt.write("\n", "sech", *extra)
-                else:
-                    lt.runs(data, ("para",) + extra)
-                    lt.write("\n", "para", *extra)
-            self.sec_range[sec["ord"]] = (start, lt.t.index("end-1c"))
+            blocks, cites = sec["blocks"], {}
+            if urns:
+                blocks, cites = grammar_links.with_links(self.book, sec["ord"], blocks, urns)
+                self.cites.update(cites)
+            start, end = write_section(lt, sec["n"], blocks, self.s)[:2]
+            self.sec_range[sec["ord"]] = (start, end)
+            self._in_your_texts(sec["ord"], cites, searched)
         # previous / next
         lt.write("\n", "foot")
         if page > 0:
@@ -419,6 +402,31 @@ class GrammarPage:
         if nums:
             span = f"§ {nums[0]}" if nums[0] == nums[-1] else f"§§ {nums[0]}–{nums[-1]}"
         self.where.config(text="   ·   ".join(x for x in (heads_txt, span) if x))
+
+    def _in_your_texts(self, ord_: int, cites: dict, searched: set):
+        """The line under a section: what to look for in your texts. What a run of sections
+        is about is offered once, under the first of them."""
+        if not self._langs_texts:
+            return
+        links = []
+        book = grammar_links.opened(self.app.dir, self.book)
+        for s in (book.searches(ord_) if book else [])[:3]:
+            if s.title not in searched:
+                searched.add(s.title)
+                links.append((s.title, f"s{len(self.searches)}"))
+                self.searches.append(s)
+        if len(cites) > 1:
+            links.append((f"the {len(cites)} passages quoted here", f"q{len(self.searches)}"))
+            self.searches.append((ord_, list(cites.values())))
+        if not links:
+            return
+        lt = self.text
+        lt.write("In your texts:  ", "s_c", "mine")
+        for i, (text, target) in enumerate(links):
+            if i:
+                lt.write("   ·   ", "s_c", "mine")
+            lt.write(text, "s_c", "mine", "s_x", "ref", f"R{target}")
+        lt.write("\n", "mine")
 
     def _page_title(self, page: int) -> str:
         heads, crumbs, secs = self.gram.page(self.book, page)
@@ -488,11 +496,43 @@ class GrammarPage:
             self.turn(-1)
         elif target == "next":
             self.turn(1)
+        elif target in self.cites:
+            c = self.cites[target]
+            r = self.app.open_reader(c.urn)
+            if r is not None:
+                r.go_to_citation(c)
+        elif target[0] in "sq":
+            from places_window import PlacesWindow, QuotedPlaces, TopicWords
+            what = self.searches[int(target[1:])]
+            source = TopicWords(self.app, what) if target[0] == "s" else QuotedPlaces(
+                self.app, self.book, *what, label=self._section_name(what[0]))
+            PlacesWindow.show(self.app, source, self.mgr.top)
         else:
             try:
                 self.show_section(int(target))
             except ValueError:
                 pass
+
+    def _section_name(self, ord_: int) -> str:
+        """"Smyth § 1824", or the last number before a section without one"""
+        short = self.gram.books()[self.book]["short"]
+        book = grammar_links.opened(self.app.dir, self.book)
+        n = (book.n.get(ord_, "") if book else "").split(" ")[0]
+        return f"{short} § {n}" if n else short
+
+    def open_at(self, bid: str, ord_: int):
+        """One section of a grammar (from the reader)."""
+        self.open_book(bid)
+        if self.book == bid:
+            self.show_section(ord_)
+
+    def search_for(self, bid: str, word: str):
+        self.open_book(bid)
+        if self.book == bid:
+            self.search.config(fg=TEXT)
+            self.search.delete(0, "end")
+            self.search.insert(0, word)
+            self.do_search()
 
     def _word(self, word: str, e):
         self._close_popup()

@@ -116,6 +116,8 @@ class Runs:
             text = text.lstrip()
         else:
             prev = self.out[-1][0]
+            if prev[-1:] in (",", ";") and text[:1].isalpha():          # 'as,ab urbe' -> 'as, ab urbe'
+                text = " " + text
             if text.startswith(" ") and (prev.endswith((" ", "(", "[")) or text[1:2] in tuple(PUNCT)):
                 text = text[1:]
             elif text[:1] in tuple(PUNCT) and prev.endswith(" "):
@@ -446,12 +448,9 @@ class AGBuilder(Builder):
             rows = self.table(el)
             return [["t", rows]] if rows else []
         if tag == "list":
-            for item in el.iter("item"):
-                r = Runs()
-                r.add("   ", "")
-                self.inline_children(item, r, "")
-                if r.done():
-                    out.append(["p", r.done()])
+            for item in el.findall("item"):         # its own: one of them can hold a list in turn
+                for kind, data in self.ag_blocks(item):
+                    out.append([kind, data if kind == "t" else [["   ", ""]] + data])
             return out
         r = Runs()
         if tag == "note" and el.get("place") == "inline":
@@ -461,7 +460,7 @@ class AGBuilder(Builder):
         style = "c" if tag == "note" and el.get("place") != "inline" else ""
         r.add(self.text(el.text, style), style)
         for ch in el:
-            if ch.tag in ("table", "list"):
+            if ch.tag in ("table", "list") or tag == "item" and ch.tag == "p":
                 runs = r.done()
                 if runs:
                     out.append(["p", runs])
@@ -505,7 +504,7 @@ class AGBuilder(Builder):
             r.add(label, "r", "n:" + (el.get("n") or label))
             return
         if tag in ("table", "list"):
-            for cell in el.iter("cell" if tag == "table" else "item"):
+            for cell in el.iter("cell") if tag == "table" else el.findall("item"):
                 self.inline_children(cell, r, style)
                 r.add("; ", "")
             return
@@ -537,6 +536,30 @@ class AGBuilder(Builder):
             r.add("] ", "c")
 
 
+def space_quotes(root):
+    """Put back the spaces Allen & Greenough's file lost around bold words in its quotations
+    and other phrases (partem<emph>eōrum</emph>interfēcērunt). In a word of its own, and in
+    the paradigms (amāt<emph>us sum</emph>), bold does mark a part of one."""
+    for phrase in [el for el in root.iter() if el.tag in ("quote", "foreign", "cit")]:
+        n = len("".join(phrase.itertext()).split())
+        if phrase.get("lang") in ("greek", "grc") or phrase.tag == "foreign" and n < 2:
+            continue
+        for parent in phrase.iter():
+            before, prev = parent.text or "", None
+            for ch in parent:
+                inside, after = "".join(ch.itertext()), ch.tail or ""
+                joined_after = inside[-1:].isalpha() and after[:1].isalpha()
+                if ch.tag == "emph" and (n > 2 or phrase.tag != "foreign" or joined_after):
+                    if before[-1:].isalpha() and inside[:1].isalpha():
+                        if prev is None:
+                            parent.text = before + " "
+                        else:
+                            prev.tail = before + " "
+                    if joined_after and not re.match(r"(que|ve)\b", after):
+                        after = ch.tail = " " + after
+                before, prev = after, ch
+
+
 def plain(blocks) -> str:
     parts = []
     for b in blocks:
@@ -554,6 +577,8 @@ def build(book: str, xml_path: str, db_path: str, log=print) -> dict:
     root = ET.parse(xml_path).getroot()
     strip_ns(root)
     body = root.find(".//body")
+    if info.get("builder") == "ag":
+        space_quotes(root)
     b = AGBuilder() if info.get("builder") == "ag" else Builder()
     for div in body:
         if div.tag.startswith("div"):

@@ -95,8 +95,9 @@ class History:
 class LinkText:
     """A read-only Text for dictionary entries and grammar pages.
 
-    Insert runs ([text, style] or [text, 'r', target]); Greek words become
-    links reported to on_word(word, event), and 'r' runs to on_ref(target)."""
+    Insert runs ([text, style], [text, 'r', target] or [text, 'x', target, style]); Greek
+    words become links reported to on_word(word, event), and 'r' and 'x' runs to
+    on_ref(target)."""
 
     NO_LINK = ("num", "r", "crumb")
 
@@ -168,6 +169,9 @@ class LinkText:
             base = ("s_" + style,) + tuple(tags)
             if style == "r":
                 t.insert("end", text, base + ("ref", f"R{run[2]}"))
+                continue
+            if style == "x":            # a citation of a text you have, in its own style
+                t.insert("end", text, ("s_" + run[3],) + tuple(tags) + ("s_x", "ref", f"R{run[2]}"))
                 continue
             if style in self.NO_LINK:
                 t.insert("end", text, base)
@@ -325,6 +329,59 @@ class LinkText:
         elif e.keysym == "End":
             t.yview_moveto(1)
         return "break"
+
+
+def grammar_styles(fam: str, s: float, less: int = 0) -> dict[str, dict]:
+    """A grammar page's styles; less: that many points smaller, for a narrow panel."""
+    ui, semi = "Segoe UI", "Segoe UI Semibold"
+    return {
+        "": {"font": (ui, 11 - less), "foreground": TEXT_DIM},
+        "g": {"font": (fam, 13 - less), "foreground": TEXT},
+        "gb": {"font": (fam, 13 - less, "bold"), "foreground": TEXT},
+        "la": {"font": (fam, 12 - less, "italic"), "foreground": TEXT},
+        "lab": {"font": (fam, 12 - less, "bold"), "foreground": TEXT},
+        "b": {"font": (semi, 11 - less), "foreground": TEXT},
+        "i": {"font": (ui, 11 - less, "italic"), "foreground": TEXT_DIM},
+        "tr": {"font": (ui, 11 - less, "italic"), "foreground": GOLD},
+        "c": {"font": (ui, 9), "foreground": MUTED},
+        "num": {"font": (semi, 11 - less), "foreground": ACCENT_HI},
+        "r": {"font": (ui, 11 - less), "foreground": ACCENT_HI, "underline": True},
+        "x": {"foreground": ACCENT_HI, "underline": True},
+        "crumb": {"font": (ui, 9), "foreground": MUTED, "spacing3": int(6 * s)},
+        "h0": {"font": (semi, 19 - 4 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(10 * s)},
+        "h1": {"font": (semi, 16 - 3 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(8 * s)},
+        "h2": {"font": (semi, 14 - 2 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(8 * s)},
+        "h3": {"font": (semi, 12 - less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(6 * s)},
+    }
+
+
+def write_section(lt: LinkText, n: str, blocks: list, s: float) -> tuple[str, str, dict[int, str]]:
+    """A section of a grammar: (where it starts, where it ends, {block: where that starts})."""
+    t = lt.t
+    if "sech" not in t.tag_names():
+        t.tag_configure("para", spacing3=int(9 * s))
+        t.tag_configure("dial", lmargin1=int(26 * s), lmargin2=int(26 * s))
+        t.tag_configure("sech", spacing1=int(8 * s), spacing3=int(4 * s))
+        t.tag_configure("foot", spacing1=int(18 * s))
+    start, at = t.index("end-1c"), {}
+    extra = ("dial",) if "D" in n.split(" ") else ()             # Smyth's dialect notes
+    merged = []
+    for i, (kind, data) in enumerate(blocks):       # tables one after another share their columns
+        if kind == "t" and merged and merged[-1][1] == "t":
+            merged[-1][2] = merged[-1][2] + [[]] + data
+        else:
+            merged.append([i, kind, data])
+    for i, kind, data in merged:
+        at[i] = t.index("end-1c")
+        if kind == "t":
+            lt.table(data, extra, indent=int(26 * s) if extra else int(10 * s))
+        elif kind == "h":
+            lt.runs(data, ("sech", "s_b") + extra)
+            lt.write("\n", "sech", *extra)
+        else:
+            lt.runs(data, ("para",) + extra)
+            lt.write("\n", "para", *extra)
+    return start, t.index("end-1c"), at
 
 
 def lex_ready(lex, word: str) -> bool:

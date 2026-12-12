@@ -89,6 +89,9 @@ def apply_ttk_style(root: tk.Tk, scale: float) -> None:
     st.configure("Vertical.TScrollbar", background=SURFACE_HI, troughcolor=SURFACE,
                  bordercolor=SURFACE, arrowcolor=MUTED, lightcolor=SURFACE_HI,
                  darkcolor=SURFACE_HI, gripcount=0)
+    # with nothing to scroll ttk greys it, which here would be a white bar
+    st.map("TScrollbar", background=[("disabled", SURFACE)], arrowcolor=[("disabled", SURFACE)],
+           lightcolor=[("disabled", SURFACE)], darkcolor=[("disabled", SURFACE)])
     root.option_add("*TCombobox*Listbox.background", SURFACE)
     root.option_add("*TCombobox*Listbox.foreground", TEXT)
     root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)

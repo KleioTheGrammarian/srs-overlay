@@ -1,10 +1,11 @@
 """The reader: a Greek or Latin text with every word coloured by how well you know it.
 
-Hover a word for its parse; click it for its dictionary entry; right-click to
-open LSJ (Lewis & Short for Latin), add it to your cards, count a form (ἐστί,
-tulit) as a word of its own, or
-choose its headword when the lemmatizer got it wrong. Words whose headword no
-dictionary has are underlined and left out of the counts.
+Hover a word for its parse; click it for its dictionary entry, or on the Grammar
+tab what Smyth (Allen and Greenough for Latin) has on it (grammar_tab.py);
+right-click to open LSJ (Lewis & Short for Latin), add it to your cards, count a
+form (ἐστί, tulit) as a word of its own, or choose its headword when the
+lemmatizer got it wrong. Words whose headword no dictionary has are underlined
+and left out of the counts.
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ from bookview import LATIN_STYLES, clean_word, word_choices, word_links
 import scheduler
 from dialogs import bring_forward, place_center, style_window
 from greek import bare, describe_morph, lang_of, lang_of_urn, match_key, nfc
-from lemmafix import MORPH_POS, shared_feats
+from lemmafix import MORPH_POS, possible_parse, shared_feats
 from library import work_names
 from theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED,
                    SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, text_box)
@@ -242,6 +243,7 @@ class Reader:
         self.sel: dict | None = None
         self.dict_name = self.lex.part(self.lang).SMALL
         self.dict_word = ""
+        self.side_tab = "dict"              # what's open in the side panel: "dict" or "grammar"
         self._stamp = None
 
         top = self.top = tk.Toplevel(app.root, bg=BG)
@@ -439,9 +441,15 @@ class Reader:
             c.pack(side="left", padx=(0, 4))
             c.bind("<ButtonRelease-1>", lambda e, k=key: self.show_dict(self.dict_word, k))
             self.dict_chips[key] = c
+        self.grammar_chip = tk.Label(tabs, text="Grammar", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+                                     padx=int(10 * s), pady=int(4 * s))
+        self.grammar_chip.bind("<ButtonRelease-1>", lambda e: self.show_grammar())
         tk.Frame(side, bg=LINE, height=1).grid(row=3, column=0, sticky="ew", padx=pad, pady=(4, 0))
 
-        dwrap = tk.Frame(side, bg=SURFACE, padx=int(8 * s))
+        from grammar_tab import GrammarTab          # it needs this module first
+        self.grammar = GrammarTab(self, side)
+        self.grammar.frame.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
+        dwrap = self.dict_wrap = tk.Frame(side, bg=SURFACE, padx=int(8 * s))
         dwrap.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
         dwrap.rowconfigure(0, weight=1)
         dwrap.columnconfigure(0, weight=1)
@@ -547,9 +555,12 @@ class Reader:
             ms = getattr(self.app, "manuscript_window", None)
             if ms is not None and ms.urn == self.urn:
                 ms.follow()                         # its manuscript turns too
+            if self.side_tab == "grammar" and self.grammar.info is None:
+                self.grammar.show(None)             # what's quoted from this page
 
     def render(self):
         self.vocab.refresh()
+        self.grammar.changed()
         self._stamp = (self.app.store.version, self.lib.stamp)
         t = self.text
         t.configure(state="normal")
@@ -809,6 +820,8 @@ class Reader:
         if fixed:
             tags = [t for l, t in self.lex.morph.analyses(form, loose=True) if match_key(l) == lk]
             feats = shared_feats(tags) if tags else (feats if new_pos == pos else "")
+        elif self.lang == "grc":            # the lemmatizer's parse, unless the form can't be that
+            new_pos, feats = possible_parse(self.lex.part("grc").morph, form, lk, pos, feats)
         pos = new_pos
         kind = self.vocab.kind(lemma, pos)
         info.update(lemma=lemma, key=lk, pos=pos, feats=feats, fixed=fixed, kind=kind)
@@ -884,7 +897,7 @@ class Reader:
         bits = [info["form"]]
         if info["lemma"] and match_key(info["lemma"]) != match_key(info["form"]):
             bits.append(f"→ {info['lemma']}")
-        parse = describe_morph(info["pos"], info["feats"]) if info["pos"] else ""
+        parse = describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else ""
         if parse:
             bits.append(parse)
         if info["unit"]:
@@ -898,6 +911,9 @@ class Reader:
             bits.append("(no dictionary has this headword: right-click to choose it)")
         if info["fixed"]:
             bits.append("headword chosen by you")
+        section = self.grammar.pointer(info)
+        if section:
+            bits.append(section)
         self.status.config(text="   ·   ".join(bits))
 
     def _hint(self):
@@ -918,6 +934,20 @@ class Reader:
         self.sel = self.spans[k][2]
         self._mark("selw", k)
         self._show_word(self.sel)
+
+    def go_to_citation(self, cite):
+        """Turn to what a grammar quotes from this text, or to the place it names."""
+        import grammar_links
+        at = grammar_links.cited_at(self.grammar.cited_text(), cite)
+        if at is None:
+            self.top.deiconify()
+            bring_forward(self.top)
+            return
+        pidx, start = at[:2]
+        toks = self.passages[pidx][4]
+        # the word it starts in, or the one after it (a mark between them, an unread word)
+        start = next((s0 for s0, e0, lid, _ in toks if e0 > start and lid is not None), start)
+        self.go_to(pidx, start)
 
     def go_to(self, pidx: int, start: int):
         """Turn to a word and select it, as if you'd clicked it (a sentence from a search).
@@ -971,6 +1001,7 @@ class Reader:
         m.add_command(label=f"Look up {lemma}", command=lambda: self.show_dict(lemma, part.SMALL))
         m.add_command(label=f"Open the {part.DICTS[part.BIG]} entry for {lemma}",
                       command=lambda: self.show_dict(lemma, part.BIG))
+        m.add_command(label=f"What {self.grammar.name} has on it", command=self.show_grammar)
         if info["unit"]:
             m.add_separator()
             ids = self.vocab.cards.get(info["unit"], [])
@@ -1026,15 +1057,14 @@ class Reader:
             self.card_btn.pack_forget()
             self.split_btn.pack_forget()
             self.fix_btn.pack_forget()
-            if not keep_dict:
-                self.show_dict("", self.dict_name)
+            self._show_side("", keep_dict)
             return
         lemma = info["lemma"] or info["form"]
         self.w_form.config(text=info["form"])
         same = match_key(lemma) == match_key(info["form"])
         mine = "   (your choice)" if info["fixed"] else ""
         self.w_lemma.config(text=("" if same else f"from  {lemma}") + (mine if not same else mine.strip()))
-        self.w_parse.config(text=describe_morph(info["pos"], info["feats"]) if info["pos"] else "")
+        self.w_parse.config(text=describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else "")
         self.w_gloss.config(text=self.lex.gloss(lemma) if info["pos"] != "X" else "")
         self.card_btn.pack_forget()
         self.split_btn.pack_forget()
@@ -1062,8 +1092,22 @@ class Reader:
             self.w_status.config(text="A name: left out of the word counts." if info["kind"] == "name"
                                  else f"No dictionary has the headword “{lemma}”, so this word is left out "
                                       "of the counts. Choose the right one:")
-        if not keep_dict:
-            self.show_dict(lemma, self.dict_name)
+        self._show_side(lemma, keep_dict)
+
+    def _show_side(self, word: str, keep: bool):
+        """The open tab of the side panel, for the word chosen."""
+        if self.side_tab == "grammar":
+            self.dict_word = word
+            self.grammar.show(self.sel, keep)
+        elif not keep:
+            self.show_dict(word, self.dict_name)
+
+    def show_grammar(self):
+        """The Grammar tab, at the chosen word's sections (or the page's quotations)."""
+        self.side_tab = "grammar"
+        self._dict_chips()
+        self.grammar.frame.tkraise()
+        self.grammar.show(self.sel)
 
     def _card_status(self, lvl: int, ids: list[int], info) -> str:
         k, f = parse_unit(info["unit"])
@@ -1087,10 +1131,11 @@ class Reader:
         lang = self.lex.for_dict(self.dict_name).LANG
         for c in self.dict_chips.values():
             c.pack_forget()
-        for k, c in self.dict_chips.items():
-            if self.lex.for_dict(k).LANG != lang:
+        self.grammar_chip.pack_forget()
+        for k, c in list(self.dict_chips.items()) + [("grammar", self.grammar_chip)]:
+            if k != "grammar" and self.lex.for_dict(k).LANG != lang:
                 continue
-            on = k == self.dict_name
+            on = k == "grammar" if self.side_tab == "grammar" else k == self.dict_name
             c.config(bg=SURFACE_HI if on else SURFACE, fg=TEXT if on else MUTED)
             c.pack(side="left", padx=(0, 4))
 
@@ -1101,6 +1146,9 @@ class Reader:
         if dict_name not in part.DICTS:
             dict_name = part.SMALL
         self.dict_name, self.dict_word = dict_name, word
+        if self.side_tab != "dict":
+            self.side_tab = "dict"
+            self.dict_wrap.tkraise()
         self._dict_chips()
         d = self.dict_text
         d.configure(state="normal")
@@ -1323,7 +1371,7 @@ class AddWordDialog:
         sent, cite = reader.context(info)
         lines = [gloss or "(no short definition: see the dictionary)"]
         extra = []
-        parse = describe_morph(info["pos"], info["feats"]) if info["feats"] else ""
+        parse = describe_morph(info["pos"], info["feats"], reader.lang) if info["feats"] else ""
         if match_key(info["form"]) != match_key(info["lemma"] or "") and parse:
             extra.append(f"{info['form']}: {parse.split(' · ', 1)[-1]}")
         if sent:

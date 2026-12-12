@@ -97,6 +97,104 @@ def shared_feats(tags: list[str]) -> str:
     return feats_string(common)
 
 
+# ---------------------------------------------------------------- impossible parses
+
+_VERBAL = ("VERB", "AUX")
+_VOICES = {"Act": {"Act"}, "Mid": {"Mid"}, "Pass": {"Pass"}, "MidPass": {"Mid", "Pass"}}
+
+
+def feats_dict(feats: str) -> dict[str, str]:
+    """'Case=Gen|Number=Sing' -> {'Case': 'Gen', 'Number': 'Sing'}"""
+    return dict(p.split("=", 1) for p in (feats or "").split("|") if "=" in p)
+
+
+def tense_of(d: dict[str, str]) -> str:
+    """The tense as a grammar names it ('aorist'), or '' when the features don't say."""
+    t, a = d.get("Tense"), d.get("Aspect")
+    return {("Past", "Imp"): "imperfect", ("Past", "Perf"): "aorist", ("Past", None): "",
+            ("Pres", "Perf"): "perfect", ("Pres", None): "present", ("Pres", "Imp"): "present",
+            ("Fut", "Perf"): "future perfect", ("Fut", None): "future", ("Pqp", None): "pluperfect",
+            ("Pqp", "Perf"): "pluperfect"}.get((t, a), "")
+
+
+def tag_feats(tag: str) -> dict[str, str]:
+    """morph_feats, with the verb form Morpheus leaves to the first letter spelled out."""
+    d = morph_feats(tag)
+    if tag[:1] == "t":
+        d["VerbForm"] = "Gdv" if tag[4:5] == "g" else "Part"          # Whitaker's: delendus
+    elif "Mood" in d:
+        d["VerbForm"] = "Fin"
+    return d
+
+
+def _clashes(d: dict[str, str], a: dict[str, str]) -> int:
+    """How many things features d say that a reading a rules out."""
+    n = sum(1 for k in ("Case", "Number", "Person", "Mood", "VerbForm", "Degree")
+            if d.get(k) and a.get(k) and a[k] not in d[k].split(","))
+    if bool(d.get("Case")) != bool(a.get("Case")) and (d.get("Case") or d.get("VerbForm") or d.get("Mood")):
+        n += 1                      # a genitive can't be a finite verb
+    if tense_of(d) and tense_of(a) and tense_of(d) != tense_of(a):
+        n += 1
+    if d.get("Voice") and a.get("Voice") and not _VOICES.get(d["Voice"], set()) & _VOICES.get(a["Voice"], set()):
+        n += 1
+    return n
+
+
+def _filled(feats: str, d: dict[str, str], readings: list[dict]) -> str:
+    """Features d, right as far as they go, with what they leave out and every reading
+    that fits them agrees on: εἶδε, "past", is an aorist."""
+    more = {}
+    if d.get("Tense") and not tense_of(d) and len({tense_of(a) for a in readings}) == 1 and tense_of(readings[0]):
+        more = {k: readings[0][k] for k in ("Tense", "Aspect") if k in readings[0]}
+    for k in ("Case", "Number"):
+        if not d.get(k) and d.get("VerbForm") != "Inf" and len({a.get(k) for a in readings}) == 1 and readings[0].get(k):
+            more[k] = readings[0][k]
+    return feats_string({**d, **more}) if more else feats
+
+
+def possible_parse(morph, form: str, key: str, pos: str, feats: str) -> tuple[str, str]:
+    """A word's part of speech and features, put right when Morpheus says they can't be:
+    βουλώμεθα read as an indicative can only be a subjunctive. The lemmatizer guesses a
+    word's form from its sentence and is sometimes wrong about the form itself; Morpheus
+    knows every form a headword (key) has, but not which of them a sentence wants. So its
+    readings of this headword are only used when none of them fits, and then the nearest
+    ones to the guess are kept, with just the features those share."""
+    if morph is None or not morph.available or pos not in ("VERB", "AUX", "NOUN", "ADJ"):
+        return pos, feats               # (its table of pronouns and articles has gaps)
+    found = [(l, t) for l, t in morph.analyses(form) if t[:1] in "vtna"]
+    tags = [t for l, t in found if match_key(l) == key]
+    if not tags and pos in _VERBAL and all(t[:1] in "vt" for _, t in found):
+        tags = [t for _, t in found]    # a verb the two file differently: εἰρήκασι, λέγω and ἐρῶ
+    d = feats_dict(feats)
+    if not tags or not d:
+        return pos, feats
+    readings = [tag_feats(t) for t in tags]
+    scores = [_clashes(d, a) for a in readings]
+    low = min(scores)
+    if not low:
+        return pos, _filled(feats, d, [a for a, n in zip(readings, scores) if not n])
+    if pos in _VERBAL and any(t[:1] in "vt" for t in tags) and \
+            any(t[:1] in "vt" and not _clashes(d, tag_feats(t)) for l, t in found):
+        return pos, feats               # right, but filed under another headword (δεῖ under δέω)
+    near = [i for i, n in enumerate(scores) if n == low]
+    if d.get("Gender"):                 # the guess's gender, if one of them has it
+        near = [i for i in near if readings[i].get("Gender") in d["Gender"].split(",")] or near
+    if d.get("Voice"):
+        near = [i for i in near if readings[i].get("Voice") == d["Voice"]] or near
+    first = readings[near[0]]
+    out = {k: v for k, v in first.items() if all(readings[i].get(k) == v for i in near[1:])}
+    if out.get("Voice") == "MidPass" and d.get("Voice") in ("Mid", "Pass"):
+        out["Voice"] = d["Voice"]
+    if tense_of(d) and tense_of(first) and len({tense_of(readings[i]) for i in near}) > 1:
+        out.pop("Tense", None), out.pop("Aspect", None)
+    letters = {tags[i][:1] for i in near}
+    if letters <= {"v", "t"}:
+        pos = pos if pos in _VERBAL else "VERB"
+    elif letters <= {"n"} or letters <= {"a"}:
+        pos = "NOUN" if "n" in letters else "ADJ"
+    return pos, feats_string(out)
+
+
 def _prefix(a: str, b: str) -> int:
     n = 0
     for x, y in zip(a, b):
@@ -163,7 +261,8 @@ class Morph:
     """Read access to the Morpheus table: every headword a form can belong to."""
 
     def __init__(self, db_path: str):
-        self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) if morph_ready(db_path) else None
+        self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False) \
+            if morph_ready(db_path) else None
         self._cache: dict[str, list[tuple[str, str]]] = {}
 
     @property
@@ -178,12 +277,29 @@ class Morph:
             return []
         k = match_key(form)
         ck = (k, loose)
-        if ck not in self._cache:
+        rows = self._cache.get(ck)
+        if rows is None:
             rows = self.db.execute("SELECT lemma, tag FROM forms WHERE key=?", (k,)).fetchall()
             if not rows and (loose or not has_accent(k)):
                 rows = self.db.execute("SELECT lemma, tag FROM forms WHERE bare=?", (bare(k),)).fetchall()
             self._cache[ck] = rows
-        return self._cache[ck]
+        return rows
+
+    def load(self, forms):
+        """Read the analyses of many forms at once (a whole text's), which is quicker than
+        one at a time as analyses() is asked for them."""
+        if self.db is None:
+            return
+        keys = [k for k in {match_key(f) for f in forms} if (k, False) not in self._cache]
+        for i in range(0, len(keys), 500):
+            chunk = keys[i:i + 500]
+            found: dict[str, list] = {}
+            for key, lemma, tag in self.db.execute(
+                    f"SELECT key, lemma, tag FROM forms WHERE key IN ({','.join('?' * len(chunk))})", chunk):
+                found.setdefault(key, []).append((lemma, tag))
+            for k in chunk:
+                if k in found or has_accent(k):     # one written without accents is looked for without them
+                    self._cache[(k, False)] = found.get(k, [])
 
     def headwords(self, form: str, loose: bool = True) -> list[tuple[str, str]]:
         """[(headword, part of speech)] in a stable order, one per headword."""

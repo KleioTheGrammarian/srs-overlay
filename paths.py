@@ -19,6 +19,7 @@ import sys
 
 FROZEN = bool(getattr(sys, "frozen", False))      # the packaged Scriptorium.exe
 APP_DIR = os.path.dirname(os.path.abspath(__file__))  # (packaged: its _internal folder, with copies of the sources)
+TOOLS_DIR = os.path.join(APP_DIR, *(("src", "tools") if FROZEN else ("tools",)))     # tools/*.py, as files
 _APPDATA = os.environ.get("APPDATA") or os.path.expanduser("~")
 USER_DIR = os.path.join(_APPDATA, "Scriptorium")    # when the program's folder can't be written to
 OLD_DIR = os.path.join(_APPDATA, "SRS Overlay")     # where it kept its files long ago (as SRS Overlay)
@@ -74,8 +75,15 @@ def sources_dir() -> str:
 
 
 def local_dir() -> str:
-    """%LOCALAPPDATA%\\Scriptorium: OdyCy's Python and environment (big, and not worth roaming)."""
+    """%LOCALAPPDATA%\\Scriptorium: OdyCy's and LatinCy's Python and environments (big, and not worth
+    roaming)."""
     return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Scriptorium")
+
+
+def latin_venv() -> str:
+    """The Python environment with LatinCy. (It can't share OdyCy's: they need different
+    versions of spaCy.)"""
+    return os.path.join(local_dir(), "latin-venv")
 
 
 def nlp_venv() -> str:

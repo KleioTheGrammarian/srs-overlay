@@ -3,7 +3,7 @@
 ;
 ; It installs for the current user only (%LOCALAPPDATA%\Programs\Scriptorium): no admin
 ; prompt. Cards and texts live in %APPDATA%\Scriptorium, which updating and uninstalling
-; leave alone; uninstalling does take away OdyCy (which can be installed again) and the
+; leave alone; uninstalling does take away OdyCy and LatinCy (which can be installed again) and the
 ; start-at-sign-in entry.
 
 #ifndef AppVersion
@@ -51,9 +51,10 @@ Name: "{autodesktop}\Scriptorium"; Filename: "{app}\Scriptorium.exe"; Tasks: des
 Filename: "{app}\Scriptorium.exe"; Description: "Start Scriptorium"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; what the program itself put there (compiled files), and OdyCy with its Python
+; what the program itself put there (compiled files), and OdyCy and LatinCy with their Python
 Type: filesandordirs; Name: "{app}"
 Type: filesandordirs; Name: "{localappdata}\Scriptorium\nlp-venv"
+Type: filesandordirs; Name: "{localappdata}\Scriptorium\latin-venv"
 Type: filesandordirs; Name: "{localappdata}\Scriptorium\python"
 Type: filesandordirs; Name: "{localappdata}\Scriptorium\uv"
 Type: dirifempty; Name: "{localappdata}\Scriptorium"

@@ -18,7 +18,8 @@ imported, which reads words in their sentence; otherwise a frequency lookup
 table from the same project (context-free, less accurate). Run this file with
 the Python that has OdyCy installed to use it. For Latin: Whitaker's Words with
 the dictionaries and core vocabulary in latin.db (latin_morph.py; build it
-first with tools/build_latin.py).
+first with tools/build_latin.py), and LatinCy, which reads words in their
+sentence, if it's installed (tools/install_latincy.py).
 
 Every headword is then checked against the dictionaries (lexicon.db) and the
 ones that aren't there are repaired with Morpheus (see lemmafix.py): elided
@@ -554,13 +555,56 @@ class Lookup:
             yield row
 
 
-def latin_engine(data: str):
-    """Whitaker's Words with the Latin dictionaries (latin.db)."""
+def latin_engine(data: str, latincy: str | None = None):
+    """Whitaker's Words with the Latin dictionaries (latin.db); with LatinCy, when the
+    Python it's installed in is given."""
     from latin_morph import LatinLemmatizer
     path = os.path.join(data, "latin.db")
     if not os.path.exists(path):
         raise SystemExit("The Latin dictionaries aren't built yet: run tools/build_latin.py first.")
+    if latincy:
+        from sentence_reader import WorkerError
+        try:
+            return LatinCy(path, latincy)
+        except WorkerError as e:
+            log(f"LatinCy doesn't start ({e}); using Whitaker's Words alone")
     return LatinLemmatizer(path)
+
+
+class LatinCy:
+    """LatinCy reads each word in its sentence, and Whitaker's tables say what the word can
+    be (latin_morph.LatinInContext). It runs in a Python of its own, as it needs another
+    spaCy than OdyCy: this asks it through a pipe."""
+    name = "latincy"
+    BATCH = 24                          # chunks (of about 900 letters) at a time
+
+    def __init__(self, path: str, python: str):
+        from latin_morph import LatinInContext
+        from sentence_reader import Worker, WorkerError
+        # (not next to this file: the packaged program runs this one from inside itself)
+        script = os.path.join(paths.TOOLS_DIR, "read_sentences.py")
+        self.start = lambda: Worker([python, "-u", script, "--lang", "la"])
+        self.stopped = WorkerError
+        self.worker = self.start()
+        self.tables = LatinInContext(path)
+        self.known = self.tables.known
+
+    def lemmatize(self, chunks: list[str]):
+        from composition import as_read
+        for k in range(0, len(chunks), self.BATCH):
+            part = chunks[k:k + self.BATCH]
+            asked = [as_read(c, "la") for c in part]
+            try:
+                said = self.worker.read(asked)
+            except self.stopped:                # once more from the start, then the text fails
+                self.worker.close()
+                self.worker = self.start()
+                said = self.worker.read(asked)
+            for text, read in zip(part, said):
+                yield [t[:6] for t in self.tables.words(text, read)]
+
+    def close(self):
+        self.worker.close()
 
 
 def ensure_table(sources_dir: str) -> str:
@@ -1126,6 +1170,8 @@ def main():
     ap.add_argument("--regrade", action="store_true", help="with --grade-catalog: grade works already graded too")
     ap.add_argument("--repo", help="local clone of canonical-greekLit, First1KGreek or canonical-latinLit")
     ap.add_argument("--engine", default="auto", choices=["auto", "odycy", "lookup"])
+    ap.add_argument("--latincy", metavar="PYTHON", help="the Python LatinCy is installed in, to read Latin with it "
+                                                        "(default: the one install_latincy.py made, if it's there)")
     ap.add_argument("--db", help="library database (default: the app's data folder)")
     ap.add_argument("--skip-existing", action="store_true")
     ap.add_argument("--langs", default="grc,la",
@@ -1161,8 +1207,10 @@ def main():
         """The lemmatizer of a language, loaded the first time it's needed."""
         if lang not in engines:
             if lang == "la":
-                engines[lang] = latin_engine(data)
-                log("Lemmatizer for Latin: Whitaker's Words with the Latin dictionaries")
+                engines[lang] = latin_engine(data, latincy)
+                log("Lemmatizer for Latin: LatinCy (reads words in context), checked with Whitaker's Words"
+                    if engines[lang].name == "latincy" else
+                    "Lemmatizer for Latin: Whitaker's Words with the Latin dictionaries")
             else:
                 engines[lang] = pick_engine(args.engine, sources_dir)
                 lib.db.execute("INSERT OR REPLACE INTO meta VALUES ('engine', ?)", (engines[lang].name,))
@@ -1171,13 +1219,15 @@ def main():
 
     names = lib.names()
     greek_engine = "odycy" if args.engine == "odycy" else None
+    made = os.path.join(paths.latin_venv(), "Scripts", "python.exe")
+    latincy = args.latincy or (made if args.engine != "lookup" and os.path.exists(made) else None)
 
     def done_already(urn: str) -> bool:
         row = lib.db.execute("SELECT engine FROM works WHERE urn=?", (urn,)).fetchone()
         if row is None:
             return False
         if lang_of_urn(urn) == "la":
-            return True
+            return not args.latincy or row[0] == "latincy"
         return greek_engine is None or row[0] == greek_engine
     jobs = []
     urns = (STARTER if args.starter else []) + (LATIN_STARTER if args.starter_latin else []) + args.works
@@ -1241,6 +1291,9 @@ def main():
             cant_save(lib, urn, e)
         except Exception as e:  # noqa: BLE001
             log(f"  {urn}: failed: {e}")
+    for engine in engines.values():
+        if hasattr(engine, "close"):
+            engine.close()
     log("Done.")
 
 

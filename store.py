@@ -66,6 +66,10 @@ CREATE TABLE IF NOT EXISTS lemma_fixes (
     seq INTEGER NOT NULL DEFAULT -1, start INTEGER NOT NULL DEFAULT -1,
     lemma TEXT NOT NULL, pos TEXT NOT NULL, created REAL,
     PRIMARY KEY (form_key, orig_key, urn, seq, start));
+-- sentences of your own, saved on the Production page
+CREATE TABLE IF NOT EXISTS compositions (
+    id INTEGER PRIMARY KEY, lang TEXT NOT NULL, text TEXT NOT NULL,
+    created REAL NOT NULL, changed REAL NOT NULL);
 """
 
 DEFAULT_SETTINGS = {
@@ -76,6 +80,7 @@ DEFAULT_SETTINGS = {
     "mnemotype_custom": "120",      # seconds, when custom
     "mnemotype_lang": "",           # grc or la ('' = the first language you study)
     "mnemotype_places": "{}",       # where you stopped in each text: {urn: [seq, word]}
+    "production_lang": "",          # the Production page's language ('' = the first you study)
     "languages": "grc,la",
     "library_lang": "all",          # the Library page's Greek / Latin / All choice      # the languages you study (Settings): grc Greek, la Latin
     "popup_minutes": "15",      # how often a batch may pop up
@@ -246,6 +251,27 @@ class Store:
 
     def set_setting(self, key: str, value) -> None:
         self.q("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, str(value)))
+        self._commit()
+
+    # sentences of your own ------------------------------------------------
+    def compositions(self) -> list[dict]:
+        """Saved on the Production page, the latest first."""
+        return [dict(r) for r in self.q("SELECT * FROM compositions ORDER BY changed DESC, id DESC")]
+
+    def save_composition(self, lang: str, text: str, comp_id: int | None = None) -> int:
+        """Keep a text: a new one, or one saved before, changed."""
+        now = time.time()
+        if comp_id is not None and self.q("UPDATE compositions SET lang=?, text=?, changed=? WHERE id=?",
+                                          (lang, text, now, comp_id)).rowcount:
+            self._commit()
+            return comp_id
+        cur = self.q("INSERT INTO compositions (lang, text, created, changed) VALUES (?, ?, ?, ?)",
+                     (lang, text, now, now))
+        self._commit()
+        return cur.lastrowid
+
+    def delete_composition(self, comp_id: int) -> None:
+        self.q("DELETE FROM compositions WHERE id=?", (comp_id,))
         self._commit()
 
     # cards --------------------------------------------------------------

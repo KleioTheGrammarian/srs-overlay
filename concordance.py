@@ -49,6 +49,53 @@ def bracketed(sentence: str, words) -> str:
     return out
 
 
+class Gatherer:
+    """Puts words found one after another together into sentences: a word that's in one
+    sentence twice is one Place. Give it a text, add() the words found there in order, and
+    end(); each may hand back a ("place", Place) that's finished."""
+
+    def __init__(self, limit: int | None):
+        self.limit, self.shown, self.more = limit, 0, False
+        self.count = 0              # words found in this text, listed or not
+        self._group = None          # [Place, its sentence's span] being filled
+
+    def text(self, urn: str, passages: list, sections: dict):
+        self.urn, self.passages, self.sections = urn, passages, sections
+        self.pages = paginate(passages)
+        self._starts = [a for a, _ in self.pages]
+        self.count, self._group = 0, None
+
+    @property
+    def full(self) -> bool:
+        return self.limit is not None and self.shown >= self.limit
+
+    def add(self, pidx: int, s0: int, e0: int):
+        self.count += 1
+        if self.full:
+            self.more = True            # past the limit: counted, not shown
+            return None
+        bounds = self.pages[bisect.bisect_right(self._starts, pidx) - 1]
+        sent, at, where, span = sentence_around(self.passages, pidx, s0, e0 - s0, bounds, self.sections)
+        if self._group is not None and self._group[1] == span:
+            self._group[0].words.append((at, at + e0 - s0))         # twice in one sentence
+            return None
+        done = self.end()
+        self._group = [Place(self.urn, pidx, s0, self.passages[pidx][3][s0:e0], sent, where,
+                             [(at, at + e0 - s0)]), span]
+        return done
+
+    def end(self):
+        if self._group is None:
+            return None
+        if self.full:
+            self.more = True
+            return None
+        p, self._group = self._group[0], None
+        p.sentence, p.words = shorten(p.sentence, p.words)
+        self.shown += 1
+        return ("place", p)
+
+
 def search(path: str, unit: str, lemmas: dict, morphs: dict, fixes: dict | None = None,
            fixes_here: dict | None = None, urns: list[str] | None = None, limit: int | None = LIMIT,
            stop: threading.Event | None = None):
@@ -86,7 +133,7 @@ def search(path: str, unit: str, lemmas: dict, morphs: dict, fixes: dict | None 
             have &= set(urns)
         order = [u for (u,) in db.execute(
             "SELECT urn FROM works ORDER BY author COLLATE NOCASE, title COLLATE NOCASE, urn")]
-        shown, more = 0, False
+        found = Gatherer(limit)
         for urn in order:
             if urn not in have:
                 continue
@@ -101,24 +148,8 @@ def search(path: str, unit: str, lemmas: dict, morphs: dict, fixes: dict | None 
                     sections.setdefault(seq, []).append((at, n))
             except sqlite3.OperationalError:            # a library from before sections were kept
                 sections = {}
-            pages = paginate(passages)
-            page_starts = [a for a, _ in pages]
+            found.text(urn, passages, sections)
             fixed_here = here.get(urn, {})
-            count = 0
-            group = None            # [Place, its sentence's span] being filled
-
-            def close():
-                nonlocal shown, more
-                if group is None:
-                    return None
-                if limit is not None and shown >= limit:
-                    more = True
-                    return None
-                p = group[0]
-                p.sentence, p.words = shorten(p.sentence, p.words)
-                shown += 1
-                return ("place", p)
-
             for pidx, (seq, cite, kind, text, toks) in enumerate(passages):
                 if stop is not None and stop.is_set():
                     return
@@ -140,25 +171,15 @@ def search(path: str, unit: str, lemmas: dict, morphs: dict, fixes: dict | None 
                     word = text[s0:e0]
                     if form is not None and norm_form(word) != form:
                         continue
-                    count += 1
-                    if limit is not None and shown >= limit:
-                        more = True             # past the limit: counted, not shown
-                        continue
-                    bounds = pages[bisect.bisect_right(page_starts, pidx) - 1]
-                    sent, at, where, span = sentence_around(passages, pidx, s0, e0 - s0, bounds, sections)
-                    if group is not None and group[1] == span:
-                        group[0].words.append((at, at + e0 - s0))       # twice in one sentence
-                        continue
-                    ev = close()
+                    ev = found.add(pidx, s0, e0)
                     if ev:
                         yield ev
-                    group = [Place(urn, pidx, s0, word, sent, where, [(at, at + e0 - s0)]), span]
-            ev = close()
+            ev = found.end()
             if ev:
                 yield ev
-            if count:
-                yield ("work", urn, count)
-        if more:
+            if found.count:
+                yield ("work", urn, found.count)
+        if found.more:
             yield ("more",)
     finally:
         db.close()

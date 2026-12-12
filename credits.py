@@ -81,6 +81,10 @@ CREDITS = [
          "https://github.com/mk270/whitakers-words", "Latin word forms and short meanings."),
         ("DCC Latin Core Vocabulary", "Dickinson College Commentaries", "CC BY-SA",
          "https://dcc.dickinson.edu/latin-core-list1", "Text levels and the commonest words' meanings."),
+        ("LatinCy", "Patrick J. Burns (trained on the Universal Dependencies Latin treebanks and LASLA's)", "MIT",
+         "https://huggingface.co/latincy/la_core_web_md", "Reads each Latin word in its sentence. Optional."),
+        ("spaCy, the packages it needs, Python 3.12 and uv", "Explosion, Astral and others",
+         "As for OdyCy, above", "https://spacy.io", "Installed with LatinCy, in an environment of its own."),
         ("LatinCy lookups", "Patrick J. Burns",
          "Code MIT; its data from Wiktionary (CC BY-SA 3.0) and Universal Dependencies treebanks "
          "(CC BY-NC-SA 3.0, non-commercial)", "https://github.com/latincy/la-latincy-lookups",

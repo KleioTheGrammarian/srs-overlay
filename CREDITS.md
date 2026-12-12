@@ -42,6 +42,8 @@ Scriptorium is free software under the GNU General Public License, version 3 or 
 | [Lewis & Short, A Latin Dictionary; Lewis, An Elementary Latin Dictionary](https://github.com/PerseusDL/lexica) | Charlton T. Lewis and Charles Short; Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
 | [Whitaker's Words](https://github.com/mk270/whitakers-words)<br>Latin word forms and short meanings. | William A. Whitaker | Free for any use (the author's own grant) |
 | [DCC Latin Core Vocabulary](https://dcc.dickinson.edu/latin-core-list1)<br>Text levels and the commonest words' meanings. | Dickinson College Commentaries | CC BY-SA |
+| [LatinCy](https://huggingface.co/latincy/la_core_web_md)<br>Reads each Latin word in its sentence. Optional. | Patrick J. Burns (trained on the Universal Dependencies Latin treebanks and LASLA's) | MIT |
+| [spaCy, the packages it needs, Python 3.12 and uv](https://spacy.io)<br>Installed with LatinCy, in an environment of its own. | Explosion, Astral and others | As for OdyCy, above |
 | [LatinCy lookups](https://github.com/latincy/la-latincy-lookups)<br>Matches Latin forms to headwords. | Patrick J. Burns | Code MIT; its data from Wiktionary (CC BY-SA 3.0) and Universal Dependencies treebanks (CC BY-NC-SA 3.0, non-commercial) |
 | [Allen & Greenough, New Latin Grammar](https://github.com/PerseusDL/canonical-pdlrefwk) | J. H. Allen and J. B. Greenough; Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
 

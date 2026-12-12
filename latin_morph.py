@@ -399,8 +399,9 @@ class LatinMorph:
         if self.db is None:
             return []
         f = fold(strip_marks(form))
-        if f in self._cache:
-            return self._cache[f]
+        out = self._cache.get(f)
+        if out is not None:
+            return out
         out = self._scored(f)
         if not out:
             out = self._respelled(f)
@@ -693,6 +694,14 @@ class LatinLemmatizer:
     def tackon(self, form: str) -> tuple[str, str, str] | None:
         """quisque, uterque, eundem, quaedam, quibuscumque: a pronoun and a fixed ending."""
         from lemmafix import shared_feats
+        hit = self.tackon_tags(form)
+        if not hit:
+            return None
+        word, tags = hit
+        return self.head(word), "DET" if word in ("idem", "quisque", "uterque") else "PRON", shared_feats(tags)
+
+    def tackon_tags(self, form: str) -> tuple[str, list[str]] | None:
+        """(the word, every form it can be) for a pronoun with a fixed ending."""
         f = fold(strip_marks(form))
         for end, base, word in TACKONS:
             if not f.endswith(end) or len(f) == len(end):
@@ -704,8 +713,7 @@ class LatinLemmatizer:
                 continue
             tags = [t for l, t, _, _ in self.morph.scored(host) if match_key(l) == base]
             if tags:
-                return self.head(word), "DET" if word in ("idem", "quisque", "uterque") else "PRON", \
-                    shared_feats(tags)
+                return word, tags
         return None
 
     def lemmatize(self, chunks: list[str]):
@@ -759,6 +767,130 @@ class LatinLemmatizer:
 
 
 ENCLITIC_HEADS = {"que": ("que", "CCONJ"), "ne": ("ne", "PART"), "ue": ("ue", "CCONJ")}
+LOCATIVES = {"domus", "rus", "humus", "bellum", "militia", "animus", "uesper"}
+# parts of speech LatinCy and Whitaker's tables give the same words differently
+LATIN_POS = {"VERB": "vt", "AUX": "v", "NOUN": "n", "PROPN": "n", "ADJ": "atpmn", "DET": "pam", "PRON": "pn",
+             "ADV": "da", "ADP": "r", "CCONJ": "cd", "SCONJ": "cd", "PART": "dc", "NUM": "ma", "INTJ": "i"}
+
+
+class LatinInContext(LatinLemmatizer):
+    """Headwords and forms for Latin read in its sentence: LatinCy says what a word is
+    there, and Whitaker's tables what it can be. LatinCy alone gives headwords that don't
+    exist (rosa from *rodo*) and now and then a form the word can't have; the tables alone
+    can't tell puella from puellā."""
+    name = "latincy"
+
+    def readings(self, form: str) -> list[tuple[str, str, tuple]]:
+        """[(headword, tag, how rare)] for every form a word can be, without those the tables
+        allow but texts hardly have: locatives of any noun (regni), datives in -e."""
+        out = [(l, t, sc) for l, t, sc, _ in self.morph.scored(form)
+               if sc[1] < 2 and not (t[7:8] == "l" and match_key(l) not in LOCATIVES)
+               and not (t[7:8] == "d" and t[2:3] == "s" and sc[1] and bare(form).endswith("e"))]
+        have = {(match_key(l), t[2:3], t[7:8]) for l, t, _ in out}
+        out = [(l, t, sc) for l, t, sc in out if not (
+            t[7:8] in ("n", "v") and (
+                t[2:3] == "p" and bare(form).endswith("is") and (match_key(l), "s", "g") in have        # urbis
+                or t[2:3] == "s" and bare(form).endswith("os") and (match_key(l), "p", "a") in have))]  # seruos
+        if not out or all(t[:1] in "dc" for _, t, _ in out):
+            tack = self.tackon_tags(form)
+            if tack:
+                out += [(tack[0], t, (0, 0)) for t in tack[1]]
+        return out or [(l, t, sc) for l, t, sc, _ in self.morph.scored(form)]
+
+    def in_context(self, form: str, lemma: str, pos: str, feats: str, start: bool = False,
+                   after_prep: bool = False) -> tuple[str, str, str]:
+        """(headword, part of speech, form) from LatinCy's reading of a word and the tables.
+        start: it opens a sentence, so a capital needn't make it a name."""
+        from lemmafix import _clashes, _filled, feats_dict, feats_string, shared_feats, tag_feats
+        d = feats_dict(feats)
+        # the tables' way of putting tenses: the perfect is a present of a finished action
+        if d.get("Tense") == "Past" and d.get("Aspect") == "Perf":
+            d["Tense"] = "Pres"
+        elif d.get("Tense") in ("Pres", "Fut") and d.get("Aspect") == "Imp":
+            del d["Aspect"]
+        feats = feats_string(d)
+        k = match_key(form)
+        plain = self.guess(form, start, after_prep)
+        if plain[1] in ("PROPN", "NUM") and (form[:1].isupper() or k not in self.heads) or len(k) < 2 \
+                or k in ("est", "es", "esse", "sunt", "esset", "essent", "a", "e", "ab", "ex"):
+            if plain[1] == "PROPN" and pos in ("NOUN", "PROPN", "ADJ") and feats:
+                return plain[0], "PROPN", feats
+            return plain if plain[2] or pos not in LATIN_POS else (plain[0], plain[1], feats)
+        if k in FIXED and plain[1] == "CCONJ":
+            return plain                        # ac and atque, nec and neque: one headword
+        if k in FIXED and plain[1] == "PRON" and k.endswith("cum"):
+            return plain[0], "PRON", "Case=Abl"             # mēcum, vōbīscum
+        found = [r for r in self.readings(form) if form[:1].isupper() or not r[0][:1].isupper()]
+        if not found:
+            if plain[1] == "X" and self.known(lemma) and pos in LATIN_POS:
+                return self.head(lemma), pos, feats
+            return plain
+        lk, fixed = match_key(lemma), match_key(plain[0])
+        letters = LATIN_POS.get(pos, "")
+
+        def rank(r):
+            head, tag, (rare, odd) = r
+            hk = match_key(head)
+            return (_clashes(d, tag_feats(tag)) + 2 * (tag[:1] not in letters) - 2 * (hk == lk) - (hk == fixed)
+                    + 0.4 * rare + 0.2 * odd)
+        best = min(found, key=rank)
+        mine = [t for l, t, _ in found if match_key(l) == match_key(best[0]) and
+                (t[:1] in "vt") == (best[1][:1] in "vt")]
+        fits = [t for t in mine if not _clashes(d, tag_feats(t))]
+        upos = pos if best[1][:1] in letters and pos != "PROPN" else UPOS.get(best[1][:1], "X")
+        if match_key(best[0]) == fixed and k in FIXED and plain[1] in ("PRON", "DET", "ADP"):
+            upos = pos if pos in ("PRON", "DET", "SCONJ", "ADP") else plain[1]
+        if match_key(best[0]) == "sum" and upos == "VERB":
+            upos = "AUX"
+        if not d:
+            feats = feats_string(tag_feats(best[1]))
+        elif fits:
+            feats = _filled(feats, d, [tag_feats(t) for t in fits])
+        else:
+            low = min(_clashes(d, tag_feats(t)) for t in mine)
+            got = feats_dict(shared_feats([t for t in mine if _clashes(d, tag_feats(t)) == low]))
+            if d.get("Gender") and not got.get("Gender") and got.get("Case"):
+                got["Gender"] = d["Gender"]
+            feats = feats_string(got)
+        return self.head(best[0]), upos, feats
+
+
+    def words(self, text: str, tokens: list) -> list[tuple]:
+        """What LatinCy read ([[text, start, pos, dep, head, headword, form]]: see
+        tools/read_sentences.py) as this text's words, each with the headword and form it has
+        there: [(start, end, word, headword, pos, feats, [its tokens])]."""
+        out, prev, last, prev_word = [], "", None, ""
+        for k, t in enumerate(tokens):
+            m = WORD_RE.search(text[t[1]:t[1] + len(t[0])])
+            if not m:
+                prev = ""
+                continue
+            s, e = t[1] + m.start(), t[1] + m.end()
+            form = text[s:e]
+            joined = k and tokens[k - 1][1] + len(tokens[k - 1][0]) == s and bare(form) in ENCLITIC_HEADS
+            if joined:
+                out.append((s, e, form, *ENCLITIC_HEADS[bare(form)], "", [k]))
+                prev, last, prev_word = t[2], e, form
+                continue
+            start = last is None or bool(re.search(r"[.?!:;\n]", text[last:s]))
+            if start and last is not None and ABBREV.fullmatch(prev_word) and re.fullmatch(r"\.\s*", text[last:s]):
+                start = False                           # L. Opimius: a first name cut short
+            plain, after_prep = strip_marks(form), prev == "ADP" and not start
+            parts = self.split(plain) if t[2] == "X" or len(m.group()) < len(t[0]) or \
+                bare(form)[-2:] in ENCLITIC_HEADS and not self.readings(form) and not self._name(plain) else []
+            if len(parts) == 2:                         # estne: the model leaves some in one piece
+                cut = s + len(parts[0][0])
+                out.append((s, cut, text[s:cut], *self.guess(parts[0][0], start, after_prep), [k]))
+                out.append((cut, e, text[cut:e], *ENCLITIC_HEADS[bare(parts[1][0])], "", []))
+            elif len(m.group()) < len(t[0]):            # "dat.", a word with its full stop
+                out.append((s, e, form, *self.guess(plain, start, after_prep), [k]))
+            else:
+                lemma, pos, feats = self.in_context(plain, t[5], t[2], t[6], start, after_prep)
+                if bare(form) == "cum":                 # with, or when
+                    pos = "ADP" if t[3].lower() == "case" or t[2] == "ADP" and t[3].lower() != "mark" else "SCONJ"
+                out.append((s, e, form, lemma, pos, feats, [k]))
+            prev, last, prev_word = t[2], e, form
+        return out
 
 
 def plain_head(head: str) -> str:

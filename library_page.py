@@ -19,7 +19,7 @@ import manuscripts
 from dialogs import ask_text, bring_forward, place_center, style_window
 from greek import bare, lang_of_urn, sort_key
 from library import both_names, group_of, work_names
-from paths import nlp_venv
+from paths import latin_venv, nlp_venv
 from theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED,
                    SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry)
 from vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_colors, parse_unit
@@ -36,7 +36,9 @@ STARTER_BLURB = {
           "Ovid's Metamorphoses, Sallust's Catiline, Nepos' Hannibal, Pliny's letters, Horace's Odes, "
           "Phaedrus)",
 }
-ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words"}
+ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words",
+                "latincy": "with LatinCy"}
+BEST_ENGINE = {"grc": "odycy", "la": "latincy"}         # the ones that read words in their sentence
 WORDS_PER_BYTE = 1 / 16          # rough size of a TEI file per word, for catalog estimates
 
 
@@ -48,9 +50,14 @@ def menu(parent) -> tk.Menu:
                    activeforeground="#FFFFFF", font=F_UI, bd=0, relief="flat")
 
 
-def nlp_python() -> str | None:
-    """The Python with OdyCy installed (see README), if there is one."""
-    p = os.path.join(nlp_venv(), "Scripts", "python.exe")
+# the model that reads each language in its sentences: its name, where the app remembers
+# whether it loads, and its package
+MODELS = {"grc": ("OdyCy", "odycy_ok", "grc_odycy_joint_sm"), "la": ("LatinCy", "latincy_ok", "la_core_web_md")}
+
+
+def nlp_python(lang: str = "grc") -> str | None:
+    """The Python with OdyCy (or, for Latin, LatinCy) installed, if there is one."""
+    p = os.path.join(latin_venv() if lang == "la" else nlp_venv(), "Scripts", "python.exe")
     return p if os.path.exists(p) else None
 
 
@@ -60,28 +67,52 @@ def plain_python() -> str:
     return cand if os.path.exists(cand) else exe
 
 
-def check_odycy(app, done):
-    """Find out (once, in the background) whether OdyCy can be loaded."""
-    if getattr(app, "odycy_ok", None) is not None:
-        done(app.odycy_ok)
+def check_model(app, lang: str, done):
+    """Find out (once, in the background) whether a language's model can be loaded."""
+    _, attr, package = MODELS[lang]
+    if getattr(app, attr, None) is not None:
+        done(getattr(app, attr))
         return
-    py = nlp_python()
+    py = nlp_python(lang)
     if not py:
-        app.odycy_ok = False
+        setattr(app, attr, False)
         done(False)
         return
+    asking = app.__dict__.setdefault("_checking_models", {})
+    if lang in asking:                      # another page has just asked
+        asking[lang].append(done)
+        return
+    asking[lang] = [done]
+
+    def finished(ok):
+        for fn in asking.pop(lang, ()):
+            fn(ok)
 
     def run():
         try:
-            r = subprocess.run([py, "-c", "import spacy, grc_odycy_joint_sm"], capture_output=True,
+            r = subprocess.run([py, "-c", f"import spacy, {package}"], capture_output=True,
                                timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             ok = r.returncode == 0
         except Exception:  # noqa: BLE001
             ok = False
-        app.odycy_ok = ok
-        app.root.after(0, lambda: done(ok))
+        setattr(app, attr, ok)
+        app.root.after(0, lambda: finished(ok))
 
     threading.Thread(target=run, daemon=True).start()
+
+
+def check_models(app, done):
+    """check_model for each language you study; done(whether they all load)."""
+    langs = app.store.languages()
+    left = list(langs)
+
+    def one(lang):
+        left.remove(lang)
+        if not left:
+            done(all(getattr(app, MODELS[x][1]) for x in langs))
+
+    for lang in langs:
+        check_model(app, lang, lambda _, lang=lang: one(lang))
 
 
 def unit_label(cov, unit: str) -> tuple[str, str]:
@@ -162,11 +193,14 @@ class ToolJob:
 
 
 class ImportJob(ToolJob):
-    """Runs tools/build_library.py (importing texts), with OdyCy when it's installed."""
+    """Runs tools/build_library.py (importing texts), with OdyCy when it's installed (the
+    tool runs in its Python), and LatinCy (the tool asks it, in another)."""
 
     def __init__(self, app, args: list[str], on_line, on_done):
         odycy = bool(getattr(app, "odycy_ok", False))
-        super().__init__(app, "build_library.py", ["--engine", "odycy" if odycy else "lookup", *args],
+        latincy = nlp_python("la") if getattr(app, "latincy_ok", None) is not False else None
+        super().__init__(app, "build_library.py", ["--engine", "odycy" if odycy else "lookup",
+                                                   *(["--latincy", latincy] if latincy else []), *args],
                          on_line, on_done, nlp_python() if odycy else None)
 
 
@@ -468,10 +502,10 @@ class LibraryPage:
 
     def _banner(self):
         lib = self.app.library
-        # OdyCy reads Greek only: Latin texts have their own lemmatizer
         langs = self.app.store.languages()
         works = {w["urn"]: w for w in lib.works() if lang_of_urn(w["urn"]) in langs}
-        old = [w for w in works.values() if w["engine"] != "odycy" and lang_of_urn(w["urn"]) == "grc"]
+        best = lambda u: works[u]["engine"] == BEST_ENGINE[lang_of_urn(u)]       # noqa: E731
+        loads = lambda u: getattr(self.app, MODELS[lang_of_urn(u)][1], False)     # noqa: E731
         # read before the sections inside a paragraph were kept (Plato's 173b–d)
         unsectioned = [u for u in lib.unsectioned() if u in works]
 
@@ -479,14 +513,17 @@ class LibraryPage:
             if not self.frame.winfo_exists():
                 return
             busy = getattr(self.app, "import_job", None)
-            # reading again with the lookup table what OdyCy read would make it worse
-            again = [u for u in unsectioned if ok or works[u]["engine"] != "odycy"]
-            if ok and old and not busy:
-                self.banner_lbl.config(text=f"OdyCy is installed. Re-read {len(old)} text"
-                                            f"{'s' if len(old) != 1 else ''} with it for more accurate "
+            old = [u for u in works if loads(u) and not best(u)]        # read without the model there is now
+            # reading again without the model what it read would make it worse
+            again = [u for u in unsectioned if loads(u) or not best(u)]
+            if old and not busy:
+                names = " and ".join(MODELS[lang][0] for lang in langs if any(lang_of_urn(u) == lang for u in old))
+                self.banner_lbl.config(text=f"{names} {'are' if ' and ' in names else 'is'} installed. Re-read "
+                                            f"{len(old)} text{'s' if len(old) != 1 else ''} with "
+                                            f"{'them' if ' and ' in names else 'it'} for more accurate "
                                             "word counts and parses.")
-                self.banner_btn.config(text=f"Re-read with OdyCy")
-                self.banner_btn._command = lambda: self.open_import(urns=[w["urn"] for w in old])
+                self.banner_btn.config(text=f"Re-read with {names}")
+                self.banner_btn._command = lambda: self.open_import(urns=old)
                 self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
             elif again and not busy:
                 n = len(again)
@@ -498,7 +535,7 @@ class LibraryPage:
             else:
                 self.banner.grid_remove()
 
-        check_odycy(self.app, show)
+        check_models(self.app, show)
 
     def _level(self, urn) -> str:
         g = self.grades.get(urn)
@@ -1281,7 +1318,7 @@ class ImportDialog:
         self.engine_lbl = tk.Label(engine, text="Lemmatizer: checking…", bg=BG, fg=TEXT_DIM, font=F_SMALL,
                                    anchor="w", justify="left", wraplength=int(720 * s))
         self.engine_lbl.grid(row=0, column=0, sticky="ew")
-        self.odycy_btn = FlatButton(engine, "Install OdyCy", self._install_odycy, font=F_SMALL)
+        self.model_btn = FlatButton(engine, "Install OdyCy", self._install_models, font=F_SMALL)
 
         bar = tk.Frame(top, bg=BG)
         bar.grid(row=3, column=0, sticky="ew", pady=(0, 8))
@@ -1367,7 +1404,7 @@ class ImportDialog:
         place_center(top, int(1140 * s), int(700 * s), parent)
         style_window(top)
         bring_forward(top, self.search)
-        check_odycy(app, self._engine)
+        check_models(app, self._engine)
         if getattr(app, "import_job", None):
             self._running(True)
 
@@ -1376,23 +1413,32 @@ class ImportDialog:
             return
         lines, good = [], True
         both = len(self.langs) > 1
+        self.lacking = []                   # the languages whose model could be installed
         if "grc" in self.langs:
-            if ok:
+            if self.app.odycy_ok:
                 lines.append("Greek: OdyCy, which reads each word in its sentence (the most accurate).")
             else:
                 lines.append("Greek: frequency lookup table (works without context, so some forms come out "
                              "wrong). OdyCy is more accurate: Install OdyCy sets it up.")
                 good = False
-                self.odycy_btn.grid(row=0, column=1, sticky="e", padx=(12, 0))
+                self.lacking.append("grc")
         if "la" in self.langs:
-            if self.app.lexicon.available_for("la"):
-                lines.append("Latin: Whitaker's Words, checked against Lewis and Lewis & Short.")
-            else:
+            if not self.app.lexicon.available_for("la"):
                 lines.append("Latin: the Latin dictionaries aren't set up yet, so Latin texts can't be "
                              "imported. Set them up on the Dictionaries page first.")
                 good = False
-        if ok or "grc" not in self.langs:
-            self.odycy_btn.grid_remove()
+            elif self.app.latincy_ok:
+                lines.append("Latin: LatinCy, which reads each word in its sentence, checked against Whitaker's "
+                             "Words and Lewis & Short.")
+            else:
+                lines.append("Latin: Whitaker's Words, checked against Lewis and Lewis & Short. It takes each word on "
+                             "its own; LatinCy reads it in its sentence.")
+                self.lacking.append("la")
+        if self.lacking:
+            self.model_btn.config(text="Install " + " and ".join(MODELS[x][0] for x in self.lacking))
+            self.model_btn.grid(row=0, column=1, sticky="e", padx=(12, 0))
+        else:
+            self.model_btn.grid_remove()
         prefix = "Lemmatizers: " if both else "Lemmatizer: "
         text = prefix + " ".join(lines) if both else prefix + lines[0].split(": ", 1)[1]
         self.engine_lbl.config(text=text, fg="#8CC152" if good else WARN)
@@ -1528,9 +1574,9 @@ class ImportDialog:
                     self.tree.set(c["urn"], "level", self._level(c))
         self._count(len(self.tree.get_children()))
 
-    def _install_odycy(self):
-        from firstrun import SetupWindow
-        SetupWindow(self.app, [("odycy", "grc")])
+    def _install_models(self):
+        from firstrun import MODEL_STEPS, SetupWindow
+        SetupWindow(self.app, [MODEL_STEPS[lang] for lang in self.lacking])
 
     def _toggle(self, e):
         iid = self.tree.identify_row(e.y)

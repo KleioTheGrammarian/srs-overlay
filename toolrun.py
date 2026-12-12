@@ -12,7 +12,8 @@ import runpy
 import sys
 import traceback
 
-TOOLS = ("build_lexicon.py", "build_latin.py", "build_library.py", "build_grammar.py", "install_odycy.py")
+TOOLS = ("build_lexicon.py", "build_latin.py", "build_library.py", "build_grammar.py", "install_odycy.py",
+         "install_latincy.py")
 
 
 def _output() -> None:

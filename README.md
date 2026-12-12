@@ -47,8 +47,9 @@ it while it's in the tray) opens the window of the one already running.
 
 **The first time**, a welcome window offers to set everything up: tick Ancient Greek,
 Latin or both, and it downloads and builds their dictionaries (about 300 MB to download
-for Greek, 100 MB for Latin; a few minutes each), installs OdyCy for Greek (ticked to
-begin with; see "Lemmatizer" below) and imports ten well-known texts in each. It runs in the background with a progress bar; close the window and carry on, and
+for Greek, 100 MB for Latin; a few minutes each), installs OdyCy for Greek and LatinCy for
+Latin (ticked to begin with; see "Lemmatizer" below) and imports ten well-known texts in
+each. It runs in the background with a progress bar; close the window and carry on, and
 the tray icon says when it's done. After that it all works offline. Nothing needs a
 terminal: **Later** skips it, and **Download and set up** on the Dictionaries page (or
 an empty Library's starter buttons) does it whenever you like. If the internet drops,
@@ -139,12 +140,15 @@ Click the tray icon (or right-click → Manage cards) to open it.
   tick it again. A half-filled box means some of the decks under it are off. Useful for
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
 - **MnemoType**: a typing test on your library's texts (see *MnemoType* below).
+- **Production [EXPERIMENTAL]**: write Greek or Latin of your own and have its grammar
+  looked over (see *Production* below).
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
   difficulty (1–10), your chance of remembering it right now, and every rating you've given
   it. Select several to move, reset, turn off or delete them together. Cards you keep
   forgetting (3+ lapses, or difficulty 9 or more) are *Struggling* and show in orange;
-  cards that are off, in grey.
+  cards that are off, in grey. **Find in texts** lists every sentence in your texts with
+  the card's word in it; double-click one to read it in its place.
 - **Dictionaries**: every dictionary the app has: LSJ and Middle Liddell for Greek, Lewis
   & Short and Lewis's *Elementary Latin Dictionary* for Latin. Open one to browse it from
   beginning to end, or search it: type Greek, or Beta Code if you have no Greek keyboard
@@ -161,7 +165,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   quotes, `"potential optative"`) list every section that has them, with the words
   highlighted. Every section reference (Cp. 1738) is a link; click a Greek or Latin word
   to see what it means and open it in either dictionary. *Hide contents* gives wide
-  paradigm tables more room (Shift+wheel scrolls a table sideways).
+  paradigm tables more room (Shift+wheel scrolls a table sideways). Sections also lead
+  into your texts, and words in your texts lead to sections: see *Texts and grammars*.
 - **Statistics**: what's due today, your streak, how often you remembered cards when
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
@@ -338,6 +343,8 @@ in the reader's header shows every word plainly.
 - **Hover** a word for its headword, parse and gloss (bottom bar).
 - **Click** it for its dictionary entry on the right: Middle Liddell, or switch to LSJ;
   for Latin, Lewis, or switch to Lewis & Short. The box at the top looks up any word.
+- **Grammar**, next to the dictionaries, shows what the grammar has on the word instead:
+  see *Texts and grammars* below.
 - **Right-click** it to open its entry in the big dictionary (LSJ, Lewis & Short),
   **add it to your cards**, edit its card, or count a form as a word of its own. A new
   card gets the dictionary form on the front (`ὁ ἀγρός`, `ἀγαθός, -ή, -όν`; `pars,
@@ -359,6 +366,38 @@ in the reader's header shows every word plainly.
   The reader remembers your page in each text.
 - **Manuscript** (only for texts that have one online) opens the text in a manuscript,
   beside the reader: see below.
+
+### Texts and grammars
+
+With a grammar set up (Grammars page), it's linked to your texts in both directions:
+Smyth to the Greek ones, Allen & Greenough to the Latin.
+
+**From a word to the grammar.** The bottom bar names a section when the word points to one
+(*Smyth § 1814: the optative*). Click the word and then **Grammar**, beside the dictionaries,
+for all of them, in this order:
+
+1. sections that quote this very passage;
+2. sections on the word itself (ἄν, ὥστε, *cum*, a verb that takes the genitive) or on the
+   preposition it goes with;
+3. sections on its form, such as the uses of the genitive. The grammar's uses are listed;
+   the app doesn't claim to know which one this is. A dot marks those that something in the
+   sentence points to (an ἄν beside an optative, say). Most Latin endings can be several
+   cases, so these are headed *it could be*;
+4. its place in the grammar's list of verbs.
+
+Click one to read it there, or **Open on the Grammars page**. With no word chosen, the tab
+lists what the grammar quotes from the page you're on.
+
+**From the grammar to your texts.** On the Grammars page, a quotation's citation is a link
+when you have the text, and opens it at the words quoted. Under a section, **In your
+texts** looks for what the section is about (*optatives in a sentence with ἄν*) in every
+text you have, and lists the passages the section quotes. Double-click a sentence to read
+it in its place. Homer, Plato, Caesar and so on are cited often; a text neither grammar
+cites still has the other links.
+
+It goes by word forms, so it's a list of places to look at and not a list of certain
+examples. `grammar_rules.py` has the table of which form or word belongs to which section,
+and is easy to correct or add to.
 
 ### Manuscripts
 
@@ -414,7 +453,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.1.0`).
+only its name and version (`Scriptorium/1.2.0`).
 
 Tests: `python -m unittest test_iiif test_manuscripts test_manuscript_window
 test_match_manuscripts`. The window's test opens it against a pretend library on this
@@ -493,7 +532,7 @@ for Greek: it's the classical canon with careful editions; First1KGreek adds
 Hellenistic, Roman-era and Christian authors. **Greek starter set** and **Latin starter
 set** tick ten well-known works of that language to begin with. Search works in English, Greek or Latin, Greek with or
 without accents (ξενοφων finds Ξενοφῶν). A catalog from before Latin was added has no
-Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** (or **Re-read**, for texts imported
+Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** or **with LatinCy** (or **Re-read**, for texts imported
 before section numbers inside paragraphs were kept) opens the same window with only the
 texts to re-read listed and ticked; **Show the whole catalog** shows everything.
 **Levels in the catalog**: pick a level in the drop-down to see only texts of about that
@@ -528,7 +567,8 @@ they're here for scripting):
     python tools/build_library.py --repo C:\path\to\canonical-greekLit --skip-existing
 
 Latin texts need the Latin dictionaries first (set up from the welcome window or the
-Dictionaries page): their lemmatizer is built from them.
+Dictionaries page): their lemmatizer is built from them. They're read with LatinCy too
+when `tools\install_latincy.py` (or the app) has installed it.
 
 ### Lemmatizer (matching each word to its headword)
 
@@ -571,10 +611,10 @@ Greek author names come from Wikidata (by TLG author number, with Modern Greek n
 put back into polytonic spelling from the dictionaries); Greek titles from each work's
 own metadata in the Perseus and First1KGreek repositories.
 
-**Latin** needs nothing installed. Its analyser is **William Whitaker's Words** (free for
+**Latin** works with nothing installed. Its analyser is **William Whitaker's Words** (free for
 any use, by its author's grant): about 39,000 dictionary entries with their stems, and 1,800 endings, so every
-regular form of every word can be taken apart. It reads each word without its sentence,
-so where a form could come from two words it decides in this order:
+regular form of every word can be taken apart. By itself it reads each word without its
+sentence, so where a form could come from two words it decides in this order:
 
 - a few very common forms are fixed by hand (*est* is *sum*, not *edō*);
 - then **LatinCy**'s table of 1.5 million forms and their headwords (Patrick Burns, from
@@ -587,6 +627,23 @@ j and v, macrons), and a capitalised word in mid-sentence that Whitaker knows on
 rare word is taken as a name. On the ten Latin starter texts 0.1% of words are left
 without a known headword. Latin author names are the usual English ones (Vergil, Livy);
 titles come from the repository.
+
+For words read in their sentence, as OdyCy does for Greek, install **LatinCy** (Patrick
+Burns's Latin model for spaCy; MIT): tick it in the welcome window, or **Install LatinCy**
+in Settings, the Library or the Production page. It's about 155 MB to download and 310 MB
+on disk, less if OdyCy is there already, as they share a Python. It's the sentence that
+tells *cum* "with" from *cum* "when", and *rosa* from *rosā*, and the parse in the reader
+becomes the one that fits there. Whitaker's Words still says what a form can be: LatinCy
+picks among its answers, and is overruled when it says something no ending allows. It
+chooses another headword than the tables alone for about one word in twenty. The Library
+page offers to re-read your Latin texts once it's installed.
+
+LatinCy needs a newer spaCy than OdyCy does, so it has an environment of its own:
+`tools\install_latincy.py` (`--remove` undoes it) works as `install_odycy.py` does, with
+every package pinned, and the model from huggingface.co/latincy/la_core_web_md, at a
+fixed commit, checked against its SHA-256. When a text is imported, OdyCy's Python does
+the work and asks LatinCy through a pipe (`tools\read_sentences.py`, which the Production
+page uses as well).
 
 ### Dictionaries
 
@@ -626,6 +683,11 @@ commercial use), and J. H. Allen and J. B. Greenough, *New Latin Grammar for Sch
 Colleges* (1903), from Perseus too (CC BY-SA 4.0). They are stored in `grammar.db`: one page per heading of each book, its
 numbered sections (3,261 in Smyth, 639 in Allen & Greenough), and every cross-reference
 resolved to the section it points at.
+
+The links to your texts aren't stored: `citations.py` reads the grammars' citations and
+finds the words quoted in your texts, `grammar_links.py` matches words to the sections in
+`grammar_rules.py` (tests: `python -m unittest test_grammar_links`), and `grammar_tab.py`
+is the reader's tab.
 
 ## MnemoType
 
@@ -701,6 +763,57 @@ the top of `mnemotype.py`.
 Card pop-ups wait while a test is running. `mnemotype.py` does the grading (tests:
 `python -m unittest test_mnemotype`), and `mnemotype_page.py` is the tab.
 
+## Production [EXPERIMENTAL]
+
+Write a sentence of your own, press **Check** (or Ctrl+Enter), and the page says what may
+be wrong with its grammar. Take what it says with a grain of salt. A program reads the
+sentence and can misread it, most of all when the sentence has a mistake in it; its rules
+know only common mistakes; and when it notices nothing, that **doesn't mean the sentence is
+correct**. It doesn't rewrite or translate anything.
+
+**Writing.** Type Greek, or Beta Code (`o( a)/nqrwpos tre/xei`), which is shown in Greek
+as you type. Accents are optional: the ones you leave out are filled in, and a word that
+could be accented another way (τις, τίς) gets a button under the box to choose. Latin needs
+no long marks. **Save** keeps a sentence with your cards (and in their backups), and
+**Saved sentences** lists them.
+
+**What it noticed** comes in two groups: *Looks like a mistake*, for things the forms
+themselves rule out (τοῖς μαθητάς; ἐν with an accusative), and *Check this*, for things
+that are often wrong but may be meant. Each says why in a line, with a link to the section
+of Smyth or Allen & Greenough, and to examples in your texts where the section has a
+search for them. It looks at:
+
+- agreement: article, adjective and noun; subject and verb; relative and antecedent;
+- the case a preposition takes, or a verb that takes the genitive, dative or ablative;
+- the object's case, a missing verb, two subjects for one verb;
+- moods: the subjunctive after ἐάν, ὅταν, ἵνα and *rogo ut*, the infinitive after βούλομαι
+  or *possum* and its subject in the accusative, οὐ and μή;
+- "in" for "into" with a verb of going, and *in* with the name of a town;
+- οὐ, οὐκ and οὐχ, ἐκ and ἐξ, *a* and *ab*, Greek accents, the place of an adjective or
+  οὗτος beside the article; words no table knows.
+
+The rules are for Attic prose and classical Latin prose. **Poetry and other dialects will
+likely set off false alarms**, as Homer's grammar isn't Xenophon's. On sentences known to
+be good (Smyth's and Allen & Greenough's own examples, pages of Xenophon, Lucian, Caesar,
+Sallust, Nepos and Cicero) *Looks like a mistake* was wrong about once in 300 sentences.
+*Check this* was wrong about 2 times in 100 for Greek prose and 1 to 9 for Latin, and more
+often for the grammars' examples, many of which are only parts of sentences. It misses
+mistakes too: of 40 planted in short made-up sentences the rules hadn't been tried on, it
+noticed 29.
+
+**The gloss.** Under that, every word has the form it was read as, what it goes with, and
+its own meaning in the dictionary. Then, word by word: the form written out, what else the
+same spelling can be, and the start of the entry in LSJ (or Middle Liddell) or Lewis &
+Short (or Lewis), with the rest a click away. It's put together from the tables and the
+books; nothing in it is a translation of the sentence.
+
+It needs OdyCy for Greek and LatinCy for Latin (see *Lemmatizer*), which the page offers
+to install. The first check takes a few seconds while the model starts; it's let go after
+ten minutes without use. `composition.py` has the rules, each a short function;
+`sentence_reader.py` talks to the model, and `production_page.py` is the tab. Tests:
+`python -m unittest test_production` (the sentences in `test_production.json` are as the
+models read them, so neither is needed).
+
 ## Where data lives
 
 The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or
@@ -725,9 +838,10 @@ dictionaries. The first time it starts without a `data` folder, the program copi
 what it finds in `%APPDATA%\SRS Overlay` (where it kept its files when it was called SRS
 Overlay); if the program's folder can't be written to, it uses `%APPDATA%\Scriptorium`.
 OdyCy goes in `%LOCALAPPDATA%\Scriptorium`: its Python in `python\`, its environment in
-`nlp-venv\` (about 320 MB together). One made by hand under the old name, in
+`nlp-venv\` (about 320 MB together). LatinCy shares the Python and has its environment in
+`latin-venv\` (about 240 MB). One made by hand under the old name, in
 `%LOCALAPPDATA%\SRS Overlay\nlp-venv`, still works. Uninstalling the program removes
-OdyCy too (it can be installed again).
+OdyCy and LatinCy too (they can be installed again).
 
 ## Building the installer
 
@@ -746,7 +860,8 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
    `Scriptorium.exe` and `_internal` with Python, Tcl/Tk and the app. The tools are in it
    compiled, run as `Scriptorium.exe --tool build_lexicon.py` (and so on) where the
    sources run `python tools\build_lexicon.py`; and as source, in `_internal\src`, which
-   OdyCy's own Python runs when importing texts. The shipped decks go in
+   OdyCy's own Python runs when importing texts (LatinCy's runs only
+   `read_sentences.py`). The shipped decks go in
    `_internal\decks`; Scriptorium's license (`LICENSE.txt`), `CREDITS.md` and Python's
    license (`licenses\Python.txt`, which covers the libraries Python carries too) and
    Pillow's (`licenses\Pillow.txt`) go next to `Scriptorium.exe`.

@@ -3,11 +3,15 @@
 packaging/build.py runs this on every build, with SCRIPTORIUM_DATA, APPDATA and
 LOCALAPPDATA pointing at empty folders, so it starts like a brand-new copy. It opens
 the app with its windows invisible, checks the welcome window comes up, shows every
-page, the credits, the Find in texts window and the manuscript window (with no network:
-a text it has no manuscript of), checks Pillow shows pictures and the manuscript list and its marks
-files came along, makes sure every tool's code is in the build, runs two tools the way the app
+page, the credits, the Find in texts window (for a card, and for a grammar's section) and
+the manuscript window (with no network: a text it has no manuscript of), checks Pillow
+shows pictures and the manuscript list and its marks files came along, makes sure every
+tool's code is in the build, runs three tools the way the app
 does (in the background, reading what they print), and writes report.json and a
-picture of each page into <folder>. Nothing is written to the registry. Exit code 0
+picture of each page into <folder>. Given folders that have the dictionaries and OdyCy or
+LatinCy, it has the Production page check a sentence too (the checks that expect a
+brand-new copy, such as the welcome window's, fail then). Nothing is written to the
+registry. Exit code 0
 means every check passed.
 """
 from __future__ import annotations
@@ -23,8 +27,9 @@ import time
 import traceback
 import zlib
 
-PAGES = ("typing", "cards", "library", "dicts", "grammars", "stats", "settings")
-TOOL_MODULES = ("build_lexicon", "build_latin", "build_library", "build_grammar", "install_odycy")
+PAGES = ("typing", "production", "cards", "library", "dicts", "grammars", "stats", "settings")
+TOOL_MODULES = ("build_lexicon", "build_latin", "build_library", "build_grammar", "install_odycy",
+                "install_latincy")
 
 
 def run(out: str) -> int:
@@ -170,6 +175,22 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the Find in texts window opens: {traceback.format_exc()}")
 
+    try:                                 # Grammars → In your texts, and the reader's Grammar tab
+        import grammar_links
+        import grammar_tab
+        from places_window import PlacesWindow, TopicWords
+        topics = {b: grammar_links.topics_of(b) for b in grammar_links.BOOK_NAME}
+        topic = topics["smyth"][0]
+        win = PlacesWindow.show(a, TopicWords(a, grammar_links.Search("smyth", topic, topic.entries[0])), m.top)
+        pump(0.5)
+        said = win.count_lbl.cget("text")
+        check(win.top.winfo_exists() and "no texts" in said and hasattr(grammar_tab, "GrammarTab"),
+              f"the links between texts and grammars are in the build "
+              f"({', '.join(f'{b}: {len(t)} topics' for b, t in topics.items())}; {said})")
+        win.close()
+    except Exception:  # noqa: BLE001
+        check(False, f"the links between texts and grammars are in the build: {traceback.format_exc()}")
+
     if not paths.FROZEN:                 # run from the sources, the tools are in tools/
         sys.path.insert(0, os.path.join(paths.APP_DIR, "tools"))
     for name in TOOL_MODULES:            # their code is in the build (imports only: main() isn't run)
@@ -179,8 +200,33 @@ def _run(out, report, check):
         except Exception as e:  # noqa: BLE001
             check(False, f"tool {name} is in the build: {e!r}")
 
+    from library_page import nlp_python, tool_command
+    check(os.path.isfile(os.path.join(paths.TOOLS_DIR, "read_sentences.py"))
+          and os.path.isfile(tool_command("read_sentences.py", [], sys.executable)[2]),
+          "the sentence reader is in the build, where the importer and the Production page look for it")
+    for lang, text, rule in (("grc", "οἱ στρατιῶται φεύγει.", "verb number"), ("la", "In urbem habitamus.", "place")):
+        if not nlp_python(lang) or lang not in a.store.languages():
+            continue                     # (a brand-new copy has no model: this is for a folder that has)
+        m.show_page("production")
+        page = m.pages["production"]
+        page.set_lang(lang)
+        page.new()
+        page.box.insert("1.0", text)
+        pump(0.5)
+        t0 = time.time()
+        while page._built != f"{lang}:" and time.time() - t0 < 60:
+            pump(0.5)                    # it's finding out whether the model loads
+            page.refresh()
+        page.check()
+        while page.asked is not None and time.time() - t0 < 120:
+            pump(0.2)
+        found = [f.rule for s in page.result.sentences for f in s.findings] if page.result else page.status.cget("text")
+        _capture(m.top, os.path.join(out, f"production_{lang}.png"), pump)
+        check(rule in found, f"the Production page checks a sentence ({lang}: {found})")
+
     for script, args, expect in (("build_library.py", ["--help"], "usage"),
-                                 ("install_odycy.py", ["--help"], "usage")):
+                                 ("install_odycy.py", ["--help"], "usage"),
+                                 ("install_latincy.py", ["--help"], "usage")):
         lines, done = [], []
         ToolJob(a, script, args, lines.append, done.append)
         t0 = time.time()

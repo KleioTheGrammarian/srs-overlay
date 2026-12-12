@@ -7,6 +7,7 @@ the registry:
     uv\\         uv (Astral's package installer), only while installing
     python\\     a private Python 3.12 (a python-build-standalone build, as uv uses)
     nlp-venv\\   OdyCy's environment: spaCy and the OdyCy model
+    latin-venv\\ LatinCy's, if you have it (install_latincy.py): it uses the same Python
 
 The app's Settings page (and the welcome window) run this; it prints one line per
 step, so the app can show how far it's got. Running it again repairs or finishes an
@@ -78,10 +79,26 @@ def log(*a):
     print(*a, flush=True)
 
 
-def where() -> dict[str, str]:
+class Kit:
+    """What one model needs. install() and remove() work from one of these: OdyCy's here,
+    LatinCy's in install_latincy.py."""
+
+    def __init__(self, name: str, reads: str, venv: str, model: str, url: str, file: str, digest: str, size: str,
+                 packages: list[str], packages_size: str, test: str, lemmas: dict[str, str]):
+        self.name, self.reads, self.venv = name, reads, venv        # reads: the language, for what it prints
+        self.model, self.url, self.file, self.digest, self.size = model, url, file, digest, size
+        self.packages, self.packages_size = packages, packages_size
+        self.test, self.lemmas = test, lemmas                       # a sentence, and headwords it must find
+
+
+ODYCY = Kit("OdyCy", "Greek", "nlp-venv", "grc_odycy_joint_sm", MODEL_URL, MODEL_FILE, MODEL_SHA256, "19 MB",
+            PACKAGES, "70 MB", TEST, TEST_LEMMAS)
+
+
+def where(kit: Kit = ODYCY) -> dict[str, str]:
     base = paths.local_dir()
     return {"base": base, "uv": os.path.join(base, "uv"), "python": os.path.join(base, "python"),
-            "venv": os.path.join(base, "nlp-venv")}
+            "venv": os.path.join(base, kit.venv)}
 
 
 def sha256(path: str) -> str:
@@ -158,7 +175,7 @@ def unpack_python(w: dict) -> None:
     """Download Python and unpack it into python\\ (anything there before, such as uv's
     layout from an older version of this installer, is cleared out first)."""
     archive = os.path.join(w["uv"], "python.tar.gz")
-    download(PYTHON_URL, archive, PYTHON_SHA256, f"Python {PYTHON} for OdyCy (22 MB)")
+    download(PYTHON_URL, archive, PYTHON_SHA256, f"Python {PYTHON} for it (22 MB)")
     log(f"Unpacking Python {PYTHON}…")
     tmp = w["python"] + ".part"
     for d in (tmp, w["python"]):
@@ -178,14 +195,14 @@ def unpack_python(w: dict) -> None:
     os.remove(archive)
 
 
-def works(py: str) -> tuple[bool, str]:
-    """Does OdyCy load and read Greek in this Python?"""
+def works(py: str, kit: Kit = ODYCY) -> tuple[bool, str]:
+    """Does the model load and read a sentence in this Python?"""
     code = ("import sys, json, spacy\n"
-            "nlp = spacy.load('grc_odycy_joint_sm')\n"
+            f"nlp = spacy.load({kit.model!r})\n"
             "sys.stdout.buffer.write(json.dumps([[t.text, t.lemma_] for t in nlp(sys.argv[1])], "
             "ensure_ascii=False).encode('utf-8'))\n")
     try:
-        r = subprocess.run([py, "-I", "-c", code, TEST], capture_output=True, timeout=300, creationflags=NO_WINDOW)
+        r = subprocess.run([py, "-I", "-c", code, kit.test], capture_output=True, timeout=300, creationflags=NO_WINDOW)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)
     if r.returncode != 0:
@@ -193,15 +210,15 @@ def works(py: str) -> tuple[bool, str]:
         return False, err[-1] if err else f"exit code {r.returncode}"
     import json
     got = dict(json.loads(r.stdout.decode("utf-8")))
-    wrong = {k: got.get(k) for k, v in TEST_LEMMAS.items() if got.get(k) != v}
+    wrong = {k: got.get(k) for k, v in kit.lemmas.items() if got.get(k) != v}
     return (not wrong), (f"read {wrong}" if wrong else "")
 
 
-def install() -> None:
+def install(kit: Kit = ODYCY) -> None:
     t0 = time.time()
-    w = where()
-    if os.path.exists(venv_python(w)) and works(venv_python(w))[0]:
-        log(f"Done in 0s: OdyCy is already installed in {w['venv']}")
+    w = where(kit)
+    if os.path.exists(venv_python(w)) and works(venv_python(w), kit)[0]:
+        log(f"Done in 0s: {kit.name} is already installed in {w['venv']}")
         return
     os.makedirs(w["base"], exist_ok=True)
 
@@ -218,42 +235,47 @@ def install() -> None:
         if not is_python(base_python(w), PYTHON):
             raise SystemExit(f"Couldn't install Python {PYTHON}: it was unpacked but doesn't start.")
 
-    log("Making OdyCy's own environment…")
+    log(f"Making {kit.name}'s own environment…")
     if not is_python(venv_python(w), "3.12"):
         run_uv(w, ["venv", "--clear", "--no-python-downloads", "--python", base_python(w), w["venv"]],
-               "OdyCy's environment")
+               f"{kit.name}'s environment")
 
-    model = os.path.join(w["uv"], MODEL_FILE)
-    download(MODEL_URL, model, MODEL_SHA256, "the OdyCy model (19 MB)")
+    model = os.path.join(w["uv"], kit.file)
+    download(kit.url, model, kit.digest, f"the {kit.name} model ({kit.size})")
 
-    log(f"Downloading spaCy and what it needs ({len(PACKAGES)} packages, about 70 MB)…")
-    run_uv(w, ["pip", "install", "--python", venv_python(w), "--only-binary", ":all:", *PACKAGES, model],
+    log(f"Downloading spaCy and what it needs ({len(kit.packages)} packages, about {kit.packages_size})…")
+    run_uv(w, ["pip", "install", "--python", venv_python(w), "--only-binary", ":all:", *kit.packages, model],
            "spaCy")
 
-    log("Checking that OdyCy reads Greek…")
-    ok, why = works(venv_python(w))
+    log(f"Checking that {kit.name} reads {kit.reads}…")
+    ok, why = works(venv_python(w), kit)
     if not ok:
-        raise SystemExit(f"OdyCy was installed but doesn't work: {why}")
+        raise SystemExit(f"{kit.name} was installed but doesn't work: {why}")
     shutil.rmtree(w["uv"], ignore_errors=True)      # only needed to install
-    log(f"Done in {time.time() - t0:.0f}s: OdyCy is installed in {w['venv']}")
+    log(f"Done in {time.time() - t0:.0f}s: {kit.name} is installed in {w['venv']}")
 
 
-def remove() -> None:
-    """Take away OdyCy's environment (wherever it is, the old place too), and the
-    Python and uv the installer brought."""
-    w = where()
-    for d in dict.fromkeys([paths.nlp_venv(), w["venv"], w["python"], w["python"] + ".part", w["uv"]]):
+def remove(kit: Kit = ODYCY) -> None:
+    """Take away a model's environment (OdyCy's wherever it is, the old place too), and the
+    Python and uv the installer brought, unless the other model still runs on that Python."""
+    w = where(kit)
+    mine = [w["venv"]] + ([paths.nlp_venv()] if kit is ODYCY else [])
+    shared = [w["python"] + ".part", w["uv"]]
+    others = [d for d in (os.path.join(w["base"], "nlp-venv"), paths.latin_venv()) if d != w["venv"]]
+    if not any(os.path.isdir(d) for d in others):
+        shared.append(w["python"])
+    for d in dict.fromkeys(mine + shared):
         if os.path.isdir(d):
             log(f"Removing {d}…")
             shutil.rmtree(d)
-    log("Done: OdyCy is removed.")
+    log(f"Done: {kit.name} is removed.")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--remove", action="store_true", help="remove OdyCy and its Python")
+def main(kit: Kit = ODYCY, doc: str = __doc__):
+    ap = argparse.ArgumentParser(description=doc.split("\n\n")[0])
+    ap.add_argument("--remove", action="store_true", help=f"remove {kit.name}, and its Python if nothing else uses it")
     args = ap.parse_args()
-    remove() if args.remove else install()
+    remove(kit) if args.remove else install(kit)
 
 
 if __name__ == "__main__":

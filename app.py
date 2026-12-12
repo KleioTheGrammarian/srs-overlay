@@ -81,7 +81,8 @@ class App:
         self.quitting = False
         self.setup = None                 # setting up dictionaries and texts (firstrun.Setup)
         self.import_dialog = None
-        self.odycy_ok: bool | None = None
+        self.odycy_ok: bool | None = None       # whether OdyCy loads, once that's been tried
+        self.latincy_ok: bool | None = None     # and LatinCy
 
         self.last_deck = "Default"
         self.paused_until = 0.0
@@ -294,6 +295,8 @@ class App:
         self.quitting = True
         if self.import_job:
             self.import_job.stop()
+        if self.manager is not None:
+            self.manager.pages["production"].close()
         self.shell.stop()
         self.shell.join(2)
         self.root.destroy()

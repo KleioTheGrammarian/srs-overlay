@@ -238,7 +238,7 @@ def describe_morph(pos: str, feats: str, lang: str = "grc") -> str:
                          ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect"
                          }.get((tense, aspect), label)
             words.append(label)
-    pos_label = POS_LABELS.get(pos, pos.lower())
+    pos_label = "adjective" if pos == "DET" and lang == "la" else POS_LABELS.get(pos, pos.lower())
     if not words:
         return pos_label
     return f"{pos_label} · {' '.join(words)}" if pos_label else " ".join(words)

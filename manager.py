@@ -19,6 +19,7 @@ from dictionary_page import DictionaryPage
 from grammar_page import GrammarPage
 from library_page import LibraryPage
 from mnemotype_page import MnemoTypePage
+from production_page import ProductionPage
 from scheduler import (DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap,
                        recall_chance)
 from store import deck_order
@@ -98,6 +99,7 @@ class Manager:
         self.main.columnconfigure(0, weight=1)
         self.pages = {
             "typing": MnemoTypePage(self, self.main),
+            "production": ProductionPage(self, self.main),
             "cards": CardsPage(self, self.main),
             "library": LibraryPage(self, self.main),
             "dicts": DictionaryPage(self, self.main),
@@ -150,8 +152,8 @@ class Manager:
         nav = tk.Frame(sb, bg=SIDEBAR)
         nav.grid(row=2, column=0, sticky="ew")
         self.nav = {}
-        for key, text in (("typing", "MnemoType"), ("cards", "Cards"), ("library", "Library"),
-                          ("dicts", "Dictionaries"),
+        for key, text in (("typing", "MnemoType"), ("production", "Production [EXPERIMENTAL]"), ("cards", "Cards"),
+                          ("library", "Library"), ("dicts", "Dictionaries"),
                           ("grammars", "Grammars"), ("stats", "Statistics"), ("settings", "Settings")):
             c = Chip(nav, text, lambda k=key: self.show_page(k), SIDEBAR, font=F_UI,
                      anchor="w", padx=int(10 * s), pady=int(5 * s))
@@ -429,6 +431,8 @@ class Manager:
         page = self.pages.get(self.page)
         if self.page in ("dicts", "grammars") and page.showing == "view":
             page.focus_search()
+        elif self.page == "production":
+            return                          # (nothing to search, and the box may be being typed in)
         else:
             self.pages["cards"].focus_search()
 
@@ -1056,20 +1060,22 @@ class SettingsPage:
             ttk.Checkbutton(wrap, text=name, variable=self.lang_vars[key],
                             command=lambda k=key: self._set_languages(k)).pack(side="left", padx=(0, 18))
         self.row += 1
-        tk.Label(body, text="The Library, Dictionaries and Grammars show only these languages' texts and books. "
+        tk.Label(body, text="The Library, Dictionaries, Grammars and Production show only these languages. "
                             "Your cards stay as they are.", bg=BG, fg=MUTED, font=F_SMALL, justify="left"
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
 
-        self._section(body, "Greek lemmatizer")
-        self.odycy_lbl = tk.Label(body, bg=BG, fg=TEXT, font=F_UI, justify="left", anchor="w",
-                                  wraplength=int(560 * s))
-        self.odycy_lbl.grid(row=self.row, column=0, columnspan=2, sticky="w")
-        self.row += 1
-        self.odycy_btns = tk.Frame(body, bg=BG)
-        self.odycy_btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        self.row += 1
-        self.show_odycy()
+        self.model_lbl, self.model_btns = {}, {}
+        for lang, name in (("grc", "Greek lemmatizer"), ("la", "Latin lemmatizer")):
+            self._section(body, name)
+            lbl = self.model_lbl[lang] = tk.Label(body, bg=BG, fg=TEXT, font=F_UI, justify="left", anchor="w",
+                                                  wraplength=int(560 * s))
+            lbl.grid(row=self.row, column=0, columnspan=2, sticky="w")
+            self.row += 1
+            btns = self.model_btns[lang] = tk.Frame(body, bg=BG)
+            btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+            self.row += 1
+            self.show_model(lang)
 
         self._section(body, "Reviews")
         self._spin(body, "Aim to remember", "retention", 70, 97, "% of cards when they come up",
@@ -1273,68 +1279,86 @@ class SettingsPage:
         if lib is not None:
             lib.colors_changed()
 
-    def show_odycy(self):
-        """What matches Greek words to their headwords, and a button to change it."""
-        from firstrun import SetupWindow, odycy_installed
-        from library_page import check_odycy
-        for w in self.odycy_btns.winfo_children():
+    def show_model(self, lang: str):
+        """What matches a language's words to their headwords, and a button to change it."""
+        from firstrun import MODEL_STEPS, SetupWindow, model_installed
+        from library_page import MODELS, check_model
+        lbl, btns, (name, attr, _) = self.model_lbl[lang], self.model_btns[lang], MODELS[lang]
+        for w in btns.winfo_children():
             w.destroy()
-        st = ("odycy", "grc")
+        st = MODEL_STEPS[lang]
+        texts = {"grc": "Greek texts", "la": "Latin texts"}[lang]
+        without = {"grc": "the lookup table", "la": "Whitaker's Words alone"}[lang]
         setup = getattr(self.app, "setup", None)
         if setup is not None and setup.state.get(st) in ("waiting", "running"):
-            text = "Installing OdyCy…"
-            FlatButton(self.odycy_btns, "Show progress", lambda: SetupWindow(self.app)).pack(side="left")
-        elif odycy_installed():
-            ok = getattr(self.app, "odycy_ok", None)
+            text = f"Installing {name}…"
+            FlatButton(btns, "Show progress", lambda: SetupWindow(self.app)).pack(side="left")
+        elif model_installed(lang):
+            ok = getattr(self.app, attr, None)
             if ok is None:                  # not checked yet: find out, then show it again
-                check_odycy(self.app, lambda _: self.odycy_lbl.winfo_exists() and self.show_odycy())
+                check_model(self.app, lang, lambda _: lbl.winfo_exists() and self.show_model(lang))
             if ok is False:
-                text = "OdyCy is installed but doesn't load, so Greek texts are read with the lookup table."
-                FlatButton(self.odycy_btns, "Repair OdyCy", lambda: SetupWindow(self.app, [st]),
+                text = f"{name} is installed but doesn't load, so {texts} are read with {without}."
+                FlatButton(btns, f"Repair {name}", lambda: SetupWindow(self.app, [st]),
                            kind="primary").pack(side="left", padx=(0, 8))
             else:
-                text = ("OdyCy: it reads each word in its sentence, so far fewer words get the wrong "
-                        "headword. New Greek texts are read with it.")
-            FlatButton(self.odycy_btns, "Remove OdyCy…", self.remove_odycy).pack(side="left")
+                text = {"grc": "OdyCy: it reads each word in its sentence, so far fewer words get the wrong "
+                               "headword. New Greek texts are read with it, and the Production page checks your "
+                               "sentences with it.",
+                        "la": "LatinCy: it reads each word in its sentence, and Whitaker's Words says which forms the "
+                              "word can have. New Latin texts are read with it, and the Production page checks your "
+                              "sentences with it."}[lang]
+            FlatButton(btns, f"Remove {name}…", lambda: self.remove_model(lang)).pack(side="left")
         else:
-            text = ("The lookup table: it takes each word on its own, without its sentence, so some forms "
-                    "get the wrong headword. OdyCy reads each word in its sentence: about 130 MB to "
-                    "download and a couple of minutes, with nothing else to install.")
-            FlatButton(self.odycy_btns, "Install OdyCy", lambda: SetupWindow(self.app, [st]),
+            text = {"grc": "The lookup table: it takes each word on its own, without its sentence, so some forms "
+                           "get the wrong headword. OdyCy reads each word in its sentence: about 130 MB to "
+                           "download and a couple of minutes, with nothing else to install. The Production page "
+                           "needs it.",
+                    "la": "Whitaker's Words: it takes each word on its own, without its sentence, so it can't tell "
+                          "rosa from rosā. LatinCy reads each word in its sentence: about 155 MB to download and a "
+                          "couple of minutes, with nothing else to install. The Production page needs it for Latin."
+                    }[lang]
+            FlatButton(btns, f"Install {name}", lambda: SetupWindow(self.app, [st]),
                        kind="primary").pack(side="left")
-        self.odycy_lbl.config(text=text)
+        lbl.config(text=text)
 
-    def remove_odycy(self):
-        from firstrun import refresh_pages
-        from library_page import ToolJob
+    def remove_model(self, lang: str):
+        from firstrun import STEPS, MODEL_STEPS, let_go, refresh_pages
+        from library_page import MODELS, ToolJob
         top = self.mgr.top
+        name, attr, _ = MODELS[lang]
         if getattr(self.app, "import_job", None) or getattr(self.app, "setup", None):
-            messagebox.showinfo("Remove OdyCy", "Wait for the import or setup that's running to finish first.",
+            messagebox.showinfo(f"Remove {name}", "Wait for the import or setup that's running to finish first.",
                                 parent=top)
             return
+        without = {"grc": "new Greek texts will be read with the lookup table",
+                   "la": "new Latin texts will be read with Whitaker's Words alone"}[lang]
         if not messagebox.askyesno(
-                "Remove OdyCy", "Remove OdyCy and the Python it runs on (about 320 MB)? Texts it has read "
-                "keep their headwords; new Greek texts will be read with the lookup table. You can install "
-                "it again from here.", parent=top):
+                f"Remove {name}", f"Remove {name} (about {'320' if lang == 'grc' else '280'} MB)? Texts it has read "
+                f"keep their headwords; {without}, and the Production page can't check "
+                f"{'Greek' if lang == 'grc' else 'Latin'} sentences without it. You can install it again from here.",
+                parent=top):
             return
-        self.odycy_lbl.config(text="Removing OdyCy…")
-        for w in self.odycy_btns.winfo_children():
+        self.model_lbl[lang].config(text=f"Removing {name}…")
+        for w in self.model_btns[lang].winfo_children():
             w.destroy()
+        let_go(self.app, lang)
 
         def done(code):
-            self.app.odycy_ok = None
+            setattr(self.app, attr, None)
             refresh_pages(self.app)
             if code != 0:
-                self.odycy_lbl.config(text="Some of OdyCy couldn't be removed (is a file of it open?).")
+                self.model_lbl[lang].config(text=f"Some of {name} couldn't be removed (is a file of it open?).")
 
-        ToolJob(self.app, "install_odycy.py", ["--remove"], lambda line: None, done)
+        ToolJob(self.app, STEPS[MODEL_STEPS[lang]]["tool"], ["--remove"], lambda line: None, done)
 
     def languages_changed(self):
         """The welcome window chose languages, or setup installed or removed something."""
         langs = self.app.store.languages()
         for key, var in self.lang_vars.items():
             var.set(key in langs)
-        self.show_odycy()
+        for lang in self.model_lbl:
+            self.show_model(lang)
 
     def _check(self, parent, text, var, command):
         ttk.Checkbutton(parent, text=text, variable=var, command=command).grid(
@@ -1349,7 +1373,7 @@ class SettingsPage:
         self.app.store.set_setting("languages", ",".join(on))
         self._sample_text()                     # the colours' sample line, in a language you study
         self.show_colors()
-        for key in ("library", "dicts", "grammars", "typing"):
+        for key in ("library", "dicts", "grammars", "typing", "production"):
             page = self.mgr.pages.get(key)
             if page is not None and hasattr(page, "languages_changed"):
                 page.languages_changed()

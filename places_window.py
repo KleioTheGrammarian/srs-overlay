@@ -1,5 +1,7 @@
-"""Cards page → Find in texts: every sentence in your texts with a card's word in it, the
-word in [brackets] (concordance.py finds them).
+"""Places in your texts, each shown in its sentence with the words in [brackets]:
+  CardWord      Cards page → Find in texts: every place a card's word is (concordance.py)
+  TopicWords    Grammars page: every word a section of a grammar is about (grammar_links.py)
+  QuotedPlaces  Grammars page: the passages of your texts a section quotes
 
 Double-click a sentence (or press Enter) to open the text in the reader at that word;
 Ctrl+C copies the sentences you've selected, and right-click has more ways to copy. The
@@ -14,6 +16,7 @@ import tkinter as tk
 from tkinter import ttk
 
 import concordance
+import grammar_links
 from dialogs import bring_forward, place_center, style_window
 from library import work_names
 from reader import greek_family, menu
@@ -28,25 +31,91 @@ def plural(n: int, word: str) -> str:
     return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
+class CardWord:
+    """What the window shows: where a card's word is.
+
+    Each kind has the same: key (a window each), heading and note (at the top), greek (the
+    heading is in Greek or Latin), none (when there's nothing), and job(), which gives what
+    to call in the background for the places."""
+    greek = True
+
+    def __init__(self, app, unit: str):
+        self.app, self.key, lib = app, unit, app.library
+        key, self.form = parse_unit(unit)
+        lid = lib.lemma_keys().get(key) if lib.available else None
+        self.lemma = lib.lemmas()[lid][0] if lid is not None else key
+        self.title = f"{self.lemma} in your texts"
+        self.heading = self.form or self.lemma
+        self.note = f"just this form of {self.lemma}" if self.form else "every form of the word"
+        self.none = f"{self.heading} isn't in any of your texts."
+
+    def job(self, urns, limit, stop):
+        v, lib = self.app.vocab, self.app.library
+        v.refresh()
+        args = dict(path=lib.path, unit=self.key, lemmas=lib.lemmas(), morphs=lib.morphs(), fixes=dict(v.fixes),
+                    fixes_here=dict(v.fixes_here), urns=urns, limit=limit, stop=stop)
+        return lambda: concordance.search(**args)
+
+
+class TopicWords:
+    """The words a section of a grammar is about: every optative with ἄν."""
+    greek, form = False, None
+
+    def __init__(self, app, search: "grammar_links.Search"):
+        self.app, self.search, self.key = app, search, search.key()
+        self.heading = search.title[:1].upper() + search.title[1:]
+        self.title = f"{self.heading} in your texts"
+        lang = grammar_links.grammar_rules.LANG[search.book]
+        self.note = f"{grammar_links.BOOK_NAME[search.book]} {search.number}"
+        if lang == "la" and not search.topic.by_word and not search.entry.loose:
+            self.note += "  ·  without words that could also be another form"
+        self.none = "None of your texts has any."
+
+    def job(self, urns, limit, stop):
+        v, lib = self.app.vocab, self.app.library
+        v.refresh()
+        lang = grammar_links.grammar_rules.LANG[self.search.book]
+        data, lemmas, morphs = self.app.dir, lib.lemmas(), lib.morphs()
+        fixes, here, path = dict(v.fixes), dict(v.fixes_here), lib.path
+        return lambda: grammar_links.find(path, self.search, grammar_links.morph_for(lang, data), lemmas, morphs, urns,
+                                          limit, stop, fixes, here)
+
+
+class QuotedPlaces:
+    """The passages of your texts that a section of a grammar quotes."""
+    greek, form = False, None
+
+    def __init__(self, app, book: str, ord_: int, cites: list, label: str):
+        self.app, self.book, self.cites = app, book, cites
+        self.key = ("quoted", book, ord_)
+        self.heading = f"Quoted in {label}"
+        self.title = f"{self.heading}: your texts"
+        self.note = ""
+        self.none = "The passages quoted weren't found in your texts."
+
+    def job(self, urns, limit, stop):
+        path, lang = self.app.library.path, grammar_links.grammar_rules.LANG[self.book]
+        return lambda: grammar_links.quoted(path, self.cites, lang, urns, limit, stop)
+
+
 class PlacesWindow:
-    _open: dict[str, "PlacesWindow"] = {}       # card word -> its window
+    _open: dict = {}                            # what it shows (its key) -> its window
 
     @classmethod
-    def show(cls, app, unit: str, parent=None) -> "PlacesWindow":
-        w = cls._open.get(unit)
+    def show(cls, app, what, parent=None) -> "PlacesWindow":
+        """what: a card's word ("L:λογοσ"), TopicWords or QuotedPlaces"""
+        source = CardWord(app, what) if isinstance(what, str) else what
+        w = cls._open.get(source.key)
         if w is not None and w.top.winfo_exists():
             w.top.deiconify()
             bring_forward(w.top, w.tree)
             return w
-        w = cls._open[unit] = cls(app, unit, parent)
+        w = cls._open[source.key] = cls(app, source, parent)
         return w
 
-    def __init__(self, app, unit: str, parent=None):
-        self.app, self.unit, self.lib = app, unit, app.library
+    def __init__(self, app, source, parent=None):
+        self.app, self.source, self.lib = app, source, app.library
         s = self.s = app.scale
-        key, self.form = parse_unit(unit)
-        lid = self.lib.lemma_keys().get(key) if self.lib.available else None
-        self.lemma = self.lib.lemmas()[lid][0] if lid is not None else key
         self.names: dict[str, str] = {}
         self.counts: dict[str, int] = {}        # urn -> how often the word is there
         self.found: list[str] = []              # the texts it's in, in order
@@ -61,7 +130,7 @@ class PlacesWindow:
         self._note_job = self._poll_job = None
 
         top = self.top = tk.Toplevel(app.root, bg=BG)
-        top.title(f"{self.lemma} in your texts")
+        top.title(source.title)
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.columnconfigure(0, weight=1)
         top.rowconfigure(1, weight=1)
@@ -74,10 +143,11 @@ class PlacesWindow:
         head.columnconfigure(0, weight=1)
         line = tk.Frame(head, bg=BG)
         line.grid(row=0, column=0, sticky="w")
-        self.word_lbl = tk.Label(line, text=self.form or self.lemma, bg=BG, fg=TEXT, font=(fam, 18, "bold"))
+        self.word_lbl = tk.Label(line, text=source.heading, bg=BG, fg=TEXT,
+                                 font=(fam, 18, "bold") if source.greek else ("Segoe UI Semibold", 14))
         self.word_lbl.pack(side="left")
-        tk.Label(line, text=f"just this form of {self.lemma}" if self.form else "every form of the word",
-                 bg=BG, fg=MUTED, font=F_UI).pack(side="left", padx=(12, 0), pady=(6, 0))
+        tk.Label(line, text=source.note, bg=BG, fg=MUTED, font=F_UI if source.greek else F_SMALL
+                 ).pack(side="left", padx=(12, 0), pady=(6, 0))
         self.count_lbl = tk.Label(head, bg=BG, fg=TEXT_DIM, font=F_UI, anchor="w", justify="left")
         self.count_lbl.grid(row=1, column=0, sticky="w", pady=(2, 0))
         pick = tk.Frame(head, bg=BG)
@@ -167,20 +237,16 @@ class PlacesWindow:
         self.combo.config(state="disabled")
         self._summary()
         self._empty("")
-        v = self.app.vocab
-        v.refresh()
-        args = dict(path=self.lib.path, unit=self.unit, lemmas=self.lib.lemmas(), morphs=self.lib.morphs(),
-                    fixes=dict(v.fixes), fixes_here=dict(v.fixes_here), urns=None if urn is None else [urn],
-                    limit=concordance.LIMIT if urn is None else None, stop=threading.Event())
-        self.stop, q = args["stop"], queue.Queue()
+        self.stop, q = threading.Event(), queue.Queue()
+        job = self.source.job(None if urn is None else [urn], concordance.LIMIT if urn is None else None, self.stop)
         self.q = q
-        threading.Thread(target=self._work, args=(q, args), name="word search", daemon=True).start()
+        threading.Thread(target=self._work, args=(q, job), name="word search", daemon=True).start()
         self._poll_job = self.top.after(30, lambda: self._poll(q))
 
     @staticmethod
-    def _work(q: queue.Queue, args: dict):
+    def _work(q: queue.Queue, job):
         try:
-            for ev in concordance.search(**args):
+            for ev in job():
                 q.put(ev)
         except Exception as e:  # noqa: BLE001 — told in the window, not lost
             q.put(("error", f"{type(e).__name__}: {e}"))
@@ -244,7 +310,7 @@ class PlacesWindow:
         elif self.scope is None:
             total = sum(self.counts.values())
             if not total:
-                text = f"{self.form or self.lemma} isn't in any of your texts."
+                text = self.source.none
             else:
                 text = f"{plural(total, 'place')} in {plural(len(self.found), 'text')}"
                 if self.more:
@@ -263,7 +329,7 @@ class PlacesWindow:
     # ------------------------------------------------------------ the list
     def _add(self, places):
         for p in places:
-            if self.form and len(self.places) == 0 and self.scope is None:
+            if self.source.form and len(self.places) == 0 and self.scope is None:
                 self.word_lbl.config(text=p.form)            # the form as it's written
             i = len(self.places)
             self.places.append(p)
@@ -381,6 +447,6 @@ class PlacesWindow:
         for job in (self._poll_job, self._note_job):
             if job:
                 self.top.after_cancel(job)
-        if self._open.get(self.unit) is self:
-            self._open.pop(self.unit, None)
+        if self._open.get(self.source.key) is self:
+            self._open.pop(self.source.key, None)
         self.top.destroy()
