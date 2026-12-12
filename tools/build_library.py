@@ -162,6 +162,7 @@ CREATE TABLE IF NOT EXISTS work_forms (
     pos TEXT NOT NULL, count INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS work_forms_urn ON work_forms(urn);
 CREATE INDEX IF NOT EXISTS work_forms_form ON work_forms(form_key);
+CREATE INDEX IF NOT EXISTS work_forms_lemma ON work_forms(lemma_id);
 CREATE TABLE IF NOT EXISTS lookup (
     form_key TEXT PRIMARY KEY, lemma TEXT NOT NULL, pos TEXT, freq INTEGER);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);

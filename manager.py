@@ -699,12 +699,22 @@ class Editor:
         self.back = text_box(one, 4)
         self.back.configure(bg=BG)
         self.back.grid(row=6, column=0, sticky="ew", pady=(3, 8))
-        btns = tk.Frame(one, bg=SURFACE)
-        btns.grid(row=7, column=0, sticky="ew")
+        row = tk.Frame(one, bg=SURFACE)
+        row.grid(row=7, column=0, sticky="ew")
+        btns = tk.Frame(row, bg=SURFACE)
+        btns.pack(fill="x")
         self.save_btn = FlatButton(btns, "Save", self.save, kind="primary", pady=4)
         self.save_btn.pack(side="left")
         self.status = tk.Label(btns, text="Ctrl+S", bg=SURFACE, fg=MUTED, font=F_SMALL)
         self.status.pack(side="left", padx=(10, 0))
+        # every sentence in your texts with the card's word in it (places_window.py)
+        self.find_btn = FlatButton(btns, "Find in texts", self.find_in_texts, pady=4)
+        self.find_btn.pack(side="right")
+        self.find_btn.bind("<Enter>", lambda e: self._find_hint(True), add="+")
+        self.find_btn.bind("<Leave>", lambda e: self._find_hint(False), add="+")
+        self.find_note = tk.Label(row, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
+                                  wraplength=int(290 * s))
+        self.find_unit, self.find_why = "", ""
         for w in (self.front, self.back):
             w.bind("<Control-s>", lambda e: (self.save(), "break")[1])
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
@@ -790,7 +800,38 @@ class Editor:
             self.loaded = (card.id, card.front, card.back, card.deck)
             self._dirty_hint()
         self._info(card)
+        self._find_state(card)
         self._show(self.one)
+
+    def _find_state(self, card):
+        """Find in texts is there for a card that teaches one Greek or Latin word, once
+        there are texts to look in; otherwise greyed out, saying why when pointed at."""
+        lib = self.app.library
+        if not lib.available:
+            unit, why = "", "Import a text on the Library page first: there's nothing to look in yet."
+        else:
+            unit = self.app.vocab.unit_of(card.id)
+            why = "" if unit else "This card isn't one Greek or Latin word, so there's nothing to look for."
+        self.find_unit, self.find_why = unit, why
+        b = self.find_btn
+        b._bg, b._hover = (SURFACE_HI, "#3B3C47") if unit else (SURFACE, SURFACE)
+        b.config(bg=b._bg, fg=TEXT if unit else MUTED, cursor="hand2" if unit else "arrow")
+        if unit:
+            self.find_note.pack_forget()
+
+    def _find_hint(self, on: bool):
+        if on and self.find_why:
+            self.find_note.config(text=self.find_why)
+            self.find_note.pack(fill="x", pady=(6, 0))
+        else:
+            self.find_note.pack_forget()
+
+    def find_in_texts(self):
+        if not self.find_unit:
+            self._find_hint(True)
+            return
+        from places_window import PlacesWindow
+        PlacesWindow.show(self.app, self.find_unit, self.page.mgr.top)
 
     def _info(self, card):
         sc, now = card.sched, time.time()
@@ -1108,6 +1149,15 @@ class SettingsPage:
         self.data_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL)
         self.data_status.grid(row=self.row + 1, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.row += 2
+        # manuscript pages kept for reading offline (manuscript.py)
+        pics = tk.Frame(body, bg=BG)
+        pics.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        self.ms_cache = tk.Label(pics, bg=BG, fg=TEXT_DIM, font=F_SMALL)
+        self.ms_cache.pack(side="left")
+        FlatButton(pics, "Clear", self.clear_manuscript_pages, kind="ghost", font=F_SMALL, pady=3
+                   ).pack(side="left", padx=(8, 0))
+        self.row += 1
+        self.show_manuscript_cache()
 
         self._section(body, "About")
         tk.Label(body, text="Scriptorium is free software under the GNU GPL, version 3 or later, and comes "
@@ -1119,6 +1169,17 @@ class SettingsPage:
         FlatButton(body, "Credits and licenses", lambda: CreditsWindow.show(self.app, self.mgr.top)).grid(
             row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.row += 1
+
+    def show_manuscript_cache(self):
+        import manuscript
+        mb = manuscript.fetcher(self.app).size() / 2 ** 20
+        self.ms_cache.config(text=f"Manuscript pages kept for reading offline: {mb:.1f} MB "
+                                  f"(at most {manuscript.CACHE_LIMIT // 2 ** 20} MB; the oldest go first)")
+
+    def clear_manuscript_pages(self):
+        import manuscript
+        manuscript.fetcher(self.app).clear()
+        self.show_manuscript_cache()
 
     def _section(self, parent, title):
         s = self.s
@@ -1312,3 +1373,4 @@ class SettingsPage:
         self.keys.config(text=f"Review now / answer with keys:   {review}\n"
                               f"Add a card from any app:   {add}\n"
                               "Inside the card:   Space shows the answer · 1–9, 0 = 10 · E edits · Esc closes")
+        self.show_manuscript_cache()

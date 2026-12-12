@@ -3,7 +3,9 @@
 packaging/build.py runs this on every build, with SCRIPTORIUM_DATA, APPDATA and
 LOCALAPPDATA pointing at empty folders, so it starts like a brand-new copy. It opens
 the app with its windows invisible, checks the welcome window comes up, shows every
-page, makes sure every tool's code is in the build, runs two tools the way the app
+page, the credits, the Find in texts window and the manuscript window (with no network:
+a text it has no manuscript of), checks Pillow shows pictures and the manuscript list and its marks
+files came along, makes sure every tool's code is in the build, runs two tools the way the app
 does (in the background, reading what they print), and writes report.json and a
 picture of each page into <folder>. Nothing is written to the registry. Exit code 0
 means every check passed.
@@ -99,6 +101,11 @@ def _run(out, report, check):
     check(shipped >= {"Greek Top 1000", "Latin Top 1000"} and shipped <= decks
           and all(d.split("::")[0] not in shipped or d in a.store.paused() for d in a.store.decks()),
           f"the shipped decks are in the deck list, turned off ({', '.join(sorted(shipped)) or 'none found'})")
+    import manuscripts
+    mss = manuscripts.shared()
+    check(len(mss) > 0 and not mss.error and mss.marked() > 0,
+          f"the manuscript list is in the build ({len(mss)} texts, {mss.marked()} marks files"
+          f"{'; ' + mss.error if mss.error else ''})")
     if shown:
         _capture(shown[0].top, os.path.join(out, "welcome.png"), pump)
         shown[0].close()
@@ -123,6 +130,45 @@ def _run(out, report, check):
         win.destroy()
     except Exception:  # noqa: BLE001
         check(False, f"the credits window opens: {traceback.format_exc()}")
+
+    try:                                 # Pillow: the manuscript window's pictures (no network here)
+        import io as _io
+
+        import manuscript
+        import PIL
+        from PIL import Image, ImageTk
+        buf = _io.BytesIO()
+        Image.new("RGB", (64, 48), (120, 90, 40)).save(buf, "JPEG")
+        pic = manuscript.decode(buf.getvalue())
+        photo = ImageTk.PhotoImage(pic, master=a.root)
+        check(manuscript.FORMAT == "jpg" and pic.size == (64, 48) and photo.width() == 64,
+              f"Pillow is in the build and shows pictures (Pillow {PIL.__version__})")
+    except Exception:  # noqa: BLE001
+        check(False, f"Pillow is in the build and shows pictures: {traceback.format_exc()}")
+
+    try:                                 # the manuscript window, for a text the list doesn't have
+        import manuscript
+        win = manuscript.ManuscriptWindow.show(a, "urn:cts:greekLit:tlg9999.tlg999")
+        win.top.geometry("700x800+40+40")
+        pump(0.8)
+        said = [c.cget("text") for c in (win._msg_box.winfo_children() if win._msg_box else ())]
+        _capture(win.top, os.path.join(out, "manuscript.png"), pump)
+        check(win.top.winfo_exists() and said == ["No manuscript of this text is listed."],
+              f"the manuscript window opens ({'; '.join(said) or 'nothing said'})")
+        win.close()
+    except Exception:  # noqa: BLE001
+        check(False, f"the manuscript window opens: {traceback.format_exc()}")
+
+    try:                                 # Cards → Find in texts, with no texts yet (a new copy has none)
+        from places_window import PlacesWindow
+        win = PlacesWindow.show(a, "L:λόγος", m.top)
+        pump(0.5)
+        said = win.count_lbl.cget("text")
+        _capture(win.top, os.path.join(out, "find_in_texts.png"), pump)
+        check(win.top.winfo_exists() and "no texts" in said, f"the Find in texts window opens ({said})")
+        win.close()
+    except Exception:  # noqa: BLE001
+        check(False, f"the Find in texts window opens: {traceback.format_exc()}")
 
     if not paths.FROZEN:                 # run from the sources, the tools are in tools/
         sys.path.insert(0, os.path.join(paths.APP_DIR, "tools"))

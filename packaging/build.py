@@ -22,12 +22,14 @@ import shutil
 import subprocess
 import sys
 
-VERSION = "1.0.1"
 PYTHON = "3.14"                 # the Python the program is built with (and tested on)
 PYINSTALLER = "pyinstaller==6.22.3"
+PILLOW = "pillow==12.2.0"       # JPEG pages in the manuscript window (manuscript.py)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+from version import VERSION     # noqa: E402  (the one place it's written)
 VENV = os.path.join(HERE, ".venv")
 PY = os.path.join(VENV, "Scripts", "python.exe")
 BUILD = os.path.join(HERE, "build")
@@ -59,9 +61,12 @@ def run(cmd, **kw):
 
 def main():
     if not os.path.exists(PY):
-        step(f"Making the build environment (Python {PYTHON} with PyInstaller)")
+        step(f"Making the build environment (Python {PYTHON} with PyInstaller and Pillow)")
         run(["py", f"-{PYTHON}", "-m", "venv", VENV])
-        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER])
+        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW])
+    elif subprocess.run([PY, "-c", "import PIL"], capture_output=True).returncode:
+        step("Adding Pillow to the build environment")
+        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PILLOW])
 
     step("Icon and version")
     os.makedirs(BUILD, exist_ok=True)
@@ -86,6 +91,10 @@ def main():
                           text=True, check=True).stdout.strip()
     os.makedirs(os.path.join(APP, "licenses"), exist_ok=True)
     shutil.copy2(os.path.join(base, "LICENSE.txt"), os.path.join(APP, "licenses", "Python.txt"))
+    pil = subprocess.run([PY, "-c", "import importlib.metadata as m, os; d = m.distribution('pillow'); "
+                          "print(next(str(d.locate_file(f)) for f in d.files if os.path.basename(str(f)) == 'LICENSE'))"],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    shutil.copy2(pil, os.path.join(APP, "licenses", "Pillow.txt"))
 
     step("Self-test, as a brand-new copy")
     test = os.path.join(BUILD, "selftest")

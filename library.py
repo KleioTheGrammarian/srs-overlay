@@ -113,6 +113,18 @@ class Library:
         self.db.execute("CREATE TABLE IF NOT EXISTS sections (urn TEXT NOT NULL, seq INTEGER NOT NULL, "
                         "at INTEGER NOT NULL, n TEXT NOT NULL)")
         self.db.execute("CREATE INDEX IF NOT EXISTS sections_urn ON sections(urn, seq)")
+        # your own marks in a text's manuscripts: the page (its canvas id in the manifest)
+        # where a section of the text starts. Kept apart from the shipped list
+        # (manuscripts.py), so a new list never overwrites them; they stay when the text is
+        # removed from the library, ready for when it comes back.
+        self.db.execute("CREATE TABLE IF NOT EXISTS manuscript_marks (urn TEXT NOT NULL, "
+                        "manifest TEXT NOT NULL, page TEXT NOT NULL, section TEXT NOT NULL, ts REAL, "
+                        "PRIMARY KEY (urn, manifest, page))")
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='work_forms'").fetchone():
+            try:                    # which texts have a word in them (concordance.py), made once
+                self.db.execute("CREATE INDEX IF NOT EXISTS work_forms_lemma ON work_forms(lemma_id)")
+            except sqlite3.OperationalError:        # busy just now: made next time (searches work without)
+                pass
         for table in ("works", "catalog"):        # Greek names and grades, added later
             have = {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}
             for col in ("author_grc", "title_grc", "grade_info"):
@@ -446,6 +458,26 @@ class Library:
     def position(self, urn: str) -> int:
         row = self.q("SELECT page FROM positions WHERE urn=?", (urn,)).fetchone() if self.db else None
         return row[0] if row else 0
+
+    def manuscript_marks(self, urn: str, manifest: str) -> list[tuple[str, str]]:
+        """[(page, section)]: your marks in one manuscript of a text, oldest first."""
+        if self.db is None:
+            return []
+        return [tuple(r) for r in self.q("SELECT page, section FROM manuscript_marks "
+                                         "WHERE urn=? AND manifest=? ORDER BY ts, rowid", (urn, manifest))]
+
+    def set_manuscript_mark(self, urn: str, manifest: str, page: str, section: str):
+        """This page starts at this section (one mark per page: a new one replaces it)."""
+        if self.db is not None:
+            with self.db:
+                self.q("INSERT OR REPLACE INTO manuscript_marks VALUES (?, ?, ?, ?, ?)",
+                       (urn, manifest, page, section, time.time()))
+
+    def delete_manuscript_mark(self, urn: str, manifest: str, page: str):
+        if self.db is not None:
+            with self.db:
+                self.q("DELETE FROM manuscript_marks WHERE urn=? AND manifest=? AND page=?",
+                       (urn, manifest, page))
 
     def set_position(self, urn: str, page: int):
         if self.db is not None:

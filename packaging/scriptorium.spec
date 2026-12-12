@@ -16,12 +16,16 @@ sources += [(os.path.join(ROOT, "tools", t + ".py"), os.path.join("src", "tools"
 # the decks every new copy adds to its deck list (shipped_decks.py)
 decks = [(p, os.path.join("decks", os.path.basename(os.path.dirname(p))))
          for p in glob.glob(os.path.join(ROOT, "decks", "*", "*.tsv"))]
+# the list of digitized manuscripts, for the Manuscript column (manuscripts.py)
+manuscripts = [(os.path.join(ROOT, "manuscripts", "manuscripts.json"), "manuscripts"),
+               # and the marks files: where the text is on each page, from projects that placed it
+               (os.path.join(ROOT, "manuscripts", "marks", "*.json"), os.path.join("manuscripts", "marks"))]
 
 a = Analysis(
     [os.path.join(ROOT, "Scriptorium.pyw")],
     pathex=[ROOT, os.path.join(ROOT, "tools")],
-    datas=sources + decks,
-    hiddenimports=TOOLS + ["toolrun", "selftest", "firstrun"],
+    datas=sources + decks + manuscripts,
+    hiddenimports=TOOLS + ["toolrun", "selftest", "firstrun", "manuscript", "iiif", "places_window", "concordance", "PIL.ImageTk"],
     excludes=["idlelib", "turtledemo", "turtle", "lib2to3", "test"],
 )
 pyz = PYZ(a.pure)

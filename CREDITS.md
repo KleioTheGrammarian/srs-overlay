@@ -16,6 +16,8 @@ Scriptorium is free software under the GNU General Public License, version 3 or 
 | [Latin Top 1000 (deck)](https://dcc.dickinson.edu/latin-core-list1) | Latin Core Vocabulary, Dickinson College Commentaries | CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA) |
 | [Python 3.14](https://www.python.org)<br>Built into the installed program, with the libraries it carries (OpenSSL, SQLite, libffi, bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, the Microsoft C runtime). Their licenses are in the program folder's licenses\Python.txt. | Python Software Foundation | PSF License Agreement |
 | [Tcl/Tk 8.6](https://www.tcl-lang.org)<br>Built into the installed program; draws its windows. | The Tcl/Tk authors | Tcl/Tk license (BSD-style) |
+| [Pillow](https://python-pillow.github.io)<br>Built into the installed program; shows the manuscripts' pictures. Its license is in the program folder's licenses\Pillow.txt. | Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB | MIT-CMU (HPND) |
+| List of manuscripts<br>Which manuscripts of a text are online, and where the text is in them (manuscripts\manuscripts.json). | The Scriptorium authors, from the libraries' own descriptions, Pinakes (IRHT–CNRS) and the editions' lists of manuscripts | CC BY-SA 4.0 |
 | [PyInstaller](https://pyinstaller.org)<br>Its launcher starts the installed program. | The PyInstaller team | GPL 2.0 with an exception for the programs it builds |
 | [Inno Setup](https://jrsoftware.org)<br>Makes the installer. | Jordan Russell and Martijn Laan | Inno Setup License |
 
@@ -42,6 +44,15 @@ Scriptorium is free software under the GNU General Public License, version 3 or 
 | [DCC Latin Core Vocabulary](https://dcc.dickinson.edu/latin-core-list1)<br>Text levels and the commonest words' meanings. | Dickinson College Commentaries | CC BY-SA |
 | [LatinCy lookups](https://github.com/latincy/la-latincy-lookups)<br>Matches Latin forms to headwords. | Patrick J. Burns | Code MIT; its data from Wiktionary (CC BY-SA 3.0) and Universal Dependencies treebanks (CC BY-NC-SA 3.0, non-commercial) |
 | [Allen & Greenough, New Latin Grammar](https://github.com/PerseusDL/canonical-pdlrefwk) | J. H. Allen and J. B. Greenough; Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
+
+## Manuscripts: shown from the libraries that hold them
+
+| What | By | License |
+|---|---|---|
+| [Manuscript pictures](https://iiif.io)<br>Your computer fetches them from the library when you open a manuscript; Scriptorium doesn't carry them. | The libraries that hold the manuscripts (each is named under its pictures) | Each library's own terms, shown under every picture; some allow only non-commercial use |
+| [Where the Iliad is on each page of the Venetus A](https://www.homermultitext.org)<br>The first line on each page, and the book's page order, from its release 2026f (manuscripts\marks\hmt-venetus-a.json). | The Homer Multitext project | CC BY-NC 4.0 |
+| [Where John is on each page of Codex Vaticanus](https://ntvmr.uni-muenster.de)<br>Its index of the verses on each page (manuscripts\marks\ntvmr-vaticanus-john.json). | The New Testament Virtual Manuscript Room (NT.VMR), Institut für Neutestamentliche Textforschung, Münster | CC BY |
+| [Which works are on which pages](https://digi.vatlib.it)<br>Matched to the catalog's works for the manuscript list (manuscripts\manuscripts.json); each entry quotes the heading it came from. | The libraries' own descriptions of their manuscripts, in their manifests: the Vatican Library and Heidelberg University Library | Each library's own terms |
 
 ## Texts: downloaded when you import them
 

@@ -1,0 +1,386 @@
+"""Cards page → Find in texts: every sentence in your texts with a card's word in it, the
+word in [brackets] (concordance.py finds them).
+
+Double-click a sentence (or press Enter) to open the text in the reader at that word;
+Ctrl+C copies the sentences you've selected, and right-click has more ways to copy. The
+search runs in the background, so the window never waits for it; all your texts at once
+list the first concordance.LIMIT sentences, and choosing one text lists all of its own.
+"""
+from __future__ import annotations
+
+import queue
+import threading
+import tkinter as tk
+from tkinter import ttk
+
+import concordance
+from dialogs import bring_forward, place_center, style_window
+from library import work_names
+from reader import greek_family, menu
+from theme import ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, LINE, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton
+from vocab import parse_unit
+
+LEAD = 70                   # letters of a long sentence the list shows before the word
+HINT = "Double-click a sentence to read it in its place  ·  Ctrl+C copies  ·  right-click for more"
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+class PlacesWindow:
+    _open: dict[str, "PlacesWindow"] = {}       # card word -> its window
+
+    @classmethod
+    def show(cls, app, unit: str, parent=None) -> "PlacesWindow":
+        w = cls._open.get(unit)
+        if w is not None and w.top.winfo_exists():
+            w.top.deiconify()
+            bring_forward(w.top, w.tree)
+            return w
+        w = cls._open[unit] = cls(app, unit, parent)
+        return w
+
+    def __init__(self, app, unit: str, parent=None):
+        self.app, self.unit, self.lib = app, unit, app.library
+        s = self.s = app.scale
+        key, self.form = parse_unit(unit)
+        lid = self.lib.lemma_keys().get(key) if self.lib.available else None
+        self.lemma = self.lib.lemmas()[lid][0] if lid is not None else key
+        self.names: dict[str, str] = {}
+        self.counts: dict[str, int] = {}        # urn -> how often the word is there
+        self.found: list[str] = []              # the texts it's in, in order
+        self.cache: dict[str | None, tuple[list, bool]] = {}    # finished searches: (places, more)
+        self.places: list[concordance.Place] = []
+        self.scope: str | None = None           # the text shown, None for all of them
+        self.q: queue.Queue | None = None
+        self.stop: threading.Event | None = None
+        self.running = self.more = False
+        self.error = ""
+        self.stamp = None
+        self._note_job = self._poll_job = None
+
+        top = self.top = tk.Toplevel(app.root, bg=BG)
+        top.title(f"{self.lemma} in your texts")
+        top.protocol("WM_DELETE_WINDOW", self.close)
+        top.columnconfigure(0, weight=1)
+        top.rowconfigure(1, weight=1)
+        top.minsize(int(640 * s), int(420 * s))
+        fam = self.family = greek_family(app.root)
+        pad = int(18 * s)
+
+        head = tk.Frame(top, bg=BG, padx=pad, pady=int(12 * s))
+        head.grid(row=0, column=0, sticky="ew")
+        head.columnconfigure(0, weight=1)
+        line = tk.Frame(head, bg=BG)
+        line.grid(row=0, column=0, sticky="w")
+        self.word_lbl = tk.Label(line, text=self.form or self.lemma, bg=BG, fg=TEXT, font=(fam, 18, "bold"))
+        self.word_lbl.pack(side="left")
+        tk.Label(line, text=f"just this form of {self.lemma}" if self.form else "every form of the word",
+                 bg=BG, fg=MUTED, font=F_UI).pack(side="left", padx=(12, 0), pady=(6, 0))
+        self.count_lbl = tk.Label(head, bg=BG, fg=TEXT_DIM, font=F_UI, anchor="w", justify="left")
+        self.count_lbl.grid(row=1, column=0, sticky="w", pady=(2, 0))
+        pick = tk.Frame(head, bg=BG)
+        pick.grid(row=0, column=1, rowspan=2, sticky="e")
+        tk.Label(pick, text="Text", bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(0, 6))
+        self.combo = ttk.Combobox(pick, state="disabled", width=38, font=F_UI)
+        self.combo.pack(side="left")
+        self.combo.bind("<<ComboboxSelected>>", self._scope_chosen)
+
+        st = ttk.Style(top)
+        st.configure("Places.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT,
+                     rowheight=int(30 * s), font=(fam, 12), borderwidth=0)
+        st.map("Places.Treeview", background=[("selected", ACCENT)], foreground=[("selected", "#FFFFFF")])
+        st.layout("Places.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
+        box = tk.Frame(top, bg=SURFACE)
+        box.grid(row=1, column=0, sticky="nsew", padx=pad)
+        box.columnconfigure(0, weight=1)
+        box.rowconfigure(0, weight=1)
+        t = self.tree = ttk.Treeview(box, columns=("where", "sentence"), show="headings",
+                                     selectmode="extended", style="Places.Treeview")
+        t.heading("where", text="Where", anchor="w")
+        t.heading("sentence", text="Sentence", anchor="w")
+        t.column("where", width=int(320 * s), minwidth=int(120 * s), stretch=False, anchor="w")
+        t.column("sentence", width=int(700 * s), minwidth=int(200 * s), stretch=True, anchor="w")
+        t.grid(row=0, column=0, sticky="nsew")
+        sb = ttk.Scrollbar(box, orient="vertical", command=t.yview)
+        sb.grid(row=0, column=1, sticky="ns")
+        t.configure(yscrollcommand=sb.set)
+        self.empty = tk.Label(box, bg=SURFACE, fg=MUTED, font=("Segoe UI", 10, "italic"))
+        t.bind("<<TreeviewSelect>>", lambda e: self._preview())
+        t.bind("<Double-1>", self._double)
+        t.bind("<Return>", lambda e: self.open_selected())
+        t.bind("<Control-c>", lambda e: (self.copy(), "break")[1])
+        t.bind("<Control-a>", lambda e: (t.selection_set(t.get_children()), "break")[1])
+        t.bind("<Button-3>", self._right_click)
+
+        pv = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
+        pv.grid(row=2, column=0, sticky="ew", padx=pad, pady=(int(10 * s), 0))
+        self.preview = tk.Text(pv, height=4, wrap="word", bg=SURFACE, fg=TEXT, relief="flat", bd=0,
+                               font=(fam, 13), padx=int(12 * s), pady=int(8 * s), highlightthickness=0,
+                               cursor="arrow", insertwidth=0, selectbackground=ACCENT,
+                               selectforeground="#FFFFFF", spacing1=2, spacing2=2)
+        self.preview.pack(fill="x")
+        self.preview.tag_configure("w", foreground=ACCENT_HI, font=(fam, 13, "bold"))
+        self.preview.tag_configure("where", foreground=MUTED, font=F_SMALL, spacing1=int(6 * s))
+        self.preview.configure(state="disabled")
+
+        bar = tk.Frame(top, bg=BG, padx=pad, pady=int(12 * s))
+        bar.grid(row=3, column=0, sticky="ew")
+        FlatButton(bar, "Open in the reader", self.open_selected, kind="primary", font=F_SMALL, pady=4
+                   ).pack(side="left")
+        FlatButton(bar, "Copy", self.copy, font=F_SMALL, pady=4).pack(side="left", padx=(8, 0))
+        self.note = tk.Label(bar, text=HINT, bg=BG, fg=MUTED, font=F_SMALL)
+        self.note.pack(side="right")
+
+        top.bind("<Escape>", lambda e: self.close())
+        top.bind("<Control-w>", lambda e: self.close())
+        place_center(top, int(1120 * s), int(680 * s), parent)
+        style_window(top)
+        bring_forward(top, t)
+        self._preview()
+        if not self.lib.available:
+            self.count_lbl.config(text="There are no texts to look in yet: import one on the Library page.")
+            self._empty("No texts yet.")
+            return
+        self.search(None)
+
+    # ------------------------------------------------------------ searching
+    def search(self, urn: str | None):
+        """List the sentences of one text (urn), or of all of them (None)."""
+        if self.stop is not None:
+            self.stop.set()
+        if self.stamp != self.lib.stamp:            # a text was imported or removed: start afresh
+            self.stamp = self.lib.stamp
+            self.cache, self.counts, self.found = {}, {}, []
+            self.names = {w["urn"]: ", ".join(x for x in work_names(w) if x) for w in self.lib.works()}
+        self.scope = urn
+        self.tree.delete(*self.tree.get_children())
+        self.places, self.error = [], ""
+        self._preview()
+        if urn in self.cache:
+            places, self.more = self.cache[urn]
+            self._add(places)
+            self._finished()
+            return
+        self.running, self.more = True, False
+        self.combo.config(state="disabled")
+        self._summary()
+        self._empty("")
+        v = self.app.vocab
+        v.refresh()
+        args = dict(path=self.lib.path, unit=self.unit, lemmas=self.lib.lemmas(), morphs=self.lib.morphs(),
+                    fixes=dict(v.fixes), fixes_here=dict(v.fixes_here), urns=None if urn is None else [urn],
+                    limit=concordance.LIMIT if urn is None else None, stop=threading.Event())
+        self.stop, q = args["stop"], queue.Queue()
+        self.q = q
+        threading.Thread(target=self._work, args=(q, args), name="word search", daemon=True).start()
+        self._poll_job = self.top.after(30, lambda: self._poll(q))
+
+    @staticmethod
+    def _work(q: queue.Queue, args: dict):
+        try:
+            for ev in concordance.search(**args):
+                q.put(ev)
+        except Exception as e:  # noqa: BLE001 — told in the window, not lost
+            q.put(("error", f"{type(e).__name__}: {e}"))
+        q.put(("done",))
+
+    def _poll(self, q: queue.Queue):
+        if q is not self.q or not self.top.winfo_exists():
+            return                                  # a search given up for another one
+        new, done = [], False
+        try:
+            for _ in range(400):                    # a few at a time: the window keeps answering
+                ev = q.get_nowait()
+                if ev[0] == "place":
+                    new.append(ev[1])
+                elif ev[0] == "work":
+                    if self.scope is None:
+                        self.counts[ev[1]] = ev[2]
+                        self.found.append(ev[1])
+                    else:
+                        self.counts.setdefault(ev[1], ev[2])
+                elif ev[0] == "more":
+                    self.more = True
+                elif ev[0] == "error":
+                    self.error = ev[1]
+                elif ev[0] == "done":
+                    done = True
+                    break
+        except queue.Empty:
+            pass
+        self._add(new)
+        if done:
+            self.running = False
+            if not self.error:
+                self.cache[self.scope] = (list(self.places), self.more)
+            self._finished()
+            return
+        self._summary()
+        self._poll_job = self.top.after(40, lambda: self._poll(q))
+
+    def _finished(self):
+        if self.scope is None:
+            total = sum(self.counts.values())
+            self.combo.config(values=[f"All texts ({total:,})"] + [
+                f"{self.names.get(u, u)} ({self.counts[u]:,})" for u in self.found])
+        self.combo.current(0 if self.scope is None else self.found.index(self.scope) + 1
+                           if self.scope in self.found else 0)
+        self.combo.config(state="readonly" if self.found else "disabled")
+        self._summary()
+        if not self.places:
+            self._empty("Something went wrong while searching." if self.error else "Not found in your texts.")
+        children = self.tree.get_children()
+        if children and not self.tree.selection():
+            self.tree.selection_set(children[0])
+            self.tree.focus(children[0])
+
+    def _summary(self):
+        if self.running:
+            text = f"Searching your texts…  {plural(len(self.places), 'sentence')} so far"
+        elif self.error:
+            text = f"The search stopped: {self.error}"
+        elif self.scope is None:
+            total = sum(self.counts.values())
+            if not total:
+                text = f"{self.form or self.lemma} isn't in any of your texts."
+            else:
+                text = f"{plural(total, 'place')} in {plural(len(self.found), 'text')}"
+                if self.more:
+                    text += (f"  ·  the first {len(self.places):,} sentences are listed: choose a text "
+                             "to see all of its own")
+        else:
+            text = f"{plural(self.counts.get(self.scope, 0), 'place')} in {self.names.get(self.scope, self.scope)}"
+        self.count_lbl.config(text=text)
+
+    def _scope_chosen(self, _=None):
+        i = self.combo.current()
+        urn = None if i <= 0 else self.found[i - 1]
+        if urn != self.scope:
+            self.search(urn)
+
+    # ------------------------------------------------------------ the list
+    def _add(self, places):
+        for p in places:
+            if self.form and len(self.places) == 0 and self.scope is None:
+                self.word_lbl.config(text=p.form)            # the form as it's written
+            i = len(self.places)
+            self.places.append(p)
+            self.tree.insert("", "end", iid=str(i), values=(self.where(p), self.row_text(p)))
+        if self.places:
+            self._empty(None)
+
+    def where(self, p) -> str:
+        return f"{self.names.get(p.urn, p.urn)} {p.cite}".strip()
+
+    @staticmethod
+    def row_text(p) -> str:
+        """The sentence as one line, starting near the word if it's far in."""
+        t = p.text().replace("\n", " ").replace("\t", " ")
+        at = p.words[0][0] if p.words else 0
+        if at > LEAD:
+            cut = at - LEAD
+            space = t.find(" ", cut, cut + 15)
+            t = "…" + t[(space + 1 if space >= 0 else cut):]
+        return t
+
+    def _empty(self, msg: str | None):
+        if msg:
+            self.empty.config(text=msg)
+            self.empty.place(relx=0.5, rely=0.4, anchor="center")
+        else:
+            self.empty.place_forget()
+
+    def selected(self) -> list:
+        return [self.places[int(i)] for i in sorted(self.tree.selection(), key=int)]
+
+    def _preview(self):
+        sel = self.selected() if self.places else []
+        pv = self.preview
+        pv.configure(state="normal")
+        pv.delete("1.0", "end")
+        if sel:
+            p = sel[0]
+            text, at = p.sentence, 0
+            for s0, e0 in sorted(p.words):
+                pv.insert("end", text[at:s0])
+                pv.insert("end", f"[{text[s0:e0]}]", ("w",))
+                at = e0
+            pv.insert("end", text[at:])
+            pv.insert("end", "\n" + self.where(p), ("where",))
+        pv.configure(state="disabled")
+
+    # ------------------------------------------------------------ doing things
+    def _double(self, e):
+        if self.tree.identify_region(e.x, e.y) == "cell":
+            row = self.tree.identify_row(e.y)
+            if row:
+                self.open(self.places[int(row)])
+        return "break"
+
+    def open_selected(self):
+        sel = self.selected()
+        if sel:
+            self.open(sel[0])
+
+    def open(self, p):
+        """The text in the reader, turned to the word and with it selected."""
+        if self.stamp != self.lib.stamp or self.lib.work(p.urn) is None:
+            self.flash("Your library has changed since this search: searching again…")
+            self.stamp = None
+            self.search(None)
+            return
+        r = self.app.open_reader(p.urn)
+        if r is not None:
+            r.go_to(p.pidx, p.start)
+
+    def copy(self, how: str = "shown"):
+        """The selected sentences, one a line: as shown, "plain" (no brackets) or "cited"
+        (with where each is from)."""
+        sel = self.selected()
+        if not sel:
+            return
+        lines = []
+        for p in sel:
+            t = p.text(brackets=how != "plain")
+            lines.append(f"{t} — {self.where(p)}" if how == "cited" else t)
+        self.top.clipboard_clear()
+        self.top.clipboard_append("\n".join(lines))
+        self.flash("Copied." if len(sel) == 1 else f"Copied {len(sel)} sentences.")
+
+    def flash(self, text: str):
+        self.note.config(text=text, fg=TEXT)
+        if self._note_job:
+            self.top.after_cancel(self._note_job)
+        self._note_job = self.top.after(2500, lambda: self.note.winfo_exists() and self.note.config(
+            text=HINT, fg=MUTED))
+
+    def _right_click(self, e):
+        row = self.tree.identify_row(e.y)
+        if not row:
+            return
+        if row not in self.tree.selection():
+            self.tree.selection_set(row)
+            self.tree.focus(row)
+        n = len(self.tree.selection())
+        m = menu(self.top)
+        what = "sentence" if n == 1 else f"{n} sentences"
+        m.add_command(label=f"Copy {what}", command=self.copy)
+        m.add_command(label=f"Copy {what} without brackets", command=lambda: self.copy("plain"))
+        m.add_command(label=f"Copy {what} with where {'it is' if n == 1 else 'each is'} from",
+                      command=lambda: self.copy("cited"))
+        m.add_separator()
+        m.add_command(label="Open in the reader", command=self.open_selected)
+        m.tk_popup(e.x_root, e.y_root)
+
+    def close(self):
+        if self.stop is not None:
+            self.stop.set()
+        self.q = None
+        for job in (self._poll_job, self._note_job):
+            if job:
+                self.top.after_cancel(job)
+        if self._open.get(self.unit) is self:
+            self._open.pop(self.unit, None)
+        self.top.destroy()

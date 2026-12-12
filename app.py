@@ -238,13 +238,15 @@ class App:
         CardDialog(self, card, on_saved, prev_fg, deck)
 
     def open_reader(self, urn: str):
+        """Open a text in the reader, or bring its window forward; the Reader."""
         from reader import Reader
         r = self.readers.get(urn)
         if r and r.top.winfo_exists():
             r.top.deiconify()
             bring_forward(r.top)
-            return
-        self.readers[urn] = Reader(self, urn)
+            return r
+        r = self.readers[urn] = Reader(self, urn)
+        return r
 
     def toggle_pause(self):
         self.paused_until = 0 if self.is_paused() else time.time() + 3600

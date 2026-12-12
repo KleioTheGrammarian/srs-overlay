@@ -154,6 +154,7 @@ class Vocab:
         self.splits: set[tuple[str, str]] = set()
         self.levels: dict[str, int] = {}
         self.cards: dict[str, list[int]] = {}
+        self.units: dict[int, str] = {}       # card id -> the word it teaches, as the reader counts it
         self.fixes: dict[tuple[str, str], tuple[str, str]] = {}
         self.fixes_here: dict[tuple[str, int, int], tuple[str, str, str, str]] = {}
         self._cov: dict[str, Coverage] = {}
@@ -251,7 +252,7 @@ class Vocab:
             else:
                 self.fixes[(r["form_key"], r["orig_key"])] = (r["lemma"], r["pos"])
 
-        self.levels, self.cards = {}, {}
+        self.levels, self.cards, self.units = {}, {}, {}
         for r in rows:
             w = words[r["id"]]
             if not w:
@@ -261,6 +262,7 @@ class Vocab:
             lvl = card_level(r["state"], r["interval"], r["difficulty"], r["lapses"])
             self.levels[u] = max(self.levels.get(u, 0), lvl)
             self.cards.setdefault(u, []).append(r["id"])
+            self.units[r["id"]] = u
         self._cov = {}
         sig = (self.library.stamp, frozenset(splits), frozenset(self.fixes.items()),
                frozenset(self.fixes_here.items()))
@@ -301,6 +303,12 @@ class Vocab:
 
     def level(self, unit: str) -> int:
         return self.levels.get(unit, 0)
+
+    def unit_of(self, card_id: int) -> str:
+        """The word a card teaches, as the reader counts it ('L:…' or 'F:…'), or '' for a
+        phrase or a card that is neither Greek nor Latin."""
+        self.refresh()
+        return self.units.get(card_id, "")
 
     def is_split(self, lemma_key: str, form: str) -> bool:
         return (lemma_key, norm_form(form)) in self.splits

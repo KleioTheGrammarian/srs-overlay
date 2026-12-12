@@ -341,15 +341,16 @@ class CreditsWindow:
             t.insert("end", group.upper() + "\n", "group")
             for i, (name, by, lic, url, note) in enumerate(items):
                 tag = f"url{n}_{i}"
-                t.insert("end", name, ("name", "link", tag))
+                t.insert("end", name, ("name", "link", tag) if url else ("name",))
                 t.insert("end", "\n", "name")
                 t.insert("end", by + "\n", "by")
                 t.insert("end", "License: " + lic + "\n", "lic")
                 if note:
                     t.insert("end", note + "\n", "note")
-                t.tag_bind(tag, "<Button-1>", lambda _e, u=url: os.startfile(u))
-                t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
-                t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor="arrow"))
+                if url:
+                    t.tag_bind(tag, "<Button-1>", lambda _e, u=url: os.startfile(u))
+                    t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+                    t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor="arrow"))
         t.configure(state="disabled")
         t.bind("<MouseWheel>", lambda e: (t.yview_scroll(int(-e.delta / 120) * 3, "units"), "break")[1])
 

@@ -90,6 +90,7 @@ DEFAULT_SETTINGS = {
     "reader_font": "17",        # reader text size (points)
     "reader_colors": "1",       # colour words by how well you know them
     "reader_scansion": "1",     # mark long and short syllables over verse
+    "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere
     "reading_deck": "",         # last deck words were added to from the reader
     "words_engine": "",         # lemmatizer the cached card words were worked out with
     "words_version": "",            # vocab.WORDS_VERSION the cards' words were worked out with

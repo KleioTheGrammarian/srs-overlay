@@ -18,6 +18,7 @@ from tkinter import ttk
 
 import grade
 import latin_meter
+import manuscripts
 import meter
 from bookview import LATIN_STYLES, clean_word, word_choices, word_links
 import scheduler
@@ -118,6 +119,61 @@ def cite_at(cite: str, marks, offset: int) -> str:
     return cite
 
 
+def sentence_around(passages, i: int, start: int, length: int, bounds: tuple[int, int],
+                    sections: dict | None = None) -> tuple[str, int, str, tuple]:
+    """The whole sentence a word is in: (sentence, where the word starts in it, its cite,
+    where the sentence starts and ends in the text as ((passage, letter), (passage, letter))).
+    The word is passages[i]'s letters start to start + length. In verse the sentence is
+    looked for in the lines around the word's, those between bounds (the page's)."""
+    seq, cite, kind, text, _ = passages[i]
+    a, b = bounds
+    if kind == "l":
+        joined, off, starts = "", 0, []
+        for j in range(max(a, i - 4), min(b, i + 5)):
+            if passages[j][2] != "l":
+                continue
+            if j == i:
+                off = len(joined) + start
+            starts.append((len(joined), j))
+            joined += passages[j][3] + " "
+    else:
+        joined, off, starts = text, start, [(0, i)]
+        cite = cite_at(cite, (sections or {}).get(seq, ()), off)
+    left = 0
+    for m in SENTENCE_END.finditer(joined, 0, off):
+        left = m.end()
+    m = SENTENCE_END.search(joined, off + length)
+    right = m.end() if m else len(joined)
+    raw = joined[left:right]
+    lead = len(raw) - len(raw.lstrip())
+    sent = raw.strip()
+    first = [s for s, _ in starts]
+
+    def where(p):
+        k = max(0, bisect.bisect_right(first, p) - 1)
+        return starts[k][1], p - starts[k][0]
+
+    return sent, off - left - lead, cite, (where(left + lead), where(left + lead + len(sent)))
+
+
+SENTENCE_MAX = 260          # a longer sentence is cut to the part around its word
+
+
+def shorten(sentence: str, words: list[tuple[int, int]]) -> tuple[str, list[tuple[int, int]]]:
+    """A sentence over SENTENCE_MAX letters cut to 240 around its first word, with … where
+    it's cut. words are (start, end) in it: they come back moved to where they are in
+    what's kept, without any that were cut off."""
+    if len(sentence) <= SENTENCE_MAX:
+        return sentence, list(words)
+    lo = max(0, (words[0][0] if words else 0) - 120)
+    seg = sentence[lo:lo + 240]
+    lead = len(seg) - len(seg.lstrip())
+    seg = seg.strip()
+    shift = lo + lead - (1 if lo else 0)
+    kept = [(s - shift, e - shift) for s, e in words if s >= lo + lead and e <= lo + lead + len(seg)]
+    return ("…" if lo else "") + seg + "…", kept
+
+
 def page_label(passages, a: int, b: int, sections: dict | None = None) -> str:
     cites = []
     for p in passages[a:b]:
@@ -150,6 +206,7 @@ class Reader:
         self.lang = lang_of_urn(urn)              # "grc" or "la"
         self.lemmas, self.morphs = self.lib.lemmas(), self.lib.morphs()
         self.page = min(self.lib.position(urn), len(self.pages) - 1)
+        self.saved_page = self.page         # your place, kept when the window closes (see go_to)
         # the metre(s) the text is in, if it's verse that scans: worked out from a sample.
         # Latin is worked out poem by poem (Catullus and Horace change metre from one
         # poem to the next): self.metres is then just the first metres found
@@ -173,6 +230,7 @@ class Reader:
         self._scans: dict[int, meter.Scansion | None] = {}
         self._scan_canvases: list[tk.Canvas] = []
         self.sections = self.lib.sections(urn)       # sections starting inside paragraphs
+        self._places = None                          # where each passage and section starts
         self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
         self.font_size = self.app.store.setting_int("reader_font")
         self.colors_on = self.app.store.setting("reader_colors") == "1"
@@ -236,6 +294,14 @@ class Reader:
         right.pack(side="right")
         FlatButton(right, "Pre-read this page…", self.preread_page, font=F_SMALL, pady=4
                    ).pack(side="right", padx=(10, 0))
+        mss = manuscripts.shared().of(self.urn)
+        if mss:                       # only for texts with a manuscript online
+            ms_btn = FlatButton(right, "Manuscript", self.open_manuscript, kind="ghost", font=F_SMALL, pady=4)
+            ms_btn.pack(side="right", padx=(10, 0))
+            names = ", ".join(m["name"] for m in mss[:3]) + (" and more" if len(mss) > 3 else "")
+            ms_btn.bind("<Enter>", lambda e: (ms_btn.config(bg=ms_btn._hover), self.status.config(
+                text=f"See this text in a manuscript, beside the reader; it turns with your pages: {names}.")),
+                add=False)
         self.color_btn = FlatButton(right, "", self.toggle_colors, kind="ghost", font=F_SMALL, pady=4)
         self.color_btn.pack(side="right", padx=(10, 0))
         self.scan_btn = FlatButton(right, "", self.toggle_scansion, kind="ghost", font=F_SMALL, pady=4)
@@ -461,7 +527,8 @@ class Reader:
         t.tag_raise("selw")
 
     # ------------------------------------------------------------ rendering
-    def show_page(self, n: int):
+    def show_page(self, n: int, remember: bool = True):
+        """Turn to page n; remember=False leaves your place in the text where it was."""
         if not self.pages:
             return
         n = max(0, min(n, len(self.pages) - 1))
@@ -474,7 +541,12 @@ class Reader:
             self.metre_lbl.config(text=self._describe_metres())      # the poems on this page
         if changed:
             self.text.yview_moveto(0)
-            self.lib.set_position(self.urn, n)
+            if remember:
+                self.saved_page = n
+                self.lib.set_position(self.urn, n)
+            ms = getattr(self.app, "manuscript_window", None)
+            if ms is not None and ms.urn == self.urn:
+                ms.follow()                         # its manuscript turns too
 
     def render(self):
         self.vocab.refresh()
@@ -847,6 +919,41 @@ class Reader:
         self._mark("selw", k)
         self._show_word(self.sel)
 
+    def go_to(self, pidx: int, start: int):
+        """Turn to a word and select it, as if you'd clicked it (a sentence from a search).
+        Your place in the text stays where it was unless you turn a page from there."""
+        n = next((k for k, (a, b) in enumerate(self.pages) if a <= pidx < b), None)
+        if n is None:
+            return
+        self.show_page(n, remember=False)
+        k = self._find(pidx, start)
+        if k is not None:
+            self.select(k)
+            t, at = self.text, f"1.0+{self.spans[k][0]}c"
+
+            def pixels(a, b):
+                r = t.count(a, b, "update", "ypixels")
+                return (r[0] if isinstance(r, tuple) else r) or 0
+
+            def place(_=None):
+                # a third of the way down, with the lines before it (where its sentence starts) above
+                if t.winfo_exists():
+                    y, total = pixels("1.0", at), pixels("1.0", "end")
+                    if total:
+                        t.yview_moveto(max(0.0, (y - t.winfo_height() / 3) / total))
+                    t.see(at)
+
+            t.update_idletasks()
+            if t.winfo_ismapped():
+                place()
+            else:                       # a window just opened: once it has its size
+                def once(e):
+                    t.unbind("<Configure>", bid)
+                    place()
+                bid = t.bind("<Configure>", once, add="+")
+        self.top.deiconify()
+        bring_forward(self.top)
+
     def clear_selection(self):
         self.sel = None
         self._mark("selw", None)
@@ -1102,30 +1209,12 @@ class Reader:
         self.cards_changed()
 
     def context(self, info) -> tuple[str, str]:
-        """(the sentence a word is in, its citation)"""
-        i = info["pidx"]
-        seq, cite, kind, text, _ = self.passages[i]
-        a, b = self.pages[self.page]
-        if kind == "l":
-            idxs = [j for j in range(max(a, i - 4), min(b, i + 5)) if self.passages[j][2] == "l"]
-            joined, off = "", 0
-            for j in idxs:
-                if j == i:
-                    off = len(joined) + info["start"]
-                joined += self.passages[j][3] + " "
-        else:
-            joined, off = text, info["start"]
-            cite = cite_at(cite, self.sections.get(seq, ()), off)
-        left = 0
-        for m in SENTENCE_END.finditer(joined, 0, off):
-            left = m.end()
-        m = SENTENCE_END.search(joined, off + len(info["form"]))
-        right = m.end() if m else len(joined)
-        sent = joined[left:right].strip()
-        if len(sent) > 260:
-            w = off - left
-            lo = max(0, w - 120)
-            sent = ("…" if lo else "") + sent[lo:lo + 240].strip() + "…"
+        """(the sentence a word is in, its citation): the same sentence a search for the
+        word shows (concordance.py)"""
+        n = len(info["form"])
+        sent, at, cite, _ = sentence_around(self.passages, info["pidx"], info["start"], n,
+                                            self.pages[self.page], self.sections)
+        sent, _ = shorten(sent, [(at, at + n)])
         label = f"{self.author_name}, {self.title_name} {cite}".strip()
         return sent, label
 
@@ -1192,9 +1281,30 @@ class Reader:
         self.show_page(self.page + d)
         return "break"
 
+    @property
+    def places(self):
+        """(where each passage starts, the sections in order, where each starts, the text's
+        length): see manuscripts.text_places. Worked out the first time it's wanted."""
+        if self._places is None:
+            self._places = manuscripts.text_places(self.passages, self.sections)
+        return self._places
+
+    def place(self) -> int:
+        """Where the page you're on starts, in letters into the text."""
+        starts = self.places[0]
+        a = self.pages[self.page][0] if self.pages else 0
+        return starts[a] if a < len(starts) else self.places[3]
+
+    def open_manuscript(self):
+        from manuscript import ManuscriptWindow
+        ManuscriptWindow.show(self.app, self.urn, near=self.top)
+
     def close(self):
-        self.lib.set_position(self.urn, self.page)
+        self.lib.set_position(self.urn, self.saved_page)
         self.app.readers.pop(self.urn, None)
+        ms = getattr(self.app, "manuscript_window", None)
+        if ms is not None and ms.urn == self.urn and ms.top.winfo_exists():
+            ms.close()                  # its manuscript goes with it
         self.top.destroy()
 
 

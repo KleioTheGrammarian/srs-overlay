@@ -33,6 +33,14 @@ CREDITS = [
          "the program folder's licenses\\Python.txt."),
         ("Tcl/Tk 8.6", "The Tcl/Tk authors", "Tcl/Tk license (BSD-style)", "https://www.tcl-lang.org",
          "Built into the installed program; draws its windows."),
+        ("Pillow", "Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB",
+         "MIT-CMU (HPND)", "https://python-pillow.github.io",
+         "Built into the installed program; shows the manuscripts' pictures. Its license is in the "
+         "program folder's licenses\\Pillow.txt."),
+        ("List of manuscripts", "The Scriptorium authors, from the libraries' own descriptions, Pinakes "
+         "(IRHT–CNRS) and the editions' lists of manuscripts", "CC BY-SA 4.0", "",
+         "Which manuscripts of a text are online, and where the text is in them "
+         "(manuscripts\\manuscripts.json)."),
         ("PyInstaller", "The PyInstaller team", "GPL 2.0 with an exception for the programs it builds",
          "https://pyinstaller.org", "Its launcher starts the installed program."),
         ("Inno Setup", "Jordan Russell and Martijn Laan", "Inno Setup License", "https://jrsoftware.org",
@@ -81,6 +89,24 @@ CREDITS = [
          "J. H. Allen and J. B. Greenough; Perseus Digital Library, Tufts University",
          "CC BY-SA 4.0", "https://github.com/PerseusDL/canonical-pdlrefwk", ""),
     ]),
+    ("Manuscripts: shown from the libraries that hold them", [
+        ("Manuscript pictures", "The libraries that hold the manuscripts (each is named under its pictures)",
+         "Each library's own terms, shown under every picture; some allow only non-commercial use",
+         "https://iiif.io", "Your computer fetches them from the library when you open a manuscript; "
+         "Scriptorium doesn't carry them."),
+        ("Where the Iliad is on each page of the Venetus A", "The Homer Multitext project",
+         "CC BY-NC 4.0", "https://www.homermultitext.org",
+         "The first line on each page, and the book's page order, from its release 2026f "
+         "(manuscripts\\marks\\hmt-venetus-a.json)."),
+        ("Where John is on each page of Codex Vaticanus",
+         "The New Testament Virtual Manuscript Room (NT.VMR), Institut für Neutestamentliche "
+         "Textforschung, Münster", "CC BY", "https://ntvmr.uni-muenster.de",
+         "Its index of the verses on each page (manuscripts\\marks\\ntvmr-vaticanus-john.json)."),
+        ("Which works are on which pages", "The libraries' own descriptions of their manuscripts, in their "
+         "manifests: the Vatican Library and Heidelberg University Library", "Each library's own terms",
+         "https://digi.vatlib.it", "Matched to the catalog's works for the manuscript list "
+         "(manuscripts\\manuscripts.json); each entry quotes the heading it came from."),
+    ]),
     ("Texts: downloaded when you import them", [
         ("Perseus canonical-greekLit and canonical-latinLit", "Perseus Digital Library, Tufts University",
          "CC BY-SA 4.0", "https://github.com/PerseusDL", ""),
@@ -102,7 +128,7 @@ def markdown() -> str:
     for group, items in CREDITS:
         out += [f"## {group}", "", "| What | By | License |", "|---|---|---|"]
         for name, by, lic, url, note in items:
-            what = f"[{name}]({url})" + (f"<br>{note}" if note else "")
+            what = (f"[{name}]({url})" if url else name) + (f"<br>{note}" if note else "")
             out.append(f"| {what} | {by} | {lic} |")
         out.append("")
     return "\n".join(out)

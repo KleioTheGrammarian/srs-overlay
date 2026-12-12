@@ -167,7 +167,7 @@ Click the tray icon (or right-click → Manage cards) to open it.
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
 - **Settings**: pop-up timing and practice pop-ups, the languages you study, how much you
   aim to remember, new cards per day and their order, the reader's colours, start with Windows, your data (open folder, back
-  up, export all cards, export for Anki), and **Credits and licenses** (who made the
+  up, export all cards, export for Anki, manuscript pages kept for reading offline), and **Credits and licenses** (who made the
   dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
   sets how likely you should be to remember a card when it comes back: higher means
   shorter gaps and more reviews. Changing it moves the cards you've already studied to
@@ -357,6 +357,70 @@ in the reader's header shows every word plainly.
   **Back to the lemmatizer's** undoes it.
 - `←`/`→` or PgUp/PgDn turn pages, `Ctrl +`/`Ctrl −` change the text size.
   The reader remembers your page in each text.
+- **Manuscript** (only for texts that have one online) opens the text in a manuscript,
+  beside the reader: see below.
+
+### Manuscripts
+
+For the texts in the manuscript list (the **Manuscript** column in Import texts), the
+reader's **Manuscript** button opens a window beside it that shows the pages of a
+manuscript a library has put online, straight from the library's own image server
+([IIIF](https://iiif.io)), and turns with the reader. The box at the top picks between the
+text's manuscripts (with their date and how much of the text they have), and under it are
+the library's shelfmark and a note on what's where.
+
+- ◀ ▶, `←`/`→` or PgUp/PgDn, or the page list turn pages; the label says whether a page
+  is before the text, in it or after it. **Start of the text** (or `Home`) goes back to
+  where it starts.
+- The **mouse wheel** zooms around the pointer, as far as the library's own picture goes;
+  **drag** to move about. Double-click zooms in, or back out to the whole page; **Fit**
+  (or `0`) shows the whole page, `+`/`−` zoom from the middle. `Esc` closes it.
+- Under the picture are the library's credit line, the licence its pictures are under
+  (click it to read it) and **The library's page** for the manuscript on its website.
+
+**Following the reader.** When you turn a page in the reader, the manuscript turns to the
+page where yours starts, and the line under the page buttons says how sure that is:
+**Exact** when it falls between marks on pages next to each other (see below), **About
+here** when it's a guess. A guess goes in proportion between the marks and where the list
+says the text starts and ends, so it can be a few pages out (manuscripts have pictures,
+blank leaves and commentary). Turn away and it offers **Go to the reader's page**.
+
+To make it exact, mark pages as you go: **This page starts at** offers the sections that
+may start on the page you're looking at (type another if it isn't there), **Mark** (or
+`Enter`) saves it and **Remove** takes your mark away. Your marks are kept in `library.db`
+and come before the list's. If a new mark disagrees with an older one (a later section on
+an earlier page), the older one isn't used, and says so when you look at its page. A
+manuscript the list doesn't place, or one with only fragments of the text, follows the
+reader once two of its pages are marked.
+
+**Sharing your marks.** `python tools\find_manuscripts.py --my-marks` reads your marks
+from `library.db` (without changing it) and prints, for each manuscript, the ones the
+list doesn't have yet, written the list's way and ready to add to its `"marks"` in
+`manuscripts\manuscripts.json`; then everyone's copy follows that far.
+
+Two texts come placed already, page by page, by the projects that edited them: the
+**Iliad** in the Venetus A (the Homer Multitext, which also gives the book's page order:
+the window shows its photographs in that order, one a page) and **John** in Codex
+Vaticanus (the New Testament Virtual Manuscript Room's index of the verses on each page).
+There every page is **Exact** from the start. The window names where those placings come
+from, under the library's credit.
+
+The library sends each page already cut out and sized for the window, so a page is a few
+hundred KB. When a library's image server is down but its plain pictures still come
+(Heidelberg's, in December 2026), the window takes those and zooms them itself. When a
+manifest gives the size of a smaller copy (the Homer Multitext's do), the window goes by
+the size the image server gives. Pages come one at a time, in the background, and only
+the next page is fetched ahead. They're kept for reading offline in `manuscript_cache\` in the data folder, at most
+300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
+how much is kept and clears it. Without the network, pages you've seen still open and the
+others say the library can't be reached, with **Try again**. Scriptorium tells libraries
+only its name and version (`Scriptorium/1.1.0`).
+
+Tests: `python -m unittest test_iiif test_manuscripts test_manuscript_window
+test_match_manuscripts`. The window's test opens it against a pretend library on this
+computer (127.0.0.1) that draws its pictures as they're asked for, so it never asks a real
+library for anything; it needs Pillow. The last tests the tools that fill in the list
+from libraries' contents lists, on made-up ones.
 
 ### Scansion
 
@@ -438,6 +502,19 @@ few thousand words. **Grade the catalog…** does it for every work of the langu
 study: about 140 MB to download for Greek, a few minutes, and three more minutes for
 Latin; it can be stopped and run again, and a refreshed catalog keeps its levels. A text
 you import is graded again from all of it.
+
+**Manuscripts in the catalog**: the **Manuscript** column says how much of a text you can
+see in a medieval or ancient manuscript that a library has put online: **Full**,
+**Partial** or **Fragments**, from the best of its manuscripts; **None** when someone has
+looked and found none online; blank when nobody has looked yet. Click **Manuscript** to
+bring the texts with one to the top. It comes from the list in `manuscripts/` (its
+README has the format; `tools/find_manuscripts.py` helps fill it in and checks it), now
+for 854 texts with 2,252 manuscripts: 18 of the 20 starter texts and the works of
+Lucian chosen by hand, and the rest found by `tools/harvest_manuscripts.py` in the
+contents lists of the Vatican Library's Greek and Latin manuscripts (with Heidelberg
+University Library's for the Palatine ones), up to 8 manuscripts a text. How much of the
+text a found manuscript has is the contents list's word for it, not yet checked. The
+reader's **Manuscript** button shows them (see [Manuscripts](#manuscripts)).
 
 The same works can be imported from the command line (the app runs these itself;
 they're here for scripting):
@@ -629,11 +706,12 @@ Card pop-ups wait while a test is running. `mnemotype.py` does the grading (test
 The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or
 uninstalling it never touches. Run from the sources, everything is in the **`data`**
 folder next to the program (Settings → *Open data folder* opens either):
-`cards.db` (your cards, settings and headword choices), `library.db` (imported texts and
-levels), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries, Whitaker's
+`cards.db` (your cards, settings and headword choices), `library.db` (imported texts,
+levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries, Whitaker's
 Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus
 forms), all SQLite, plus
-`backups\` and `sources\` (downloaded files the tools build from). Errors are logged to
+`backups\`, `sources\` (downloaded files the tools build from) and `manuscript_cache\`
+(manuscript pages kept for reading offline; Settings clears it). Errors are logged to
 `error.log`. Keep the `data` folder when you update or move the program. Set
 `SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two
 companions, `library.db-wal` and `library.db-shm`: the library is in WAL mode, so the
@@ -655,10 +733,14 @@ OdyCy too (it can be installed again).
 
     py packaging\build.py
 
-makes `packaging\dist\Scriptorium-Setup-<version>.exe` (about 13 MB; the version is at
-the top of `build.py`). It needs Python 3.14 (the program is built with it and carries
+makes `packaging\dist\Scriptorium-Setup-<version>.exe` (about 17 MB; the version is in
+`version.py`, which the build stamps on the program and the manuscript window gives
+libraries). It needs Python 3.14 (the program is built with it and carries
 it) and **Inno Setup** 6 or 7 (jrsoftware.org; installed for the current user is fine).
-The first run makes `packaging\.venv` with PyInstaller. Then:
+The first run makes `packaging\.venv` with PyInstaller and Pillow (which the manuscript
+window uses to show JPEG pictures and to zoom smoothly; without it, run from the sources,
+the window asks libraries for PNG instead, which Tk shows itself; the Vatican's and the
+Homer Multitext's send only JPEG, so theirs need Pillow). Then:
 
 1. **PyInstaller** (`packaging\scriptorium.spec`) makes `packaging\dist\Scriptorium`:
    `Scriptorium.exe` and `_internal` with Python, Tcl/Tk and the app. The tools are in it
@@ -666,11 +748,13 @@ The first run makes `packaging\.venv` with PyInstaller. Then:
    sources run `python tools\build_lexicon.py`; and as source, in `_internal\src`, which
    OdyCy's own Python runs when importing texts. The shipped decks go in
    `_internal\decks`; Scriptorium's license (`LICENSE.txt`), `CREDITS.md` and Python's
-   license (`licenses\Python.txt`, which covers the libraries Python carries too) go next
-   to `Scriptorium.exe`.
+   license (`licenses\Python.txt`, which covers the libraries Python carries too) and
+   Pillow's (`licenses\Pillow.txt`) go next to `Scriptorium.exe`.
 2. The build **tests itself** as a brand-new copy (`Scriptorium.exe --selftest <folder>`,
    on empty folders, without touching the registry): the welcome window, the shipped
-   decks in the deck list, every page, the credits window, every tool's code, and tools run in the background the way the app runs them. Its
+   decks in the deck list, the manuscript list and its marks files, every page, the
+   credits window, Pillow and the manuscript window (with no network), every tool's code,
+   and tools run in the background the way the app runs them. Its
    report and a picture of each page go in `packaging\build\selftest`. If anything fails,
    no installer is made.
 3. **Inno Setup** (`packaging\scriptorium.iss`) wraps the folder into the installer. Its
@@ -694,7 +778,12 @@ full text.
 The Greek Top 1000 and Latin Top 1000 decks (`decks/`), and the meanings written for the
 Greek deck (`tools/greek_top1000_meanings.tsv`), are under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) instead, as they're made
-from Dickinson College Commentaries' CC BY-SA lists.
+from Dickinson College Commentaries' CC BY-SA lists. So is the list of manuscripts
+(`manuscripts/manuscripts.json`); the manuscripts' pictures belong to the libraries that
+hold them, under each library's own terms, and where most of its entries say a text is in a
+manuscript comes from the libraries' own descriptions (the Vatican Library's and Heidelberg
+University Library's), which each such entry quotes. The marks files in `manuscripts/marks` keep
+their makers' licences: the Homer Multitext's CC BY-NC 4.0 and the NT.VMR's CC BY.
 
 The dictionaries, texts, grammars and tools Scriptorium downloads when you set it up aren't
 part of it and keep their makers' licenses, some of them for non-commercial use only: see

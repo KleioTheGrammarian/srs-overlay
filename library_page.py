@@ -15,6 +15,7 @@ import tkinter.font as tkfont
 from tkinter import filedialog, messagebox, ttk
 
 import grade
+import manuscripts
 from dialogs import ask_text, bring_forward, place_center, style_window
 from greek import bare, lang_of_urn, sort_key
 from library import both_names, group_of, work_names
@@ -1269,7 +1270,9 @@ class ImportDialog:
                  "la": "Latin from Perseus canonical-latinLit (classical)"}
         tk.Label(top, text="; ".join(where[l] for l in langs) + ". Each text is downloaded from GitHub and "
                            "every word is matched to its dictionary headword. Levels run from 1 (easiest) to "
-                           "10 (hardest): pick a level to browse texts of about the same difficulty.",
+                           "10 (hardest): pick a level to browse texts of about the same difficulty. "
+                           "Manuscript: how much of the text you can see in a manuscript online "
+                           "(None: no manuscript online; blank: not looked into yet).",
                  bg=BG, fg=MUTED, font=F_UI, anchor="w",
                  justify="left", wraplength=int(860 * s)).grid(row=1, column=0, sticky="ew", pady=(2, 4))
         engine = tk.Frame(top, bg=BG)
@@ -1311,7 +1314,7 @@ class ImportDialog:
         wrap.rowconfigure(0, weight=1)
         wrap.columnconfigure(0, weight=1)
         cols = [("pick", "", 30), ("author", "Author", 220), ("title", "Title", 320), ("level", "Level", 118),
-                ("source", "Source", 100), ("size", "≈ Words", 80), ("have", "", 80)]
+                ("ms", "Manuscript", 96), ("source", "Source", 100), ("size", "≈ Words", 80), ("have", "", 80)]
         self.sort, self.sort_desc = "author", False
         t = self.tree = ttk.Treeview(wrap, columns=[c[0] for c in cols], show="headings", selectmode="none")
         for key, title, width in cols:
@@ -1361,7 +1364,7 @@ class ImportDialog:
         if self.n_catalog and "la" in langs and not any(lang_of_urn(c["urn"]) == "la" for c in self.catalog):
             self._say("The catalog was downloaded before Latin texts were listed: click Refresh catalog "
                       "to add them.")
-        place_center(top, int(1060 * s), int(700 * s), parent)
+        place_center(top, int(1140 * s), int(700 * s), parent)
         style_window(top)
         bring_forward(top, self.search)
         check_odycy(app, self._engine)
@@ -1419,7 +1422,9 @@ class ImportDialog:
                 self.catalog.append({"urn": urn, "author": w["author"], "title": w["title"],
                                      "source": w["source"], "size": 0, "author_grc": w["author_grc"],
                                      "title_grc": w["title_grc"], "grade_info": None})
+        mss = manuscripts.shared()
         for c in self.catalog:
+            c["ms"], c["ms_rank"] = mss.label(c["urn"]), mss.rank(c["urn"])
             # a text in the library has its own level (from all of it); the rest, from a sample
             w = works.get(c["urn"])
             m = grade.load(w["grade_info"]) if w and w["grade_info"] else grade.load(c["grade_info"])
@@ -1458,7 +1463,7 @@ class ImportDialog:
             have = c["urn"] in self.have
             t.insert("", "end", iid=c["urn"], tags=("have",) if have else (), values=(
                 "☑" if c["urn"] in self.picked else "☐", c["shown_author"], c["shown_title"],
-                self._level(c), SOURCES.get(c["source"], c["source"]),
+                self._level(c), c["ms"], SOURCES.get(c["source"], c["source"]),
                 f"{int((c['size'] or 0) * WORDS_PER_BYTE):,}" if c["size"] else "",
                 "in library" if have else ""))
             shown += 1
@@ -1475,6 +1480,10 @@ class ImportDialog:
             graded = sorted((c for c in self.catalog if c["level"]), key=lambda c: c["level"],
                             reverse=self.sort_desc)
             return graded + [c for c in self.catalog if not c["level"]]
+        if key == "ms":
+            listed = sorted((c for c in self.catalog if c["ms_rank"] >= 0),
+                            key=lambda c: c["ms_rank"] if self.sort_desc else -c["ms_rank"])
+            return listed + [c for c in self.catalog if c["ms_rank"] < 0]
         keys = {"author": lambda c: (sort_key(c["shown_author"]), sort_key(c["shown_title"])),
                 "title": lambda c: sort_key(c["shown_title"]),
                 "source": lambda c: (c["source"], sort_key(c["shown_author"])),
