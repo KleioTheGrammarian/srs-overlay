@@ -1,0 +1,734 @@
+"""The reader: a Greek or Latin text with every word coloured by how well you know it.
+
+Hover a word for its parse; click it for its dictionary entry, or on the Grammar
+tab what Smyth (Allen and Greenough for Latin) has on it (grammar_tab.py);
+right-click to open LSJ (Lewis & Short for Latin), add it to your cards, count a
+form (ἐστί, tulit) as a word of its own, or choose its headword when the
+lemmatizer got it wrong. Words whose headword no dictionary has are underlined
+and left out of the counts.
+
+Drag over some of the text and right-click it to save it as a quote (texts/quotes.py),
+which goes on the Library page's Saved Quotes tab (library_quotes.py).
+"""
+from __future__ import annotations
+
+import time
+import tkinter as tk
+import tkinter.font as tkfont
+from tkinter import ttk
+
+from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_colors
+from scriptorium.lang import grade
+from scriptorium.lang.languages import match_key
+from scriptorium.lang.parses import describe_morph
+from scriptorium.manuscripts import catalogue as manuscripts
+from scriptorium.texts.passages import is_verse, page_label, with_section
+from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
+from scriptorium.texts.scansion import TextMetres
+from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
+from scriptorium.ui.reader_dialogs import PreReadDialog
+from scriptorium.ui.scansion_strips import ScansionStrips
+from scriptorium.ui.text_words import SELECT_BG, TextWords, word_at
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+                                  FlatButton, menu)
+from scriptorium.ui.word_panel import WordPanel
+
+DRAG_BG = "#51459A"             # what's selected by dragging
+
+
+class Reader(TextWords):
+    """One text's window. The text is in `text`, a page at a time; `spans` has every word on the page."""
+
+    def __init__(self, app, urn: str):
+        super().__init__(app, urn)
+        s = self.s
+        self.verse = is_verse(self.passages)
+        self.page = min(self.lib.position(urn), len(self.pages) - 1)
+        self.saved_page = self.page         # your place, kept when the window closes (see go_to)
+        self.metres = TextMetres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page])
+        self.scansion_on = self.app.store.setting("reader_scansion") == "1"
+        self._places = None                          # where each passage and section starts
+        self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
+        self.font_size = self.app.store.setting_int("reader_font")
+        self.colors_on = self.app.store.setting("reader_colors") == "1"
+        self.runs: list[tuple[int, int, int, int]] = []      # the text itself on the page (see render)
+        self.hover_k: int | None = None
+        self._stamp = None
+        self._said_until = 0.0              # how long what say() said stays at the bottom
+
+        top = self.top = tk.Toplevel(app.root, bg=BG)
+        top.title(f"{self.author_name}, {self.title_name}")
+        top.protocol("WM_DELETE_WINDOW", self.close)
+        top.columnconfigure(0, weight=1)
+        top.rowconfigure(2, weight=1)
+        top.minsize(int(900 * s), int(560 * s))
+        self._build_header()
+        self._build_legend()
+        self._build_body()
+        self.status = tk.Label(top, bg=SURFACE, fg=TEXT_DIM, font=F_UI, anchor="w",
+                               padx=int(16 * s), pady=int(6 * s))
+        self.status.grid(row=3, column=0, sticky="ew")
+        self.hint()
+
+        for key in ("<Left>", "<Prior>"):
+            top.bind(key, lambda e: self._nav_key(e, -1))
+        for key in ("<Right>", "<Next>"):
+            top.bind(key, lambda e: self._nav_key(e, 1))
+        top.bind("<Control-equal>", lambda e: self.zoom(1))
+        top.bind("<Control-plus>", lambda e: self.zoom(1))
+        top.bind("<Control-minus>", lambda e: self.zoom(-1))
+        top.bind("<Control-w>", lambda e: self.close())
+        top.bind("<Escape>", lambda e: self.clear_selection())
+
+        w, h = int(1320 * s), int(860 * s)
+        top.geometry(f"{w}x{h}+{max(0, (top.winfo_screenwidth() - w) // 2)}"
+                     f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
+        style_window(top)
+        self.show_page(self.page)
+        bring_forward(top)
+
+    # ------------------------------------------------------------ layout
+    def _build_header(self):
+        s = self.s
+        bar = tk.Frame(self.top, bg=BG, padx=int(18 * s), pady=int(10 * s))
+        bar.grid(row=0, column=0, sticky="ew")
+        tk.Label(bar, text=self.title_name, bg=BG, fg=TEXT, font=(self.family, 15, "bold")
+                 ).pack(side="left")
+        tk.Label(bar, text=self.author_name, bg=BG, fg=MUTED, font=(self.family, 12)).pack(
+            side="left", padx=(10, 0), pady=(4, 0))
+        g = self.app.library.grade(self.urn)
+        lvl = grade.level(g)
+        if lvl:                       # beside the title, where it doesn't crowd the counts below
+            lv = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL, text=f"Level {grade.short(lvl)}")
+            lv.pack(side="left", padx=(14, 0), pady=(5, 0))
+            lv.bind("<Enter>", lambda e: self.status.config(text=f"Level {int(lvl)} of 10. " + grade.explain(g)))
+        right = tk.Frame(bar, bg=BG)
+        right.pack(side="right")
+        FlatButton(right, "Pre-read this page…", self.preread_page, font=F_SMALL, pady=4
+                   ).pack(side="right", padx=(10, 0))
+        mss = manuscripts.shared().of(self.urn)
+        if mss:                       # only for texts with a manuscript online
+            ms_btn = FlatButton(right, "Manuscript", self.open_manuscript, kind="ghost", font=F_SMALL, pady=4)
+            ms_btn.pack(side="right", padx=(10, 0))
+            names = ", ".join(m["name"] for m in mss[:3]) + (" and more" if len(mss) > 3 else "")
+            ms_btn.bind("<Enter>", lambda e: (ms_btn.config(bg=ms_btn._hover), self.status.config(
+                text=f"See this text in a manuscript, beside the reader; it turns with your pages: {names}.")),
+                add=False)
+        self.color_btn = FlatButton(right, "", self.toggle_colors, kind="ghost", font=F_SMALL, pady=4)
+        self.color_btn.pack(side="right", padx=(10, 0))
+        self.scan_btn = FlatButton(right, "", self.toggle_scansion, kind="ghost", font=F_SMALL, pady=4)
+        if self.metres:
+            self.scan_btn.pack(side="right", padx=(10, 0))
+        FlatButton(right, "A+", lambda: self.zoom(1), kind="ghost", font=F_SMALL, padx=8, pady=4
+                   ).pack(side="right")
+        FlatButton(right, "A−", lambda: self.zoom(-1), kind="ghost", font=F_SMALL, padx=8, pady=4
+                   ).pack(side="right")
+        nav = tk.Frame(right, bg=BG)
+        nav.pack(side="right", padx=(0, 18))
+        FlatButton(nav, "◀", lambda: self.show_page(self.page - 1), padx=10, pady=3).pack(side="left")
+        self.loc = ttk.Combobox(nav, values=self.labels, state="readonly", width=16, font=F_UI)
+        self.loc.pack(side="left", padx=6)
+        self.loc.bind("<<ComboboxSelected>>", lambda e: self.show_page(self.loc.current()))
+        FlatButton(nav, "▶", lambda: self.show_page(self.page + 1), padx=10, pady=3).pack(side="left")
+        self.page_lbl = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL)
+        self.page_lbl.pack(side="left", padx=(8, 0))
+        self._color_btn_text()
+        self._scan_btn_text()
+
+    def _build_legend(self):
+        s = self.s
+        bar = tk.Frame(self.top, bg=BG, padx=int(18 * s))
+        bar.grid(row=1, column=0, sticky="ew", pady=(0, int(6 * s)))
+        self.legend, self.legend_dots = [], []
+        for lvl in range(5):
+            f = tk.Frame(bar, bg=BG)
+            f.pack(side="left", padx=(0, int(16 * s)))
+            dot = tk.Label(f, text="●", bg=BG, fg=self.level_colors[lvl] or TEXT, font=F_UI)
+            dot.pack(side="left")
+            self.legend_dots.append(dot)
+            lbl = tk.Label(f, bg=BG, fg=TEXT_DIM, font=F_SMALL)
+            lbl.pack(side="left", padx=(3, 0))
+            for w in (f, dot, lbl):
+                w.bind("<Enter>", lambda e, l=lvl: self.status.config(
+                    text=f"{LEVEL_NAMES[l]}" + (f": {LEVEL_HINTS[l]}" if LEVEL_HINTS[l] else "")))
+            self.legend.append(lbl)
+        self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=("Segoe UI", 9, "underline"))
+        self.unrec_lbl.pack(side="left")
+        self.unrec_lbl.bind("<Enter>", lambda e: self.status.config(
+            text="Underlined: no dictionary has the headword the lemmatizer gave, so the word isn't "
+                 "counted. Right-click it to choose the headword."))
+        self.page_cov = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
+        self.page_cov.pack(side="right")
+        self.metre_lbl = tk.Label(bar, bg=BG, fg=ACCENT_HI, font=F_SMALL)
+        if self.metres:
+            self.metre_lbl.config(text=self.metres.describe(self.pages[self.page]))
+            self.metre_lbl.pack(side="right", padx=(0, int(18 * s)))
+            self.metre_lbl.bind("<Enter>", lambda e: self.status.config(
+                text="Scansion: each foot is a band of its own, violet for a dactyl (– ⏑ ⏑), teal for a "
+                     "spondee (– –), grey for any other; – long, ⏑ short, × either; ‖ the caesura. Point "
+                     "at a foot for its name. Lines that fit no metre are left unmarked."))
+
+    def _build_body(self):
+        s = self.s
+        body = tk.Frame(self.top, bg=BG)
+        body.grid(row=2, column=0, sticky="nsew")
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(0, weight=1)
+
+        wrap = tk.Frame(body, bg=BG)
+        wrap.grid(row=0, column=0, sticky="nsew")
+        wrap.rowconfigure(0, weight=1)
+        wrap.columnconfigure(0, weight=1)
+        t = self.text = tk.Text(wrap, wrap="word", bg=BG, fg=TEXT, relief="flat", bd=0,
+                                padx=int(46 * s), pady=int(20 * s), cursor="arrow",
+                                highlightthickness=0, insertwidth=0, selectbackground=DRAG_BG,
+                                inactiveselectbackground=DRAG_BG, selectforeground="", exportselection=False)
+        t.grid(row=0, column=0, sticky="nsew")
+        ysb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
+        ysb.grid(row=0, column=1, sticky="ns")
+        t.configure(yscrollcommand=ysb.set)
+        t.bind("<Motion>", self._motion)
+        t.bind("<Leave>", lambda e: self._set_hover(None))
+        t.bind("<Button-1>", self._click)
+        t.bind("<Button-3>", self._right_click)
+        t.bind("<<Copy>>", self._copy_selected)
+        self.strips = ScansionStrips(self, t)
+        self._configure_text()
+
+        self.panel = WordPanel(self, body)
+
+    def _configure_text(self):
+        t, s, fam, size = self.text, self.s, self.family, self.font_size
+        t.configure(font=(fam, size), spacing1=int(size * 0.25 * s), spacing2=int(size * 0.3 * s))
+        gutter = int(44 * s)
+        t.configure(tabs=(gutter, "right", gutter + int(16 * s), "left"))
+        t.tag_configure("p", spacing3=int(size * 0.9 * s))
+        t.tag_configure("l", lmargin2=gutter + int(16 * s), spacing3=0)
+        t.tag_configure("lnum", font=("Segoe UI", max(8, size - 7)), foreground=MUTED)
+        t.tag_configure("cite", font=("Segoe UI", max(8, size - 7)), foreground=MUTED, offset=int(size * 0.35 * s))
+        t.tag_configure("sp", font=("Segoe UI Semibold", max(9, size - 6)), foreground=ACCENT_HI,
+                        spacing1=int(size * 0.8 * s))
+        t.tag_configure("spin", font=("Segoe UI Semibold", max(9, size - 6)), foreground=ACCENT_HI)
+        t.tag_configure("head", font=(fam, size + 5, "bold"), spacing1=int(size * 0.6 * s),
+                        spacing3=int(size * 0.9 * s))
+        for lvl in range(5):
+            color = self.level_colors[lvl] if self.colors_on and self.level_colors[lvl] else TEXT
+            t.tag_configure(f"L{lvl}", foreground=color)
+        t.tag_configure("name", foreground=TEXT)
+        t.tag_configure("unk", foreground=TEXT_DIM)
+        t.tag_configure("unrec", foreground=TEXT_DIM, underline=True)
+        try:
+            t.tag_configure("unrec", underlinefg=MUTED)
+        except tk.TclError:                 # Tk older than 8.6.6
+            pass
+        # scansion: a row of marks over each verse line, placed with tab stops at the
+        # middle of each syllable's vowel, measured in the verse font
+        self.strips.measure(tkfont.Font(root=t, family=fam, size=size), gutter + int(16 * s))
+        t.tag_configure("lscan", spacing1=0)
+        # the newline ending a strip's row is set tiny, so the row is as tall as the strip
+        t.tag_configure("scanrow", font=("Segoe UI", 2), spacing1=int(size * 0.75 * s), spacing3=0)
+        t.tag_configure("hover", background=SURFACE_HI)
+        t.tag_configure("selw", background=SELECT_BG)
+        t.tag_raise("hover")
+        t.tag_raise("selw")
+        t.tag_raise("sel")
+
+    # ------------------------------------------------------------ rendering
+    def show_page(self, n: int, remember: bool = True):
+        """Turn to page n; remember=False leaves your place in the text where it was."""
+        if not self.pages:
+            return
+        n = max(0, min(n, len(self.pages) - 1))
+        changed = n != self.page
+        self.page = n
+        self.loc.current(n)
+        self.page_lbl.config(text=f"{n + 1} / {len(self.pages)}")
+        self.render()
+        if self.metres and self.lang == "la":
+            self.metre_lbl.config(text=self.metres.describe(self.pages[self.page]))      # the poems on this page
+        if changed:
+            self.text.yview_moveto(0)
+            if remember:
+                self.saved_page = n
+                self.lib.set_position(self.urn, n)
+            ms = getattr(self.app, "manuscript_window", None)
+            if ms is not None and ms.urn == self.urn:
+                ms.follow()                         # its manuscript turns too
+            if self.panel.side_tab == "grammar" and self.panel.grammar.info is None:
+                self.panel.grammar.show(None)             # what's quoted from this page
+
+    def render(self):
+        """Draw the page: the text, each word coloured by its level, citations, and the scansion if it's on.
+        The chosen word stays chosen."""
+        self.vocab.refresh()
+        self.panel.grammar.changed()
+        self._stamp = (self.app.store.version, self.lib.stamp)
+        t = self.text
+        t.configure(state="normal")
+        t.delete("1.0", "end")
+        self.strips.clear()
+        self.spans, self.runs, self.hover_k = [], [], None
+        pos = 0
+        scanning = self.scansion_on and bool(self.metres)
+        room = t.winfo_width() - 2 * int(t.cget("padx")) if t.winfo_width() > 100 else 10 ** 6
+
+        def ins(s, tags=()):
+            nonlocal pos
+            if s:
+                t.insert("end", s, tags)
+                pos += len(s)
+
+        def put(i, s, e, tags):
+            """The text itself, from a passage: noted in `runs` as (where it is on the page, the passage, the
+            letter it starts at, how many), so that what's selected can be found in the text again."""
+            if e > s:
+                self.runs.append((pos, i, s, e - s))
+                ins(self.passages[i][3][s:e], tags)
+
+        a, b = self.pages[self.page]
+        prev_parts = None
+        inline_sp = None
+        first_line = True
+        for i in range(a, b):
+            seq, cite, kind, text, toks = self.passages[i]
+            if kind == "h":
+                ins(text + "\n", ("head",))
+                continue
+            if kind == "sp":
+                if self.verse:
+                    ins(text + "\n", ("sp",))
+                else:
+                    inline_sp = text
+                continue
+            if kind == "l":
+                tag = "l"
+                n = cite.rsplit(".", 1)[-1]
+                show = first_line or (n.isdigit() and int(n) % 5 == 0)
+                row = self.strips.marks_row(i, text, room) if scanning else None
+                if row:
+                    at = t.index("end-1c")
+                    t.window_create(at, window=self.strips.marks_canvas(row), align="bottom")
+                    t.tag_add("scanrow", at)  # the row's spacing comes from its first place
+                    pos += 1                  # an embedded window takes one place in the text
+                    ins("\n", ("scanrow",))
+                ins("\t" + (n if show else "") + "\t", (tag, "lnum") + (("lscan",) if row else ()))
+                first_line = False
+            else:
+                tag = "p"
+                parts = cite.split(".") if cite else None
+                if parts and parts != prev_parts:
+                    full = prev_parts is None or parts[:-1] != prev_parts[:-1]
+                    ins((cite if full else parts[-1]) + "  ", (tag, "cite"))
+                prev_parts = parts or prev_parts
+                if inline_sp:
+                    ins(inline_sp + "  ", (tag, "spin"))
+                    inline_sp = None
+            # the sections that start inside the paragraph, each shown before its first word
+            marks = self.sections.get(seq, []) if kind == "p" else []
+            cur, mi = 0, 0
+            for s0, e0, lid, mid in toks:
+                if s0 < cur:
+                    continue
+                while mi < len(marks) and marks[mi][0] <= s0:
+                    at = max(marks[mi][0], cur)
+                    put(i, cur, at, (tag,))
+                    ins(marks[mi][1] + " ", (tag, "cite"))
+                    cur, mi = at, mi + 1
+                put(i, cur, s0, (tag,))
+                info = self.token_info(i, s0, e0, lid, mid, text)
+                start = pos
+                put(i, s0, e0, (tag, info["tag"]))
+                self.spans.append((start, pos, info))
+                cur = e0
+            for at, n in marks[mi:]:
+                at = max(at, cur)
+                put(i, cur, at, (tag,))
+                ins(n + " ", (tag, "cite"))
+                cur = at
+            put(i, cur, len(text), (tag,))
+            ins("\n", (tag,))
+            if marks:                     # the next paragraph's cite shows only if it's another
+                prev_parts = with_section(cite, marks[-1][1]).split(".")
+        t.configure(state="disabled")
+        self._legend()
+        if self.sel:
+            k = self.find(self.sel["pidx"], self.sel["start"])
+            if k is not None:
+                self.sel = self.spans[k][2]
+                self._mark("selw", k)
+                self.panel.show_word(self.sel, keep_dict=True)
+            else:
+                self.sel = None
+                self.panel.show_word(None)
+
+    def _legend(self):
+        seen: dict[str, int] = {}
+        for _, _, info in self.spans:
+            if info["unit"]:
+                seen[info["unit"]] = info["level"]
+        counts = [0] * 5
+        for lvl in seen.values():
+            counts[lvl] += 1
+        for lvl, lbl in enumerate(self.legend):
+            lbl.config(text=f"{LEVEL_NAMES[lvl]}  {counts[lvl]}")
+        unrec = {info["key"] or info["form_key"] for _, _, info in self.spans if info["kind"] == "unrec"}
+        self.unrec_lbl.config(text=f"Not in the dictionaries  {len(unrec)}" if unrec else "")
+        total = len(seen)
+        known = sum(counts[KNOWN_FROM:])
+        incards = sum(counts[1:])
+        self.page_cov.config(text=f"This page: {total} different words · {incards} in your cards · "
+                                  f"{known} known" if total else "")
+
+    def cards_changed(self):
+        """Cards were added, edited or reviewed: recolour if anything changed."""
+        if (self.app.store.version, self.lib.stamp) != self._stamp:
+            y = self.text.yview()[0]
+            self.render()
+            self.text.yview_moveto(y)
+
+    # ------------------------------------------------------------ mouse
+    def _token_at(self, x, y) -> int | None:
+        return word_at(self.text, x, y, self.spans)
+
+    def _mark(self, tag, k):
+        t = self.text
+        t.tag_remove(tag, "1.0", "end")
+        if k is not None:
+            a, b, _ = self.spans[k]
+            t.tag_add(tag, f"1.0+{a}c", f"1.0+{b}c")
+
+    def _set_hover(self, k):
+        if k == self.hover_k:
+            return
+        self.hover_k = k
+        self._mark("hover", k)
+        if time.time() < self._said_until:
+            return
+        if k is None:
+            self.hint()
+            return
+        info = self.spans[k][2]
+        bits = [info["form"]]
+        if info["lemma"] and match_key(info["lemma"]) != match_key(info["form"]):
+            bits.append(f"→ {info['lemma']}")
+        parse = describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else ""
+        if parse:
+            bits.append(parse)
+        if info["unit"]:
+            g = self.lex.short(info["lemma"]) or ""
+            if g:
+                bits.append(f"“{g}”")
+            bits.append(LEVEL_NAMES[info["level"]])
+        elif info["kind"] == "name":
+            bits.append("(name: not counted)")
+        else:
+            bits.append("(no dictionary has this headword: right-click to choose it)")
+        if info["fixed"]:
+            bits.append("headword chosen by you")
+        section = self.panel.grammar.pointer(info)
+        if section:
+            bits.append(section)
+        self.status.config(text="   ·   ".join(bits))
+
+    def hint(self):
+        """Show at the bottom what the mouse and keys do."""
+        big = self.lex.part(self.lang)
+        self.status.config(text=f"Click a word for its dictionary entry · right-click for {big.DICTS[big.BIG]}, "
+                                "cards and more · drag over text and right-click it to save a quote · "
+                                "←/→ turn pages · Ctrl +/− text size")
+
+    def say(self, text: str):
+        """Show something at the bottom for a few seconds, whatever the mouse is over."""
+        self.status.config(text=text)
+        self._said_until = time.time() + 4
+        self.app.root.after(4100, lambda: self.top.winfo_exists() and time.time() >= self._said_until
+                            and self.hover_k is None and self.hint())
+
+    def _motion(self, e):
+        dragging = e.state & 0x100              # (selecting text: the words it passes over don't light up)
+        self._set_hover(None if dragging else self._token_at(e.x, e.y))
+
+    def _click(self, e):
+        k = self._token_at(e.x, e.y)
+        if k is None:
+            return
+        self.select(k)
+
+    def select(self, k: int):
+        """Choose a word, by its number in `spans`, and show it in the panel."""
+        self.sel = self.spans[k][2]
+        self._mark("selw", k)
+        self.panel.show_word(self.sel)
+
+    def go_to_citation(self, cite):
+        """Turn to what a grammar quotes from this text, or to the place it names."""
+        from scriptorium.grammar import links as grammar_links
+        at = grammar_links.cited_at(self.panel.grammar.cited_text(), cite)
+        if at is None:
+            self.top.deiconify()
+            bring_forward(self.top)
+            return
+        pidx, start = at[:2]
+        toks = self.passages[pidx][4]
+        # the word it starts in, or the one after it (a mark between them, an unread word)
+        start = next((s0 for s0, e0, lid, _ in toks if e0 > start and lid is not None), start)
+        self.go_to(pidx, start)
+
+    def go_to(self, pidx: int, start: int):
+        """Turn to a word and select it, as if you'd clicked it (a sentence from a search).
+        Your place in the text stays where it was unless you turn a page from there."""
+        n = next((k for k, (a, b) in enumerate(self.pages) if a <= pidx < b), None)
+        if n is None:
+            return
+        self.show_page(n, remember=False)
+        k = self.find(pidx, start)
+        if k is not None:
+            self.select(k)
+            t, at = self.text, f"1.0+{self.spans[k][0]}c"
+
+            def pixels(a, b):
+                r = t.count(a, b, "update", "ypixels")
+                return (r[0] if isinstance(r, tuple) else r) or 0
+
+            def place(_=None):
+                # a third of the way down, with the lines before it (where its sentence starts) above
+                if t.winfo_exists():
+                    y, total = pixels("1.0", at), pixels("1.0", "end")
+                    if total:
+                        t.yview_moveto(max(0.0, (y - t.winfo_height() / 3) / total))
+                    t.see(at)
+
+            t.update_idletasks()
+            if t.winfo_ismapped():
+                place()
+            else:                       # a window just opened: once it has its size
+                def once(e):
+                    t.unbind("<Configure>", bid)
+                    place()
+                bid = t.bind("<Configure>", once, add="+")
+        self.top.deiconify()
+        bring_forward(self.top)
+
+    def clear_selection(self):
+        """Choose no word, and select no text."""
+        self.text.tag_remove("sel", "1.0", "end")
+        self.sel = None
+        self._mark("selw", None)
+        self.panel.show_word(None)
+
+    # ------------------------------------------------------------ quotes
+    def _offset(self, index) -> int:
+        """How far into the page a place in the text box is, as `spans` counts it."""
+        r = self.text.count("1.0", index, "indices")
+        return (r[0] if isinstance(r, tuple) else r) or 0
+
+    def _in_selection(self, e) -> bool:
+        """Whether the pointer is on the selected text."""
+        t = self.text
+        at, where = t.index(f"@{e.x},{e.y}"), t.tag_ranges("sel")
+        return bool(where) and t.compare(where[0], "<=", at) and t.compare(at, "<=", where[-1])
+
+    def selection(self) -> Excerpt | None:
+        """The text selected by dragging, cut out by whole words; None if there's none. Line numbers, citations
+        and scansion aren't part of it."""
+        where = self.text.tag_ranges("sel")
+        if not where:
+            return None
+        a, b = self._offset(where[0]), self._offset(where[-1])
+        part = [(i, letter, at, n) for at, i, letter, n in self.runs if at < b and at + n > a]
+        if not part:
+            return None
+        (i, letter, at, _), (j, letter2, at2, n2) = part[0], part[-1]
+        ends = whole_words(self.passages, (i, letter + max(0, a - at)), (j, letter2 + min(n2, b - at2)))
+        if ends is None:
+            return None
+        first, last = ends
+        words = [(w["pidx"], w["start"], w["end"], w["lemma"] or w["form"]) for _, _, w in self.spans
+                 if (w["pidx"], w["start"]) >= first and (w["pidx"], w["end"]) <= last]
+        return excerpt(self.passages, self.sections, first, last, words)
+
+    def _copy_selected(self, _=None):
+        """Ctrl+C: copy the selected text as it would be saved, without line numbers."""
+        part = self.selection()
+        if part is not None:
+            self.copy(part.text)
+        return "break"
+
+    def save_quote(self, cid: int = 0):
+        """Save the selected text as a quote, in a category or in none. The same words from the same place
+        aren't saved twice."""
+        part, quotes = self.selection(), self.app.quotes
+        if part is None:
+            return
+        had = quotes.find(self.urn, part)
+        quote = quotes.add({**self.work, "urn": self.urn}, part, cid)
+        where = f"{quote.source} {part.cite}".strip()
+        name = next((c["name"] for c in quotes.categories() if c["id"] == cid), "")
+        if had is None:
+            self.say(f"Saved: {where}   ·   " + (f"in {name}, " if name else "") +
+                     "on the Library page, under Saved Quotes")
+        else:
+            self.say(f"You've saved that already: {where}" + (f"   ·   it's in {name} now" if name else ""))
+        self.app.quotes_changed()
+
+    def _save_quote_to_new(self):
+        """Save the selected text in a category you give a name to."""
+        quotes = self.app.quotes
+        name = ask_text(self.app, self.top, "New category", "Name for the category of quotes:")
+        if name:
+            cid = quotes.find_category(name)
+            self.save_quote(quotes.add_category(name) if cid is None else cid)
+
+    def show_quote(self, quote: Quote):
+        """Turn to a saved quote, and select it. Your place in the text stays where it was, as with go_to()."""
+        at = locate(quote, self.passages)
+        if at is None:                          # the text was read again, and it's different there now
+            near = min(range(len(self.passages)), key=lambda i: abs(self.passages[i][0] - quote.start[0]), default=0)
+            self.go_to(near, 0)
+            self.say(f"The text has changed since you saved this quote, so it can't be found: look near {quote.cite}.")
+            return
+        (i, start), (j, end) = at
+        self.go_to(i, next((s for s, e, *_ in self.passages[i][4] if e > start), start))        # at its first word
+        t = self.text
+        t.tag_remove("sel", "1.0", "end")
+        for at, k, letter, n in self.runs:
+            a = max(letter, start if k == i else 0)
+            b = min(letter + n, end if k == j else letter + n)
+            if i <= k <= j and a < b:
+                t.tag_add("sel", f"1.0+{at + a - letter}c", f"1.0+{at + b - letter}c")
+
+    def _quote_menu(self, m, part: Excerpt):
+        """What can be done with the selected text."""
+        quotes = self.app.quotes
+        m.add_command(label="Save quote", command=self.save_quote)
+        sub = menu(m)
+        tree = quotes.category_tree()
+        for c, depth in tree:
+            sub.add_command(label="      " * depth + c["name"], command=lambda cid=c["id"]: self.save_quote(cid))
+        if tree:
+            sub.add_separator()
+        sub.add_command(label="New category…", command=self._save_quote_to_new)
+        m.add_cascade(label="Save quote to", menu=sub)
+        m.add_command(label="Copy selection", command=lambda: self.copy(part.text))
+
+    # ------------------------------------------------------------ the right-click menu
+    def _right_click(self, e):
+        """The menu for the selected text, if it's clicked, and for the word under the pointer."""
+        k = self._token_at(e.x, e.y)
+        part = self.selection() if self._in_selection(e) else None
+        if k is None and part is None:
+            return
+        m = menu(self.top)
+        if part is not None and len(part.text.split()) > 1:
+            self._quote_menu(m, part)
+            if k is not None:
+                m.add_separator()
+            part = None
+        elif part is None:
+            self.text.tag_remove("sel", "1.0", "end")       # something else was clicked
+        if k is not None:
+            self.select(k)
+            self.word_menu(m, self.sel)
+        if part is not None:                # one word (double-clicked): its own menu comes first
+            m.add_separator()
+            self._quote_menu(m, part)
+        m.tk_popup(e.x_root, e.y_root)
+
+    # ------------------------------------------------------------ actions
+    def page_words(self) -> list[dict]:
+        """Words on this page that aren't in your cards, in reading order."""
+        seen, out = set(), []
+        for _, _, info in self.spans:
+            u = info["unit"]
+            if u and u not in seen and info["level"] == 0:
+                seen.add(u)
+                out.append(info)
+        return out
+
+    def preread_page(self):
+        """Offer cards for the words on this page that you have none for."""
+        infos = self.page_words()
+        rows = []
+        for info in infos:
+            front, back = self.vocab.card_text(info["unit"], info["lemma"], info["pos"], info["form"],
+                                               info["feats"])
+            rows.append({"unit": info["unit"], "front": front, "back": back, "count": None})
+        title = self.work["title"]
+        PreReadDialog(self.app, self.top, f"Words on {self.title_name} {self.labels[self.page]}", rows,
+                      f"Pre-read::{title}", on_done=self.cards_changed)
+
+    def zoom(self, d: int):
+        """Make the text larger or smaller by this many points. It's remembered, for every text."""
+        self.font_size = max(11, min(30, self.font_size + d))
+        self.app.store.set_setting("reader_font", self.font_size)
+        y = self.text.yview()[0]
+        self._configure_text()
+        if self.scansion_on and self.metres:
+            self.render()              # the marks are placed by measuring the text
+        self.text.yview_moveto(y)
+
+    def toggle_scansion(self):
+        """Show the scansion over verse, or hide it. It's remembered."""
+        self.scansion_on = not self.scansion_on
+        self.app.store.set_setting("reader_scansion", "1" if self.scansion_on else "0")
+        self._scan_btn_text()
+        y = self.text.yview()[0]
+        self.render()
+        self.text.yview_moveto(y)
+
+    def _scan_btn_text(self):
+        self.scan_btn.config(text="Scansion: on" if self.scansion_on else "Scansion: off")
+
+    def toggle_colors(self):
+        """Colour words by how well you know them, or not. It's remembered."""
+        self.colors_on = not self.colors_on
+        self.app.store.set_setting("reader_colors", "1" if self.colors_on else "0")
+        self._color_btn_text()
+        self._configure_text()
+
+    def colors_changed(self):
+        """Your colours were changed in Settings: use them."""
+        self.level_colors = level_colors(self.app.store)
+        for lvl, dot in enumerate(self.legend_dots):
+            dot.config(fg=self.level_colors[lvl] or TEXT)
+        self._configure_text()
+
+    def _color_btn_text(self):
+        self.color_btn.config(text="Colours: on" if self.colors_on else "Colours: off")
+
+    def _nav_key(self, e, d):
+        if isinstance(e.widget, (tk.Entry, ttk.Combobox)):
+            return
+        self.show_page(self.page + d)
+        return "break"
+
+    @property
+    def places(self):
+        """(where each passage starts, the sections in order, where each starts, the text's
+        length): see catalogue.text_places. Worked out the first time it's wanted."""
+        if self._places is None:
+            self._places = manuscripts.text_places(self.passages, self.sections)
+        return self._places
+
+    def place(self) -> int:
+        """Where the page you're on starts, in letters into the text."""
+        starts = self.places[0]
+        a = self.pages[self.page][0] if self.pages else 0
+        return starts[a] if a < len(starts) else self.places[3]
+
+    def open_manuscript(self):
+        """Open this text's manuscript beside it."""
+        from scriptorium.ui.manuscript_window import ManuscriptWindow
+        ManuscriptWindow.show(self.app, self.urn, near=self.top)
+
+    def close(self):
+        """Close the window, remember the page, and close this text's manuscript if it's open."""
+        self.lib.set_position(self.urn, self.saved_page)
+        self.app.readers.pop(self.urn, None)
+        ms = getattr(self.app, "manuscript_window", None)
+        if ms is not None and ms.urn == self.urn and ms.top.winfo_exists():
+            ms.close()                  # its manuscript goes with it
+        self.top.destroy()
+
+
+# ---------------------------------------------------------------- dialogs

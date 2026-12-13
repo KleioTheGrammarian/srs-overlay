@@ -1,0 +1,392 @@
+"""Links between texts and grammars (texts/citations.py, grammar/rules.py, grammar/links.py) and the
+corrected parses (lemmafix.possible_parse), against a made-up grammar and library in a
+temporary folder. Nothing real is read or written.
+
+Run with:  python -m unittest tests.test_grammar_links -v
+
+To check too that every section the rules name is in the real grammars, set
+SCRIPTORIUM_TEST_GRAMMAR to a grammar.db with both (it's only read)."""
+import json
+import os
+import sqlite3
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+import zlib
+
+from scriptorium.grammar import books as grammar, links as grammar_links, rules as grammar_rules
+from scriptorium.lang.languages import bare, match_key
+from scriptorium.lang.lemmafix import feats_dict, possible_parse
+from scriptorium.texts import citations, schema
+from scriptorium.texts.library import Library
+
+ANABASIS = "urn:cts:greekLit:tlg0032.tlg006"
+APOLOGY = "urn:cts:greekLit:tlg0059.tlg002"
+CAESAR = "urn:cts:latinLit:phi0448.phi001"
+
+# a word is form/headword/part of speech/features; anything else is punctuation
+NOM, GEN, DAT, ACC = (f"Case={c}|Number=Sing" for c in ("Nom", "Gen", "Dat", "Acc"))
+OPT = "Mood=Opt|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act"
+IND = OPT.replace("Opt", "Ind")
+TEXTS = {
+    ANABASIS: ("Xenophon", "Anabasis", [
+        ("1.2.21", "p", f"Κῦρος/Κῦρος/PROPN/{NOM} ἀνέβη/ἀναβαίνω/VERB/{IND.replace('Pres', 'Past')}|Aspect=Perf ἐπὶ/ἐπί/ADP/ "
+                        f"τὰ/ὁ/DET/{ACC} ὄρη/ὄρος/NOUN/{ACC} οὐδενὸς/οὐδείς/PRON/{GEN} "
+                        f"κωλύοντος/κωλύω/VERB/{GEN}|Tense=Pres|VerbForm=Part|Voice=Act ."),
+        ("1.2.22", "p", f"βούλοιτο/βούλομαι/VERB/{OPT} ἂν/ἄν/PART/ λέγειν/λέγω/VERB/Tense=Pres|VerbForm=Inf ; "
+                        f"λέγοι/λέγω/VERB/{OPT} . λέγει/λέγω/VERB/{IND} πρὶν/πρίν/SCONJ/ ."),
+    ]),
+    APOLOGY: ("Plato", "Apology", [
+        ("17a", "p", f"οὕτως/οὕτω/ADV/ ἐστὶν/εἰμί/AUX/{IND} καλός/καλός/ADJ/{NOM} . ἂν/ἄν/PART/ ποιοίη/ποιέω/VERB/{OPT} ."),
+    ]),
+    CAESAR: ("Caesar", "Gallic War", [
+        ("1.1", "p", "Gallia/Gallia/PROPN/ est/sum/AUX/ divisa/dīvidō/VERB/VerbForm=Part , urbis/urbs/NOUN/ "
+                     "cum/cum/SCONJ/ legione/legiō/NOUN/ venit/veniō/VERB/ ."),
+        ("1.2", "p", "quamquam/quisquam/PRON/ qui/quī/PRON/ venit/veniō/VERB/ ."),
+    ]),
+}
+
+
+def make_library(path: str):
+    """A library.db like the import tool's, with each word's parse."""
+    db = sqlite3.connect(path)
+    schema.prepare(db)
+    lemmas, morphs = {}, {}
+    for urn, (author, title, passages) in TEXTS.items():
+        n = 0
+        for seq, (cite, kind, spec) in enumerate(passages):
+            text, toks = "", []
+            for word in spec.split():
+                form, *rest = word.split("/")
+                if not rest:
+                    text += form
+                    continue
+                lemma, pos, feats = rest
+                text += " " * bool(text)
+                lid = lemmas.setdefault((lemma, pos), len(lemmas) + 1)
+                mid = morphs.setdefault((pos, feats), len(morphs) + 1)
+                toks.append([len(text), len(text) + len(form), lid, mid])
+                text += form
+                n += 1
+            db.execute("INSERT INTO passages (urn, seq, cite, kind, text, toks) VALUES (?, ?, ?, ?, ?, ?)",
+                       (urn, seq, cite, kind, text, json.dumps(toks)))
+        db.execute("INSERT INTO works (urn, author, title, n_tokens) VALUES (?, ?, ?, ?)", (urn, author, title, n))
+    db.executemany("INSERT INTO lemmas VALUES (?, ?, ?, ?)",
+                   [(i, lemma, match_key(lemma), pos) for (lemma, pos), i in lemmas.items()])
+    db.executemany("INSERT INTO morphs VALUES (?, ?, ?)", [(i, pos, feats) for (pos, feats), i in morphs.items()])
+    db.commit()
+    db.close()
+
+
+def p(*runs):
+    return ["p", [list(r) for r in runs]]
+
+
+# (heads, [(n, blocks)]): each is a page. Section numbers are Smyth's and A&G's own
+SMYTH = [
+    ([[1, "The Genitive"]], [("1289", [p(["1289. ", "num"], ["The genitive most commonly limits substantives.", ""])])]),
+    ([[1, "ἐπί"]], [("1689", [p(["1689. ", "num"], ["ἐπί", "g"], [" upon", ""])])]),
+    ([[2, "1. ἐπί with the Genitive"]], [("", [p(["Local.", ""])])]),
+    ([[2, "3. ἐπί with the Accusative"]], [("", [p(["Local: ", ""], ["ἀνέβη ἐπὶ τὰ ὄρη", "g"], [" he went up ", "tr"],
+                                                 ["X. A. 1.2.21", "c"], [".", ""])]), ("", [p(["Temporal.", ""])])]),
+    ([[1, "Optative with ἄν"]], [
+        ("1824", [p(["1824. ", "num"], ["Potential Optative. ", "b"], ["βούλοιτο ἂν λέγειν", "g"], [" he'd like to ", "tr"],
+                    ["X. A. 1.2.22", "c"], [", ", ""], ["οὕτω ἐστὶ", "g"], [" so it is ", "tr"], ["P. A. 17a", "c"],
+                    [", ", ""], ["ἄλλο", "g"], [" other ", "tr"], ["T. 1.98", "c"], [".", ""])]),
+        ("1834", [p(["1834. ", "num"], ["Usually these optatives are not limited.", ""])])]),
+    ([[1, "Genitive Absolute"]], [("2070", [p(["2070. ", "num"], ["A participle agreeing with a genitive.", ""])])]),
+    ([[1, "Verbs beginning with κ"]], [("", [p(["κωλύω", "gb"], [" hinder", ""])]), ("", [p(["λέγω", "gb"], [" say", ""])])]),
+]
+AG = [([[1, "Prepositions"]], [("221", [p(["221. ", "num"], ["The uses are:", ""]), p(["Ad", "la"], [", to", ""]),
+                                         p(["Cum", "la"], [", with the ablative ", ""], ["cum legiōne", "la"],
+                                           [" (", ""], ["B. G. 1.1", "c"], [").", ""])])])]
+
+
+def make_grammar(path: str, books=(("smyth", SMYTH), ("ag", AG))):
+    """A grammar.db like grammar/books.py makes."""
+    db = sqlite3.connect(path)
+    db.executescript(grammar.SCHEMA)
+    for book, pages in books:
+        info = grammar.SOURCES[book]
+        db.execute("INSERT INTO books VALUES (?,?,?,?,?,?,?,?,?)", (
+            book, info["title"], info["short"], info["author"], info["year"], info["about"], info["credit"], 9, 0))
+        o = 0
+        for i, (heads, sections) in enumerate(pages):
+            db.execute("INSERT INTO pages VALUES (?,?,?,?)", (book, i, json.dumps(heads), "[]"))
+            db.execute("INSERT INTO toc VALUES (?,?,?,?,?,?,?)", (
+                book, i, 0, heads[-1][1], i, sections[0][0], sections[-1][0]))
+            for n, blocks in sections:
+                text = grammar.plain(blocks)
+                db.execute("INSERT INTO sections VALUES (?,?,?,?,?,?,?)", (
+                    book, o, n, i, zlib.compress(json.dumps(blocks).encode()), text, bare(text)))
+                o += 1
+    db.commit()
+    db.close()
+
+
+class FakeMorph:
+    """Analyses like Morpheus's: {form: [(headword, tag)]}"""
+    available = True
+
+    def __init__(self, table):
+        self.table = {match_key(k): v for k, v in table.items()}
+
+    def analyses(self, form, loose=False):
+        return self.table.get(match_key(form), [])
+
+
+class PossibleParseTest(unittest.TestCase):
+    """The lemmatizer's parse, where Morpheus knows the form can't be that."""
+
+    def parse(self, table, form, lemma, pos, feats):
+        pos, feats = possible_parse(FakeMorph(table), form, match_key(lemma), pos, feats)
+        return pos, feats_dict(feats)
+
+    def test_a_possible_parse_stays(self):
+        feats = "Case=Gen|Gender=Masc|Number=Sing"
+        self.assertEqual(possible_parse(FakeMorph({"λόγου": [("λόγος", "n-s---mg-")]}), "λόγου", match_key("λόγος"),
+                                        "NOUN", feats), ("NOUN", feats))
+
+    def test_an_impossible_one_gives_way_to_the_only_reading(self):
+        pos, d = self.parse({"λύοι": [("λύω", "v3spoa---")]}, "λύοι", "λύω", "VERB",
+                            "Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act")
+        self.assertEqual((pos, d["Mood"], d["Person"]), ("VERB", "Opt", "3"))
+
+    def test_only_what_the_nearest_readings_share_is_claimed(self):
+        _, d = self.parse({"δῶρα": [("δῶρον", "n-p---nn-"), ("δῶρον", "n-p---na-")]}, "δῶρα", "δῶρον", "NOUN",
+                          "Case=Gen|Gender=Neut|Number=Sing")
+        self.assertEqual(d.get("Number"), "Plur")
+        self.assertNotIn("Case", d)
+
+    def test_a_form_of_another_headword_is_left_alone(self):
+        feats = "Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act"
+        table = {"δεῖ": [("δεῖ", "v3spia---"), ("δέω", "v3siia---")]}
+        self.assertEqual(possible_parse(FakeMorph(table), "δεῖ", match_key("δέω"), "VERB", feats), ("VERB", feats))
+
+    def test_an_unknown_form_is_left_alone(self):
+        self.assertEqual(possible_parse(FakeMorph({}), "ξξξ", "ξξξ", "VERB", "Mood=Opt"), ("VERB", "Mood=Opt"))
+
+
+class CitationsTest(unittest.TestCase):
+    def found(self, book, *runs):
+        return [(c.urn.rpartition(":")[2], c.loc, c.quote[:1]) for c in citations.find(book, [p(*runs)])]
+
+    def test_smyth(self):
+        self.assertEqual(self.found("smyth", ["οὐδενὸς κωλύοντος", "g"], [" no one hindering ", "tr"], ["X. A. 1.2.22", "c"],
+                                    [", ", ""], ["ὣς ἔφατο", "g"], [" so he spoke ", "tr"], ["A 188", "c"]),
+                         [("tlg0032.tlg006", "1.2.22", [["ουδενοσ", "κωλυοντοσ"]]),
+                          ("tlg0012.tlg001", "1.188", [["ωσ", "εφατο"]])])
+
+    def test_allen_and_greenough(self):
+        self.assertEqual(self.found("ag", ["Gallia est dīvīsa", "la"], [" (", ""], ["B. G. 1.1", "c"], ["), ", ""],
+                                    ["id quod", "la"], [" (id. 2.3)", ""]),
+                         [("phi0448.phi001", "1.1", [["gallia", "est", "diuisa"]]),
+                          ("phi0448.phi001", "2.3", [["id", "quod"]])])
+
+    def test_the_words_are_found_where_the_text_has_them(self):
+        text = citations.Text("grc", [(0, "17a", "p", "ὁ δ’ ἀνὴρ οὕτως ἐστὶν ἀγαθός. καὶ ὁ λόγος.", []),
+                                      (1, "18a", "p", "ὁ λόγος ἐστὶ καλὸς λίαν.", [])])
+
+        def at(loc, *quote):
+            got = text.locate(citations.Cite(APOLOGY, loc, 0, 0, 0, [list(quote)]))
+            return got and text.passages[got[0]][3][got[1]:got[3]]
+
+        self.assertEqual(at("17a", "ανηρ", "ουτω", "εστι"), "ἀνὴρ οὕτως ἐστὶν", "the ν and ς a word may have")
+        self.assertEqual(at("17c", "ο", "λογοσ"), "ὁ λόγος", "no 17c: the last place before it")
+        self.assertEqual(at("18a", "λογοσ", "καλοσ", "λιαν"), "λόγος ἐστὶ καλὸς λίαν", "a word left out")
+        self.assertIsNone(at("18a", "ναυσ", "ταχεια"))
+        self.assertIsNone(at("99", "ουδεν", "αλλο"))
+
+    def test_links_keep_the_text_and_its_styles(self):
+        runs = [["he went ", "tr"], ["X. A. 1.2.21", "c"], [".", ""]]
+        c, = citations.find("smyth", [p(*runs)])
+        cut = citations.linked(runs, [(c.start, c.end, "c1")])
+        self.assertEqual("".join(r[0] for r in cut), "he went X. A. 1.2.21.")
+        self.assertEqual([r for r in cut if r[1] == "x"], [["X. A. 1.2.21", "x", "c1", "c"]])
+
+
+class RulesTest(unittest.TestCase):
+    def test_every_line_can_be_read(self):
+        for book in grammar_rules.BOOKS:
+            for t in grammar_links.topics_of(book):
+                self.assertTrue(t.by_word or t.feats or t.ending, t.title)
+                for e in t.entries:
+                    self.assertRegex(e.ref, r"^\d+(-\d+)?(/(gen|dat|acc))?(=\w+)?$", t.title)
+                    self.assertTrue(e.text, (t.title, e.ref))
+                    self.assertFalse(e.hidden and not e.cues, f"{t.title} {e.ref} would never show")
+
+    @unittest.skipUnless(os.environ.get("SCRIPTORIUM_TEST_GRAMMAR"), "no grammar.db given to check against")
+    def test_every_section_is_in_the_grammars(self):
+        for book in grammar_rules.BOOKS:
+            b = grammar_links.Book(os.environ["SCRIPTORIUM_TEST_GRAMMAR"], book)
+            self.assertTrue(b.ok)
+            missing = [(t.title, e.ref) for t in grammar_links.topics_of(book) for e in t.entries
+                       if b.span(e.ref) is None]
+            self.assertEqual(missing, [], book)
+
+
+class LinksTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.dir.name, "library.db")
+        make_library(self.path)
+        make_grammar(os.path.join(self.dir.name, "grammar.db"))
+        self.lib = Library(self.path)
+        self.smyth, self.ag = (grammar_links.Book(os.path.join(self.dir.name, "grammar.db"), b) for b in ("smyth", "ag"))
+
+    def tearDown(self):
+        self.lib.db.close()
+        self.dir.cleanup()
+
+    def words(self, urn, morph=None, key_of=None):
+        lang = "la" if "latinLit" in urn else "grc"
+        return grammar_links.Words(lang, self.lib.passages(urn), self.lib.lemmas(), self.lib.morphs(), morph, key_of)
+
+    def topics(self, urn, pidx, form, morph=None):
+        words = self.words(urn, morph)
+        k = next(k for k, t in enumerate(words.passages[pidx][4]) if words.passages[pidx][3][t[0]:t[1]] == form)
+        return grammar_links.topics("la" in urn.split(":")[2] and "ag" or "smyth", words, pidx, k)
+
+    # ------------------------------------------------------------ from a word
+    def test_what_points_to_a_section_comes_first(self):
+        found = self.topics(ANABASIS, 0, "κωλύοντος")
+        participle = next(f for f in found if f.topic.title == "The participle")
+        self.assertEqual([(e.ref, met) for e, met in participle.entries][0], ("2070-2075", True))
+        self.assertEqual(grammar_links.pointer(found), ("genitive absolute?", "2070-2075"))
+        optative = next(f for f in self.topics(ANABASIS, 1, "βούλοιτο") if f.topic.title == "The optative")
+        self.assertEqual(optative.entries[0][0].ref, "1824-1834")
+        alone = next(f for f in self.topics(ANABASIS, 1, "λέγοι") if f.topic.title == "The optative")
+        self.assertFalse(any(met for _, met in alone.entries), "ἄν is in the sentence before")
+
+    def test_a_noun_has_its_prepositions_section(self):
+        found = self.topics(ANABASIS, 0, "ὄρη")
+        self.assertEqual([(found[0].topic.title, e.ref, met) for e, met in found[0].entries], [("ἐπί", "1689/acc", True)])
+        self.assertEqual(grammar_links.pointer(found), ("ἐπί with the accusative", "1689/acc"))
+        self.assertNotIn("ἐπί", [f.topic.title for f in self.topics(ANABASIS, 0, "οὐδενὸς")], "that's a genitive")
+
+    def test_latin_gives_every_form_a_word_can_be(self):
+        morph = FakeMorph({"urbis": [("urbs", "n-s---fg-"), ("urbs", "n-p---fa-")],
+                           "legione": [("legio", "n-s---fb-")], "delenda": [("deleo", "t-sfgpfn-")]})
+        found = {f.topic.title: f.sure for f in self.topics(CAESAR, 0, "urbis", morph)}
+        self.assertEqual((found.get("The genitive"), found.get("The accusative")), (False, False))
+        self.assertIsNone(grammar_links.pointer([f for f in self.topics(CAESAR, 0, "urbis", morph)]),
+                          "nothing certain, so nothing said under the text")
+        self.assertEqual(self.topics(CAESAR, 0, "cum", morph)[0].topic.title, "cum", "with an ablative: the preposition")
+        self.assertIn("221=cum", [e.ref for f in self.topics(CAESAR, 0, "legione", morph) for e, _ in f.entries])
+        self.assertEqual(grammar_links.tag_feats("t-sfgpfn-")["VerbForm"], "Gdv")
+
+    def test_words_written_alike_but_filed_together_are_told_apart(self):
+        titles = [f.topic.title for f in self.topics(CAESAR, 1, "quamquam")]
+        self.assertNotIn("qui, quae, quod", titles)
+        self.assertNotIn("quisquam, quivis, quilibet", titles)
+        self.assertIn("qui, quae, quod", [f.topic.title for f in self.topics(CAESAR, 1, "qui")])
+
+    def test_your_headword_counts(self):
+        passages = self.lib.passages(ANABASIS)
+        key_of = grammar_links.fixed_keys(ANABASIS, passages, {(match_key("ὄρη"), match_key("ὄρος")): ("θεάομαι", "VERB")}, {})
+        words = self.words(ANABASIS, key_of=key_of)
+        self.assertEqual(words.word(0, 4).key, match_key("θεάομαι"))
+        self.assertIsNone(grammar_links.fixed_keys(ANABASIS, passages, {}, {}))
+
+    # ------------------------------------------------------------ the grammar
+    def test_finding_sections(self):
+        b = self.smyth
+        self.assertEqual(b.resolve("1824-1834"), b.number["1824"])
+        self.assertEqual(b.span("1824-1834"), (5, 6))
+        self.assertEqual(b.span("1689/acc"), (3, 4))
+        self.assertIsNone(b.resolve("1689/dat"), "not in this one")
+        self.assertIsNone(b.resolve("9999"))
+        self.assertEqual(b.headings(6), ["Optative with ἄν"])
+        self.assertEqual(b.n[3], "1689", "under that number")
+        self.assertEqual(grammar_links.paragraph(self.ag.blocks([0])[0][2], "cum"), 2)
+
+    def test_the_list_of_verbs(self):
+        ord_, name, itself = self.smyth.verb(match_key("κωλύω"))
+        self.assertEqual((name, itself), ("κωλύω", True))
+        self.assertEqual(self.smyth.verb(match_key("ἀποκωλύω")), (ord_, "κωλύω", False))
+        self.assertIsNone(self.smyth.verb(match_key("φαίνω")))
+
+    def test_a_grammar_that_isnt_set_up(self):
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertIsNone(grammar_links.opened(empty, "smyth"))
+        self.assertIsNotNone(grammar_links.opened(self.dir.name, "ag"))
+
+    def test_where_a_text_is_quoted(self):
+        text = citations.Text("grc", self.lib.passages(ANABASIS))
+        quotes = self.smyth.quotes(ANABASIS, text)
+        self.assertEqual([(q.cite.loc, text.passages[q.pidx][3][q.start:q.end]) for q in quotes],
+                         [("1.2.21", "ἀνέβη ἐπὶ τὰ ὄρη"), ("1.2.22", "βούλοιτο ἂν λέγειν")])
+        q = quotes[0]
+        self.assertTrue(q.covers(0, q.start, q.start + 5))
+        self.assertFalse(q.covers(0, 0, 5), "Κῦρος")
+        self.assertFalse(q.covers(1, q.start, q.start + 5))
+
+    def test_what_was_quoted_is_found_in_the_print(self):
+        runs = self.smyth.blocks([5])[0][2][0][1]
+        cites = citations.find("smyth", [["p", runs]])
+        text = "".join(r[0] for r in runs)
+        self.assertEqual([text[slice(*citations.printed(runs, c, "grc"))] for c in cites],
+                         ["βούλοιτο ἂν λέγειν he'd like to X. A. 1.2.22", "οὕτω ἐστὶ so it is P. A. 17a",
+                          "ἄλλο other T. 1.98"])
+
+    # ------------------------------------------------------------ from a section
+    def places(self, events):
+        events = list(events)
+        return [(e[1].cite, e[1].text()) for e in events if e[0] == "place"], [e[1:] for e in events if e[0] != "place"]
+
+    def search(self, title, book=None, **kw):
+        s = next(s for o in (book or self.smyth).ords for s in (book or self.smyth).searches(o) if s.title == title)
+        return self.places(grammar_links.find(self.path, s, None, self.lib.lemmas(), self.lib.morphs(), **kw))
+
+    def test_looking_for_what_a_section_is_about(self):
+        self.assertEqual(self.search("optatives in a sentence with ἄν, κέ"), (
+            [("17a", "ἂν [ποιοίη]."), ("1.2.22", "[βούλοιτο] ἂν λέγειν;")], [(APOLOGY, 1), (ANABASIS, 1)]))
+        self.assertEqual(self.search("optatives in a sentence with ἄν, κέ", urns=[ANABASIS])[1], [(ANABASIS, 1)])
+        self.assertEqual(self.search("participles in the genitive")[0],
+                         [("1.2.21", "Κῦρος ἀνέβη ἐπὶ τὰ ὄρη οὐδενὸς [κωλύοντος].")])
+
+    def test_a_search_reads_verbs_by_your_headwords(self):
+        fixes = {(match_key("καλός"), match_key("καλός")): ("ἄν", "PART")}
+        s = next(s for s in self.smyth.searches(5) if s.title.startswith("ἄν"))
+        args = (self.path, s, None, self.lib.lemmas(), self.lib.morphs())
+        self.assertEqual(self.places(grammar_links.find(*args))[1], self.places(grammar_links.find(*args, fixes={}))[1])
+        loose = grammar_links.Search("smyth", s.topic, grammar_links.Entry("1824", "", [], False))
+        args = (self.path, loose, *args[2:])
+        self.assertEqual(self.places(grammar_links.find(*args))[1], [(APOLOGY, 1), (ANABASIS, 1)])
+        self.assertEqual(self.places(grammar_links.find(*args, fixes=fixes))[1], [(APOLOGY, 2), (ANABASIS, 1)])
+
+    def test_the_quotations_in_a_section(self):
+        blocks, cites = grammar_links.with_links("smyth", 5, self.smyth.blocks([5])[0][2], {ANABASIS, APOLOGY})
+        self.assertEqual([(r[0], r[2]) for r in blocks[0][1] if r[1] == "x"], [("X. A. 1.2.22", "c5.0"), ("P. A. 17a", "c5.1")])
+        self.assertEqual(self.places(grammar_links.quoted(self.path, list(cites.values()), "grc")), (
+            [("17a", "[οὕτως ἐστὶν] καλός."), ("1.2.22", "[βούλοιτο ἂν λέγειν];")], [(APOLOGY, 1), (ANABASIS, 1)]))
+        same = self.smyth.blocks([5])[0][2]
+        self.assertEqual(grammar_links.with_links("smyth", 5, same, {CAESAR}), (same, {}))
+
+
+class AllenGreenoughTest(unittest.TestCase):
+    """Reading Allen & Greenough's file (books.AGBuilder)."""
+
+    def blocks(self, xml):
+        root = ET.fromstring(f"<body>{xml}</body>")
+        grammar.space_quotes(root)
+        return ["".join(r[0] for r in data) for el in root for _, data in grammar.AGBuilder().ag_blocks(el)]
+
+    def test_a_list_in_a_list_is_there_once(self):
+        self.assertEqual(self.blocks("<p>Words are—<list><item>Nouns:— <list><item>pars</item><item>nihil</item></list>"
+                                     "</item><item>Adverbs</item></list></p>"),
+                         ["Words are—", "   Nouns:—", "      pars", "      nihil", "   Adverbs"])
+
+    def test_bold_words_in_a_quotation_keep_their_spaces(self):
+        self.assertEqual(self.blocks("<p><quote lang='la'>urbe<emph>ēgressīs</emph>tumulus</quote></p>"),
+                         ["urbe ēgressīs tumulus"])
+        self.assertEqual(self.blocks("<p><foreign lang='la'>māgnam partem<emph>eōrum</emph>vīdit</foreign></p>"),
+                         ["māgnam partem eōrum vīdit"])
+        self.assertEqual(self.blocks("<p><quote lang='la'><emph>sceleris</emph>que</quote>, "
+                                     "<foreign lang='la'>duc<emph>ibus</emph></foreign>, "
+                                     "<foreign lang='la'>amāt<emph>us sum</emph></foreign></p>"),
+                         ["scelerisque, ducibus, amātus sum"], "a part of a word")
+
+
+if __name__ == "__main__":
+    unittest.main()

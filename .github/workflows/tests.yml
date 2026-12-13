@@ -1,0 +1,42 @@
+# Runs the tests on every push and pull request. Windows, because the app is for Windows; on 3.12 too,
+# because the import tools run in OdyCy's and LatinCy's own Python 3.12.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # the app's one package from outside the standard library, for the manuscripts' pictures
+      - run: python -m pip install pillow
+      - name: Unit tests
+        run: python -m unittest -v
+      # the app itself, started and looked over on empty folders (scriptorium/selftest.py)
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $env:SCRIPTORIUM_DATA = "$env:RUNNER_TEMP\data"
+          $env:APPDATA = "$env:RUNNER_TEMP\appdata"
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\local"
+          New-Item -ItemType Directory -Force $env:SCRIPTORIUM_DATA, $env:APPDATA, $env:LOCALAPPDATA | Out-Null
+          $out = "$env:RUNNER_TEMP\selftest"
+          $app = Start-Process python -ArgumentList "Scriptorium.pyw", "--selftest", $out -NoNewWindow -Wait -PassThru
+          Get-Content "$out\report.json" -Encoding utf8
+          exit $app.ExitCode

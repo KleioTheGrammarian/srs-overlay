@@ -1,0 +1,125 @@
+# Architecture
+
+Scriptorium is one Windows program in Python and Tkinter, with nothing outside the standard library
+(Pillow is optional). It keeps its data in SQLite files. Slow work, such as building dictionaries or
+importing texts, runs in a separate process, so the windows never wait for it.
+
+## The folders
+
+    Scriptorium.pyw        starts the app; with --tool, one of its tools
+    scriptorium/           the program
+    resources/             what ships with it: the decks, the list of manuscripts
+    tests/                 the tests; they need nothing installed
+    maintenance/           what makes resources/ and the code reference; the app never runs it
+    packaging/             the Windows installer
+    docs/                  these pages
+    data/                  your own cards and texts, made on the first start; never in git
+
+Inside `scriptorium/`:
+
+| Folder | What's in it | May import |
+|---|---|---|
+| `lang/` | The languages: spelling, forms, metre, how hard a text is | nothing else |
+| `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test | `lang`, `texts` |
+| `texts/` | The library: its tables, dictionaries, passages, citations, finding words | `lang`, `core` |
+| `grammar/` | Smyth and Allen & Greenough, and their links with your texts | `lang`, `texts` |
+| `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
+| `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
+| `importing/` | A text from download to `library.db` | `lang`, `texts`, `production` |
+| `tools/` | The programs run in the background: each has a `main()` | `lang`, `texts`, `grammar`, `importing` |
+| `jobs/` | Starting those programs from the app, and setting a language up | `lang` |
+| `ui/` | Every window and page | all of the above but `tools` |
+
+At the top are `app.py` (puts it all together), `paths.py` (where files go), `toolrun.py` (how a tool is
+started), `startup.py` (starting with Windows), `credits.py`, `version.py` and `selftest.py`.
+
+`core` and `texts` are side by side: cards know which dictionary word they teach, and searching texts
+needs to know that too. No two modules import each other.
+
+## Three rules
+
+`tests/test_architecture.py` checks them, so breaking one fails the tests:
+
+1. **Nothing outside `ui/` imports a window**, except `app.py` and `selftest.py`, which start the app.
+   Everything else works without Tkinter, so it can be tested without a window, and the import tool can
+   run in OdyCy's own Python. (`jobs/setup.py` imports Tkinter only to know when a window has gone.)
+2. **A folder imports only those the table allows.** To allow one more, change the table in the test and
+   here, and say why in the pull request.
+3. **No circles.** If two modules need each other, what they share belongs in a third, lower down.
+
+## Starting, and the main loop
+
+`app.App` makes the one hidden Tk window and everything that lasts as long as the program: `store` (the
+cards), `library` (the texts), `lexicon` (the dictionaries), `vocab` (which words your cards cover),
+`overlay` (the pop-up), `shell` (the tray icon and the shortcuts) and `manager` (the main window, made when
+it's first opened). Pages and windows get the app and read these from it. After any change to cards or
+texts, call `app.changed()`, which redraws what's showing.
+
+`ui/manager.py` is the main window. Each page is a class in a file of its own with a `frame`, and a
+`refresh()` that's called when it's shown. The bigger pages are in several files:
+
+- **Library**: `library_page.py`, with a tab for texts and one for saved quotes. The texts are in
+  `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
+  `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
+  clicked). Both lists are a `ShelfList` (`library_shelf.py`): categories, your
+  order, sorting and folding, with `library_drag.py` (dragging) and `library_categories.py` (the menus).
+  Each shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a database:
+  `texts/library.py` is one, and `texts/quotes.py` another.
+- **Reader**: `reader.py`, with `word_panel.py` (the side panel), `grammar_tab.py`,
+  `scansion_strips.py` and `reader_dialogs.py`. What's known of a word, and what can be done with one, is in
+  `text_words.py`: the reader is a `TextWords`, and so are the words of a saved quote, which is how both have
+  the same panel, menu and dialogs.
+
+`ui/win32.py` has everything that talks to Windows directly. One thing there is easy to miss: Tk turns typed
+letters outside monotonic Greek into "?", so `read_every_typed_letter()` hands it them as Unicode.
+
+## Work in the background
+
+- **A tool** is a process of its own. `jobs/tools.py: ToolJob` starts it, reads what it prints and passes
+  each line on; the windows make a progress bar from that. One runs at a time (`app.import_job`). So what
+  a tool prints is read by the app: `jobs/setup.py` looks for some of those lines, and
+  `tests/test_setup.py` checks a few of them.
+- **The same tool, three ways**: from the sources by your own Python; in the packaged program by
+  `Scriptorium.exe --tool`; and, for importing Greek, by OdyCy's Python 3.12 from a copy of the sources.
+  That's why `importing/`, and all it imports, must run on Python 3.12 as well.
+- **A thread** does small things, such as fetching a manuscript's page. Only the main thread may touch Tk:
+  a thread leaves its result in a queue, or calls `app.root.after(0, ...)`.
+
+## The databases
+
+All are in the data folder (`paths.data_dir()`).
+
+| File | What's in it | Written by |
+|---|---|---|
+| `cards.db` | cards, their history, settings, headword choices, saved sentences and quotes | the app (`core/store.py`) |
+| `library.db` | imported texts, the catalog, categories, levels, page marks | the app and the import tool (`texts/schema.py`) |
+| `lexicon.db` | LSJ, Middle Liddell | `tools/build_lexicon.py` |
+| `latin.db` | Lewis & Short, Lewis, Whitaker's Words, the core list | `tools/build_latin.py` |
+| `grammar.db` | Smyth, Allen & Greenough | `tools/build_grammar.py` |
+| `morph.db` | Morpheus's Greek forms | the import tool |
+
+The first two hold what can't be made again, so be careful with them. The rest can be deleted and built
+again at any time.
+
+**Changing `library.db`.** Its tables are defined once, in `texts/schema.py`, and the file carries a number
+(`PRAGMA user_version`). To change one: change `TABLES` for new files, add one to `VERSION`, and add a
+function to `UPGRADES` that brings a file of the number before up to it. `tests/test_schema.py` checks that
+an upgraded file ends up the same as a new one.
+
+`library.db` is in WAL mode, so the window can read while the import tool writes.
+
+## Where to look for...
+
+| To change... | Look in |
+|---|---|
+| when a card comes back | `core/scheduler.py` |
+| what counts as knowing a word | `core/vocab.py` |
+| how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
+| a level that's wrong | `lang/grade.py` |
+| how a line scans | `lang/meter.py`, `lang/latin_meter.py` |
+| which grammar section a word leads to | the tables in `grammar/rules.py` |
+| which passages a grammar cites | `texts/citations.py` |
+| a rule of the Production page | `production/rules/`: each is a short function |
+| how a text's file is read | `importing/tei.py` |
+| what the windows say about a language | `ui/language_ui.py` |
+| colours and fonts | `ui/theme.py` |

@@ -1,0 +1,356 @@
+"""The Library page of the manager, with two tabs: Texts, the Greek and Latin texts and how much
+of each one's vocabulary you know, with the window for importing more; and Saved Quotes, what
+you've picked out of them (library_quotes.py)."""
+from __future__ import annotations
+
+import tkinter as tk
+from collections import Counter
+from tkinter import messagebox
+
+from scriptorium.jobs.models import check_models, model_ok
+from scriptorium.lang import grade
+from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
+from scriptorium.texts.library import work_names
+from scriptorium.ui.import_dialog import ImportDialog
+from scriptorium.ui.language_ui import UI
+from scriptorium.ui.library_details import TextDetails
+from scriptorium.ui.library_list import TextList
+from scriptorium.ui.library_quotes import QuotesTab
+from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
+                                  TEXT_DIM, Chip, FlatButton)
+
+ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words",
+                "latincy": "with LatinCy"}
+
+
+class LibraryPage:
+    """The Library page. On its Texts tab, the list of texts (`list`, a TextList), and at its right the one
+    chosen (`details`, a TextDetails); words and levels not yet known are worked out a text at a time, so the
+    window never waits. Its Saved Quotes tab is `quotes`, a QuotesTab. `tab` is the one showing: "texts" or
+    "quotes"."""
+
+    def __init__(self, mgr, parent):
+        self.mgr, self.app = mgr, mgr.app
+        s = self.s = mgr.s
+        self.selected: str | None = None
+        self.works: dict[str, dict] = {}
+        self.covs = {}
+        self.cores: dict[str, set[str]] = {}
+        self.grades: dict[str, dict | None] = {}
+        self._todo: list[tuple[str, str]] = []
+        self._todo: list[tuple[str, str]] = []  # ("count" | "grade", urn): work still to do, one per tick
+        self._gen = 0
+        whole = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
+        whole.columnconfigure(0, weight=1)
+        whole.rowconfigure(1, weight=1)
+        top = tk.Frame(whole, bg=BG)
+        top.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
+        tk.Label(top, text="Library", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
+        self.tab_chips = {}
+        for key, name in (("texts", "Texts"), ("quotes", "Saved Quotes")):
+            c = self.tab_chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
+                                           padx=int(12 * s), pady=int(5 * s))
+            c.pack(side="left", padx=(0, 4), pady=(4, 0))
+
+        f = self.texts = tk.Frame(whole, bg=BG)
+        f.columnconfigure(0, weight=1)
+        f.rowconfigure(3, weight=1)
+        head = tk.Frame(f, bg=BG)
+        head.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.sub = tk.Label(head, bg=BG, fg=MUTED, font=F_UI)
+        self.sub.pack(side="left")
+        # Greek, Latin or both: shown when the library has texts in both languages
+        self.lang_bar = tk.Frame(head, bg=BG)
+        self.lang_chips = {}
+        for key, name in (("all", "All"), *LANG_NAMES.items()):
+            c = tk.Label(self.lang_bar, text=name, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+                         padx=int(10 * s), pady=int(3 * s))
+            c.pack(side="left", padx=(0, 2))
+            c.bind("<ButtonRelease-1>", lambda e, k=key: self.show_lang(k))
+            self.lang_chips[key] = c
+        FlatButton(head, "Import texts…", self.open_import, kind="primary").pack(side="right")
+        FlatButton(head, "New category…", lambda: self.list.categories.new_category(), kind="ghost").pack(side="right", padx=(0, 8))
+        # sorted by a column: this goes back to the order you've put things in
+        self.order_btn = FlatButton(head, "Back to your order", lambda: self.list.your_order(), kind="ghost")
+        hint = self.hint = tk.Label(f, text=self._hint_text(self.app.store.languages()),
+                                    bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+        hint.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 8))
+        hint.bind("<Configure>", lambda e: hint.config(wraplength=max(200, e.width - 4)))
+        self.banner = tk.Frame(f, bg=SURFACE, padx=int(14 * s), pady=int(8 * s))
+        self.banner_lbl = tk.Label(self.banner, bg=SURFACE, fg=TEXT, font=F_UI, anchor="w", justify="left")
+        self.banner_lbl.pack(side="left")
+        self.banner_btn = FlatButton(self.banner, "", lambda: None, font=F_SMALL, pady=4)
+        self.banner_btn.pack(side="right")
+
+        # list of works
+        wrap = tk.Frame(f, bg=BG)
+        wrap.grid(row=3, column=0, sticky="nsew")
+        wrap.rowconfigure(0, weight=1)
+        wrap.columnconfigure(0, weight=1)
+        self.list = TextList(self, wrap)
+        self.empty = tk.Frame(wrap, bg=SURFACE, padx=int(24 * s), pady=int(20 * s))
+        tk.Label(self.empty, text="No texts yet.", bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 12)
+                 ).pack(anchor="w")
+        self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
+                                  wraplength=int(460 * s))
+        self.empty_lbl.pack(anchor="w", pady=(4, 12))
+        self.empty_btns = tk.Frame(self.empty, bg=SURFACE)
+        self.empty_btns.pack(anchor="w")
+
+        # details
+        self.details = TextDetails(self, f)
+
+        self.quotes = QuotesTab(self, whole)
+        self.tab = self.app.store.setting("library_tab")
+        self._raise_tab()
+
+    # ------------------------------------------------------------ tabs
+    def _raise_tab(self):
+        if self.tab not in self.tab_chips:
+            self.tab = "texts"
+        frames = {"texts": self.texts, "quotes": self.quotes.frame}
+        for key, chip in self.tab_chips.items():
+            chip.set(key == self.tab)
+            if key == self.tab:
+                frames[key].grid(row=1, column=0, sticky="nsew")
+            else:
+                frames[key].grid_remove()
+
+    def show_tab(self, key: str):
+        """Show the "texts" or the "quotes". It's remembered."""
+        self.tab = key
+        self.app.store.set_setting("library_tab", key)
+        self._raise_tab()
+        self.refresh()
+
+    def quotes_changed(self):
+        """A quote was saved or removed: count them again on the tab, and show it if the quotes are showing."""
+        n = len(self.quotes.mine())
+        self.tab_chips["quotes"].config(text=f"Saved Quotes · {n}" if n else "Saved Quotes")
+        if self.tab == "quotes":
+            self.quotes.refresh()
+
+    # ------------------------------------------------------------ data
+    def _empty_text(self, langs: list[str]):
+        """What an empty library offers: the starter texts of the languages you study."""
+        blurbs = [UI[l].starters for l in langs]
+        self.empty_lbl.config(text=f"Start with {' or '.join(blurbs)}, or pick from the full catalog.")
+        for w in self.empty_btns.winfo_children():
+            w.destroy()
+        for l in langs:
+            label = "Import the starter texts" if len(langs) == 1 else f"Import the {LANG_NAMES[l]} starter texts"
+            FlatButton(self.empty_btns, label, lambda l=l: self.starter(l),
+                       kind="primary").pack(side="left", padx=(0, 8))
+
+    def starter(self, lang: str):
+        """The starter texts; if the language's dictionaries aren't set up, those first."""
+        if self.app.lexicon.available_for(lang):
+            self.open_import(starter=lang)
+        else:
+            from scriptorium.ui.setup_window import SetupWindow
+            SetupWindow(self.app, [("dicts", lang), ("texts", lang)])
+
+    def languages_changed(self):
+        """Settings changed the languages you study: list only their texts."""
+        self.refresh()
+
+    def show_lang(self, lang: str):
+        """Show one language's texts, or "all". It's remembered."""
+        self.app.store.set_setting("library_lang", lang)
+        self.refresh()
+
+    def _lang_bar(self, have: set[str], pick: str):
+        if len(have) < 2:
+            self.lang_bar.pack_forget()
+            return
+        for k, c in self.lang_chips.items():
+            on = k == pick
+            c.config(bg=SURFACE_HI if on else BG, fg=TEXT if on else MUTED)
+        self.lang_bar.pack(side="left", padx=(16, 0), pady=(6, 0))
+
+    @staticmethod
+    def _hint_text(langs) -> str:
+        if len(langs) == 1:
+            scale = UI[langs[0]].levels_alone
+        else:
+            scale = f"1 to 10 ({'; '.join(f'{LANG_NAMES[l]}: {UI[l].levels}' for l in langs)})"
+        return (f"Level: how hard a text is, from {scale}, judged by its vocabulary, sentence length and "
+                "style. Percentages count different words, leaving out names. Known: words whose card "
+                "you've passed (young, growing or known). In cards: any card, even one not studied yet. "
+                "Running text counts every word as you'd read it, repeats included. Put texts and "
+                "categories in any order: drag one above or below another, or onto a category to put it "
+                "in there (Alt+↑ and Alt+↓ move the one picked). Click a column's heading to sort by it; "
+                "click a category to fold it.")
+
+    def refresh(self):
+        """Read everything again for the tab that's showing. For the texts, that's those of the languages you
+        study, their levels, and how much of each you know; what has to be counted is left for after the page
+        is drawn."""
+        self.quotes_changed()
+        if self.tab == "quotes":
+            return
+        lib = self.app.library
+        langs = self.app.store.languages()
+        self.hint.config(text=self._hint_text(langs))
+        # only the languages you study; of those, the one picked above the list
+        works = [w for w in lib.works() if lang_of_urn(w["urn"]) in langs]
+        have = {lang_of_urn(w["urn"]) for w in works}
+        pick = self.app.store.setting("library_lang")
+        pick = pick if pick in have and len(have) > 1 else "all"
+        self._lang_bar(have, pick)
+        if pick != "all":
+            works = [w for w in works if lang_of_urn(w["urn"]) == pick]
+        self._empty_text(langs)
+        vocab = self.app.vocab
+        vocab.refresh()
+        self.works = {w["urn"]: w for w in works}
+        # texts counted before are quick; the rest are counted one per tick, so the
+        # window draws at once and stays responsive (a cold start after a reboot is slow)
+        self.covs = {u: vocab.coverage(u) for u in self.works if vocab.counted(u)}
+        first = lambda u: (u != self.selected, self.works[u]["n_tokens"] or 0)   # noqa: E731
+        self._todo = [("count", u) for u in sorted((u for u in self.works if u not in self.covs), key=first)]
+        # levels: works imported before there were levels get one now (once: it's kept)
+        # each language's texts are measured against its own core vocabulary
+        lex = self.app.lexicon
+        self.cores = {l: lex.core(l) for l in LANGUAGES if lex.available_for(l)}
+        self.grades = {u: grade.load(w["grade_info"]) for u, w in self.works.items()}
+        self._todo += [("grade", u) for u in sorted(
+            (u for u in self.works if (self.grades[u] is None or grade.stale(self.grades[u]))
+             and lang_of_urn(u) in self.cores), key=first)]
+        self._gen += 1
+        if works or pick != "all":
+            self.empty.place_forget()
+        else:
+            self.empty.place(relx=0.5, rely=0.3, anchor="n")
+        total_words = sum(w["n_tokens"] or 0 for w in works)
+        eng = Counter(w["engine"] for w in works)
+        eng_txt = ENGINE_NAMES
+        if len(eng) == 1:
+            how = f" · lemmatized {eng_txt.get(next(iter(eng)), next(iter(eng)))}"
+        else:
+            how = " · " + ", ".join(f"{n} lemmatized {eng_txt.get(e, e)}" for e, n in sorted(eng.items()))
+        self.sub.config(text=f"{len(works)} texts · {total_words:,} words" + (how if works else ""))
+        self.list.fill()
+        self._banner()
+        if self._todo:
+            gen = self._gen
+            self.app.root.after(20, lambda: self._count_next(gen))
+
+    def _count_next(self, gen):
+        if gen != self._gen or not self._todo or not self.frame.winfo_exists():
+            return
+        task, urn = self._todo.pop(0)
+        if urn in self.works:
+            try:
+                if task == "count":
+                    self.covs[urn] = self.app.vocab.coverage(urn)
+                else:
+                    lang = lang_of_urn(urn)
+                    self.grades[urn] = self.app.library.compute_grade(urn, self.cores[lang], lang)
+            except Exception:  # noqa: BLE001  (e.g. the database busy with an import: try next time)
+                import traceback
+                traceback.print_exc()
+                if task == "grade":
+                    self.grades[urn] = {}
+            if self.list.tree.exists(urn):
+                self.list.tree.item(urn, values=self.list.row(urn))
+                parent = self.list.tree.parent(urn)
+                while parent:                     # the categories it's in, all the way up
+                    self.list.tree.set(parent, "title", self.list.summary_of(parent) if parent != "cat:0" else
+                                  self.list.cat_summary(self.list.tree.get_children(parent)))
+                    parent = self.list.tree.parent(parent)
+            if urn == self.selected:
+                self.details.show(urn)
+        if self._todo:
+            self.app.root.after(1, lambda: self._count_next(gen))
+        elif self.list.sort not in ("author", "title", "custom"):
+            self.list.fill()                  # every number is in: sort by them now
+
+    def _banner(self):
+        lib = self.app.library
+        langs = self.app.store.languages()
+        works = {w["urn"]: w for w in lib.works() if lang_of_urn(w["urn"]) in langs}
+        best = lambda u: works[u]["engine"] == LANGUAGES[lang_of_urn(u)].model.engine       # noqa: E731
+        loads = lambda u: model_ok(self.app, lang_of_urn(u))     # noqa: E731
+        # read before the sections inside a paragraph were kept (Plato's 173b–d)
+        unsectioned = [u for u in lib.unsectioned() if u in works]
+
+        def show(ok):
+            if not self.frame.winfo_exists():
+                return
+            busy = getattr(self.app, "import_job", None)
+            old = [u for u in works if loads(u) and not best(u)]        # read without the model there is now
+            # reading again without the model what it read would make it worse
+            again = [u for u in unsectioned if loads(u) or not best(u)]
+            if old and not busy:
+                names = " and ".join(LANGUAGES[lang].model.name for lang in langs if any(lang_of_urn(u) == lang for u in old))
+                self.banner_lbl.config(text=f"{names} {'are' if ' and ' in names else 'is'} installed. Re-read "
+                                            f"{len(old)} text{'s' if len(old) != 1 else ''} with "
+                                            f"{'them' if ' and ' in names else 'it'} for more accurate "
+                                            "word counts and parses.")
+                self.banner_btn.config(text=f"Re-read with {names}")
+                self.banner_btn.command = lambda: self.open_import(urns=old)
+                self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+            elif again and not busy:
+                n = len(again)
+                self.banner_lbl.config(text=f"Re-read {n} text{'s' if n != 1 else ''} to see every section "
+                                            "number inside a paragraph (173b, 173c…), not just the first.")
+                self.banner_btn.config(text="Re-read")
+                self.banner_btn.command = lambda: self.open_import(urns=again)
+                self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+            else:
+                self.banner.grid_remove()
+
+        check_models(self.app, show)
+
+    # ------------------------------------------------------------ categories
+    # ------------------------------------------------------------ actions
+    def read(self):
+        """Open the chosen text in the reader. A category is folded or unfolded instead."""
+        if self.selected in self.works:
+            self.app.open_reader(self.selected)
+        elif self.list.cat_id(self.selected) is not None and self.list.tree.exists(self.selected):
+            self.list.fold(self.selected, self.list.tree.item(self.selected, "open"))
+
+    def preread(self):
+        """Offer cards for the commonest words in the chosen text that you have none for."""
+        if self.selected not in self.works:
+            return
+        from scriptorium.ui.reader_dialogs import PreReadDialog
+        c = self.covs.get(self.selected) or self.app.vocab.coverage(self.selected)
+        w = self.works[self.selected]
+        rows = []
+        for unit, n in self.app.vocab.unknown(c, limit=150):
+            lemma, form, pos = c.sample[unit]
+            front, back = self.app.vocab.card_text(unit, lemma, pos, form)
+            rows.append({"unit": unit, "front": front, "back": back, "count": n})
+        if not rows:
+            messagebox.showinfo("Pre-read", "Every word in this text is already in your cards.",
+                                parent=self.frame)
+            return
+        PreReadDialog(self.app, self.mgr.top, f"Most common new words in {work_names(w)[1]}", rows,
+                      f"Pre-read::{w['title']}", on_done=self.refresh, preselect=40)
+
+    def remove(self):
+        """Take the chosen text out of the library, after asking, and close its reader if it's open."""
+        if self.selected not in self.works:
+            return
+        w = self.works[self.selected]
+        if not messagebox.askyesno("Remove text", f"Remove {work_names(w)[1]} from the library? Your cards "
+                                   "stay as they are; you can import the text again later.",
+                                   parent=self.frame):
+            return
+        r = self.app.readers.pop(self.selected, None)
+        if r:
+            r.top.destroy()
+        self.app.library.delete_work(self.selected)
+        self.selected = None
+        self.refresh()
+
+    def colors_changed(self):
+        """Your reader colours were changed in Settings."""
+        self.details.colors_changed()
+
+    def open_import(self, starter: bool | str = False, urns: list[str] | None = None):
+        """Open the window for importing texts, with the starter texts or these urns ticked."""
+        ImportDialog(self.app, self.mgr.top, on_done=self.refresh, starter=starter, urns=urns)

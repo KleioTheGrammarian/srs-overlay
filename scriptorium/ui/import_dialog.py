@@ -1,0 +1,458 @@
+"""The window for importing more texts: the catalog, with what you've got already."""
+from __future__ import annotations
+
+import os
+import tempfile
+import time
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+
+from scriptorium.importing.sources import SOURCE_LANG, SOURCE_NAMES, STARTERS
+from scriptorium.jobs.models import check_models, model_ok
+from scriptorium.jobs.tools import ImportJob
+from scriptorium.lang import grade
+from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of_urn, sort_key
+from scriptorium.manuscripts import catalogue as manuscripts
+from scriptorium.texts.library import group_of, work_names
+from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.language_ui import UI
+from scriptorium.ui.theme import BG, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton, entry
+
+WORDS_PER_BYTE = 1 / 16          # rough size of a TEI file per word, for catalog estimates
+
+# the repositories, to choose among: what each is called on its own language's list, and on a list of several languages
+CHOICES = {"greekLit": ("Perseus", "Perseus Greek"), "first1k": ("First1KGreek", "First1KGreek"),
+           "latinLit": ("Perseus", "Latin")}
+
+
+class ImportDialog:
+    """Pick works from the catalog of canonical-greekLit, First1KGreek and
+    canonical-latinLit (or a local clone of one) and import them. Only the
+    languages you study are listed. starter: True, or "grc"/"la" for one
+    language's starter set, ticked to begin with."""
+
+    def __init__(self, app, parent, on_done=None, starter: bool | str = False, urns=None):
+        self.app, self.on_done = app, on_done
+        s = self.s = app.scale
+        if getattr(app, "import_dialog", None) and app.import_dialog.top.winfo_exists():
+            bring_forward(app.import_dialog.top)
+            return
+        app.import_dialog = self
+        self.langs = langs = app.store.languages()
+        top = self.top = tk.Toplevel(parent, bg=BG, padx=int(22 * s), pady=int(18 * s))
+        top.title("Import texts")
+        top.columnconfigure(0, weight=1)
+        top.rowconfigure(4, weight=1)
+        top.protocol("WM_DELETE_WINDOW", self.close)
+
+        self.only_picked = bool(urns)          # re-reading: show just those texts
+        heading = (f"Re-read {len(urns)} text{'s' if len(urns) != 1 else ''}" if urns else "Import texts")
+        self.heading = tk.Label(top, text=heading, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 14), anchor="w")
+        self.heading.grid(row=0, column=0, sticky="ew")
+        tk.Label(top, text="; ".join(UI[l].sources for l in langs) + ". Each text is downloaded from GitHub and "
+                           "every word is matched to its dictionary headword. Levels run from 1 (easiest) to "
+                           "10 (hardest): pick a level to browse texts of about the same difficulty. "
+                           "Manuscript: how much of the text you can see in a manuscript online "
+                           "(None: no manuscript online; blank: not looked into yet).",
+                 bg=BG, fg=MUTED, font=F_UI, anchor="w",
+                 justify="left", wraplength=int(860 * s)).grid(row=1, column=0, sticky="ew", pady=(2, 4))
+        engine = tk.Frame(top, bg=BG)
+        engine.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        engine.columnconfigure(0, weight=1)
+        self.engine_lbl = tk.Label(engine, text="Lemmatizer: checking…", bg=BG, fg=TEXT_DIM, font=F_SMALL,
+                                   anchor="w", justify="left", wraplength=int(720 * s))
+        self.engine_lbl.grid(row=0, column=0, sticky="ew")
+        self.model_btn = FlatButton(engine, "Install OdyCy", self._install_models, font=F_SMALL)
+
+        bar = tk.Frame(top, bg=BG)
+        bar.grid(row=3, column=0, sticky="ew", pady=(0, 8))
+        self.search = entry(bar, width=30)
+        self.search.configure(font=("Segoe UI", 11))
+        self.search.pack(side="left", ipady=4, ipadx=6)
+        self.search.bind("<KeyRelease>", lambda e: self._fill())
+        tk.Label(bar, text="author, title or URN · " + ", ".join(LANG_NAMES[l] for l in langs) + " or English",
+                 bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=8)
+        self.show_btn = FlatButton(bar, "", self.toggle_show, kind="ghost", font=F_SMALL, pady=3)
+        self.band = ttk.Combobox(bar, state="readonly", width=18, font=F_UI,
+                                 values=["Any level"] + [f"Level {r} · {n}" for r, n, _, _ in grade.BANDS])
+        self.band.current(0)
+        self.band.bind("<<ComboboxSelected>>", lambda e: self._fill())
+        self.src = tk.StringVar(value="all")
+        sources = [s for s, lang in SOURCE_LANG.items() if lang in langs]
+        if len(sources) == 1:
+            choices = []                        # one repository: nothing to choose
+        else:
+            choices = [("all", "Both" if len(sources) == 2 else "All"),
+                       *((s, CHOICES[s][len(langs) > 1]) for s in sources)]
+        for key, name in reversed(choices):
+            ttk.Radiobutton(bar, text=name, value=key, variable=self.src, command=self._fill,
+                            style="TCheckbutton").pack(side="right", padx=(8, 0))
+        self.band.pack(side="right", padx=(0, 6))
+
+        wrap = tk.Frame(top, bg=BG)
+        wrap.grid(row=4, column=0, sticky="nsew")
+        wrap.rowconfigure(0, weight=1)
+        wrap.columnconfigure(0, weight=1)
+        cols = [("pick", "", 30), ("author", "Author", 220), ("title", "Title", 320), ("level", "Level", 118),
+                ("ms", "Manuscript", 96), ("source", "Source", 100), ("size", "≈ Words", 80), ("have", "", 80)]
+        self.sort, self.sort_desc = "author", False
+        t = self.tree = ttk.Treeview(wrap, columns=[c[0] for c in cols], show="headings", selectmode="none")
+        for key, title, width in cols:
+            t.heading(key, text=title, anchor="w" if key not in ("size",) else "e")
+            if key not in ("pick", "have"):
+                t.heading(key, command=lambda k=key: self.sort_by(k))
+            t.column(key, width=int(width * s), anchor="e" if key == "size" else "w",
+                     stretch=key in ("title", "author"))
+        t.tag_configure("have", foreground=MUTED)
+        t.grid(row=0, column=0, sticky="nsew")
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
+        sb.grid(row=0, column=1, sticky="ns")
+        t.configure(yscrollcommand=sb.set)
+        t.bind("<ButtonRelease-1>", self._toggle)
+        self.no_catalog = tk.Frame(wrap, bg=SURFACE, padx=int(20 * s), pady=int(16 * s))
+        tk.Label(self.no_catalog, text=f"The catalog of every {' and '.join(LANG_NAMES[l] for l in langs)} "
+                                       "work hasn't been downloaded yet (about a minute).", bg=SURFACE,
+                 fg=TEXT_DIM, font=F_UI,
+                 wraplength=int(460 * s), justify="left").pack(anchor="w", pady=(0, 10))
+        FlatButton(self.no_catalog, "Download the catalog", self.fetch_catalog, kind="primary").pack(anchor="w")
+
+        self.log = tk.Text(top, height=5, bg=SURFACE, fg=TEXT_DIM, relief="flat", font=("Consolas", 9),
+                           padx=8, pady=6, highlightthickness=0, wrap="none", state="disabled")
+        self.log.grid(row=5, column=0, sticky="ew", pady=(10, 0))
+
+        foot = tk.Frame(top, bg=BG)
+        foot.grid(row=6, column=0, sticky="ew", pady=(12, 0))
+        FlatButton(foot, "Refresh catalog", self.fetch_catalog, kind="ghost", font=F_SMALL).pack(side="left")
+        for l in langs:
+            FlatButton(foot, "Starter set" if len(langs) == 1 else f"{LANG_NAMES[l]} starter set",
+                       lambda l=l: self.pick_starter(l), kind="ghost", font=F_SMALL).pack(side="left")
+        FlatButton(foot, "Import a local clone…", self.import_repo, kind="ghost", font=F_SMALL).pack(side="left")
+        self.grade_btn = FlatButton(foot, "Grade the catalog…", self.grade_catalog, kind="ghost", font=F_SMALL)
+        self.grade_btn.pack(side="left")
+        self.go = FlatButton(foot, "Import", self.start, kind="primary")
+        self.go.pack(side="right")
+        self.stop_btn = FlatButton(foot, "Stop", self.stop, kind="ghost")
+        self.status = tk.Label(foot, bg=BG, fg=MUTED, font=F_SMALL)
+        self.status.pack(side="right", padx=10)
+
+        self.picked: set[str] = set(urns or [])
+        self._load()
+        if starter:
+            for l in (langs if starter is True else [starter]):
+                self.pick_starter(l, fill=False)
+        self._fill()
+        if self.n_catalog and "la" in langs and not any(lang_of_urn(c["urn"]) == "la" for c in self.catalog):
+            self._say("The catalog was downloaded before Latin texts were listed: click Refresh catalog "
+                      "to add them.")
+        place_center(top, int(1140 * s), int(700 * s), parent)
+        style_window(top)
+        bring_forward(top, self.search)
+        check_models(app, self._engine)
+        if getattr(app, "import_job", None):
+            self._running(True)
+
+    def _engine(self, ok):
+        if not self.top.winfo_exists():
+            return
+        lines, good = [], True
+        both = len(self.langs) > 1
+        self.lacking = []                   # the languages whose model could be installed
+        for lang in self.langs:
+            name, ui = LANG_NAMES[lang], UI[lang]
+            if ui.needs_dictionaries and not self.app.lexicon.available_for(lang):
+                lines.append(f"{name}: the {name} dictionaries aren't set up yet, so {name} texts can't be "
+                             "imported. Set them up on the Dictionaries page first.")
+                good = False
+            elif model_ok(self.app, lang):
+                lines.append(f"{name}: {ui.read_with_model}")
+            else:
+                lines.append(f"{name}: {ui.read_without_model}")
+                good = good and not ui.plain_is_poor
+                self.lacking.append(lang)
+        if self.lacking:
+            self.model_btn.config(text="Install " + " and ".join(LANGUAGES[x].model.name for x in self.lacking))
+            self.model_btn.grid(row=0, column=1, sticky="e", padx=(12, 0))
+        else:
+            self.model_btn.grid_remove()
+        prefix = "Lemmatizers: " if both else "Lemmatizer: "
+        text = prefix + " ".join(lines) if both else prefix + lines[0].split(": ", 1)[1]
+        self.engine_lbl.config(text=text, fg="#8CC152" if good else WARN)
+
+    def _load(self):
+        lib = self.app.library
+        self.catalog = []
+        works = {w["urn"]: w for w in lib.works()}
+        self.n_catalog = 0
+        self.have = set(works)
+        if lib.db is not None:
+            try:
+                cols = ("urn", "author", "title", "source", "size", "author_grc", "title_grc", "grade_info")
+                self.catalog = [c for c in (dict(zip(cols, r)) for r in lib.q(
+                    f"SELECT {', '.join(cols)} FROM catalog")) if lang_of_urn(c["urn"]) in self.langs]
+                self.n_catalog = len(self.catalog)
+                names = dict(lib.q("SELECT id, grc FROM names"))
+            except Exception:  # noqa: BLE001  (no catalog table yet)
+                self.catalog, names = [], {}
+            for c in self.catalog:
+                c["author_grc"] = c["author_grc"] or names.get(group_of(c["urn"]), "")
+        # texts being re-read are listed even without a catalog
+        known = {c["urn"] for c in self.catalog}
+        for urn in sorted(self.picked - known):
+            w = works.get(urn)
+            if w:
+                self.catalog.append({"urn": urn, "author": w["author"], "title": w["title"],
+                                     "source": w["source"], "size": 0, "author_grc": w["author_grc"],
+                                     "title_grc": w["title_grc"], "grade_info": None})
+        mss = manuscripts.shared()
+        for c in self.catalog:
+            c["ms"], c["ms_rank"] = mss.label(c["urn"]), mss.rank(c["urn"])
+            # a text in the library has its own level (from all of it); the rest, from a sample
+            w = works.get(c["urn"])
+            m = grade.load(w["grade_info"]) if w and w["grade_info"] else grade.load(c["grade_info"])
+            c["graded"], c["level"] = m is not None, grade.level(m)
+            c["shown_author"], c["shown_title"] = work_names(c)
+            c["search"] = " ".join([c["shown_author"], c["shown_title"], c["urn"]]).lower()
+            c["search_bare"] = bare(c["search"])
+        self.catalog.sort(key=lambda c: (sort_key(c["shown_author"]), sort_key(c["shown_title"])))
+
+    def _fill(self):
+        t = self.tree
+        t.delete(*t.get_children())
+        if not self.catalog:
+            self.no_catalog.place(relx=0.5, rely=0.25, anchor="n")
+        else:
+            self.no_catalog.place_forget()
+        if self.picked or self.only_picked:
+            self.show_btn.config(text="Show the whole catalog" if self.only_picked else "Show only ticked texts")
+            self.show_btn.pack(side="left", padx=(4, 0))
+        else:
+            self.show_btn.pack_forget()
+        q = self.search.get().strip().lower()
+        qb = bare(q)
+        src = self.src.get()
+        band = grade.BANDS[self.band.current() - 1] if self.band.current() > 0 else None
+        shown = 0
+        for c in self._sorted():
+            if self.only_picked and c["urn"] not in self.picked:
+                continue
+            if src != "all" and c["source"] != src:
+                continue
+            if band and not (c["level"] and band[2] <= c["level"] < band[3]):
+                continue
+            if q and q not in c["search"] and qb not in c["search_bare"]:
+                continue
+            have = c["urn"] in self.have
+            t.insert("", "end", iid=c["urn"], tags=("have",) if have else (), values=(
+                "☑" if c["urn"] in self.picked else "☐", c["shown_author"], c["shown_title"],
+                self._level(c), c["ms"], SOURCE_NAMES.get(c["source"], c["source"]),
+                f"{int((c['size'] or 0) * WORDS_PER_BYTE):,}" if c["size"] else "",
+                "in library" if have else ""))
+            shown += 1
+        self._count(shown)
+
+    @staticmethod
+    def _level(c) -> str:
+        return grade.short(c["level"]) or ("–" if c["graded"] else "")
+
+    def _sorted(self) -> list[dict]:
+        """The catalog in the order of the column clicked (ungraded works last by level)."""
+        key = self.sort
+        if key == "level":
+            graded = sorted((c for c in self.catalog if c["level"]), key=lambda c: c["level"],
+                            reverse=self.sort_desc)
+            return graded + [c for c in self.catalog if not c["level"]]
+        if key == "ms":
+            listed = sorted((c for c in self.catalog if c["ms_rank"] >= 0),
+                            key=lambda c: c["ms_rank"] if self.sort_desc else -c["ms_rank"])
+            return listed + [c for c in self.catalog if c["ms_rank"] < 0]
+        keys = {"author": lambda c: (sort_key(c["shown_author"]), sort_key(c["shown_title"])),
+                "title": lambda c: sort_key(c["shown_title"]),
+                "source": lambda c: (c["source"], sort_key(c["shown_author"])),
+                "size": lambda c: c["size"] or 0}
+        return sorted(self.catalog, key=keys[key], reverse=self.sort_desc)
+
+    def sort_by(self, key):
+        """Sort by this column, or the other way round if it's sorted by it already. Sizes start with the
+        largest."""
+        if self.sort == key:
+            self.sort_desc = not self.sort_desc
+        else:
+            self.sort, self.sort_desc = key, key == "size"
+        self._fill()
+
+    def toggle_show(self):
+        """Show only the works that are ticked, or all of them again."""
+        self.only_picked = not self.only_picked
+        self._fill()
+
+    def _count(self, shown=None):
+        n = len(self.picked)
+        self.go.config(text=f"Import {n} text{'s' if n != 1 else ''}" if n else "Import")
+        if shown is not None and self.catalog:
+            graded = sum(c["graded"] for c in self.catalog)
+            note = "" if graded == len(self.catalog) else (
+                " · none graded yet" if not graded else f" · {graded:,} with a level")
+            self.status.config(text=(f"{shown:,} ticked text{'s' if shown != 1 else ''}" if self.only_picked
+                                     else f"{shown:,} of {len(self.catalog):,} works shown") + note)
+
+    def _update_levels(self):
+        """Show levels that came in while grading, without redrawing the list."""
+        lib = self.app.library
+        if lib.db is None:
+            return
+        try:
+            new = dict(lib.q("SELECT urn, grade_info FROM catalog WHERE grade_info IS NOT NULL"))
+        except Exception:  # noqa: BLE001  (busy: next time)
+            return
+        for c in self.catalog:
+            if not c["graded"] and new.get(c["urn"]):
+                m = grade.load(new[c["urn"]])
+                c["graded"], c["level"] = m is not None, grade.level(m)
+                if self.tree.exists(c["urn"]):
+                    self.tree.set(c["urn"], "level", self._level(c))
+        self._count(len(self.tree.get_children()))
+
+    def _install_models(self):
+        from scriptorium.jobs.setup import MODEL_STEPS
+        from scriptorium.ui.setup_window import SetupWindow
+        SetupWindow(self.app, [MODEL_STEPS[lang] for lang in self.lacking])
+
+    def _toggle(self, e):
+        iid = self.tree.identify_row(e.y)
+        if not iid:
+            return
+        (self.picked.discard if iid in self.picked else self.picked.add)(iid)
+        vals = list(self.tree.item(iid, "values"))
+        vals[0] = "☑" if iid in self.picked else "☐"
+        self.tree.item(iid, values=vals)
+        self._count()
+
+    def pick_starter(self, lang: str = "grc", fill: bool = True):
+        """Tick a language's starter texts, but for those you have."""
+        from scriptorium.importing.sources import LATIN_STARTER, STARTER
+        self.picked |= set(STARTERS[lang]) - self.have
+        if fill:
+            self._fill()
+
+    def _say(self, line: str):
+        lg = self.log
+        lg.configure(state="normal")
+        lg.insert("end", line + "\n")
+        lg.see("end")
+        lg.configure(state="disabled")
+
+    def _running(self, on: bool):
+        if on:
+            self.go.pack_forget()
+            self.stop_btn.pack(side="right")
+        else:
+            self.stop_btn.pack_forget()
+            self.go.pack(side="right")
+
+    def _run(self, args):
+        if getattr(self.app, "import_job", None):
+            self._say("An import is already running.")
+            return
+        self._running(True)
+
+        last = [time.time()]
+        why = [""]                      # the tool's own words when it stops itself
+
+        def line(l):
+            if l.startswith("Stopped: "):
+                why[0] = l
+            if self.top.winfo_exists():
+                self._say(l)
+                if l.startswith("Graded ") and time.time() - last[0] > 4:
+                    last[0] = time.time()
+                    self._update_levels()
+
+        def done(code):
+            if self.top.winfo_exists():
+                self._running(False)
+                self._say("Finished." if code == 0 else why[0] or f"Stopped (exit code {code}).")
+                self._load()
+                self.picked -= self.have
+                if self.only_picked and not self.picked:
+                    self.only_picked = False
+                    self.heading.config(text="Import texts")
+                self._fill()
+            if self.on_done:
+                self.on_done()
+
+        try:
+            ImportJob(self.app, args, line, done)
+        except OSError as e:
+            self._running(False)
+            self._say(f"Couldn't start the import: {e}")
+
+    def start(self):
+        """Import the works that are ticked."""
+        if not self.picked:
+            self.status.config(text="Tick some works first.")
+            return
+        fd, path = tempfile.mkstemp(prefix="scriptorium-works-", suffix=".txt")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(sorted(self.picked)))
+        self._say(f"Importing {len(self.picked)} text{'s' if len(self.picked) != 1 else ''}…")
+        self._run(["--works-file", path])
+
+    def fetch_catalog(self):
+        """Download the list of works again."""
+        self._say("Downloading the catalog…")
+        self._run(["--catalog"])
+
+    def grade_catalog(self):
+        """Give a level to the works in the catalog that have none, after saying how much there is to
+        download. Only for languages whose dictionaries are built, as levels are measured against the core
+        vocabulary."""
+        ready = [l for l in self.langs if self.app.lexicon.available_for(l)]
+        if not ready:
+            messagebox.showinfo("Grade the catalog", "Levels are measured against the core vocabulary in the "
+                                "dictionaries, which aren't set up yet: set them up on the Dictionaries "
+                                "page first.", parent=self.top)
+            return
+        if not self.n_catalog:
+            self._say("Download the catalog first.")
+            return
+        left = sum(1 for c in self.catalog if not c["graded"] and lang_of_urn(c["urn"]) in ready)
+        if not left:
+            self._say("Every work in the catalog already has a level.")
+            return
+        if not messagebox.askyesno(
+                "Grade the catalog",
+                f"Give the {left:,} works without one a level? Each is judged from its first few thousand "
+                f"words: about {max(1, left * 0.08):,.0f} MB to download, a few minutes. Levels appear as they come "
+                "in; you can stop and carry on later.", parent=self.top):
+            return
+        self._say(f"Grading {left:,} works…")
+        self._run(["--grade-catalog", "--langs", ",".join(ready)])
+
+    def import_repo(self):
+        """Import every work in a local clone of one of the repositories, after asking."""
+        d = filedialog.askdirectory(parent=self.top, title="Choose a clone of canonical-greekLit, First1KGreek "
+                                                           "or canonical-latinLit")
+        if not d:
+            return
+        if not os.path.isdir(os.path.join(d, "data")):
+            messagebox.showwarning("Import", "That folder has no 'data' folder in it: choose the top folder "
+                                   "of a canonical-greekLit, First1KGreek or canonical-latinLit clone.",
+                                   parent=self.top)
+            return
+        if not messagebox.askyesno("Import", "Import every work in this folder? Works already in the "
+                                   "library with the same lemmatizer are skipped. A whole repository can "
+                                   "take an hour or more.", parent=self.top):
+            return
+        self._say(f"Importing everything in {d}…")
+        self._run(["--repo", d, "--skip-existing"])
+
+    def stop(self):
+        """Stop the import that's running. Texts already in stay."""
+        job = getattr(self.app, "import_job", None)
+        if job:
+            job.stop()
+
+    def close(self):
+        """Close the window. An import carries on without it."""
+        self.app.import_dialog = None
+        self.top.destroy()

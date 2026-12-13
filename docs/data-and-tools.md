@@ -1,0 +1,141 @@
+# Data and tools
+
+Where the dictionaries, texts and models come from, how words are matched to their headwords, and
+the programs in `scriptorium/tools` and `maintenance` that do it.
+
+## The app's tools
+
+The app runs its tools itself, in the background. From a terminal, in the project's folder, they
+can be run by hand, for scripting:
+
+    python -m scriptorium.tools.build_library --starter                 the 10 Greek starter texts
+    python -m scriptorium.tools.build_library --starter-latin           the 10 Latin starter texts
+    python -m scriptorium.tools.build_library --catalog                 refresh the catalog
+    python -m scriptorium.tools.build_library --grade-catalog           give every work in the catalog a level
+    python -m scriptorium.tools.build_library --grade-catalog --langs la      only the Latin works
+    python -m scriptorium.tools.build_library --works urn:cts:greekLit:tlg0012.tlg002 urn:cts:latinLit:phi0690.phi003
+    python -m scriptorium.tools.build_library --repo C:\path\to\canonical-greekLit --skip-existing
+
+Latin texts need the Latin dictionaries first (set up from the welcome window or the
+Dictionaries page): their lemmatizer is built from them. They're read with LatinCy too
+when `install_latincy` (or the app) has installed it.
+
+They write to the app's data folder (`data`, next to the program). To try something without touching
+your own, point `SCRIPTORIUM_DATA` at another folder first.
+
+## Greek headwords
+
+OdyCy runs on spaCy 3.7, which needs Python 3.12, so it gets a Python of its own:
+`python -m scriptorium.tools.install_odycy` (what the button runs; `--remove` undoes it) unpacks a private
+Python 3.12 (a python-build-standalone build), then uses **uv** (Astral's package
+installer) to make OdyCy's environment and install spaCy and the OdyCy model there, at
+versions pinned to a set that works together. Python, uv and the model (from
+huggingface.co/chcaa/grc_odycy_joint_sm, at a fixed commit) are checked against their
+SHA-256; uv is deleted afterwards. Everything goes in `%LOCALAPPDATA%\Scriptorium`, and
+nothing is added to PATH or the registry. It doesn't use `uv python install`, whose
+folder links (NTFS junctions) Windows refuses to follow in a program started by an
+installer ("untrusted mount point", os error 448).
+
+Whatever the lemmatizer says then goes through a repair step, which uses **Morpheus**
+(the Perseus morphological analyser; its table of 900,000 analysed forms comes from
+github.com/gcelano/LemmatizedAncientGreekXML, CC BY-NC 4.0, and is downloaded once,
+12 MB) and the dictionaries' headword lists:
+
+- elided words are joined back to their apostrophe and given the full headword
+  (ἀλλ’ → ἀλλά, ποτ’ → ποτέ, ἐφ’ → ἐπί), and so is prodelision (’κ → ἐκ);
+- crasis is kept whole (κἀγώ → ἐγώ, κἄν → ἄν);
+- capitalised words the dictionaries know as names become names (Μέλητε → Μέλητος);
+- headwords no dictionary has are checked against Morpheus and swapped for the one it
+  gives, preferring the lemmatizer's choice when it is among them;
+- spelling variants are matched to the dictionaries' (οὕτω(ς), accent-only differences).
+
+On the ten starter texts this takes the words without a known headword from about 9%
+to 0.3%. The rest are underlined in the reader, where you can choose the headword.
+
+Greek author names come from Wikidata (by TLG author number, with Modern Greek names
+put back into polytonic spelling from the dictionaries); Greek titles from each work's
+own metadata in the Perseus and First1KGreek repositories.
+
+## Latin headwords
+
+Latin works with nothing installed. Its analyser is **William Whitaker's Words** (free for
+any use, by its author's grant): about 39,000 dictionary entries with their stems, and 1,800 endings, so every
+regular form of every word can be taken apart. By itself it reads each word without its
+sentence, so where a form could come from two words it decides in this order:
+
+- a few very common forms are fixed by hand (*est* is *sum*, not *edō*);
+- then **LatinCy**'s table of 1.5 million forms and their headwords (Patrick Burns, from
+  Wiktionary and the Latin treebanks), where that table is sure;
+- otherwise the commonest headword Whitaker allows, preferring a noun or adjective in the
+  accusative or ablative after a preposition.
+
+Then, as for Greek, headwords are matched to the dictionaries' spellings (Lewis & Short's
+j and v, macrons), and a capitalised word in mid-sentence that Whitaker knows only as a
+rare word is taken as a name. On the ten Latin starter texts 0.1% of words are left
+without a known headword. Latin author names are the usual English ones (Vergil, Livy);
+titles come from the repository.
+
+LatinCy needs a newer spaCy than OdyCy does, so it has an environment of its own:
+`python -m scriptorium.tools.install_latincy` (`--remove` undoes it) works as `install_odycy` does, with
+every package pinned, and the model from huggingface.co/latincy/la_core_web_md, at a
+fixed commit, checked against its SHA-256. When a text is imported, OdyCy's Python does
+the work and asks LatinCy through a pipe (`tools/read_sentences.py`, which the Production
+page uses as well).
+
+## Dictionaries
+
+The welcome window, or **Download and set up** on the Dictionaries page, downloads and
+builds them; from a terminal, `python -m scriptorium.tools.build_lexicon` and
+`python -m scriptorium.tools.build_latin` do the same. The Greek ones (about 300 MB of sources, a
+minute or two to build) are **LSJ** and **Middle Liddell** from the Perseus Digital Library
+(CC BY-SA 4.0; Middle Liddell in Helma Dik's Unicode edition for Logeion, which states no
+license and asks that both Tufts and she be credited), and short definitions from the
+Alpheios project (Wilfred Major's core list first; no license stated).
+
+The Latin ones (about 100 MB of sources) go into `latin.db`:
+
+- **Lewis & Short**, *A Latin Dictionary* (1879), and Charlton T. Lewis, *An Elementary
+  Latin Dictionary* (1890), the Latin Middle Liddell: Perseus Digital Library, CC BY-SA 4.0;
+- **Whitaker's Words** (stems, endings and short meanings): free for any use, by William
+  Whitaker's own grant, from the mk270/whitakers-words repository;
+- the **Dickinson College Commentaries Latin core vocabulary** (the ~1,000 commonest
+  words, with short definitions; levels and the Latin Top 1000 deck come from it): CC BY-SA;
+- **LatinCy**'s table of forms (`la_latincy_lookups`): Patrick J. Burns; its code is MIT,
+  its data comes from Wiktionary (CC BY-SA) and the Universal Dependencies treebanks
+  (CC BY-NC-SA), so not for commercial use.
+
+Every source, its makers and its license are listed in [CREDITS.md](../CREDITS.md) and in the app under
+Settings → About → Credits and licenses, both made from `scriptorium/credits.py`
+(`python -m scriptorium.credits` rewrites CREDITS.md).
+
+## Grammars
+
+The Grammars page sets each grammar up itself; `python -m scriptorium.tools.build_grammar`
+does the same from a terminal (with `ag` or `smyth` after it, for one). The sources are Herbert
+Weir Smyth, *A Greek Grammar for Colleges* (1920), in the Perseus Digital Library's XML
+edition (Tufts University) as kept by the Alpheios project (CC BY-NC-SA 3.0 US, so not for
+commercial use), and J. H. Allen and J. B. Greenough, *New Latin Grammar for Schools and
+Colleges* (1903), from Perseus too (CC BY-SA 4.0). They are stored in `grammar.db`: one page per heading of each book, its
+numbered sections (3,261 in Smyth, 639 in Allen & Greenough), and every cross-reference
+resolved to the section it points at.
+
+The links to your texts aren't stored: `texts/citations.py` reads the grammars' citations and
+finds the words quoted in your texts, and `grammar/links.py` matches words to the sections in
+`grammar/rules.py`, the table of which form or word belongs to which section, which is easy to
+correct or add to.
+
+## What ships with the app
+
+`resources/` holds what every copy comes with; `maintenance/` has the programs that made it, and
+`build_docs.py`, which makes the [code reference](../CONTRIBUTING.md#finding-your-way). The app never runs
+those.
+
+- **The decks**, `resources/decks`: one tab-separated file per hundred words.
+  `python -m maintenance.make_top1000_decks` writes them (its notes say how the Greek corpus was made;
+  the Greek cards' meanings are in `maintenance/greek_top1000_meanings.tsv`), and `core/shipped_decks.py`
+  adds them to each copy once.
+- **The list of manuscripts**, `resources/manuscripts`: its [README](../resources/manuscripts/README.md)
+  has the format. `python -m maintenance.find_manuscripts` helps fill it in by hand and checks it;
+  `python -m maintenance.harvest_manuscripts` fills it from libraries' own contents lists.
+- `python -m maintenance.convert_vocab_lists <folder of .txt lists> <output folder> "Deck name"` turns
+  textbook-style `word : meaning` lists into card files the same way, one deck per list.

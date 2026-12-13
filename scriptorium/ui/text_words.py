@@ -1,0 +1,216 @@
+"""The words of a text, and what can be done with one: what the reader's window and the Saved Quotes tab have in
+common.
+
+A WordPanel, with its Grammar tab, and the dialogs for adding a card and choosing a headword are given a
+TextWords and work on the word chosen in it, so they're the same wherever the text is shown."""
+from __future__ import annotations
+
+import bisect
+from typing import TYPE_CHECKING
+
+from scriptorium.core.vocab import level_colors
+from scriptorium.lang.languages import lang_of, lang_of_urn, match_key
+from scriptorium.lang.lemmafix import possible_parse, shared_feats
+from scriptorium.texts.library import work_names
+from scriptorium.texts.passages import paginate, sentence_around, shorten
+from scriptorium.ui.reader_dialogs import AddWordDialog, FixHeadwordDialog
+from scriptorium.ui.theme import greek_family
+
+if TYPE_CHECKING:
+    import tkinter as tk
+
+    from scriptorium.ui.word_panel import WordPanel
+
+SELECT_BG = "#3B3357"           # the word chosen
+
+
+def word_at(t: tk.Text, x: int, y: int, words: list) -> int | None:
+    """Which word of a text box is at x, y, as its number in `words`, or None if there's none. `words` are in
+    order, each a tuple that begins with where the word starts in the box and where it ends."""
+    idx = t.index(f"@{x},{y}")
+    bb = t.bbox(idx)
+    if not bb or not (bb[0] - 1 <= x <= bb[0] + bb[2] + 1 and bb[1] <= y <= bb[1] + bb[3]):
+        return None
+    r = t.count("1.0", idx, "indices")          # counts the scansion strips, as "+Nc" does
+    at = (r[0] if isinstance(r, tuple) else r) or 0
+    k = bisect.bisect_right(words, at, key=lambda w: w[0]) - 1
+    return k if k >= 0 and words[k][0] <= at < words[k][1] else None
+
+
+class TextWords:
+    """A text of the library with words to click: the base of Reader and of QuoteWords. Each has its window
+    (`top`) and its side panel (`panel`), and shows some of the text: `spans` has every word shown, as (where it
+    starts in the text box, where it ends, what's known about it). That last is a dict (its form, headword,
+    parse, level and so on) that the panel and the dialogs are given; `sel` is the chosen word's."""
+    PAGE, TEXT = "this page", "the text"                # what the Grammar tab calls them
+    top: tk.Misc
+    panel: WordPanel
+
+    def __init__(self, app, urn: str):
+        self.app, self.urn = app, urn
+        self.lib, self.lex, self.vocab = app.library, app.lexicon, app.vocab
+        self.s = app.scale
+        self.lang = lang_of_urn(urn)                    # "grc" or "la"
+        self.family = greek_family(app.root)
+        self.level_colors = level_colors(app.store)     # yours, or the usual ones
+        self.spans: list[tuple[int, int, dict]] = []
+        self.sel: dict | None = None
+        self.can_fix = True                             # can its words be given other headwords?
+        self.read()
+
+    def read(self):
+        """Read the text from the library."""
+        self.work = self.lib.work(self.urn) or {"author": "", "title": self.urn}
+        self.author_name, self.title_name = work_names(self.work)
+        self.passages = self.lib.passages(self.urn)
+        self.pages = paginate(self.passages)
+        self.page = 0
+        self.lemmas, self.morphs = self.lib.lemmas(), self.lib.morphs()
+        self.sections = self.lib.sections(self.urn)     # sections starting inside paragraphs
+
+    # ------------------------------------------------------------ its words
+    def token_info(self, pidx: int, s0: int, e0: int, lid, mid, text: str) -> dict:
+        """What's known of a word of the text: its form, headword, parse and level, with your headword fixes."""
+        lemma, lk, lpos = self.lemmas.get(lid, ("", "", ""))
+        mpos, feats = self.morphs.get(mid, ("", ""))
+        pos = mpos or lpos
+        form = text[s0:e0]
+        fk = match_key(form)
+        seq = self.passages[pidx][0]
+        info = {"form": form, "form_key": fk, "seq": seq, "orig_lemma": lemma, "orig_key": lk,
+                "orig_pos": pos, "pidx": pidx, "start": s0, "end": e0, "unit": None, "level": None}
+        lemma, lk, new_pos, fixed = self.vocab.resolve(lemma, lk, pos, fk, self.urn, seq, s0)
+        if fixed:
+            tags = [t for l, t in self.lex.morph.analyses(form, loose=True) if match_key(l) == lk]
+            feats = shared_feats(tags) if tags else (feats if new_pos == pos else "")
+        elif self.lang == "grc":            # the lemmatizer's parse, unless the form can't be that
+            new_pos, feats = possible_parse(self.lex.part("grc").morph, form, lk, pos, feats)
+        pos = new_pos
+        kind = self.vocab.kind(lemma, pos)
+        info.update(lemma=lemma, key=lk, pos=pos, feats=feats, fixed=fixed, kind=kind)
+        if kind == "word" and lk:
+            u = self.vocab.unit_for(lk, form)
+            info["unit"], info["level"] = u, self.vocab.level(u)
+            info["tag"] = f"L{info['level']}"
+        else:
+            info["tag"] = {"name": "name", "unrec": "unrec"}.get(kind, "unk")
+        return info
+
+    def find(self, pidx, start) -> int | None:
+        """Which word starts at this place in this passage, as its number in `spans`, or None."""
+        for k, (_, _, info) in enumerate(self.spans):
+            if info["pidx"] == pidx and info["start"] == start:
+                return k
+        return None
+
+    def shows(self, q) -> bool:
+        """Whether a passage that the grammar quotes (a Quote of grammar/links.py) is on the page that's showing."""
+        lo, hi = self.pages[self.page] if self.pages else (0, 0)
+        return lo <= q.pidx < hi
+
+    # what each does in its own way
+    def select(self, k: int):
+        """Choose a word, by its number in `spans`, and show it in the panel."""
+        raise NotImplementedError
+
+    def clear_selection(self):
+        """Choose no word."""
+        raise NotImplementedError
+
+    def cards_changed(self):
+        """Cards were added, edited or reviewed, or a headword fixed: show the words as they are now."""
+        raise NotImplementedError
+
+    def go_to(self, pidx: int, start: int):
+        """Show a word of the text, by its passage and where it starts there, and choose it."""
+        raise NotImplementedError
+
+    def go_to_citation(self, cite):
+        """Show what a grammar quotes from this text, or the place it names."""
+        raise NotImplementedError
+
+    # ------------------------------------------------------------ what can be done with one
+    def word_menu(self, m, info: dict):
+        """What can be done with a word."""
+        lemma = info["lemma"] or info["form"]
+        part = self.lex.part(lang_of(lemma))
+        m.add_command(label=f"Look up {lemma}", command=lambda: self.panel.show_dict(lemma, part.SMALL))
+        m.add_command(label=f"Open the {part.DICTS[part.BIG]} entry for {lemma}",
+                      command=lambda: self.panel.show_dict(lemma, part.BIG))
+        m.add_command(label=f"What {self.panel.grammar.name} has on it", command=self.panel.show_grammar)
+        if info["unit"]:
+            m.add_separator()
+            ids = self.vocab.cards.get(info["unit"], [])
+            if ids:
+                m.add_command(label="Edit its card…", command=lambda: self.edit_card(ids[0]))
+                m.add_command(label="Add another card for it…", command=self.add_selected)
+            else:
+                m.add_command(label=f"Add {self.panel.card_word(info)} to cards…", command=self.add_selected)
+            split = self.panel.split_label(info)
+            if split:
+                m.add_command(label=split, command=self.toggle_split)
+        if self.can_fix and info["kind"] in ("word", "name", "unrec"):
+            m.add_separator()
+            m.add_command(label="Choose its headword…" if info["kind"] == "unrec"
+                          else "Wrong headword? Choose another…", command=self.fix_headword)
+            if info["fixed"]:
+                m.add_command(label=f"Back to the lemmatizer's {info['orig_lemma'] or info['form']}",
+                              command=self.unfix_headword)
+        m.add_separator()
+        m.add_command(label="Copy word", command=lambda: self.copy(info["form"]))
+        m.add_command(label="Copy sentence", command=lambda: self.copy(self.context(info)[0]))
+
+    def copy(self, text: str):
+        """Put a text on the clipboard."""
+        self.top.clipboard_clear()
+        self.top.clipboard_append(text)
+
+    def add_selected(self):
+        """Open the window for adding the chosen word to your cards."""
+        if self.sel and self.sel["unit"]:
+            AddWordDialog(self, self.sel)
+
+    def edit_card(self, card_id: int):
+        """Open one of your cards to change it."""
+        card = self.app.store.get(card_id)
+        if card:
+            self.app.open_card_dialog(card=card, on_saved=self.cards_changed)
+
+    def fix_headword(self):
+        """Open the window for choosing the chosen word's headword."""
+        if self.sel and self.sel["kind"] in ("word", "name", "unrec"):
+            FixHeadwordDialog(self, self.sel)
+
+    def unfix_headword(self):
+        """Take back your choice of headword for the chosen word, here or everywhere, whichever it was made
+        for."""
+        info = self.sel
+        if not info or not info["fixed"]:
+            return
+        if info["fixed"] == "here":
+            self.app.store.set_lemma_fix(info["form_key"], info["orig_key"], None, urn=self.urn,
+                                         seq=info["seq"], start=info["start"])
+        else:
+            self.app.store.set_lemma_fix(info["form_key"], info["orig_key"], None)
+        self.app.changed()
+        self.cards_changed()
+
+    def toggle_split(self):
+        """Count the chosen form as a word of its own, or as part of its headword again."""
+        info = self.sel
+        if not info or not info["unit"]:
+            return
+        on = not self.vocab.is_split(info["key"], info["form"])
+        self.vocab.set_split(info["key"], info["form"], on)
+        self.app.changed()
+        self.cards_changed()
+
+    def context(self, info) -> tuple[str, str]:
+        """(the sentence a word is in, its citation): the same sentence a search for the
+        word shows (concordance.py)"""
+        n = len(info["form"])
+        sent, at, cite, _ = sentence_around(self.passages, info["pidx"], info["start"], n,
+                                            self.pages[self.page], self.sections)
+        sent, _ = shorten(sent, [(at, at + n)])
+        label = f"{self.author_name}, {self.title_name} {cite}".strip()
+        return sent, label

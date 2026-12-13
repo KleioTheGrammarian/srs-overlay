@@ -24,12 +24,12 @@ import sys
 
 PYTHON = "3.14"                 # the Python the program is built with (and tested on)
 PYINSTALLER = "pyinstaller==6.22.3"
-PILLOW = "pillow==12.2.0"       # JPEG pages in the manuscript window (manuscript.py)
+PILLOW = "pillow==12.2.0"       # JPEG pages in the manuscript window (ui/manuscript_window.py)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
-from version import VERSION     # noqa: E402  (the one place it's written)
+from scriptorium.version import VERSION     # noqa: E402  (the one place it's written)
 VENV = os.path.join(HERE, ".venv")
 PY = os.path.join(VENV, "Scripts", "python.exe")
 BUILD = os.path.join(HERE, "build")
@@ -60,6 +60,7 @@ def run(cmd, **kw):
 
 
 def main():
+    sys.stdout.reconfigure(errors="replace")        # Greek in a self-test's line mustn't stop the build
     if not os.path.exists(PY):
         step(f"Making the build environment (Python {PYTHON} with PyInstaller and Pillow)")
         run(["py", f"-{PYTHON}", "-m", "venv", VENV])
@@ -70,8 +71,8 @@ def main():
 
     step("Icon and version")
     os.makedirs(BUILD, exist_ok=True)
-    run([PY, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import win32; win32.write_icon(sys.argv[2])",
-         ROOT, os.path.join(BUILD, "icon.ico")])
+    run([PY, "-c", "import sys; from scriptorium.ui import win32; win32.write_icon(sys.argv[1])",
+         os.path.join(BUILD, "icon.ico")], cwd=ROOT)
     nums = ", ".join((VERSION.split(".") + ["0"] * 4)[:4])
     with open(os.path.join(BUILD, "version.txt"), "w", encoding="utf-8") as f:
         f.write(VERSION_INFO.format(v=nums, s=VERSION))
@@ -85,7 +86,7 @@ def main():
     # license of the Python inside, which also covers the libraries it carries (OpenSSL,
     # Tcl/Tk, libffi, bzip2, Zstandard, the C runtime)
     shutil.copy2(os.path.join(ROOT, "LICENSE"), os.path.join(APP, "LICENSE.txt"))
-    run([PY, os.path.join(ROOT, "credits.py")])
+    run([PY, "-m", "scriptorium.credits"], cwd=ROOT)
     shutil.copy2(os.path.join(ROOT, "CREDITS.md"), os.path.join(APP, "CREDITS.md"))
     base = subprocess.run([PY, "-c", "import sys; print(sys.base_prefix)"], capture_output=True,
                           text=True, check=True).stdout.strip()

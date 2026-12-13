@@ -1,7 +1,10 @@
 # your cards, settings, texts and built dictionaries (and their downloaded sources):
 # everything in it is made on each computer
-data/
+/data/
 
 __pycache__/
 *.pyc
 *.log
+
+# the code reference, made by maintenance/build_docs.py
+/docs/api/

@@ -22,7 +22,7 @@ DisableDirPage=auto
 PrivilegesRequired=lowest
 ; Setup never runs as administrator, so RedirectionGuard (on by default since Inno Setup
 ; 6.7) guards nothing here; and with PrivilegesRequired=lowest, Scriptorium started from the
-; last page would inherit it, which breaks installing OdyCy (see tools\install_odycy.py)
+; last page would inherit it, which breaks installing OdyCy (see scriptorium\tools\install_odycy.py)
 RedirectionGuard=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -39,6 +39,12 @@ InfoBeforeFile=installer-notice.txt
 
 [Tasks]
 Name: "desktopicon"; Description: "Put a shortcut on the desktop"; Flags: unchecked
+
+[InstallDelete]
+; from 1.2.0 and before, whose files lay elsewhere
+Type: filesandordirs; Name: "{app}\_internal\src"
+Type: filesandordirs; Name: "{app}\_internal\decks"
+Type: filesandordirs; Name: "{app}\_internal\manuscripts"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

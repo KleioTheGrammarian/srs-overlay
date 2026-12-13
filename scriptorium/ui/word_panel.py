@@ -1,0 +1,364 @@
+"""The reader's side panel: the word you chose, its card, and its entry in a dictionary or the grammar."""
+from __future__ import annotations
+
+import time
+import tkinter as tk
+from tkinter import ttk
+from typing import TYPE_CHECKING
+
+from scriptorium.core import scheduler
+from scriptorium.core.vocab import LEVEL_NAMES, norm_form, parse_unit, should_split
+from scriptorium.lang.greek import nfc
+from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
+from scriptorium.lang.parses import describe_morph
+from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
+from scriptorium.ui.grammar_tab import GrammarTab
+from scriptorium.ui.language_ui import UI
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI,
+                                  TEXT, TEXT_DIM, FlatButton, entry)
+
+if TYPE_CHECKING:
+    from scriptorium.ui.text_words import TextWords
+
+
+class WordPanel:
+    """Beside the text: a search box, the chosen word, and the Dictionary and Grammar tabs. `r` is the text
+    it's beside, a Reader or other TextWords."""
+    PAD, OVER_TABS = 18, 16                 # space at its left and right, and over the tabs
+    FIX = {"unrec": "Choose its headword…", "name": "Not a name? Choose its headword…",     # what fix_btn says
+           "word": "Wrong headword? Choose another…"}
+
+    def __init__(self, reader: TextWords, body: tk.Frame):
+        self.r, self.app = reader, reader.app
+        self.lex, self.vocab = reader.lex, reader.vocab
+        self.lang, self.family = reader.lang, reader.family
+        self.dict_name = self.lex.part(self.lang).SMALL
+        self.dict_word = ""
+        self.side_tab = "dict"              # what's open: "dict" or "grammar"
+        s = self.s = reader.s
+        self.pad = pad = int(self.PAD * s)
+        side = self.side = self.frame_in(body)
+        side.columnconfigure(0, weight=1)
+        side.rowconfigure(4, weight=1)
+        self.word_head(side)
+
+        tabs = tk.Frame(side, bg=SURFACE, padx=pad)
+        tabs.grid(row=2, column=0, sticky="ew", pady=(int(self.OVER_TABS * s), 0))
+        self.dict_chips = {}
+        for key, name in self.lex.DICTS.items():
+            c = tk.Label(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+                         padx=int(10 * s), pady=int(4 * s))
+            c.pack(side="left", padx=(0, 4))
+            c.bind("<ButtonRelease-1>", lambda e, k=key: self.show_dict(self.dict_word, k))
+            self.dict_chips[key] = c
+        self.grammar_chip = tk.Label(tabs, text="Grammar", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+                                     padx=int(10 * s), pady=int(4 * s))
+        self.grammar_chip.bind("<ButtonRelease-1>", lambda e: self.show_grammar())
+        tk.Frame(side, bg=LINE, height=1).grid(row=3, column=0, sticky="ew", padx=pad, pady=(4, 0))
+
+        self.grammar = GrammarTab(reader, side)
+        self.grammar.frame.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
+        dwrap = self.dict_wrap = tk.Frame(side, bg=SURFACE, padx=int(8 * s))
+        dwrap.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
+        dwrap.rowconfigure(0, weight=1)
+        dwrap.columnconfigure(0, weight=1)
+        d = self.dict_text = tk.Text(dwrap, wrap="word", bg=SURFACE, fg=TEXT_DIM, relief="flat", bd=0,
+                                     padx=int(10 * s), pady=int(10 * s), highlightthickness=0,
+                                     font=("Segoe UI", 10), cursor="arrow", insertwidth=0,
+                                     selectbackground=ACCENT, spacing1=1, spacing3=3)
+        d.grid(row=0, column=0, sticky="nsew")
+        dsb = ttk.Scrollbar(dwrap, orient="vertical", command=d.yview)
+        dsb.grid(row=0, column=1, sticky="ns")
+        d.configure(yscrollcommand=dsb.set)
+        fam = self.family
+        d.tag_configure("d_h", font=(fam, 15, "bold"), foreground=TEXT)
+        d.tag_configure("d_g", font=(fam, 12), foreground=TEXT)
+        d.tag_configure("d_f", font=(fam, 12), foreground=MUTED)
+        d.tag_configure("d_la", font=(fam, 12, "italic"), foreground=TEXT)      # Latin in an entry
+        d.tag_configure("d_lab", font=(fam, 12, "bold"), foreground=TEXT)
+        d.tag_configure("d_tr", font=("Segoe UI Semibold", 10), foreground="#F1CF7A")
+        d.tag_configure("d_b", font=("Segoe UI", 8), foreground=MUTED)
+        d.tag_configure("d_n", font=("Segoe UI Semibold", 10), foreground=ACCENT_HI)
+        d.tag_configure("d_", font=("Segoe UI", 10), foreground=TEXT_DIM)
+        d.tag_configure("d_title", font=F_SMALL_BOLD, foreground=MUTED, spacing1=8)
+        d.tag_configure("d_link", font=(fam, 13), foreground=ACCENT_HI, underline=True)
+        d.tag_bind("d_link", "<Enter>", lambda e: d.config(cursor="hand2"))
+        d.tag_bind("d_link", "<Leave>", lambda e: d.config(cursor="arrow"))
+        d.tag_bind("d_link", "<Button-1>", self._dict_link)
+        d.tag_bind("d_gw", "<Enter>", lambda e: d.config(cursor="hand2"))     # Greek or Latin words in an entry
+        d.tag_bind("d_gw", "<Leave>", lambda e: d.config(cursor="arrow"))
+        d.tag_bind("d_gw", "<ButtonRelease-1>", self._dict_word)
+        d.bind("<Key>", lambda e: None if (e.state & 4 and e.keysym.lower() in ("c", "a")) else "break")
+        self.show_word(None)
+        self._dict_chips()
+
+    # ------------------------------------------------------------ how it's laid out
+    def frame_in(self, body: tk.Frame) -> tk.Frame:
+        """The panel's frame, put where it goes in what it's beside."""
+        side = tk.Frame(body, bg=SURFACE, width=int(420 * self.s))
+        side.grid(row=0, column=1, sticky="ns")
+        side.grid_propagate(False)
+        return side
+
+    def word_head(self, side: tk.Frame):
+        """What's over the tabs: the search box, and what's said about the word, with its buttons."""
+        s, pad = self.s, self.pad
+        look = tk.Frame(side, bg=SURFACE, padx=pad, pady=int(14 * s))
+        look.grid(row=0, column=0, sticky="ew")
+        self.search = entry(look)
+        self.search.configure(font=(self.family, 12))
+        self.search.pack(fill="x", ipady=4, ipadx=6)
+        self._placeholder(self.search, "Look up a word…")
+        self.search.bind("<Return>", lambda e: self.lookup(self.search.get().strip()))
+
+        head = self.word_box = tk.Frame(side, bg=SURFACE, padx=pad)
+        head.grid(row=1, column=0, sticky="ew")
+        wl = int(380 * s)
+        self.w_form = tk.Label(head, bg=SURFACE, fg=TEXT, font=(self.family, 20, "bold"), anchor="w")
+        self.w_form.pack(fill="x")
+        self.w_lemma = tk.Label(head, bg=SURFACE, fg=TEXT_DIM, font=(self.family, 13), anchor="w",
+                                justify="left", wraplength=wl)
+        self.w_lemma.pack(fill="x")
+        self.w_parse = tk.Label(head, bg=SURFACE, fg=MUTED, font=F_UI, anchor="w", justify="left",
+                                wraplength=wl)
+        self.w_parse.pack(fill="x", pady=(2, 0))
+        self.w_gloss = tk.Label(head, bg=SURFACE, fg=TEXT, font=("Segoe UI", 11), anchor="w",
+                                justify="left", wraplength=wl)
+        self.w_gloss.pack(fill="x", pady=(6, 0))
+        st = tk.Frame(head, bg=SURFACE)
+        st.pack(fill="x", pady=(8, 0))
+        self.w_dot = tk.Label(st, text="●", bg=SURFACE, font=F_UI)
+        self.w_dot.pack(side="left")
+        self.w_status = tk.Label(st, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
+                                 wraplength=int(360 * s))
+        self.w_status.pack(side="left", padx=(4, 0), fill="x")
+        btns = tk.Frame(head, bg=SURFACE)
+        btns.pack(fill="x", pady=(10, 0))
+        self.card_btn = FlatButton(btns, "Add to cards", self.r.add_selected, kind="primary", font=F_SMALL,
+                                   pady=5)
+        self.card_btn.pack(side="left")
+        self.split_btn = FlatButton(btns, "", self.r.toggle_split, kind="ghost", font=F_SMALL, pady=5)
+        self.split_btn.pack(side="left", padx=(8, 0))
+        fixes = tk.Frame(head, bg=SURFACE)
+        fixes.pack(fill="x", pady=(4, 0))
+        self.fix_btn = FlatButton(fixes, "Wrong headword?", self.r.fix_headword, kind="ghost", font=F_SMALL,
+                                  pady=4, padx=8)
+        self.fix_btn.pack(side="left")
+
+    def show_buttons(self, *buttons: FlatButton):
+        """Show these of the word's buttons (card_btn, split_btn and fix_btn), and not the others."""
+        for b in (self.card_btn, self.split_btn, self.fix_btn):
+            b.pack_forget()
+            if b in buttons:
+                b.pack(side="left", padx=(8 if b is self.split_btn else 0, 0))
+
+    def _placeholder(self, e: tk.Entry, text: str):
+        def show(_=None):
+            if not e.get():
+                e.insert(0, text)
+                e.config(fg=MUTED)
+
+        def hide(_=None):
+            if e.cget("fg") == MUTED:
+                e.delete(0, "end")
+                e.config(fg=TEXT)
+
+        e.bind("<FocusIn>", hide, add="+")
+        e.bind("<FocusOut>", show, add="+")
+        show()
+
+    def card_word(self, info) -> str:
+        """What a card for this word would teach: the form itself if it's counted on its own, otherwise the
+        headword."""
+        k, f = parse_unit(info["unit"]) if info["unit"] else ("", None)
+        return info["form"] if f else (info["lemma"] or info["form"])
+
+    def split_label(self, info) -> str:
+        """What the button for counting a form on its own should say, or nothing if it makes no sense for this
+        word."""
+        if not info["unit"] or not info["lemma"]:
+            return ""
+        if norm_form(info["form"]) == norm_form(info["lemma"]):
+            return ""
+        if self.vocab.is_split(info["key"], info["form"]):
+            return f"Count {info['form']} as part of {info['lemma']}"
+        return f"Count {info['form']} as a word of its own"
+
+    def show_word(self, info, keep_dict: bool = False):
+        """Show a word from the text: its form, headword, parse and meaning, its card if there is one, and its
+        entry. None clears the panel. With keep_dict, the dictionary stays on what it's showing."""
+        if info is None:
+            self.w_form.config(text="")
+            self.w_lemma.config(text=f"Click a word in {self.r.TEXT}.")
+            big = self.lex.part(self.lang)
+            self.w_parse.config(text=f"Right-click it to open {big.DICTS[big.BIG]}, add it to your cards, or "
+                                     f"count a form like {UI[self.lang].example_form} as a word "
+                                     "of its own.")
+            self.w_gloss.config(text="")
+            self.w_dot.config(fg=SURFACE)
+            self.w_status.config(text="")
+            self.show_buttons()
+            self._show_side("", keep_dict)
+            return
+        lemma = info["lemma"] or info["form"]
+        self.w_form.config(text=info["form"])
+        same = match_key(lemma) == match_key(info["form"])
+        mine = "   (your choice)" if info["fixed"] else ""
+        self.w_lemma.config(text=("" if same else f"from  {lemma}") + (mine if not same else mine.strip()))
+        self.w_parse.config(text=describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else "")
+        self.w_gloss.config(text=self.lex.gloss(lemma) if info["pos"] != "X" else "")
+        buttons = []
+        if self.r.can_fix and info["kind"] in ("word", "name", "unrec"):
+            self.fix_btn.config(text=self.FIX[info["kind"]])
+            buttons.append(self.fix_btn)
+        if info["unit"]:
+            lvl = info["level"]
+            self.w_dot.config(fg=self.r.level_colors[lvl] or TEXT)
+            ids = self.vocab.cards.get(info["unit"], [])
+            self.w_status.config(text=self.card_status(lvl, ids, info))
+            self.card_btn.config(text="Edit card" if ids else "Add to cards")
+            self.card_btn.command = (lambda: self.r.edit_card(ids[0])) if ids else self.r.add_selected
+            buttons.append(self.card_btn)
+            split = self.split_label(info)
+            irregular = self.vocab.is_split(info["key"], info["form"]) or should_split(
+                norm_form(info["form"]), bare(info["lemma"]))
+            if split and irregular:          # every form is offered on right-click
+                self.split_btn.config(text=split)
+                buttons.append(self.split_btn)
+        else:
+            self.w_dot.config(fg=SURFACE)
+            self.w_status.config(text="A name: left out of the word counts." if info["kind"] == "name"
+                                 else f"No dictionary has the headword “{lemma}”, so this word is left out "
+                                      "of the counts." + (" Choose the right one:" if self.r.can_fix else ""))
+        self.show_buttons(*buttons)
+        self._show_side(lemma, keep_dict)
+
+    def _show_side(self, word: str, keep: bool):
+        """The open tab of the side panel, for the word chosen."""
+        if self.side_tab == "grammar":
+            self.dict_word = word
+            self.grammar.show(self.r.sel, keep)
+        elif not keep:
+            self.show_dict(word, self.dict_name)
+
+    def show_grammar(self):
+        """The Grammar tab, at the chosen word's sections (or the page's quotations)."""
+        self.side_tab = "grammar"
+        self._dict_chips()
+        self.grammar.frame.tkraise()
+        self.grammar.show(self.r.sel)
+
+    def card_status(self, lvl: int, ids: list[int], info) -> str:
+        """How well you know a word, and where its card is and when it's due."""
+        k, f = parse_unit(info["unit"])
+        what = f"{info['form']} (counted on its own)" if f else (info["lemma"] or info["form"])
+        if not ids:
+            return f"{what}: not in your cards yet."
+        card = self.app.store.get(ids[0])
+        if card is None:
+            return LEVEL_NAMES[lvl]
+        deck = card.deck.replace("::", " › ")
+        if card.sched.state == "new":
+            when = "not studied yet"
+        else:
+            gap = card.sched.due - time.time()
+            when = "due now" if gap <= 0 else f"next review in {scheduler.format_gap(gap)}"
+        more = f" (+{len(ids) - 1} more)" if len(ids) > 1 else ""
+        return f"{LEVEL_NAMES[lvl]} · {deck}{more} · {when}"
+
+    def _dict_chips(self):
+        """Light the open dictionary's chip; show only the chips of its language."""
+        lang = self.lex.for_dict(self.dict_name).LANG
+        for c in self.dict_chips.values():
+            c.pack_forget()
+        self.grammar_chip.pack_forget()
+        for k, c in list(self.dict_chips.items()) + [("grammar", self.grammar_chip)]:
+            if k != "grammar" and self.lex.for_dict(k).LANG != lang:
+                continue
+            on = k == "grammar" if self.side_tab == "grammar" else k == self.dict_name
+            c.config(bg=SURFACE_HI if on else SURFACE, fg=TEXT if on else MUTED)
+            c.pack(side="left", padx=(0, 4))
+
+    def show_dict(self, word: str, dict_name: str):
+        """Show a word's entry in a dictionary. If that one has none, the language's other dictionary is
+        tried."""
+        # a Greek word in a Latin text (or the other way round) opens its own language's dictionary
+        lang = lang_of(word) if word else self.lex.for_dict(dict_name).LANG
+        part = self.lex.part(lang)
+        if dict_name not in part.DICTS:
+            dict_name = part.SMALL
+        self.dict_name, self.dict_word = dict_name, word
+        if self.side_tab != "dict":
+            self.side_tab = "dict"
+            self.dict_wrap.tkraise()
+        self._dict_chips()
+        d = self.dict_text
+        d.configure(state="normal")
+        d.delete("1.0", "end")
+        if not word:
+            d.insert("end", "Dictionary entries show here.", ("d_",))
+            return
+        if not self.lex.available_for(lang):
+            d.insert("end", f"The {LANG_NAMES[lang]} dictionaries aren't set up yet: set them up on the Dictionaries "
+                            "page (Download and set up).", ("d_",))
+            return
+        entries = self.lex.entries(word, dict_name)
+        if not entries:
+            other = part.BIG if dict_name == part.SMALL else part.SMALL
+            name = self.lex.DICTS[dict_name]
+            if self.lex.entries(word, other):
+                d.insert("end", f"No {name} entry for {word}. ", ("d_",))
+                d.insert("end", f"Showing {self.lex.DICTS[other]}.\n\n", ("d_title",))
+                entries = self.lex.entries(word, other)
+            else:
+                d.insert("end", f"No entry for {word}.", ("d_",))
+                near = self.lex.search(word[:max(2, len(word) - 2)], 12, lang)
+                if near:
+                    d.insert("end", "\n\nClose headwords:\n", ("d_title",))
+                    for h in near:
+                        d.insert("end", h, ("d_link",))
+                        d.insert("end", "   ")
+                return
+        for n, e in enumerate(entries[:8]):
+            if n:
+                d.insert("end", "\n\n")
+            for text, style in self.lex.runs(e["id"]):
+                if style not in ("g", "f", "h") and style not in LATIN_STYLES:
+                    d.insert("end", text, (f"d_{style}",))
+                    continue
+                pos = 0
+                for m in word_links(text, style):          # each Greek or Latin word links to its own entry
+                    d.insert("end", text[pos:m.start()], (f"d_{style}",))
+                    d.insert("end", m.group(), (f"d_{style}", "d_gw"))
+                    pos = m.end()
+                d.insert("end", text[pos:], (f"d_{style}",))
+        d.yview_moveto(0)
+
+    def _dict_link(self, e):
+        idx = self.dict_text.index(f"@{e.x},{e.y}")
+        rng = self.dict_text.tag_prevrange("d_link", idx + "+1c")
+        if rng:
+            self.lookup(self.dict_text.get(*rng))
+
+    def _dict_word(self, e):
+        d = self.dict_text
+        if d.tag_ranges("sel"):
+            return
+        idx = d.index(f"@{e.x},{e.y}")
+        rng = d.tag_prevrange("d_gw", idx + "+1c")
+        if rng and d.compare(rng[0], "<=", idx):
+            word = clean_word(d.get(*rng))
+            choices = word_choices(self.lex, word, 1)
+            self.lookup(choices[0][0] if choices else word)
+
+    def lookup(self, word: str):
+        """Look up a word typed in the search box, which needn't be in the text."""
+        word = nfc(word)
+        if not word or word == "Look up a word…":
+            return
+        self.r.clear_selection()
+        self.w_form.config(text=word)
+        self.w_lemma.config(text="")
+        self.w_parse.config(text="")
+        self.w_gloss.config(text=self.lex.gloss(word))
+        self.show_dict(word, self.dict_name)

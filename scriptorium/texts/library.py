@@ -1,0 +1,259 @@
+"""library.db as the app sees it: the texts, your categories and their order, your place in each.
+(schema.py has its tables; importing/writer.py puts texts in.)"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import time
+
+from scriptorium.lang import grade
+from scriptorium.lang.languages import lang_of_urn, match_key
+from scriptorium.texts import schema
+from scriptorium.texts.shelf import Shelf
+
+# Parts of speech that don't count as vocabulary: names, unrecognised words.
+EXCLUDED_POS = {"PROPN", "X", "PUNCT", "SYM", "SPACE", ""}
+NOT_WORDS = {"PUNCT", "SYM", "SPACE", ""}
+
+
+def group_of(urn: str) -> str:
+    """'urn:cts:greekLit:tlg0032.tlg006' -> 'tlg0032'"""
+    return urn.split(":")[-1].split(".")[0]
+
+
+def both_names(greek: str, english: str) -> str:
+    """'Ξενοφῶν (Xenophon)': the Greek name first, the English in brackets."""
+    greek, english = (greek or "").strip(), (english or "").strip()
+    if greek and english and greek != english:
+        return f"{greek} ({english})"
+    return greek or english
+
+
+def work_names(w: dict) -> tuple[str, str]:
+    """(author, title) as shown: Greek first, English in brackets."""
+    return both_names(w.get("author_grc"), w.get("author")), both_names(w.get("title_grc"), w.get("title"))
+
+
+class Library(Shelf):
+    """The window's view of library.db: the texts, and as a Shelf, your categories and the
+    order you've put them in. Every write is one transaction (`with self.db:`), undone if it
+    fails: a write left half-done would keep the file locked, and the import tool, unable to
+    save, would lose every text it imported."""
+    CATEGORIES, MEMBERS, ORDER = "categories", ("category_works", "urn"), "arrangement"
+    LOOSE = ("meta", "uncategorized_collapsed")
+
+    def __init__(self, path: str):
+        self.path = path
+        self.db: sqlite3.Connection | None = None
+        self.stamp = 0                  # bumped by reload(), so caches know to refresh
+        self.reload()
+
+    def reload(self):
+        """Open library.db again and forget everything read from it, because an import has changed it. Also
+        what opens it the first time, if there is one."""
+        if self.db is not None:
+            self.db.close()
+            self.db = None
+        if os.path.exists(self.path):
+            self.db = schema.connect(self.path, wait=15)
+        self._lemmas: dict[int, tuple[str, str, str]] | None = None
+        self._morphs: dict[int, tuple[str, str]] | None = None
+        self._keys: dict[str, int] | None = None
+        self._forms: dict[str, list] = {}
+        self._unsectioned: list[str] | None = None
+        self.stamp += 1
+
+    @property
+    def available(self) -> bool:
+        """Whether there's a library with at least one text in it."""
+        return self.db is not None and bool(self.q("SELECT 1 FROM works LIMIT 1").fetchone())
+
+    # works ----------------------------------------------------------------
+    def works(self) -> list[dict]:
+        """Every imported work, with Greek names where they're known (from the
+        catalog and the author list for works imported before they were)."""
+        if self.db is None:
+            return []
+        cols = ["urn", "author", "title", "edition", "source", "n_tokens", "engine", "imported",
+                "author_grc", "title_grc", "grade_info", "parser"]
+        out = [dict(zip(cols, r)) for r in self.q(
+            f"SELECT {', '.join(cols)} FROM works ORDER BY author COLLATE NOCASE, title COLLATE NOCASE")]
+        if any(not w["author_grc"] or not w["title_grc"] for w in out):
+            names = dict(self.q("SELECT id, grc FROM names"))
+            try:
+                cat = {u: t for u, t in self.q("SELECT urn, title_grc FROM catalog WHERE title_grc != ''")}
+            except sqlite3.OperationalError:        # no catalog downloaded yet
+                cat = {}
+            for w in out:
+                w["author_grc"] = w["author_grc"] or names.get(group_of(w["urn"]), "")
+                w["title_grc"] = w["title_grc"] or cat.get(w["urn"], "")
+        return out
+
+    def work(self, urn: str) -> dict | None:
+        """One work by its urn, as works() gives it, or None if it isn't here."""
+        return next((w for w in self.works() if w["urn"] == urn), None)
+
+    def delete_work(self, urn: str):
+        """Take a text out of the library, with your place in it and its place in your categories. Your
+        headword fixes and cards aren't here, so they stay."""
+        with self.db:
+            for t in ("works", "passages", "work_forms", "positions", "category_works", "sections"):
+                self.q(f"DELETE FROM {t} WHERE urn=?", (urn,))
+            self.q("DELETE FROM arrangement WHERE item=?", (urn,))
+        self._forms.pop(urn, None)
+        self._unsectioned = None
+        self.stamp += 1
+
+    # categories and their order --------------------------------------------
+    # (what's done with them is in shelf.py)
+    def _listed(self, key=None) -> list[str]:
+        """Every text's urn, of every language, by key(work), or else by author and title."""
+        works = self.works()
+        if key:
+            works.sort(key=key)
+        return [w["urn"] for w in works]
+
+    # grades ---------------------------------------------------------------
+    def grade(self, urn: str) -> dict | None:
+        """The numbers a work's level comes from (see grade.py); {} for a text too
+        short to grade, None when it hasn't been graded yet."""
+        row = self.q("SELECT grade_info FROM works WHERE urn=?", (urn,)).fetchone() if self.db else None
+        return grade.load(row[0]) if row and row[0] else None
+
+    def compute_grade(self, urn: str, core: set[str], lang: str | None = None) -> dict:
+        """Grade a work from its own lemmatized words (against the core vocabulary
+        of its language) and keep the result."""
+        lem, mor = self.lemmas(), self.morphs()
+
+        def items():
+            for _, _, kind, text, toks in self.passages(urn):
+                keys = []
+                for _, _, lid, mid in toks:
+                    lemma, key, lpos = lem.get(lid, ("", "", ""))
+                    pos = (mor.get(mid) or ("", ""))[0] or lpos
+                    if pos in NOT_WORDS or pos == "PROPN" or not lemma or lemma[:1].isupper():
+                        continue
+                    keys.append(key)
+                yield kind, text, keys
+
+        m = grade.measure(items(), core, lang or lang_of_urn(urn)) or {}
+        if core:                            # without the dictionaries there's nothing to keep
+            with self.db:
+                self.q("UPDATE works SET grade_info=? WHERE urn=?", (json.dumps(m, separators=(",", ":")), urn))
+        return m
+
+    def engine(self) -> str:
+        """What read the headwords of the texts (see Model.engine in lang/languages.py), or nothing if the
+        file doesn't say."""
+        if self.db is None:
+            return ""
+        row = self.q("SELECT value FROM meta WHERE key='engine'").fetchone()
+        return row[0] if row else ""
+
+    # words ----------------------------------------------------------------
+    def lemmas(self) -> dict[int, tuple[str, str, str]]:
+        """lemma id -> (lemma, key, part of speech)"""
+        if self._lemmas is None:
+            self._lemmas = {} if self.db is None else {
+                i: (l, k, p or "") for i, l, k, p in self.q("SELECT id, lemma, key, pos FROM lemmas")}
+        return self._lemmas
+
+    def lemma_keys(self) -> dict[str, int]:
+        """Keys of real headwords (not unrecognised words) -> lemma id."""
+        if self._keys is None:
+            self._keys = {k: i for i, (_, k, p) in self.lemmas().items() if p not in ("X", "")}
+        return self._keys
+
+    def morphs(self) -> dict[int, tuple[str, str]]:
+        """{id: (part of speech, features)} for the parses the texts' words point to. Read once and kept."""
+        if self._morphs is None:
+            self._morphs = {} if self.db is None else {
+                i: (p, f) for i, p, f in self.q("SELECT id, pos, feats FROM morphs")}
+        return self._morphs
+
+    def work_forms(self, urn: str) -> list[tuple[int, str, str, int]]:
+        """[(lemma id, form key, part of speech, count)] for every spelling in a work."""
+        if urn not in self._forms:
+            self._forms[urn] = self.q("SELECT lemma_id, form_key, pos, count FROM work_forms "
+                                      "WHERE urn=?", (urn,)).fetchall()
+        return self._forms[urn]
+
+    def lookup(self, form: str) -> tuple[str, str] | None:
+        """Most frequent headword for a spelling, from the frequency table."""
+        if self.db is None:
+            return None
+        row = self.q("SELECT lemma, pos FROM lookup WHERE form_key=?", (match_key(form),)).fetchone()
+        return (row[0], row[1] or "") if row else None
+
+    # text -----------------------------------------------------------------
+    def passages(self, urn: str) -> list[tuple[int, str, str, str, list]]:
+        """[(seq, cite, kind, text, tokens)]; tokens are [start, end, lemma id, morph id]. Nothing if the text
+        isn't here."""
+        return [] if self.db is None else [(seq, cite or "", kind, text, json.loads(toks)) for seq, cite, kind, text, toks in self.q(
+            "SELECT seq, cite, kind, text, toks FROM passages WHERE urn=? ORDER BY seq", (urn,))]
+
+    def sections(self, urn: str) -> dict[int, list[tuple[int, str]]]:
+        """{passage seq: [(offset, section)]}: the sections that start inside a paragraph
+        (its cite is the one it starts in), in order."""
+        out: dict[int, list[tuple[int, str]]] = {}
+        if self.db is not None:
+            for seq, at, n in self.q("SELECT seq, at, n FROM sections WHERE urn=? ORDER BY seq, at", (urn,)):
+                out.setdefault(seq, []).append((at, n))
+        return out
+
+    # works read before sections inside paragraphs were kept, that have them (Stephanus-
+    # style cites: 173a). Plain sections (Xenophon's 1.1.1) were always paragraphs of their own.
+    PARSER = 2
+
+    def unsectioned(self) -> list[str]:
+        """Works to read again to see every section number (see sections)."""
+        if self._unsectioned is None:
+            self._unsectioned = [u for (u,) in self.q(
+                "SELECT urn FROM works w WHERE COALESCE(parser, 0) < ? AND EXISTS (SELECT 1 FROM passages p "
+                "WHERE p.urn = w.urn AND p.kind = 'p' AND p.cite GLOB '*[0-9][a-z]')", (self.PARSER,))] \
+                if self.db is not None else []
+        return self._unsectioned
+
+    def lines(self, urn: str) -> list[tuple[int, str, str]]:
+        """[(seq, cite, text)] of a work's verse lines and paragraphs (no headings or speakers)."""
+        if self.db is None:
+            return []
+        return [(seq, cite or "", text) for seq, cite, text in self.q(
+            "SELECT seq, cite, text FROM passages WHERE urn=? AND kind IN ('l', 'p') ORDER BY seq", (urn,))]
+
+    def position(self, urn: str) -> int:
+        """The page you were last on in a text, counted from 0."""
+        row = self.q("SELECT page FROM positions WHERE urn=?", (urn,)).fetchone() if self.db else None
+        return row[0] if row else 0
+
+    def manuscript_marks(self, urn: str, manifest: str) -> list[tuple[str, str]]:
+        """[(page, section)]: your marks in one manuscript of a text, oldest first."""
+        if self.db is None:
+            return []
+        return [tuple(r) for r in self.q("SELECT page, section FROM manuscript_marks "
+                                         "WHERE urn=? AND manifest=? ORDER BY ts, rowid", (urn, manifest))]
+
+    def set_manuscript_mark(self, urn: str, manifest: str, page: str, section: str):
+        """This page starts at this section (one mark per page: a new one replaces it)."""
+        if self.db is not None:
+            with self.db:
+                self.q("INSERT OR REPLACE INTO manuscript_marks VALUES (?, ?, ?, ?, ?)",
+                       (urn, manifest, page, section, time.time()))
+
+    def delete_manuscript_mark(self, urn: str, manifest: str, page: str):
+        """Remove your mark from a page of a manuscript."""
+        if self.db is not None:
+            with self.db:
+                self.q("DELETE FROM manuscript_marks WHERE urn=? AND manifest=? AND page=?",
+                       (urn, manifest, page))
+
+    def set_position(self, urn: str, page: int):
+        """Remember which page you're on in a text. If an import has the file locked just then, it's let go:
+        the next page turned saves it."""
+        if self.db is not None:
+            try:
+                with self.db:
+                    self.q("INSERT OR REPLACE INTO positions VALUES (?, ?, ?)", (urn, page, time.time()))
+            except sqlite3.OperationalError:    # busy just now (an import saving): kept at the next page
+                pass

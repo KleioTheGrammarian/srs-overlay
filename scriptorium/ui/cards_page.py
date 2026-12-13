@@ -1,0 +1,474 @@
+"""The Cards page: the list of a deck's cards, and the editor beside it."""
+from __future__ import annotations
+
+import time
+import tkinter as tk
+from datetime import datetime
+from tkinter import messagebox, ttk
+from typing import TYPE_CHECKING
+
+from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap, recall_chance
+from scriptorium.core.store import pretty_deck, short_deck
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, OFF_FG, ON_COLOR, RATING_COLORS,
+                                  SURFACE, SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, entry, placeholder, text_box,
+                                  typed)
+
+if TYPE_CHECKING:
+    from scriptorium.ui.manager import Manager
+
+
+FILTER_CHIPS = [("all", "All"), ("due", "Due"), ("new", "New"), ("learning", "Learning"),
+                ("review", "Review"), ("struggling", "Struggling"), ("off", "Turned off")]
+COLUMNS = [  # key, title, width, stretch
+    ("front", "Front", 230, True), ("back", "Back", 230, True), ("deck", "Deck", 120, False),
+    ("next", "Next", 72, False), ("gap", "Gap", 70, False), ("difficulty", "Difficulty", 70, False),
+    ("reps", "Reviews", 62, False), ("lapses", "Lapses", 56, False),
+]
+
+
+def one_line(text: str, limit: int = 80) -> str:
+    """A card's side on one line of the list, with ⏎ for its line breaks, cut at `limit` letters."""
+    t = " ⏎ ".join(line.strip() for line in text.splitlines() if line.strip())
+    return t if len(t) <= limit else t[: limit - 1] + "…"
+
+
+class CardsPage:
+    """The list of a deck's cards, with its search box and filters, and the Editor at its right."""
+
+    def __init__(self, mgr: Manager, parent):
+        self.mgr, self.app = mgr, mgr.app
+        s = self.s = mgr.s
+        f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
+        f.columnconfigure(0, weight=1)
+        f.rowconfigure(2, weight=1)
+        self.loaded: tuple | None = None     # (id, front, back, deck) shown in the editor
+
+        head = tk.Frame(f, bg=BG)
+        head.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.title = tk.Label(head, bg=BG, fg=TEXT, font=F_TITLE, anchor="w")
+        self.title.pack(side="left")
+        self.sub = tk.Label(head, bg=BG, fg=MUTED, font=F_UI)
+        self.sub.pack(side="left", padx=(14, 0), pady=(6, 0))
+        FlatButton(head, "Add card", lambda: self.app.open_card_dialog(deck=self.mgr.deck),
+                   kind="primary").pack(side="right")
+        FlatButton(head, "Import…", self.mgr.import_menu).pack(side="right", padx=(0, 8))
+
+        bar = tk.Frame(f, bg=BG)
+        bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(14 * s), int(10 * s)))
+        self.search = entry(bar, width=28)
+        self.search.pack(side="left", ipady=5, ipadx=6)
+        placeholder(self.search, "Search  (Ctrl+F)")
+        self.search.bind("<KeyRelease>", self._search_changed)
+        self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
+        chips = tk.Frame(bar, bg=BG)
+        chips.pack(side="left", padx=(int(14 * s), 0))
+        self.chips = {}
+        for key, text in FILTER_CHIPS:
+            c = Chip(chips, text, lambda k=key: self.set_filter(k), BG, font=F_SMALL,
+                     padx=int(9 * s), pady=int(4 * s))
+            c.pack(side="left", padx=(0, 2))
+            self.chips[key] = c
+        self.chips["all"].set(True)
+        self.count = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
+        self.count.pack(side="right")
+
+        table = tk.Frame(f, bg=SURFACE)
+        table.grid(row=2, column=0, sticky="nsew")
+        table.columnconfigure(0, weight=1)
+        table.rowconfigure(0, weight=1)
+        self.tree = ttk.Treeview(table, columns=[c[0] for c in COLUMNS], show="tree headings",
+                                 selectmode="extended")
+        # the tree column holds just the tick box: unticked = turned off
+        self.tree.column("#0", width=int(44 * s), minwidth=int(44 * s), stretch=False)
+        self.tree.heading("#0", text="On", anchor="w")
+        for key, title, width, stretch in COLUMNS:
+            self.tree.heading(key, text=title, anchor="w", command=lambda k=key: self.sort_by(k))
+            self.tree.column(key, width=int(width * s), minwidth=int(40 * s), anchor="w",
+                             stretch=stretch)
+        self.tree.tag_configure("struggling", foreground="#F2A33C")
+        self.tree.tag_configure("off", foreground=OFF_FG)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        sb = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
+        sb.grid(row=0, column=1, sticky="ns")
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self.load_editor())
+        self.tree.bind("<Delete>", lambda e: self.delete())
+        self.tree.bind("<Button-1>", self._click)
+        self.tree.bind("<space>", lambda e: (self.toggle_selected(), "break")[1])
+        self.empty = tk.Label(table, bg=SURFACE, fg=MUTED, font=("Segoe UI", 10, "italic"))
+
+        self.editor = Editor(self, f)
+        self.editor.frame.grid(row=2, column=1, sticky="nsew", padx=(int(14 * s), 0))
+        self._sort_headings()
+
+    def focus_search(self):
+        """Show this page with the cursor in its search box (Ctrl+F)."""
+        self.mgr.show_page("cards")
+        self.search.focus_set()
+
+    def search_text(self) -> str:
+        """What's typed in the search box. The grey hint in an empty one doesn't count."""
+        return typed(self.search)
+
+    def _search_changed(self, _=None):
+        if self.mgr.search_job:
+            self.frame.after_cancel(self.mgr.search_job)
+        self.mgr.search_job = self.frame.after(150, self.refresh)
+
+    def set_filter(self, key):
+        """Show only some of the cards: a key of FILTER_CHIPS."""
+        self.mgr.filter = key
+        for k, c in self.chips.items():
+            c.set(k == key)
+        self.refresh()
+
+    def sort_by(self, key):
+        """Sort by this column, or the other way round if it's sorted by it already."""
+        m = self.mgr
+        if m.sort == key:
+            m.sort_desc = not m.sort_desc
+        else:
+            m.sort, m.sort_desc = key, False
+        self._sort_headings()
+        self.refresh()
+
+    def _sort_headings(self):
+        for key, title, *_ in COLUMNS:
+            arrow = (" ▼" if self.mgr.sort_desc else " ▲") if key == self.mgr.sort else ""
+            self.tree.heading(key, text=title + arrow)
+
+    def refresh(self):
+        """Fill the list again from the cards, with the same rows chosen and at the same place. What's being
+        typed in the editor isn't lost."""
+        m, store, now = self.mgr, self.app.store, time.time()
+        deck = m.deck
+        self.title.config(text=pretty_deck(deck) if deck else "All cards")
+        st = store.stats(now, deck)
+        paused_decks = store.paused()
+        paused = deck and all(d in paused_decks for d in store.decks()
+                              if d == deck or d.startswith(deck + "::"))
+        bits = [f"{st['total']} cards", f"{st['review_due']} due", f"{st['new']} not started"]
+        if paused:
+            bits.append("turned off")
+        self.sub.config(text="  ·  ".join(bits))
+
+        sel = set(self.tree.selection())
+        yview = self.tree.yview()[0]
+        self.tree.delete(*self.tree.get_children())
+        cards = store.search(self.search_text(), deck, m.filter, m.sort, m.sort_desc, now)
+        for c in cards:
+            sc = c.sched
+            if sc.state == "new":
+                nxt, gap, diff = "new", "", ""
+            else:
+                nxt = "now" if sc.due <= now else format_gap(sc.due - now)
+                gap = format_gap(sc.interval * DAY) if sc.state == "review" else "learning"
+                diff = f"{sc.difficulty:.1f}"
+            struggling = sc.lapses >= 3 or (sc.state == "review" and sc.difficulty >= STRUGGLING_DIFFICULTY)
+            off = c.off or c.deck in paused_decks
+            tags = ("off",) if off else ("struggling",) if struggling else ()
+            self.tree.insert("", "end", iid=str(c.id), tags=tags, image=self.mgr.chk["off" if off else "on"],
+                             values=(one_line(c.front), one_line(c.back, 70), short_deck(c.deck),
+                                     nxt, gap, diff, sc.reps or "", sc.lapses or ""))
+        keep = [i for i in sel if self.tree.exists(i)]
+        if keep:
+            self.tree.selection_set(keep)
+        self.tree.yview_moveto(yview)
+        self.count.config(text=f"Showing {len(cards)}")
+        if cards:
+            self.empty.place_forget()
+        else:
+            msg = ("No cards match." if self.search_text() or m.filter != "all"
+                   else "No cards here yet. Add one, or import a file.")
+            self.empty.config(text=msg)
+            self.empty.place(relx=0.5, rely=0.35, anchor="center")
+        self.load_editor(keep_dirty=True)
+
+    def selected_ids(self) -> list[int]:
+        """The ids of the cards chosen in the list."""
+        return [int(i) for i in self.tree.selection()]
+
+    def _click(self, e):
+        """A click on a card's tick box turns it on or off (the row isn't selected)."""
+        t = self.tree
+        row = t.identify_row(e.y)
+        if not row or t.identify_element(e.x, e.y) != "image":
+            return None
+        self.set_off([int(row)], "off" not in t.item(row, "tags"))
+        return "break"
+
+    def toggle_selected(self):
+        """Turn the chosen cards off if any of them is on, otherwise on."""
+        ids = self.selected_ids()
+        if ids:
+            any_on = any("off" not in self.tree.item(str(i), "tags") for i in ids)
+            self.set_off(ids, any_on)
+
+    def set_off(self, ids: list[int], off: bool):
+        """Turn cards off or on. A card in a deck that's turned off can't be turned on alone: the page says
+        which deck to tick."""
+        store = self.app.store
+        if not off:
+            paused = store.paused()
+            blocked = sorted({c.deck for c in map(store.get, ids) if c and c.deck in paused})
+            if blocked:
+                self.count.config(text=f"{short_deck(blocked[0])} is turned off: tick it in the deck list")
+                return
+        store.set_off(ids, off)
+        self.app.changed()
+
+    def load_editor(self, keep_dirty: bool = False):
+        """Show the chosen cards in the editor. With keep_dirty, a card you've started changing stays as you
+        have it."""
+        self.editor.load(self.selected_ids(), keep_dirty)
+
+    def delete(self, ids=None):
+        """Delete these cards, or the chosen ones, after asking."""
+        ids = ids or self.selected_ids()
+        if not ids:
+            return
+        what = "this card" if len(ids) == 1 else f"these {len(ids)} cards"
+        if messagebox.askyesno("Delete", f"Delete {what} and their review history?\n"
+                               "This can't be undone.", icon="warning", parent=self.mgr.top):
+            self.app.store.delete(ids)
+            self.app.changed()
+
+
+class Editor:
+    """Right-hand panel: edit one card, or act on several."""
+
+    def __init__(self, page: CardsPage, parent):
+        self.page, self.app = page, page.app
+        s = self.s = page.s
+        f = self.frame = tk.Frame(parent, bg=SURFACE, width=int(330 * s), padx=int(16 * s),
+                                  pady=int(14 * s))
+        f.grid_propagate(False)
+        f.columnconfigure(0, weight=1)
+        f.rowconfigure(0, weight=1)
+        self.loaded = None
+
+        self.empty = tk.Label(f, text="Select a card to edit it.\nShift- or Ctrl-click to "
+                              "select several.", bg=SURFACE, fg=MUTED, font=F_UI, justify="center")
+
+        # single card
+        one = self.one = tk.Frame(f, bg=SURFACE)
+        one.columnconfigure(0, weight=1)
+        self.badge = tk.Label(one, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, anchor="w")
+        self.badge.grid(row=0, column=0, sticky="ew")
+        tk.Label(one, text="Deck", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=1, column=0, sticky="w", pady=(8, 0))
+        self.deck = ttk.Combobox(one)
+        self.deck.grid(row=2, column=0, sticky="ew", pady=(3, 8))
+        tk.Label(one, text="Front", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=3, column=0, sticky="w")
+        self.front = text_box(one, 3)
+        self.front.configure(bg=BG, font=("Segoe UI", 12))
+        self.front.grid(row=4, column=0, sticky="ew", pady=(3, 8))
+        tk.Label(one, text="Back", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=5, column=0, sticky="w")
+        self.back = text_box(one, 4)
+        self.back.configure(bg=BG)
+        self.back.grid(row=6, column=0, sticky="ew", pady=(3, 8))
+        row = tk.Frame(one, bg=SURFACE)
+        row.grid(row=7, column=0, sticky="ew")
+        btns = tk.Frame(row, bg=SURFACE)
+        btns.pack(fill="x")
+        self.save_btn = FlatButton(btns, "Save", self.save, kind="primary", pady=4)
+        self.save_btn.pack(side="left")
+        self.status = tk.Label(btns, text="Ctrl+S", bg=SURFACE, fg=MUTED, font=F_SMALL)
+        self.status.pack(side="left", padx=(10, 0))
+        # every sentence in your texts with the card's word in it (places_window.py)
+        self.find_btn = FlatButton(btns, "Find in texts", self.find_in_texts, pady=4)
+        self.find_btn.pack(side="right")
+        self.find_btn.bind("<Enter>", lambda e: self._find_hint(True), add="+")
+        self.find_btn.bind("<Leave>", lambda e: self._find_hint(False), add="+")
+        self.find_note = tk.Label(row, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
+                                  wraplength=int(290 * s))
+        self.find_unit, self.find_why = "", ""
+        for w in (self.front, self.back):
+            w.bind("<Control-s>", lambda e: (self.save(), "break")[1])
+            w.bind("<KeyRelease>", lambda e: self._dirty_hint())
+        self.deck.bind("<Control-s>", lambda e: (self.save(), "break")[1])
+
+        self.info = tk.Frame(one, bg=SURFACE)
+        self.info.grid(row=8, column=0, sticky="ew", pady=(14, 0))
+        tk.Label(one, text="HISTORY", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD).grid(
+            row=9, column=0, sticky="w", pady=(14, 4))
+        self.hist = tk.Frame(one, bg=SURFACE)
+        self.hist.grid(row=10, column=0, sticky="ew")
+        acts = tk.Frame(one, bg=SURFACE)
+        acts.grid(row=11, column=0, sticky="ew", pady=(14, 0))
+        FlatButton(acts, "Reset progress", lambda: self.reset(), kind="ghost", font=F_SMALL,
+                   padx=8, pady=3).pack(side="left")
+        FlatButton(acts, "Delete", lambda: self.page.delete(), kind="ghost", font=F_SMALL,
+                   padx=8, pady=3).pack(side="right")
+
+        # several cards
+        many = self.many = tk.Frame(f, bg=SURFACE)
+        many.columnconfigure(0, weight=1)
+        self.many_lbl = tk.Label(many, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 12), anchor="w")
+        self.many_lbl.grid(row=0, column=0, sticky="ew")
+        tk.Label(many, text="Move to deck", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(
+            row=1, column=0, sticky="w", pady=(14, 0))
+        self.move_deck = ttk.Combobox(many)
+        self.move_deck.grid(row=2, column=0, sticky="ew", pady=(3, 6))
+        FlatButton(many, "Move", self.move, pady=4).grid(row=3, column=0, sticky="w")
+        offs = tk.Frame(many, bg=SURFACE)
+        offs.grid(row=6, column=0, sticky="w", pady=(18, 0))
+        FlatButton(offs, "Turn off", lambda: self.page.set_off(self.page.selected_ids(), True),
+                   pady=4).pack(side="left")
+        FlatButton(offs, "Turn on", lambda: self.page.set_off(self.page.selected_ids(), False),
+                   pady=4).pack(side="left", padx=(6, 0))
+        FlatButton(many, "Reset progress", lambda: self.reset(), pady=4).grid(
+            row=4, column=0, sticky="w", pady=(18, 6))
+        FlatButton(many, "Delete", lambda: self.page.delete(), pady=4).grid(row=5, column=0, sticky="w")
+
+    def _show(self, which):
+        for w in (self.empty, self.one, self.many):
+            w.grid_forget()
+        if which is self.empty:
+            which.grid(row=0, column=0)
+        else:
+            which.grid(row=0, column=0, sticky="new")
+
+    def is_dirty(self) -> bool:
+        """Whether the card shown has changes you haven't saved."""
+        if not self.loaded:
+            return False
+        _, front, back, deck = self.loaded
+        return (self.front.get("1.0", "end-1c").strip() != front
+                or self.back.get("1.0", "end-1c").strip() != back
+                or self.deck.get().strip() != deck)
+
+    def _dirty_hint(self):
+        self.status.config(text="Unsaved changes" if self.is_dirty() else "Ctrl+S",
+                           fg=TEXT if self.is_dirty() else MUTED)
+
+    def load(self, ids: list[int], keep_dirty: bool = False):
+        """Show one card to edit, or what can be done with several, or a hint when there are none."""
+        decks = self.app.store.decks()
+        if not ids:
+            self.loaded = None
+            self._show(self.empty)
+            return
+        if len(ids) > 1:
+            self.loaded = None
+            self.many_lbl.config(text=f"{len(ids)} cards selected")
+            self.move_deck.config(values=decks)
+            self._show(self.many)
+            return
+        card = self.app.store.get(ids[0])
+        if not card:
+            self._show(self.empty)
+            return
+        same = self.loaded and self.loaded[0] == card.id
+        if not (same and keep_dirty and self.is_dirty()):
+            self.deck.config(values=decks)
+            self.deck.set(card.deck)
+            for w, text in ((self.front, card.front), (self.back, card.back)):
+                w.delete("1.0", "end")
+                w.insert("1.0", text)
+                w.edit_reset()
+            self.loaded = (card.id, card.front, card.back, card.deck)
+            self._dirty_hint()
+        self._info(card)
+        self._find_state(card)
+        self._show(self.one)
+
+    def _find_state(self, card):
+        """Find in texts is there for a card that teaches one Greek or Latin word, once
+        there are texts to look in; otherwise greyed out, saying why when pointed at."""
+        lib = self.app.library
+        if not lib.available:
+            unit, why = "", "Import a text on the Library page first: there's nothing to look in yet."
+        else:
+            unit = self.app.vocab.unit_of(card.id)
+            why = "" if unit else "This card isn't one Greek or Latin word, so there's nothing to look for."
+        self.find_unit, self.find_why = unit, why
+        b = self.find_btn
+        b._bg, b._hover = (SURFACE_HI, "#3B3C47") if unit else (SURFACE, SURFACE)
+        b.config(bg=b._bg, fg=TEXT if unit else MUTED, cursor="hand2" if unit else "arrow")
+        if unit:
+            self.find_note.pack_forget()
+
+    def _find_hint(self, on: bool):
+        if on and self.find_why:
+            self.find_note.config(text=self.find_why)
+            self.find_note.pack(fill="x", pady=(6, 0))
+        else:
+            self.find_note.pack_forget()
+
+    def find_in_texts(self):
+        """Open the window with every place this card's word is in your texts, or say why it can't."""
+        if not self.find_unit:
+            self._find_hint(True)
+            return
+        from scriptorium.ui.places_window import PlacesWindow
+        PlacesWindow.show(self.app, self.find_unit, self.page.mgr.top)
+
+    def _info(self, card):
+        sc, now = card.sched, time.time()
+        state = {"new": "NEW", "learning": "LEARNING", "relearning": "RELEARNING",
+                 "review": "REVIEW"}[sc.state]
+        off = " · TURNED OFF" if card.off or card.deck in self.app.store.paused() else ""
+        self.badge.config(text=f"{state}  ·  added {datetime.fromtimestamp(card.created):%d %b %Y}{off}")
+        for w in self.info.winfo_children():
+            w.destroy()
+        rows = [("Next", "not started" if sc.state == "new" else
+                 ("now" if sc.due <= now else f"in {format_gap(sc.due - now)}")),
+                ("Gap", format_gap(sc.interval * DAY) if sc.state == "review" else "—"),
+                ("Difficulty", "—" if sc.state == "new" else f"{sc.difficulty:.1f} of 10"),
+                ("Recall now", "—" if recall_chance(sc, now) is None
+                 else f"{recall_chance(sc, now) * 100:.0f}%"),
+                ("Reviews", str(sc.reps)), ("Lapses", str(sc.lapses))]
+        for i, (k, v) in enumerate(rows):
+            tk.Label(self.info, text=k, bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=i // 2, column=(i % 2) * 2,
+                                                                                 sticky="w")
+            tk.Label(self.info, text=v, bg=SURFACE, fg=TEXT, font=F_SMALL).grid(
+                row=i // 2, column=(i % 2) * 2 + 1, sticky="w", padx=(6, 18))
+        for w in self.hist.winfo_children():
+            w.destroy()
+        hist = self.app.store.history(card.id)
+        if not hist:
+            tk.Label(self.hist, text="Not reviewed yet.", bg=SURFACE, fg=MUTED, font=F_SMALL).pack(anchor="w")
+        for r in hist[:8]:
+            row = tk.Frame(self.hist, bg=SURFACE)
+            row.pack(fill="x", pady=1)
+            tk.Label(row, text=str(r["rating"]), bg=RATING_COLORS[r["rating"]], fg=ON_COLOR,
+                     font=F_SMALL_BOLD, width=3).pack(side="left")
+            when = datetime.fromtimestamp(r["ts"]).strftime("%d %b, %H:%M")
+            tk.Label(row, text=when, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL).pack(side="left", padx=(8, 0))
+            tk.Label(row, text=f"{RATING_LABELS[r['rating']]} · {band_name(r['rating'])}", bg=SURFACE,
+                     fg=MUTED, font=F_SMALL).pack(side="right")
+        if len(hist) > 8:
+            tk.Label(self.hist, text=f"and {len(hist) - 8} earlier", bg=SURFACE, fg=MUTED,
+                     font=F_SMALL).pack(anchor="w", pady=(2, 0))
+
+    def save(self):
+        """Save the card. A side left empty is refused."""
+        if not self.loaded:
+            return
+        front = self.front.get("1.0", "end-1c").strip()
+        back = self.back.get("1.0", "end-1c").strip()
+        deck = self.deck.get().strip() or "Default"
+        if not front or not back:
+            self.status.config(text="Both sides need text", fg="#EE7D45")
+            return
+        self.app.store.update_text(self.loaded[0], front, back, deck)
+        self.loaded = (self.loaded[0], front, back, deck)
+        self.app.changed()
+        self.status.config(text="Saved", fg=MUTED)
+
+    def move(self):
+        """Move the chosen cards to the deck picked."""
+        deck = self.move_deck.get().strip()
+        ids = self.page.selected_ids()
+        if deck and ids:
+            self.app.store.move(ids, deck)
+            self.app.changed()
+
+    def reset(self):
+        """Make the chosen cards new again, after asking."""
+        ids = self.page.selected_ids()
+        if ids and messagebox.askyesno("Reset progress", f"Make {len(ids)} card"
+                                       f"{'s' if len(ids) > 1 else ''} new again?",
+                                       parent=self.page.mgr.top):
+            self.app.store.reset(ids)
+            self.app.changed()
