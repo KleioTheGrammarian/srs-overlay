@@ -24,11 +24,14 @@ from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, match_key
 from scriptorium.lang.parses import CASE_NAMES, describe_morph
 from scriptorium.manuscripts import catalogue as manuscripts
-from scriptorium.texts.passages import is_verse, page_label, with_section
+from scriptorium.texts import old_copies
+from scriptorium.texts.moves import moves, page_now
+from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
 from scriptorium.texts.scansion import TextMetres
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
 from scriptorium.ui.import_dialog import ImportDialog
+from scriptorium.ui.line_box import LineBox
 from scriptorium.ui.reader_dialogs import PreReadDialog
 from scriptorium.ui.scansion_strips import ScansionStrips
 from scriptorium.ui.text_words import SELECT_BG, TextWords, word_at
@@ -41,6 +44,11 @@ DRAG_BG = "#51459A"             # what's selected by dragging
 # order the button goes through them
 BY_LEVEL, BY_CASE, PLAIN = "1", "2", "0"
 COLOR_MODES = {BY_LEVEL: "level", BY_CASE: "case", PLAIN: "off"}
+# what's said over a copy that an older version made, by what it got wrong (see Library.outdated)
+OUTDATED = {old_copies.LETTERS: "kept only the first section letter of each paragraph (a, but not b, c…)",
+            old_copies.SPEECHES: "can have left out some of its speeches",
+            old_copies.PASSAGES: "left out some of it",
+            old_copies.NUMBERS: "left out some of its line or section numbers"}
 
 
 class Reader(TextWords):
@@ -57,7 +65,9 @@ class Reader(TextWords):
         self.case_colors = case_colors(self.app.store)          # yours, or the usual ones
         mode = self.app.store.setting("reader_colors")
         self.color_mode = mode if mode in COLOR_MODES else BY_LEVEL
-        self.runs: list[tuple[int, int, int, int]] = []      # the text itself on the page (see render)
+        self.runs: list[tuple[int, int, int, int]] = []      # the text itself on the page (see render), and
+        self.shown: dict[tuple[int, int], int] = {}     # where each passage and section on it starts (see where)
+        self.alone: list[tuple[int, int, int]] | None = None    # what's shown, if it isn't the page (LineBox.alone)
         self.hover_k: int | None = None
         self._stamp = None
         self._said_until = 0.0              # how long what say() said stays at the bottom
@@ -84,6 +94,7 @@ class Reader(TextWords):
         top.bind("<Control-equal>", lambda e: self.zoom(1))
         top.bind("<Control-plus>", lambda e: self.zoom(1))
         top.bind("<Control-minus>", lambda e: self.zoom(-1))
+        top.bind("<Control-g>", lambda e: self.line_box.box.focus_set())
         top.bind("<Control-w>", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.clear_selection())
 
@@ -103,29 +114,30 @@ class Reader(TextWords):
         self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
 
     def _read_again(self):
-        """The text was imported again while it was open: show it as it is now, at the same page."""
+        """The text was imported again while it was open: show it as it is now, at the same place."""
         self.clear_selection()
-        page, saved = self.page, self.saved_page
+        before, page, saved = self.passages, self.page, self.saved_page
         self.read()
-        last = len(self.pages) - 1
-        self.page, self.saved_page = min(page, last), min(saved, last)
+        runs = moves(before, self.passages)
+        self.page, self.saved_page = (page_now(before, self.passages, runs, n) for n in (page, saved))
         self._set_out()
         self.loc.config(values=self.labels)
+        self.line_box.new_text()
         self.panel.grammar.new_text()
         self.show_page(self.page)
 
     def _check_copy(self):
-        """Say over the text if this copy of it is from before every section inside a paragraph was kept, and
-        offer to read it again."""
+        """Say over the text if an older version of the importer left something out of this copy of it, and offer to
+        read it again."""
         def show(_=None):
             if not self.top.winfo_exists():
                 return
             work = self.lib.work(self.urn)
-            if work is None or self.urn not in self.lib.unsectioned():
+            wrong = self.lib.outdated().get(self.urn)
+            if work is None or not wrong:
                 self.old_bar.grid_remove()
                 return
-            text = "An older version of Scriptorium imported this copy, and kept only the first section letter of each " \
-                   "paragraph (a, but not b, c…)."
+            text = f"An older version of Scriptorium imported this copy, and {OUTDATED[wrong]}."
             if can_read_again(self.app, work):
                 self.old_btn.pack(side="right", padx=(int(14 * self.s), 0), before=self.old_lbl)
             else:
@@ -135,7 +147,7 @@ class Reader(TextWords):
             self.old_lbl.config(text=text)
             self.old_bar.grid()
 
-        if self.urn in self.lib.unsectioned():
+        if self.urn in self.lib.outdated():
             check_model(self.app, self.lang, show)          # (reading it again depends on that)
         else:
             show()
@@ -143,22 +155,24 @@ class Reader(TextWords):
     # ------------------------------------------------------------ layout
     def _build_header(self):
         s = self.s
-        bar = tk.Frame(self.top, bg=BG, padx=int(18 * s), pady=int(10 * s))
+        bar = self.head = tk.Frame(self.top, bg=BG, padx=int(18 * s), pady=int(10 * s))
         bar.grid(row=0, column=0, sticky="ew")
-        title = tk.Label(bar, text=self.title_name, bg=BG, fg=TEXT, font=(self.family, 15, "bold"))
-        title.pack(side="left")
-        tk.Label(bar, text=self.author_name, bg=BG, fg=MUTED, font=(self.family, 12)).pack(
-            side="left", padx=(10, 0), pady=(4, 0))
         g = self.app.library.grade(self.urn)
-        lvl = grade.level(g)
-        if lvl:                       # beside the title, where it doesn't crowd the counts below
-            lv = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL, text=f"Level {grade.short(lvl)}")
-            lv.pack(side="left", padx=(14, 0), pady=(5, 0))
-            lv.bind("<Enter>", lambda e: self.status.config(text=f"Level {int(lvl)} of 10. " + grade.explain(g)))
+        self.grade = grade.level(g)
+        told = f"Level {int(self.grade)} of 10. " + grade.explain(g) if self.grade else ""
+        self.title_lbl = tk.Label(bar, text=self.title_name, bg=BG, fg=TEXT, font=(self.family, 15, "bold"), anchor="w")
+        self.author_lbl = tk.Label(bar, text=self.author_name, bg=BG, fg=MUTED, font=(self.family, 12))
+        # beside the title, where it doesn't crowd the counts below
+        self.level_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL)
+        self.level_lbl.bind("<Enter>", lambda e: self.status.config(text=told))
+        for w in (self.title_lbl, self.author_lbl):         # (they may be cut short, or left out)
+            w.bind("<Enter>", lambda e: self.status.config(text=f"{self.title_name}, {self.author_name}. {told}"))
         right = tk.Frame(bar, bg=BG)
-        right.pack(side="right", before=title)      # when there isn't room for all, the title is what's cut short
-        FlatButton(right, "Pre-read this page…", self.preread_page, font=F_SMALL, pady=4
-                   ).pack(side="right", padx=(10, 0))
+        right.pack(side="right", padx=(14, 0))      # when there isn't room for all, the title is what's cut short
+        self.title_lbl.pack(side="left")
+        bar.bind("<Configure>", lambda e: self._fit_header())
+        self.preread_btn = FlatButton(right, "Pre-read this page…", self.preread_page, font=F_SMALL, pady=4)
+        self.preread_btn.pack(side="right", padx=(10, 0))
         mss = manuscripts.shared().of(self.urn)
         if mss:                       # only for texts with a manuscript online
             ms_btn = FlatButton(right, "Manuscript", self.open_manuscript, kind="ghost", font=F_SMALL, pady=4)
@@ -172,21 +186,62 @@ class Reader(TextWords):
         self.scan_btn = FlatButton(right, "", self.toggle_scansion, kind="ghost", font=F_SMALL, pady=4)
         if self.metres:
             self.scan_btn.pack(side="right", padx=(10, 0))
-        FlatButton(right, "A+", lambda: self.zoom(1), kind="ghost", font=F_SMALL, padx=8, pady=4
-                   ).pack(side="right")
-        FlatButton(right, "A−", lambda: self.zoom(-1), kind="ghost", font=F_SMALL, padx=8, pady=4
-                   ).pack(side="right")
-        nav = tk.Frame(right, bg=BG)
+        self.size_btns = tk.Frame(right, bg=BG)
+        for sign, step in (("A−", -1), ("A+", 1)):
+            FlatButton(self.size_btns, sign, lambda step=step: self.zoom(step), kind="ghost", font=F_SMALL, padx=8,
+                       pady=4).pack(side="left")
+        nav = self.nav = tk.Frame(right, bg=BG)
         nav.pack(side="right", padx=(0, 18))
-        FlatButton(nav, "◀", lambda: self.show_page(self.page - 1), padx=10, pady=3).pack(side="left")
-        self.loc = ttk.Combobox(nav, values=self.labels, state="readonly", width=16, font=F_UI)
+        self.line_box = LineBox(self, nav)
+        self.line_box.box.pack(side="left", padx=(0, 8))
+        self.line_box.tick.pack(side="left", padx=(0, 12))
+        FlatButton(nav, "◀", lambda: self.turn(-1), padx=10, pady=3).pack(side="left")
+        self.loc = ttk.Combobox(nav, values=self.labels, state="readonly", width=15, font=F_UI)
         self.loc.pack(side="left", padx=6)
         self.loc.bind("<<ComboboxSelected>>", lambda e: self.show_page(self.loc.current()))
-        FlatButton(nav, "▶", lambda: self.show_page(self.page + 1), padx=10, pady=3).pack(side="left")
-        self.page_lbl = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL)
-        self.page_lbl.pack(side="left", padx=(8, 0))
+        FlatButton(nav, "▶", lambda: self.turn(1), padx=10, pady=3).pack(side="left")
+        self.page_lbl = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL, anchor="w")
         self._color_btn_text()
         self._scan_btn_text()
+
+    def _fit_header(self):
+        """Leave out of the header what a narrow window hasn't room for: the level, the author, then the number of
+        pages and A− A+ (Ctrl + and − do the same), and last what it is that Pre-read reads."""
+        if self.head.winfo_width() < 100:                   # it isn't showing yet
+            return
+
+        def needs(w) -> int:
+            gap = w.pack_info()["padx"] if w.winfo_manager() else 0
+            return w.winfo_reqwidth() + (sum(gap) if isinstance(gap, tuple) else 2 * gap)
+
+        optional = (self.size_btns, self.page_lbl)
+        always = [w for w in self.nav.master.pack_slaves() + self.nav.pack_slaves() if w not in (self.nav, *optional)]
+        title, after = self.title_lbl.winfo_reqwidth(), self.title_lbl
+        short = min(title, int(120 * self.s))
+        for text in (f"Pre-read {self.PAGE}…", "Pre-read…"):
+            self.preread_btn.config(text=text)
+            room = self.head.winfo_width() - 2 * int(str(self.head.cget("padx"))) - sum(map(needs, always)) - 32
+            if room >= short:
+                break
+
+        def fit(w, gap: int, least: int, **where) -> bool:
+            nonlocal room
+            fits = room - w.winfo_reqwidth() - gap >= least
+            if fits:
+                room -= w.winfo_reqwidth() + gap
+                w.pack(padx=(gap, 0), **where)
+            else:
+                w.pack_forget()
+            return fits
+
+        fit(self.size_btns, 0, short, side="right", before=self.nav)
+        fit(self.page_lbl, 8, short, side="left")
+        if fit(self.author_lbl, 10, title, side="left", after=self.title_lbl, pady=(4, 0)):
+            after = self.author_lbl
+        for text in (f"Level {grade.short(self.grade)}", f"Level {int(self.grade)}") if self.grade else ():
+            self.level_lbl.config(text=text)
+            if fit(self.level_lbl, 14, title, side="left", after=after, pady=(5, 0)):
+                break
 
     def _build_legend(self):
         s = self.s
@@ -202,7 +257,7 @@ class Reader(TextWords):
             self.legend.append(lbl)
         self.case_legend = {case: self._legend_entry(
             self.case_frame, self.case_colors[case],
-            f"{CASE_NAMES[case].capitalize()}, and how many words on this page are in it. Words that have no case, "
+            f"{CASE_NAMES[case].capitalize()}, and how many of the words below are in it. Words that have no case, "
             "or whose case isn't certain, are plain.") for case in LANGUAGES[self.lang].text.CASES}
         self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=("Segoe UI", 9, "underline"))
         self.unrec_lbl.pack(side="left")
@@ -310,6 +365,7 @@ class Reader(TextWords):
         t.tag_configure("lscan", spacing1=0)
         # the newline ending a strip's row is set tiny, so the row is as tall as the strip
         t.tag_configure("scanrow", font=("Segoe UI", 2), spacing1=int(size * 0.75 * s), spacing3=0)
+        t.tag_configure("glow", selectforeground="")        # the line gone to (line_box.py): under the next three
         t.tag_configure("hover", background=SURFACE_HI)
         t.tag_configure("selw", background=SELECT_BG)
         t.tag_raise("hover")
@@ -317,40 +373,66 @@ class Reader(TextWords):
         t.tag_raise("sel")
 
     # ------------------------------------------------------------ rendering
-    def show_page(self, n: int, remember: bool = True):
-        """Turn to page n; remember=False leaves your place in the text where it was."""
+    def show_page(self, n: int, remember: bool = True, place: int | None = None):
+        """Turn to page n; remember=False leaves your place in the text where it was. place is the line or section
+        on it that's gone to, if it's one, by its number in the text's places (line_box.py)."""
         if not self.pages:
             return
         n = max(0, min(n, len(self.pages) - 1))
-        changed = n != self.page
+        changed, before = n != self.page, self.alone
         self.page = n
+        if changed or before or place is not None:
+            self.line_box.moved(place)
         self.loc.current(n)
-        self.page_lbl.config(text=f"{n + 1} / {len(self.pages)}")
+        of = str(len(self.pages))
+        self.page_lbl.config(text=f"{n + 1} / {of}", width=2 * len(of) + 2)     # as wide as it gets: nothing moves
         self.render()
         if self.metres and self.lang == "la":
             self.metre_lbl.config(text=self.metres.describe(self.pages[self.page]))      # the poems on this page
         if changed:
-            self.text.yview_moveto(0)
             if remember:
                 self.saved_page = n
                 self.lib.set_position(self.urn, n)
             ms = getattr(self.app, "manuscript_window", None)
             if ms is not None and ms.urn == self.urn:
                 ms.follow()                         # its manuscript turns too
+        if changed or self.alone != before:
+            self.text.yview_moveto(0)
             if self.panel.side_tab == "grammar" and self.panel.grammar.info is None:
                 self.panel.grammar.show(None)             # what's quoted from this page
 
+    def turn(self, d: int):
+        """Turn a page, forward (1) or back (-1); or when only one line or section is showing, go to the next one."""
+        if self.alone:
+            self.line_box.step(d)
+        else:
+            self.show_page(self.page + d)
+
+    def _name_what_shows(self):
+        """Call what's showing a page, a section or a line, where there's something about it."""
+        unit = "page" if not self.alone else "line" if self.passages[self.alone[-1][0]][2] == "l" else "section"
+        if self.PAGE != f"this {unit}":
+            self.PAGE = f"this {unit}"
+            self._fit_header()
+            self.hint()
+
+    def shows(self, q) -> bool:
+        """Whether a passage that the grammar quotes is on the page, or in the one line or section that's showing."""
+        return any(q.covers(*part) for part in self.alone) if self.alone else super().shows(q)
+
     def render(self):
-        """Draw the page: the text, each word coloured by its level, citations, and the scansion if it's on.
-        The chosen word stays chosen."""
+        """Draw the page, or the one line or section that's to be shown of it: the text, each word coloured by its
+        level, citations, and the scansion if it's on. The chosen word stays chosen."""
         self.vocab.refresh()
+        self.alone = self.line_box.alone()
+        self._name_what_shows()
         self.panel.grammar.changed()
         self._stamp = (self.app.store.version, self.lib.stamp)
         t = self.text
         t.configure(state="normal")
         t.delete("1.0", "end")
         self.strips.clear()
-        self.spans, self.runs, self.hover_k = [], [], None
+        self.spans, self.runs, self.shown, self.hover_k = [], [], {}, None
         pos = 0
         scanning = self.scansion_on and bool(self.metres)
         room = t.winfo_width() - 2 * int(t.cget("padx")) if t.winfo_width() > 100 else 10 ** 6
@@ -368,12 +450,22 @@ class Reader(TextWords):
                 self.runs.append((pos, i, s, e - s))
                 ins(self.passages[i][3][s:e], tags)
 
-        a, b = self.pages[self.page]
-        prev_parts = None
+        parts_shown = self.alone or [(i, 0, len(self.passages[i][3])) for i in range(*self.pages[self.page])]
+        prev_parts = prev_cite = None
         inline_sp = None
         first_line = True
-        for i in range(a, b):
+        # every fifth line has its number, but every verse does that has lines of its own (the Psalms)
+        rows = [self.passages[i] for i, _, _ in parts_shown]
+        shared = sum(p[2] == q[2] == "l" and p[1] == q[1] != "" for p, q in zip(rows, rows[1:]))
+        verses = not self.verse or 5 * shared > len(rows)
+        for i, first, end in parts_shown:
             seq, cite, kind, text, toks = self.passages[i]
+            # the sections that start inside the paragraph, each shown before its first word
+            marks = self.sections.get(seq, []) if kind == "p" else []
+            if (first, end) != (0, len(text)):              # only one of them, with its number in place of the first's
+                cite = cite_at(cite, marks, first)
+                marks = [(at, n) for at, n in marks if first < at < end]
+                first = next((e0 for s0, e0, *_ in toks if s0 < first < e0), first)     # (it can start inside a word)
             if kind == "h":
                 ins(text + "\n", ("head",))
                 continue
@@ -386,7 +478,7 @@ class Reader(TextWords):
             if kind == "l":
                 tag = "l"
                 n = cite.rsplit(".", 1)[-1]
-                show = first_line or (n.isdigit() and int(n) % 5 == 0)
+                show = cite != prev_cite and (first_line or verses or n.isdigit() and int(n) % 5 == 0)
                 row = self.strips.marks_row(i, text, room) if scanning else None
                 if row:
                     at = t.index("end-1c")
@@ -394,10 +486,12 @@ class Reader(TextWords):
                     t.tag_add("scanrow", at)  # the row's spacing comes from its first place
                     pos += 1                  # an embedded window takes one place in the text
                     ins("\n", ("scanrow",))
+                self.shown[i, first] = pos
                 ins("\t" + (n if show else "") + "\t", (tag, "lnum") + (("lscan",) if row else ()))
                 first_line = False
             else:
                 tag = "p"
+                self.shown[i, first] = pos
                 parts = cite.split(".") if cite else None
                 if parts and parts != prev_parts:
                     full = prev_parts is None or parts[:-1] != prev_parts[:-1]
@@ -406,15 +500,17 @@ class Reader(TextWords):
                 if inline_sp:
                     ins(inline_sp + "  ", (tag, "spin"))
                     inline_sp = None
-            # the sections that start inside the paragraph, each shown before its first word
-            marks = self.sections.get(seq, []) if kind == "p" else []
-            cur, mi = 0, 0
+            prev_cite = cite
+            cur, mi = first, 0
             for s0, e0, lid, mid in toks:
                 if s0 < cur:
                     continue
+                if s0 >= end:
+                    break
                 while mi < len(marks) and marks[mi][0] <= s0:
                     at = max(marks[mi][0], cur)
                     put(i, cur, at, (tag,))
+                    self.shown[i, marks[mi][0]] = pos
                     ins(marks[mi][1] + " ", (tag, "cite"))
                     cur, mi = at, mi + 1
                 put(i, cur, s0, (tag,))
@@ -424,11 +520,12 @@ class Reader(TextWords):
                 self.spans.append((start, pos, info))
                 cur = e0
             for at, n in marks[mi:]:
-                at = max(at, cur)
-                put(i, cur, at, (tag,))
+                put(i, cur, max(at, cur), (tag,))
+                self.shown[i, at] = pos
                 ins(n + " ", (tag, "cite"))
-                cur = at
-            put(i, cur, len(text), (tag,))
+                cur = max(at, cur)
+            put(i, cur, end, (tag,))
+            self.shown[i, end] = pos
             ins("\n", (tag,))
             if marks:                     # the next paragraph's cite shows only if it's another
                 prev_parts = with_section(cite, marks[-1][1]).split(".")
@@ -462,7 +559,7 @@ class Reader(TextWords):
         total = len(seen)
         known = sum(counts[KNOWN_FROM:])
         incards = sum(counts[1:])
-        self.page_cov.config(text=f"This page: {total} different words · {incards} in your cards · "
+        self.page_cov.config(text=f"{self.PAGE.capitalize()}: {total} different words · {incards} in your cards · "
                                   f"{known} known" if total else "")
 
     def cards_changed(self):
@@ -528,10 +625,12 @@ class Reader(TextWords):
 
     def hint(self):
         """Show at the bottom what the mouse and keys do."""
+        self._said_until = 0.0
         big = self.lex.part(self.lang)
+        keys = f"go to the next {self.PAGE.split()[-1]}" if self.alone else "turn pages"
         self.status.config(text=f"Click a word for its dictionary entry · right-click for {big.DICTS[big.BIG]}, "
                                 "cards and more · drag over text and right-click it to save a quote · "
-                                "←/→ turn pages · Ctrl +/− text size")
+                                f"←/→ {keys} · Ctrl +/− text size")
 
     def say(self, text: str):
         """Show something at the bottom for a few seconds, whatever the mouse is over."""
@@ -580,30 +679,39 @@ class Reader(TextWords):
         k = self.find(pidx, start)
         if k is not None:
             self.select(k)
-            t, at = self.text, f"1.0+{self.spans[k][0]}c"
-
-            def pixels(a, b):
-                r = t.count(a, b, "update", "ypixels")
-                return (r[0] if isinstance(r, tuple) else r) or 0
-
-            def place(_=None):
-                # a third of the way down, with the lines before it (where its sentence starts) above
-                if t.winfo_exists():
-                    y, total = pixels("1.0", at), pixels("1.0", "end")
-                    if total:
-                        t.yview_moveto(max(0.0, (y - t.winfo_height() / 3) / total))
-                    t.see(at)
-
-            t.update_idletasks()
-            if t.winfo_ismapped():
-                place()
-            else:                       # a window just opened: once it has its size
-                def once(e):
-                    t.unbind("<Configure>", bid)
-                    place()
-                bid = t.bind("<Configure>", once, add="+")
+            self.bring_up(f"1.0+{self.spans[k][0]}c")
         self.top.deiconify()
         bring_forward(self.top)
+
+    def bring_up(self, at: str):
+        """Scroll the page to a place in the text box: a third of the way down, with the lines before it above."""
+        t = self.text
+
+        def pixels(a, b):
+            r = t.count(a, b, "update", "ypixels")
+            return (r[0] if isinstance(r, tuple) else r) or 0
+
+        def place(_=None):
+            if t.winfo_exists():
+                y, total = pixels("1.0", at), pixels("1.0", "end")
+                if total:
+                    t.yview_moveto(max(0.0, (y - t.winfo_height() / 3) / total))
+                t.see(at)
+
+        t.update_idletasks()
+        if t.winfo_ismapped():
+            place()
+        else:                       # a window just opened: once it has its size
+            def once(e):
+                t.unbind("<Configure>", bid)
+                place()
+            bid = t.bind("<Configure>", once, add="+")
+
+    def where(self, pidx: int, start: int, end: int) -> tuple[int, int] | None:
+        """Where part of a passage is in the text box, with its number: (first, after the last); None if it isn't on
+        this page. start and end are where the passage or a section of it starts, or the end of the passage."""
+        a, b = self.shown.get((pidx, start)), self.shown.get((pidx, end))
+        return None if a is None or b is None else (a, b)
 
     def clear_selection(self):
         """Choose no word, and select no text."""
@@ -732,7 +840,7 @@ class Reader(TextWords):
 
     # ------------------------------------------------------------ actions
     def page_words(self) -> list[dict]:
-        """Words on this page that aren't in your cards, in reading order."""
+        """Words on this page (or in the one section that's showing) that aren't in your cards, in reading order."""
         seen, out = set(), []
         for _, _, info in self.spans:
             u = info["unit"]
@@ -742,15 +850,15 @@ class Reader(TextWords):
         return out
 
     def preread_page(self):
-        """Offer cards for the words on this page that you have none for."""
+        """Offer cards for the words on this page, or in the one section that's showing, that you have none for."""
         infos = self.page_words()
         rows = []
         for info in infos:
             front, back = self.vocab.card_text(info["unit"], info["lemma"], info["pos"], info["form"],
                                                info["feats"])
             rows.append({"unit": info["unit"], "front": front, "back": back, "count": None})
-        title = self.work["title"]
-        PreReadDialog(self.app, self.top, f"Words on {self.title_name} {self.labels[self.page]}", rows,
+        title, where = self.work["title"], self.line_box.cite() if self.alone else self.labels[self.page]
+        PreReadDialog(self.app, self.top, f"Words on {self.title_name} {where}", rows,
                       f"Pre-read::{title}", on_done=self.cards_changed)
 
     def zoom(self, d: int):
@@ -774,6 +882,7 @@ class Reader(TextWords):
 
     def _scan_btn_text(self):
         self.scan_btn.config(text="Scansion: on" if self.scansion_on else "Scansion: off")
+        self._fit_header()
 
     def toggle_colors(self):
         """Colour words by the next thing: how well you know them, their case, nothing. It's remembered."""
@@ -803,11 +912,12 @@ class Reader(TextWords):
 
     def _color_btn_text(self):
         self.color_btn.config(text=f"Colours: {COLOR_MODES[self.color_mode]}")
+        self._fit_header()
 
     def _nav_key(self, e, d):
         if isinstance(e.widget, (tk.Entry, ttk.Combobox)):
             return
-        self.show_page(self.page + d)
+        self.turn(d)
         return "break"
 
     @property

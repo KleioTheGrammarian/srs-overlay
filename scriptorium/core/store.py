@@ -116,6 +116,7 @@ DEFAULT_SETTINGS = {
     "reader_font": "17",        # reader text size (points)
     "reader_colors": "1",       # colour words: 1 = by how well you know them, 2 = by case, 0 = not
     "reader_scansion": "1",     # mark long and short syllables over verse
+    "reader_alone": "0",        # 1 = show only the line or section gone to, not the rest of its page
     "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere
     "reading_deck": "",         # last deck words were added to from the reader
     "words_engine": "",         # lemmatizer the cached card words were worked out with
@@ -406,7 +407,7 @@ class Store:
     def lemma_fixes(self) -> list[sqlite3.Row]:
         """The headwords you've corrected in the reader: some for a form everywhere, some for one place in one
         text."""
-        return self.q("SELECT form_key, orig_key, urn, seq, start, lemma, pos FROM lemma_fixes").fetchall()
+        return self.q("SELECT form_key, orig_key, urn, seq, start, lemma, pos, created FROM lemma_fixes").fetchall()
 
     def set_lemma_fix(self, form_key: str, orig_key: str, lemma: str | None, pos: str = "",
                       urn: str = "", seq: int = -1, start: int = -1) -> None:
@@ -420,6 +421,19 @@ class Store:
             self.q("INSERT INTO lemma_fixes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                    (*where, lemma, pos, time.time()))
         self._commit()
+
+    def move_lemma_fixes(self, moved: list) -> None:
+        """Put headwords chosen for single words elsewhere in their text: [(a row of lemma_fixes(), (passage,
+        letter))], or None in place of where if the word is gone."""
+        for fix, _ in moved:                # all of them first, as one can go where another was
+            self.q("DELETE FROM lemma_fixes WHERE form_key=? AND orig_key=? AND urn=? AND seq=? AND start=?",
+                   (fix["form_key"], fix["orig_key"], fix["urn"], fix["seq"], fix["start"]))
+        for fix, at in moved:
+            if at is not None:
+                self.q("INSERT OR REPLACE INTO lemma_fixes VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                       (fix["form_key"], fix["orig_key"], fix["urn"], *at, fix["lemma"], fix["pos"], fix["created"]))
+        if moved:
+            self._commit()
 
     # due cards ----------------------------------------------------------
     def new_seen_today(self, now: float) -> int:

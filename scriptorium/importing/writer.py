@@ -10,6 +10,7 @@ from scriptorium.importing.tei import PARSER
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import lang_of_urn, match_key, word_re
 from scriptorium.texts import schema
+from scriptorium.texts.moves import moves, page_now
 
 
 class LibraryWriter:
@@ -56,11 +57,31 @@ class LibraryWriter:
                             [(k, r[0], r[1], r[3]) for k, r in lk.keyed.items()])
         self.db.commit()
 
+    def _follow(self, urn: str, after: list):
+        """Before a text's passages are replaced by these: keep your place in it, and note where they went, for what
+        the app keeps about them (core/carry.py)."""
+        db = self.db
+        before = [(*row, []) for row in db.execute(
+            "SELECT seq, COALESCE(cite, ''), kind, text FROM passages WHERE urn=? ORDER BY seq", (urn,))]
+        if not before:
+            return
+        runs = moves(before, after)
+        place = db.execute("SELECT page FROM positions WHERE urn=?", (urn,)).fetchone()
+        if place:
+            db.execute("UPDATE positions SET page=? WHERE urn=?", (page_now(before, after, runs, place[0]), urn))
+        if runs == [(0, len(before), 0, 0)]:                # nothing moved, whatever came after it
+            return
+        key = f"moved:{urn}"
+        noted = db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()     # the app hasn't seen it yet
+        steps = [*(json.loads(noted[0]) if noted else []), runs]
+        db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, json.dumps(steps)))
+
     def save_work(self, urn, meta, edition, source, passages, tokens, engine, sections=None):
         """Save a text with its words, in place of an earlier copy, and return how many words it has. Your
         place in it and your categories stay. Speaker names and headings are kept, but their words aren't
         counted."""
         db = self.db
+        self._follow(urn, [(seq, *p, []) for seq, p in enumerate(passages)])
         db.execute("DELETE FROM passages WHERE urn=?", (urn,))
         db.execute("DELETE FROM sections WHERE urn=?", (urn,))
         db.executemany("INSERT INTO sections VALUES (?, ?, ?, ?)",

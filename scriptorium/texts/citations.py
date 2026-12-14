@@ -14,6 +14,7 @@ from bisect import bisect_right
 from collections import defaultdict
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from functools import cached_property
 
 from scriptorium.lang import latin
 from scriptorium.lang.greek import WORD_RE
@@ -333,8 +334,44 @@ class Text:
             book, _, n = loc.rpartition(".")
             if _num(n):
                 self.known[book].append((_num(n), loc))
+        # numbers that run on through the books are often cited without one: the Republic's 1.343a is "343a", and a
+        # line of a comedy, 2.3.384, is "384"
+        every = [place for found in self.known.values() for place in found]
+        if "" not in self.known and len({n for n, _ in every}) > 0.98 * len(every):
+            self.known[""] = every
         for found in self.known.values():
             found.sort()
+
+    @cached_property
+    def _without_start(self) -> dict[tuple[int, str], str | None]:
+        """{(how many parts are left out, what's left): the place's whole number}, for places cited without what
+        their numbers start with: Cicero's 5.27 is 2.5.27 of the speeches against Verres. None if several could be
+        meant."""
+        out: dict[tuple[int, str], str | None] = {}
+        for loc in [*self.cites, *(loc for loc in self.marks if loc not in self.cites)]:
+            parts = loc.split(".")
+            for k in range(1, len(parts)):
+                key = k, ".".join(parts[k:])
+                out[key] = None if key in out else loc
+        return out
+
+    def _in_full(self, loc: str) -> str:
+        """A citation's number as this text has it: with the start of it, if that was left out, or else the last
+        number before it."""
+        if loc in self.marks or loc in self.cites:
+            return loc
+        book, _, n = loc.rpartition(".")
+        if book:
+            for k in range(1, self.levels):
+                if (k, loc) in self._without_start:
+                    return self._without_start[k, loc] or loc
+        found, num = self.known.get(book), _num(n)
+        if not found or not num:
+            return loc
+        k = bisect_right(found, (num, "~"))
+        if not num[1] and k < len(found) and found[k][0][0] == num[0]:          # 343, where it starts: at 343a
+            return found[k][1]
+        return found[k - 1][1] if k else loc
 
     def _word_at(self, i: int, offset: int = 0) -> int:
         j = self.first[i]
@@ -344,12 +381,7 @@ class Text:
 
     def region(self, loc: str) -> tuple[int, int] | None:
         """The words (first, after the last) at a place, as far as the text's numbers tell."""
-        if loc not in self.marks and loc not in self.cites:         # the last place before it
-            book, _, n = loc.rpartition(".")
-            found = self.known.get(book)
-            k = bisect_right(found, (_num(n), "~")) if found and _num(n) else 0
-            if k:
-                loc = found[k - 1][1]
+        loc = self._in_full(loc)
         while loc:
             if loc in self.marks and loc not in self.cites:
                 i, offset = self.marks[loc]

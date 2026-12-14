@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from scriptorium.jobs.models import can_read_again
+from scriptorium.texts import old_copies
 from scriptorium.ui import reader
 from tests import test_places_window
 
@@ -52,7 +53,7 @@ class CopyTest(unittest.TestCase):
             db.execute("UPDATE passages SET cite = '4.423e' WHERE cite = '4.424a'")
             db.executemany("INSERT INTO sections VALUES (?, ?, ?, ?)",
                            [(REPUBLIC, seq, PARAGRAPH.index(word), n) for word, n in (("δεῖ", "424a"), ("γεννᾶν", "424b"))])
-            db.execute("UPDATE works SET imported = 2, parser = 2 WHERE urn = ?", (REPUBLIC,))
+            db.execute("UPDATE works SET imported = 2, parser = 3 WHERE urn = ?", (REPUBLIC,))
         self.lib.reload()
         for r in list(self.app.readers.values()):
             r.cards_changed()
@@ -69,6 +70,52 @@ class CopyTest(unittest.TestCase):
         r.old_btn.event_generate("<ButtonRelease-1>", x=3, y=3)
         self.assertEqual(self.imports, [[REPUBLIC]])
         self.assertFalse(self.shown(self.app.open_reader(ILIAD)))           # lines have no letters to lose
+
+    def test_what_each_version_got_wrong(self):
+        """Every copy that should be read again is found, with what's wrong with it, and no other."""
+        line, para = ("l", "μῆνιν ἄειδε θεὰ"), ("p", PARAGRAPH)
+        play = [("1", *line), ("", "sp", "Χορός"), ("410", *line)]
+        texts = {"urn:cts:greekLit:play": (2, play, []), "urn:cts:latinLit:play": (2, play, []),       # (Latin ones were whole)
+                 "urn:cts:greekLit:new": (3, play, []), "urn:cts:greekLit:dialogue": (2, [("173a", *para), ("", "sp", "ΣΩ.")], []),
+                 "urn:cts:latinLit:sallust": (2, [("1", *para), ("2", *para)], [(0, 5, "2")]),
+                 "urn:cts:greekLit:plato": (2, [("173a", *para)], [(0, 5, "173b")]),
+                 "urn:cts:greekLit:john": (2, [("1.23", *para), ("", *line)], []),
+                 "urn:cts:latinLit:satires": (2, [(str(n), *line) for _ in range(3) for n in range(1, 31)], []),
+                 "urn:cts:latinLit:phi1348.abo022": (2, [("1.1", *para)], []),      # (Domitian: no sign of it in the copy)
+                 "urn:cts:latinLit:good": (2, [(str(n), *line) for n in (1, 2, 2, 3)], [])}
+        with self.lib.db as db:
+            for urn, (parser, passages, sections) in texts.items():
+                db.execute("INSERT INTO works (urn, author, title, parser) VALUES (?, '', '', ?)", (urn, parser))
+                db.executemany("INSERT INTO passages (urn, seq, cite, kind, text, toks) VALUES (?, ?, ?, ?, ?, '[]')",
+                               [(urn, i, *p) for i, p in enumerate(passages)])
+                db.executemany("INSERT INTO sections VALUES (?, ?, ?, ?)", [(urn, *s) for s in sections])
+        self.lib.reload()
+        self.assertEqual(self.lib.outdated(), {
+            REPUBLIC: old_copies.LETTERS, "urn:cts:greekLit:play": old_copies.SPEECHES,
+            "urn:cts:latinLit:phi1348.abo022": old_copies.PASSAGES,
+            **{f"urn:cts:{name}": old_copies.NUMBERS for name in ("latinLit:sallust", "greekLit:john", "latinLit:satires")}})
+        r = self.app.open_reader("urn:cts:greekLit:play")
+        self.assertIn("left out some of its speeches", r.old_lbl.cget("text"))
+        self.assertFalse(self.shown(self.app.open_reader("urn:cts:greekLit:new")))
+
+    def test_numbers_beside_the_lines(self):
+        """Every fifth line has its number. A verse that has several lines (the Psalms) has it once, at the first."""
+        line = ("l", "μῆνιν ἄειδε θεὰ")
+        texts = {"urn:cts:greekLit:homer": [(f"1.{n}", *line) for n in range(1, 12)],
+                 "urn:cts:greekLit:psalms": [(f"22.{n}", *line) for n in range(1, 4) for _ in range(3)],
+                 "urn:cts:greekLit:john": [("12.39", "p", PARAGRAPH * 9), *[("12.41", *line)] * 2, ("12.42", "p", PARAGRAPH * 9)]}
+        with self.lib.db as db:
+            for urn, passages in texts.items():
+                db.execute("INSERT INTO works (urn, author, title, parser) VALUES (?, '', '', 3)", (urn,))
+                db.executemany("INSERT INTO passages (urn, seq, cite, kind, text, toks) VALUES (?, ?, ?, ?, ?, '[]')",
+                               [(urn, i, *p) for i, p in enumerate(passages)])
+        self.lib.reload()
+        beside = {}
+        for urn in texts:
+            r = self.app.open_reader(urn)
+            got = [r.text.get(*at).strip() for at in zip(*[iter(r.text.tag_ranges("lnum"))] * 2)]
+            beside[urn.split(":")[-1]] = " ".join(got).split()
+        self.assertEqual(beside, {"homer": ["1", "5", "10"], "psalms": ["1", "2", "3"], "john": ["41"]})
 
     def test_an_open_text_that_is_imported_again_shows_the_new_copy(self):
         r, other = self.app.open_reader(REPUBLIC), self.app.open_reader(ILIAD)

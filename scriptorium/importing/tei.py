@@ -9,10 +9,13 @@ from scriptorium.lang.languages import word_re
 
 TEI = "{http://www.tei-c.org/ns/1.0}"
 # what read a work (works.parser): 2 keeps the sections that start inside a paragraph
-# (Plato's 173b–d inside a speech that starts at 173a); before, only the first was kept
-PARSER = 2
+# (Plato's 173b–d inside a speech that starts at 173a); before, only the first was kept.
+# 3 keeps what stands beside a division (the speeches of a scene with a song in it) and around verse quoted in
+# prose, and the numbers of sections that are marked inside a chapter (Sallust's 1.5) and of lines inside a section
+PARSER = 3
 SKIP = {"note", "bibl", "speaker", "head", "rdg", "sic", "orig", "del", "fw", "ref",
         "figure", "label"}
+PARAGRAPHS = {"p", "ab", "quote", "q", "sp", "lg"}
 
 
 def text_of(el, sections: bool = False) -> str:
@@ -27,6 +30,8 @@ def text_of(el, sections: bool = False) -> str:
         elif sections and tag == "milestone" and (ch.get("unit") or "").lower() == "section" and ch.get("n"):
             parts.append(f"\x00{ch.get('n').strip()}\x01")
         elif tag not in SKIP:
+            if tag == "l" and next((p for p in reversed(parts) if p), " ")[-1] not in " \t\n“‘«([":
+                parts.append(" ")               # between the words of two lines of verse quoted in prose
             parts.append(text_of(ch, sections))
         parts.append(ch.tail or "")
     return "".join(parts)
@@ -76,12 +81,23 @@ def clean(s: str) -> str:
 
 def citation_units(root) -> list[str]:
     """What a file says its citations are made of, the largest first, in small letters: ["book", "chapter",
-    "section"]."""
-    units = [r.get("unit") for r in root.iter(f"{TEI}refState") if r.get("unit")]
-    if not units:
-        pats = [c.get("n") for c in root.iter(f"{TEI}cRefPattern") if c.get("n")]
-        units = list(reversed(pats))
-    return [u.lower() for u in units]
+    "section"]. Not cards, which were how much of a text Perseus's old site showed at a time."""
+    units = [r.get("unit").lower() for r in root.iter(f"{TEI}refState") if r.get("unit")]
+    units = [u for u in units if u != "card"]
+    return units or [c.get("n").lower() for c in root.iter(f"{TEI}cRefPattern") if c.get("n")][::-1]
+
+
+def editions(root) -> list:
+    """The parts of a file that are the text itself, not a commentary or a translation beside it."""
+    body = root.find(f".//{TEI}body")
+    if body is None:
+        return []
+    divs = body.findall(f"{TEI}div")
+    if len(divs) == 1:
+        return divs
+    if any(d.get("type") == "edition" for d in divs):
+        return [d for d in divs if d.get("type") in ("edition", "textpart")]        # (a file can close it too soon)
+    return [body]
 
 
 def parse_partial(xml: bytes):
@@ -111,27 +127,71 @@ def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc",
     root = parse_partial(xml) if partial else ET.fromstring(xml)
     units = citation_units(root)
     line_unit = next((u for u in units if u in ("line", "verse", "l")), None)
-    body = root.find(f".//{TEI}body")
-    edition = body.find(f"{TEI}div") if body is not None else None
-    if edition is None:
-        return []
+    # a file can call its parts something else than it says it does (Persius's satires are "poems"), or say there are
+    # only lines. If those are numbered from beginning to end, the parts with a number are a play's songs
+    parts = {(d.get("subtype") or "").lower() for d in root.iter(f"{TEI}div") if d.get("type") == "textpart" and d.get("n")}
+    numbers = [el.get("n") for el in root.iter(f"{TEI}l") if el.get("n")]
+    to_the_end = units == [line_unit] and 2 * len(set(numbers)) > len(numbers)
+    parts = set() if parts & set(units) or to_the_end else parts - {"card"}
     out: list[tuple[str, str, str]] = []
+    last = [None, None]                 # the last section marked, and the cite of what it's in
+    # below, `at` is where an element is: [(unit, number)] from the largest down, as [("book", "1"), ("chapter", "2")]
 
-    def is_cite_div(el):
-        return (el.tag == f"{TEI}div" and el.get("type") == "textpart"
-                and (el.get("subtype") or "").lower() in units and el.get("n"))
+    def inside(at, el):
+        """Where what's in an element is."""
+        unit = (el.get("subtype" if el.get("type") == "textpart" else "type") or "").lower()
+        return at + [(unit, el.get("n"))] if el.tag == f"{TEI}div" and (unit in units or unit in parts) and el.get("n") else at
 
-    def has_textpart(el):
-        return any(c.tag == f"{TEI}div" and c.get("type") == "textpart" for c in el)
+    def has_parts(el):
+        return any(c.tag == f"{TEI}div" for c in el)
 
-    def emit(cite, kind, text, inside=None):
+    def numbered(el):
+        """Whether any of its lines have a number."""
+        return any(line.get("n") for line in el.iter(f"{TEI}l"))
+
+    def around_lines(el):
+        """Whether an element has words that aren't in a line of verse: "as Homer says", before what he says."""
+        tag = el.tag.replace(TEI, "") if isinstance(el.tag, str) else None
+        if tag is None or tag == "l" or tag in SKIP:
+            return False
+        return any(t and words.search(t) for t in (el.text, *(c.tail for c in el))) or any(map(around_lines, el))
+
+    def in_lines(el):
+        """Whether an element is verse, and not prose with some verse quoted in it: a verse of the Gospels is a
+        paragraph, even if part of it is lines of a prophet, and one of the Psalms is nothing but lines."""
+        if numbered(el) and (line_unit is not None or 2 * len(el.findall(f"{TEI}l")) > len(el)):
+            return True
+        return next(el.iter(f"{TEI}l"), None) is not None and not around_lines(el)
+
+    def emit(cite, kind, text, marks=None):
         text = clean(text)
         if text and words.search(text):
-            if inside and sections is not None:
-                sections[len(out)] = inside
-            out.append((cite, kind, text))
+            if marks and sections is not None:
+                sections[len(out)] = marks
+            out.append((".".join(cite), kind, text))
 
-    def walk_lines(el, cite):
+    def name(el, kind):
+        """A heading, or who's speaking."""
+        text = clean("".join(el.itertext()))
+        if text:
+            out.append(("", kind, text))
+
+    def line(el, at, own):
+        """A line of verse. own: the lines here have numbers. One without is cited by what it's in if they all are, or
+        if that's the smallest part there is (a fragment)."""
+        cite = [n for _, n in at]
+        if own and el.get("n"):
+            cite.append(el.get("n"))
+        elif own and not (at and units[-1] == at[-1][0]):
+            cite = []
+        emit(cite, "l", text_of(el))
+
+    def milestone(el, at):
+        """A section that's marked between paragraphs: the next one starts it."""
+        if (el.get("unit") or "").lower() == "section" and el.get("n"):
+            last[:] = el.get("n").strip(), [n for _, n in at]
+
+    def walk_lines(el, at, own):
         for ch in el:
             tag = ch.tag.replace(TEI, "") if isinstance(ch.tag, str) else ""
             if tag == "speaker":
@@ -139,78 +199,83 @@ def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc",
                 if t:
                     out.append(("", "sp", t))
             elif tag == "l":
-                n = ch.get("n")
-                emit(".".join(cite + [n]) if n else "", "l", text_of(ch))
-            elif tag in ("sp", "lg", "div", "q", "quote", "said", "p") and ch.find(f".//{TEI}l") is not None:
-                walk_lines(ch, cite + ([ch.get("n")] if is_cite_div(ch) else []))
+                line(ch, at, own)
+            elif tag and tag not in SKIP and ch.find(f".//{TEI}l") is not None:
+                if tag not in ("sp", "lg", "div") and around_lines(ch):
+                    prose_para(ch, at)
+                else:
+                    walk_lines(ch, inside(at, ch), own)
             elif tag in ("p", "ab"):
-                emit(".".join(cite), "p", text_of(ch))
+                emit([n for _, n in at], "p", text_of(ch))
 
-    def walk(el, cite):
+    def walk(el, at):
+        own = numbered(el)
         for ch in el:
-            if not isinstance(ch.tag, str):
-                continue
-            if ch.tag == f"{TEI}head":
-                t = clean("".join(ch.itertext()))
-                if t:
-                    out.append(("", "h", t))
-                continue
-            if ch.tag != f"{TEI}div":
-                continue
-            c = cite + [ch.get("n")] if is_cite_div(ch) else cite
-            if has_textpart(ch):
-                walk(ch, c)
-            else:
-                leaf(ch, c)
+            tag = ch.tag.replace(TEI, "") if isinstance(ch.tag, str) else ""
+            if tag == "head":
+                name(ch, "h")
+            elif tag == "div":
+                (walk if has_parts(ch) else leaf)(ch, inside(at, ch))
+            elif tag == "milestone":
+                milestone(ch, at)
+            # what stands beside the divisions: the speeches of a scene that has a song in it, a book's prologue
+            elif tag == "l":
+                line(ch, at, own)
+            elif tag == "sp" or tag in PARAGRAPHS and in_lines(ch):
+                walk_lines(ch, at, own)
+            elif tag in PARAGRAPHS or tag == "list":
+                prose_para(ch, at)
 
-    def leaf(ch, c):
+    def leaf(ch, at):
         """A division with the text itself in it (lines or paragraphs)."""
-        if (line_unit or ch.find(f".//{TEI}p") is None) and ch.find(f".//{TEI}l") is not None:
-            for h in ch.findall(f"{TEI}head"):
-                t = clean("".join(h.itertext()))
-                if t:
-                    out.append(("", "h", t))
-            walk_lines(ch, c)
-        else:
-            paras = [p for p in ch if isinstance(p.tag, str)
-                     and p.tag.replace(TEI, "") in ("p", "ab", "quote", "q", "sp", "lg")]
-            for h in ch.findall(f"{TEI}head"):
-                t = clean("".join(h.itertext()))
-                if t:
-                    out.append(("", "h", t))
-            if len(paras) > 1 or any(p.find(f".//{TEI}label") is not None for p in paras):
-                for p in paras:
-                    prose_para(p, c)
-            else:
-                prose_para(ch, c)
+        for h in ch.findall(f"{TEI}head"):
+            name(h, "h")
+        if in_lines(ch):
+            walk_lines(ch, at, numbered(ch))
+            return
+        tags = [p.tag.replace(TEI, "") if isinstance(p.tag, str) else "" for p in ch]
+        paras = [p for p, tag in zip(ch, tags) if tag in PARAGRAPHS]
+        if len(paras) < 2 and "l" not in tags and all(p.find(f".//{TEI}label") is None for p in paras):
+            prose_para(ch, at)
+            return
+        for p, tag in zip(ch, tags):
+            if tag in PARAGRAPHS or tag == "list":
+                prose_para(p, at)
+            elif tag == "l":                            # verse that's quoted between paragraphs
+                line(p, at, False)
+            elif tag == "milestone":
+                milestone(p, at)
 
-    last_section = [None]
-
-    def prose_para(p, cite):
-        """A prose paragraph. Dialogue speakers ('<label>ΣΩ.</label>') become an
-        'sp' item before it. Stephanus-style section milestones ('2a'): its cite is the
-        section it starts in (one before its first word, else the last one before it);
-        the ones after that are kept with where they start (sections)."""
+    def prose_para(p, at):
+        """A prose paragraph. Dialogue speakers ('<label>ΣΩ.</label>') become an 'sp' item before it. Its sections
+        can be marked by milestones: its cite is the one it starts in (one before its first word, else the last one
+        before it); the ones after that are kept with where they start (sections)."""
         label = p.find(f".//{TEI}label")
         if label is not None:
-            name = clean("".join(label.itertext()))
-            if name:
-                out.append(("", "sp", name))
+            name(label, "sp")
         text, found = split_sections(clean(text_of(p, sections=True)))
-        at_start = [n for at, n in found if at == 0]
-        sec = at_start[-1] if at_start else last_section[0]
+        at_start = [n for where, n in found if where == 0]
+        marks = [(where, n) for where, n in found if 0 < where < len(text)]
+        cite = [n for _, n in at]
+        goes_on = last[1] == cite                       # with what the last paragraph is in
+        sec = at_start[-1] if at_start else last[0]
+        its = [n for _, n in found] or [sec] * goes_on
+        if its and at and at[-1][0] != "section" and all(n.isdigit() for n in its):
+            # its sections are numbers, marked in something larger: section 5 of chapter 1 is 1.5
+            if not at_start and not goes_on:            # the chapter starts without a mark: before its first one
+                sec = str(max(int(its[0]) - 1, 0))
+            whole = cite + [sec]
+        elif sec and cite and not sec.isdigit() and (
+                sec.startswith(cite[-1])                # a page's part is in place of the page: 17a
+                # its page (Apology 18) starts inside it: it begins in the last one (17d)
+                or STEPHANUS.fullmatch(sec) and any(n.startswith(cite[-1]) for _, n in marks)):
+            whole = cite[:-1] + [sec]
+        else:
+            whole = cite
         if found:
-            last_section[0] = found[-1][1]
-        inside = [(at, n) for at, n in found if 0 < at < len(text)]
-        c = list(cite)
-        if sec and c and sec.startswith(c[-1]) and sec != c[-1]:
-            c[-1] = sec
-        elif sec and c and STEPHANUS.fullmatch(sec) and any(n.startswith(c[-1]) for _, n in inside):
-            c[-1] = sec         # its page (Apology 18) starts inside it: it begins in the last one (17d)
-        emit(".".join(c), "p", text, inside)
+            last[:] = found[-1][1], cite
+        emit(whole, "p", text, marks)
 
-    if has_textpart(edition):
-        walk(edition, [])
-    else:                           # lines or paragraphs straight in the edition (no book, chapter…)
-        leaf(edition, [])
+    for edition in editions(root):
+        (walk if has_parts(edition) else leaf)(edition, [])     # (lines or paragraphs can stand straight in it)
     return out

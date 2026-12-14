@@ -66,7 +66,8 @@ texts, call `app.changed()`, which redraws what's showing.
   order, sorting and folding, with `library_drag.py` (dragging) and `library_categories.py` (the menus).
   Each shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a database:
   `texts/library.py` is one, and `texts/quotes.py` another.
-- **Reader**: `reader.py`, with `word_panel.py` (the side panel), `grammar_tab.py`,
+- **Reader**: `reader.py`, with `word_panel.py` (the side panel), `grammar_tab.py`, `line_box.py` (the box
+  that goes to a line, and the tick that shows only that; `texts/numbering.py` lists a text's numbers and finds the one that's typed),
   `scansion_strips.py` and `reader_dialogs.py`. What's known of a word, and what can be done with one, is in
   `text_words.py`: the reader is a `TextWords`, and so are the words of a saved quote, which is how both have
   the same panel, menu and dialogs.
@@ -107,6 +108,13 @@ again at any time.
 function to `UPGRADES` that brings a file of the number before up to it. `tests/test_schema.py` checks that
 an upgraded file ends up the same as a new one.
 
+**Changing how texts are read.** When `importing/tei.py` gets something right that it got wrong before, put
+its `PARSER` up by one: every text in `library.db` has the number it was read with. `texts/old_copies.py` says
+which copies made with a lower one should be read again, and why; the reader and the Library page then offer
+it. The new copy can have passages that the old one lacked, so what's kept by its place in a text has to move:
+`texts/moves.py` works out where everything went, when the text is saved (`importing/writer.py`), and
+`core/carry.py` moves what's in `cards.db` once the app sees the new copy.
+
 `library.db` is in WAL mode, so the window can read while the import tool writes.
 
 ## Where to look for...
@@ -124,5 +132,6 @@ an upgraded file ends up the same as a new one.
 | which passages a grammar cites | `texts/citations.py` |
 | a rule of the Production page | `production/rules/`: each is a short function |
 | how a text's file is read | `importing/tei.py` |
+| which texts are offered to be read again | `texts/old_copies.py` |
 | what the windows say about a language | `ui/language_ui.py` |
 | colours and fonts | `ui/theme.py` |

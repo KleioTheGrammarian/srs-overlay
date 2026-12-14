@@ -197,6 +197,32 @@ class CitationsTest(unittest.TestCase):
         self.assertIsNone(at("18a", "ναυσ", "ταχεια"))
         self.assertIsNone(at("99", "ουδεν", "αλλο"))
 
+    def test_a_book_that_the_citation_leaves_out(self):
+        """Smyth's "P. R. 343a" is 1.343a, A&G's "Ter. And. 12" 1.2.12, and "Verr. 5.27" 2.5.27."""
+        def region(text, loc):
+            at = text.region(loc)
+            return at and [text.passages[text.at[k][0]][1] for k in (at[0], at[1] - 1)]
+
+        def passages(*cites, kind="p", text="Gallia est divisa"):
+            return [(i, c, kind, text, []) for i, c in enumerate(cites)]
+
+        plato = citations.Text("grc", passages("1.327a", "1.327c", "1.328a", "2.357a", "2.358b", text="ἀγαθὸς ἀνὴρ καλός"),
+                               {3: [(7, "357b")]})
+        self.assertEqual(region(plato, "327c"), ["1.327c"] * 2)
+        self.assertEqual(region(plato, "357b"), ["2.357a"] * 2)                 # a section inside its paragraph
+        self.assertEqual((plato.region("357b"), plato.place("357b")), ((10, 12), (3, 7)))
+        self.assertEqual(region(plato, "327b"), ["1.327a"] * 2)                 # not marked: the one before it
+        self.assertEqual(region(plato, "358"), ["2.358b"] * 2)                  # the page, where it starts
+        self.assertEqual(region(plato, "2"), ["2.357a", "2.358b"])              # the book itself
+        self.assertIsNone(region(plato, "12a"))
+        terence = citations.Text("la", passages("prologue.1", "1.1.2", "1.1.3", "1.2.12", "2.1.13", kind="l"))
+        self.assertEqual([region(terence, n)[0] for n in ("12", "13", "8")], ["1.2.12", "2.1.13", "1.1.3"])
+        verres = citations.Text("la", passages("1.1.1", "1.1.2", "2.1.1", "2.1.2", "2.5.26", "2.5.27"))
+        self.assertEqual(region(verres, "5.27"), ["2.5.27"] * 2)
+        caesar = citations.Text("la", passages("1.1", "1.2", "2.1", "2.2"))     # every book has its own chapters
+        self.assertIsNone(region(caesar, "7"))
+        self.assertEqual(region(caesar, "2"), ["2.1", "2.2"])
+
     def test_links_keep_the_text_and_its_styles(self):
         runs = [["he went ", "tr"], ["X. A. 1.2.21", "c"], [".", ""]]
         c, = citations.find("smyth", [p(*runs)])

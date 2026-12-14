@@ -345,10 +345,15 @@ goes on to the next, and the reader remembers it:
 - **Pre-read this page…** makes cards for the page's words that aren't in your cards yet.
 - **Section numbers**: each paragraph starts with the section it starts in, and a section
   that starts inside it (Plato's 173b–d, in a speech that starts at 173a) is shown, small,
-  before its first word. Texts imported by version 1.0.0, which didn't keep these, show only
-  the first (424a, but not 424b–e). Updating the app doesn't change texts you already have:
-  open one and click **Re-read** over the text, or use **Re-read** on the Library page for
-  all of them at once. Your cards, headword fixes and place in the text stay.
+  before its first word.
+- **Re-read**: a text that an older version imported can have something missing. Version
+  1.0.0 kept only the first section letter of a paragraph (424a, but not 424b–e). Versions up
+  to 1.2.2 left out the speeches next to a choral song in Greek plays (about a third of the
+  *Medea*), and the numbers of some lines and sections (Sallust's 1.5, Horace's *Satires*).
+  Updating the app doesn't change texts you already have: open one and click **Re-read**
+  over the text, or use **Re-read** on the Library page for all of them at once. Your cards,
+  headword fixes, saved quotes and place in the text stay, and move along with the words
+  they belong to.
 - **Underlined grey** words have a headword no dictionary has, so they aren't counted
   (the legend shows how many are on the page). Right-click one and **Choose its
   headword…**; for any other word, **Wrong headword? Choose another…**. The dialog
@@ -358,8 +363,20 @@ goes on to the next, and the reader remembers it:
   **Back to the lemmatizer's** undoes it.
 - **Drag** over some of the text to select it, then right-click it to **save it as a quote**
   (see *Saved quotes* below) or copy it. `Ctrl+C` copies it too, without the line numbers.
+- **Go to line…**, the box to the left of the page list, goes straight to a line of a poem or
+  a section of a prose work, which lights up for a moment. Type its number and press
+  Enter, or choose it from the list of them all, which opens at where you are. `Ctrl+G`
+  puts the cursor in the box. The number doesn't have to be typed in full: `343a` finds
+  Plato's 343a in whichever book it is, `103` is line 103 of the book you're in, `2.3` the
+  start of chapter 3 of book 2, and `343` the start of page 343. If the text doesn't mark that
+  number, it goes to the nearest one before it and says so at the bottom.
+- **Only this**, beside that box, shows only the line or section you go to and hides the rest of
+  its page. The arrows (◀ ▶ and `←`/`→`) then go from one line or section to the next, and the
+  word counts, the Grammar tab and **Pre-read** are about what's showing. Untick it, or
+  choose a page from the page list, to see the whole page again. The tick is remembered.
 - `←`/`→` or PgUp/PgDn turn pages, `Ctrl +`/`Ctrl −` change the text size.
-  The reader remembers your page in each text.
+  The reader remembers your page in each text. In a narrow window the header leaves out the
+  level, the author, the number of pages and the A− A+ buttons.
 - **Manuscript** (only for texts that have one online) opens the text in a manuscript,
   beside the reader: see below.
 
@@ -491,7 +508,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.2.2`).
+only its name and version (`Scriptorium/1.2.4`).
 
 ### Scansion
 
@@ -564,8 +581,8 @@ for Greek: it's the classical canon with careful editions; First1KGreek adds
 Hellenistic, Roman-era and Christian authors. **Greek starter set** and **Latin starter
 set** tick ten well-known works of that language to begin with. Search works in English, Greek or Latin, Greek with or
 without accents (ξενοφων finds Ξενοφῶν). A catalog from before Latin was added has no
-Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** or **with LatinCy** (or **Re-read**, for texts imported
-before section numbers inside paragraphs were kept) opens the same window with only the
+Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** or **with LatinCy** (or **Re-read**, for texts that
+an older version left something out of) opens the same window with only the
 texts to re-read listed and ticked; **Show the whole catalog** shows everything.
 **Levels in the catalog**: pick a level in the drop-down to see only texts of about that
 difficulty, or click **Level** to sort. Works in the catalog are graded from their first

@@ -14,6 +14,7 @@ import tkinter as tk
 import traceback
 
 from scriptorium.core import scheduler, shipped_decks
+from scriptorium.core.carry import carry_over
 from scriptorium.core.store import Store, seed_welcome
 from scriptorium.core.vocab import Vocab
 from scriptorium.paths import data_dir
@@ -82,6 +83,8 @@ class App:
         self.library = Library(os.path.join(self.dir, "library.db"))
         self.lexicon = Lexicon(os.path.join(self.dir, "lexicon.db"))
         self.vocab = Vocab(self.store, self.library, self.lexicon)
+        self._library_seen = self.library.stamp
+        carry_over(self.store, self.library)        # (texts imported just before the app was closed)
         self.readers: dict = {}           # urn -> open Reader
         self.import_job = None            # a running text import (jobs/tools.py: ImportJob)
         self.quitting = False
@@ -285,6 +288,9 @@ class App:
 
     def changed(self, refresh_manager: bool = True):
         """Something changed: update tray tooltip, menu and manager."""
+        if self.library.stamp != self._library_seen:            # texts were imported
+            self._library_seen = self.library.stamp
+            carry_over(self.store, self.library)
         now = time.time()
         due = self.store.due_count(now)
         seen = self.store.seen_due_count(now)

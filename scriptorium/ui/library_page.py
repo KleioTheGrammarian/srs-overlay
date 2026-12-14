@@ -10,6 +10,7 @@ from tkinter import messagebox
 from scriptorium.jobs.models import can_read_again, check_models, model_ok
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
+from scriptorium.texts import old_copies
 from scriptorium.texts.library import work_names
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.language_ui import UI
@@ -21,6 +22,10 @@ from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F
 
 ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words",
                 "latincy": "with LatinCy"}
+# what reading a copy again brings back, by what the version that made it got wrong (see Library.outdated)
+GOT_BACK = {old_copies.SPEECHES: "the speeches it left out of plays", old_copies.PASSAGES: "passages it left out",
+            old_copies.NUMBERS: "missing line and section numbers",
+            old_copies.LETTERS: "every section letter inside a paragraph (173b, 173c…)"}
 
 
 class LibraryPage:
@@ -272,15 +277,14 @@ class LibraryPage:
         works = {w["urn"]: w for w in lib.works() if lang_of_urn(w["urn"]) in langs}
         best = lambda u: works[u]["engine"] == LANGUAGES[lang_of_urn(u)].model.engine       # noqa: E731
         loads = lambda u: model_ok(self.app, lang_of_urn(u))     # noqa: E731
-        # read before the sections inside a paragraph were kept (Plato's 173b–d)
-        unsectioned = [u for u in lib.unsectioned() if u in works]
+        outdated = {u: wrong for u, wrong in lib.outdated().items() if u in works}      # read by an older version
 
         def show(ok):
             if not self.frame.winfo_exists():
                 return
             busy = getattr(self.app, "import_job", None)
             old = [u for u in works if loads(u) and not best(u)]        # read without the model there is now
-            again = [u for u in unsectioned if can_read_again(self.app, works[u])]
+            again = [u for u in outdated if can_read_again(self.app, works[u])]
             if old and not busy:
                 names = " and ".join(LANGUAGES[lang].model.name for lang in langs if any(lang_of_urn(u) == lang for u in old))
                 self.banner_lbl.config(text=f"{names} {'are' if ' and ' in names else 'is'} installed. Re-read "
@@ -292,8 +296,11 @@ class LibraryPage:
                 self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))
             elif again and not busy:
                 n = len(again)
-                self.banner_lbl.config(text=f"Re-read {n} text{'s' if n != 1 else ''} to see every section "
-                                            "number inside a paragraph (173b, 173c…), not just the first.")
+                wrong = {outdated[u] for u in again}
+                *some, last = [GOT_BACK[x] for x in GOT_BACK if x in wrong]
+                why = ", ".join(some) + " and " * bool(some) + last
+                self.banner_lbl.config(text=f"Re-read {n} text{'s' if n != 1 else ''} that an older version of "
+                                            f"Scriptorium imported, to get back {why}.")
                 self.banner_btn.config(text="Re-read")
                 self.banner_btn.command = lambda: self.open_import(urns=again)
                 self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))

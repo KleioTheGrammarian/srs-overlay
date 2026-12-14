@@ -265,6 +265,26 @@ class LibraryPageTest(unittest.TestCase):
         self.assertEqual(self.shown(), ["Gallic War", "Apology", "Republic"])
         self.assertIn("Your cards stay as they are", self.asked[-1])
 
+    def test_texts_an_older_version_read_are_offered_again(self):
+        """Until they have been: the Apology has section letters, and the Gallic War paragraphs without a number."""
+        with self.lib.db as db:
+            db.execute("UPDATE passages SET cite = '' WHERE urn = ?", (GAUL,))
+            db.execute("UPDATE works SET parser = 3 WHERE urn = ?", (REPUBLIC,))
+        self.lib.reload()
+        self.page.refresh()
+        self.settle()
+        self.assertTrue(self.page.banner.winfo_manager())
+        self.assertIn("Re-read 2 texts", self.page.banner_lbl.cget("text"))
+        self.assertIn("missing line and section numbers and every section letter", self.page.banner_lbl.cget("text"))
+        with mock.patch.object(self.page, "open_import") as again:
+            self.page.banner_btn.command()
+        self.assertEqual(sorted(again.call_args.kwargs["urns"]), sorted([APOLOGY, GAUL]))
+        with self.lib.db as db:
+            db.execute("UPDATE works SET parser = 3")
+        self.lib.reload()
+        self.page.refresh()
+        self.assertFalse(self.page.banner.winfo_manager())
+
     def test_an_empty_library_offers_the_starter_texts(self):
         for urn in TEXTS:
             self.lib.delete_work(urn)

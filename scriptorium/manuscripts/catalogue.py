@@ -195,6 +195,8 @@ class Placement:
         newest = []
         for canvas, sec in own:                             # oldest first
             i = manifest.index_of(canvas)
+            if sec not in at:       # a whole chapter (5), in a text that has been read again and has its sections (5.1)
+                sec = next((x for x in at if x.startswith(sec + ".")), sec)
             if i is not None and sec in at:
                 self.marks[i] = (sec, "yours")
                 newest.insert(0, i)

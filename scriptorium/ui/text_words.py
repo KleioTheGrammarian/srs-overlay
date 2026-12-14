@@ -209,9 +209,9 @@ class TextWords:
     def context(self, info) -> tuple[str, str]:
         """(the sentence a word is in, its citation): the same sentence a search for the
         word shows (concordance.py)"""
-        n = len(info["form"])
-        sent, at, cite, _ = sentence_around(self.passages, info["pidx"], info["start"], n,
-                                            self.pages[self.page], self.sections)
+        n, i = len(info["form"]), info["pidx"]
+        page = next((a, b) for a, b in self.pages if a <= i < b)
+        sent, at, cite, _ = sentence_around(self.passages, i, info["start"], n, page, self.sections)
         sent, _ = shorten(sent, [(at, at + n)])
         label = f"{self.author_name}, {self.title_name} {cite}".strip()
         return sent, label

@@ -224,6 +224,10 @@ class PlacementTest(unittest.TestCase):
         pl = self.place({"range": ["p2", "p6"]}, own=[("c4", "A")])    # A on p4, not p2: the mark wins
         self.assertEqual(pl.page_of(0), (4, True))
 
+    def test_yours_at_a_chapter_that_has_its_sections_now(self):
+        pl = self.place({}, own=[("c4", "5"), ("c6", "7")], at={"4.1": 0, "5.1": 100, "5.2": 150, "57.1": 300})
+        self.assertEqual(pl.marks, {4: ("5.1", "yours")})
+
     def test_unknown_pages_and_sections_are_left_out(self):
         pl = self.place({"marks": [["p99", "A"], ["p3", "Z"], "junk", ["p4"]]}, own=[("c99", "B"), ("c2", "Z")])
         self.assertEqual(pl.marks, {})

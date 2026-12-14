@@ -10,6 +10,7 @@ import time
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn, match_key
 from scriptorium.texts import schema
+from scriptorium.texts.old_copies import old_copies
 from scriptorium.texts.shelf import Shelf
 
 # Parts of speech that don't count as vocabulary: names, unrecognised words.
@@ -61,7 +62,7 @@ class Library(Shelf):
         self._morphs: dict[int, tuple[str, str]] | None = None
         self._keys: dict[str, int] | None = None
         self._forms: dict[str, list] = {}
-        self._unsectioned: list[str] | None = None
+        self._outdated: dict[str, str] | None = None
         self.stamp += 1
 
     @property
@@ -202,18 +203,25 @@ class Library(Shelf):
                 out.setdefault(seq, []).append((at, n))
         return out
 
-    # works read before sections inside paragraphs were kept, that have them (Stephanus-
-    # style cites: 173a). Plain sections (Xenophon's 1.1.1) were always paragraphs of their own.
-    PARSER = 2
+    def outdated(self) -> dict[str, str]:
+        """{urn: what's wrong} for the copies of texts that should be imported again, because the version that did it
+        left something out (see texts/old_copies.py)."""
+        if self._outdated is None:
+            self._outdated = {} if self.db is None else old_copies(self.db)
+        return self._outdated
 
-    def unsectioned(self) -> list[str]:
-        """Works to read again to see every section number (see sections)."""
-        if self._unsectioned is None:
-            self._unsectioned = [u for (u,) in self.q(
-                "SELECT urn FROM works w WHERE COALESCE(parser, 0) < ? AND EXISTS (SELECT 1 FROM passages p "
-                "WHERE p.urn = w.urn AND p.kind = 'p' AND p.cite GLOB '*[0-9][a-z]')", (self.PARSER,))] \
-                if self.db is not None else []
-        return self._unsectioned
+    def moved(self) -> dict[str, list]:
+        """The texts whose passages moved when they were imported again, and where they went: for each time, as
+        texts/moves.py has it. Until forget_moves(), which is for when what's kept about their places follows."""
+        if self.db is None:
+            return {}
+        return {key.split(":", 1)[1]: json.loads(value)
+                for key, value in self.q("SELECT key, value FROM meta WHERE key GLOB 'moved:*'")}
+
+    def forget_moves(self, urn: str):
+        """What's kept about places in this text is being moved: take it off the list."""
+        with self.db:
+            self.q("DELETE FROM meta WHERE key=?", (f"moved:{urn}",))
 
     def lines(self, urn: str) -> list[tuple[int, str, str]]:
         """[(seq, cite, text)] of a work's verse lines and paragraphs (no headings or speakers)."""
