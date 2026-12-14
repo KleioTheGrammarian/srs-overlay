@@ -20,6 +20,7 @@ Write a module for its alphabet, next to `greek.py` and `latin.py`, with the sam
 | `tokenize(text)` | a text's words, with where each starts and ends |
 | `headword_from_card(front)` | the headword on the front of a card |
 | `TENSES`, `POS_NAMES` | what a parse calls things |
+| `CASES` | its cases, in order; a new one also needs a name in `lang/parses.py` and a colour in `core/vocab.py` |
 
 Then add a `Language` to `lang/languages.py`. That's where its code, its names, its texts' namespace, its
 grammar and its model are.

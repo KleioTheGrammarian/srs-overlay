@@ -93,5 +93,27 @@ class TitlesTest(unittest.TestCase):
                          ("Aeneis", "Vergil", "P. Vergilius Maro", 1))
 
 
+# the Republic at 4.424a: 423e is still running when the page's division starts, and the letters come inside it
+REPUBLIC = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><encodingDesc><refsDecl><refState unit="book"/>
+<refState unit="section"/></refsDecl></encodingDesc></teiHeader><text><body><div type="edition">
+<div type="textpart" subtype="book" n="4">
+<div type="textpart" subtype="section" n="423"><p><milestone unit="section" n="423a"/>ἕως ἂν <milestone unit="section"
+ n="423e"/> πάντα φαῦλα.</p></div>
+<div type="textpart" subtype="section" n="424"><p><milestone unit="para"/>τὴν παιδείαν, ὅτι <milestone unit="page"
+ n="424"/><milestone unit="section" n="424a"/>
+δεῖ ταῦτα. <milestone unit="section" n="424b"/> γεννᾶν. <milestone unit="section" n="424c"/> μὴ πολλάκις.</p></div>
+</div></div></body></text></TEI>""".encode()
+
+
+class RepublicTest(unittest.TestCase):
+    def test_every_letter_of_a_page_is_kept(self):
+        marks = {}
+        passages = parse_tei(REPUBLIC, sections=marks)
+        self.assertEqual([cite for cite, _, _ in passages], ["4.423a", "4.423e"])
+        text = passages[1][2]
+        self.assertEqual([(n, text[at:].split()[0]) for at, n in marks[1]],
+                         [("424a", "δεῖ"), ("424b", "γεννᾶν."), ("424c", "μὴ")])
+
+
 if __name__ == "__main__":
     unittest.main()

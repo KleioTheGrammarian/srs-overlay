@@ -23,6 +23,7 @@ MAY_IMPORT = {
     "core": {"lang", "texts"},
     "texts": {"lang", "core"},
     "grammar": {"lang", "texts"},
+    "speech": {"lang", "texts"},
     "manuscripts": set(),
     "production": {"lang", "grammar"},
     "importing": {"lang", "texts", "production", "toolrun"},

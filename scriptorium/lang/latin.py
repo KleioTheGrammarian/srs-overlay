@@ -149,3 +149,4 @@ def _genitive_of(head: str, second: str) -> bool:
 TENSES = {("Past", "Imp"): "imperfect", ("Past", "Perf"): "perfect", ("Past", None): "perfect",
           ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect", ("Pqp", "Perf"): "pluperfect"}
 POS_NAMES = {"DET": "adjective"}        # no article: hic, omnis
+CASES = ("Nom", "Gen", "Dat", "Acc", "Abl", "Voc", "Loc")       # in the order a grammar lists them

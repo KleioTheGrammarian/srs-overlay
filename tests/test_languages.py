@@ -8,12 +8,13 @@ import unittest
 
 from scriptorium.core import mnemotype
 from scriptorium.core.store import DEFAULT_SETTINGS
+from scriptorium.core.vocab import CASE_COLORS
 from scriptorium.grammar import books, links
 from scriptorium.importing.importers import IMPORTERS
 from scriptorium.importing.sources import SOURCE_LANG, SOURCE_NAMES, SOURCES, STARTERS, TREES
 from scriptorium.jobs.setup import MODEL_STEPS, STEPS
 from scriptorium.lang.languages import (LANGUAGES, bare, lang_of, lang_of_urn, match_key, sort_key, word_re)
-from scriptorium.lang.parses import describe_morph
+from scriptorium.lang.parses import CASE_NAMES, case_of, describe_morph
 from scriptorium.production import checker, reading
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.ui import dictionary_page, import_dialog, mnemotype_page
@@ -45,8 +46,16 @@ class TablesTest(unittest.TestCase):
     def test_every_language_module_has_the_same_functions(self):
         for l in LANGUAGES.values():
             for name in ("LETTER", "WORD_RE", "match_key", "bare", "sort_key", "tokenize", "headword_from_card",
-                         "TENSES", "POS_NAMES"):
+                         "TENSES", "POS_NAMES", "CASES"):
                 self.assertTrue(hasattr(l.text, name), f"{l.text.__name__} has no {name}")
+
+    def test_every_case_has_a_name_a_colour_and_a_word_to_show_it_on(self):
+        for code, l in LANGUAGES.items():
+            for case in l.text.CASES:
+                self.assertIn(case, CASE_NAMES)
+                self.assertIn(case, CASE_COLORS)
+            self.assertEqual({case for _, case in UI[code].case_sample} - {""}, set(l.text.CASES))
+        self.assertEqual(len(set(CASE_COLORS.values())), len(CASE_COLORS))
 
     def test_the_names_they_go_by(self):
         self.assertEqual(len({l.namespace for l in LANGUAGES.values()}), len(LANGUAGES))
@@ -106,6 +115,14 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(describe_morph("DET", "Case=Nom"), "article · nominative")
         self.assertEqual(describe_morph("DET", "Case=Nom", "la"), "adjective · nominative")
         self.assertEqual(describe_morph("X", ""), "")
+
+    def test_the_case_a_word_is_in(self):
+        self.assertEqual(case_of("PROPN", "Case=Gen|Gender=Masc|Number=Sing"), "Gen")
+        self.assertEqual(case_of("VERB", "Aspect=Imp|Case=Nom|VerbForm=Part"), "Nom")
+        self.assertEqual(case_of("NOUN", "Gender=Neut|Number=Plur"), "")        # δῶρα: more than one it could be
+        self.assertEqual(case_of("VERB", ""), "")
+        # LatinCy gives these the case of what goes with them: in Galliam, multum, quod
+        self.assertEqual([case_of(pos, "Case=Acc") for pos in ("ADP", "ADV", "SCONJ")], ["", "", ""])
 
 
 if __name__ == "__main__":

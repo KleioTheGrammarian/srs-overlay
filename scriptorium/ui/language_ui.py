@@ -10,6 +10,7 @@ class LanguageUI:
     docs/adding-a-language.md)."""
     style: str                      # the text style its words are in (bookview.py); style + "b" is the bold one
     sample: str                     # a few words of it, to show the reader's colours on (Settings)
+    case_sample: tuple[tuple[str, str], ...]    # and a sentence with every case in it: (words, their case or "")
     example_form: str               # a form that isn't its own headword, for the word panel's explanation
 
     # the Library page and the import window
@@ -39,6 +40,9 @@ UI = {
     "grc": LanguageUI(
         style="g",
         sample="ἐν ἀρχῇ ἦν ὁ λόγος",
+        # friend, the boy is bringing wine to his father's guest
+        case_sample=(("ὦ", ""), ("φίλε,", "Voc"), ("ὁ παῖς", "Nom"), ("τῷ", "Dat"), ("τοῦ πατρὸς", "Gen"),
+                     ("ξένῳ", "Dat"), ("οἶνον", "Acc"), ("φέρει", "")),
         example_form="ἐστί",
         starters="ten well-known Greek works (Xenophon's Anabasis, three Plato dialogues, Lysias 1, John, "
                  "the Iliad, Herodotus, Antigone, Medea)",
@@ -71,6 +75,9 @@ UI = {
     "la": LanguageUI(
         style="la",
         sample="arma virumque canō Trōiae quī",
+        # Marcus, the boy is gladly giving his father's friend wine at home
+        case_sample=(("Mārce,", "Voc"), ("puer", "Nom"), ("patris", "Gen"), ("amīcō", "Dat"), ("vīnum", "Acc"),
+                     ("domī", "Loc"), ("cum", ""), ("gaudiō", "Abl"), ("dat", "")),
         example_form="tulit",
         starters="ten well-known Latin works (Caesar's Gallic War, Cicero against Catiline, Catullus, the Aeneid, "
                  "Ovid's Metamorphoses, Sallust's Catiline, Nepos' Hannibal, Pliny's letters, Horace's Odes, "

@@ -4,7 +4,7 @@ trimeter, the metres of epic, elegy and the spoken parts of drama.
 Each syllable gets the lengths it could have:
   long by nature   η, ω, diphthongs, ᾳ ῃ ῳ, a circumflexed vowel
   short by nature  ε, ο
-  either           α, ι, υ, unless the accent tells (see _accent_hints)
+  either           α, ι, υ, unless the accent tells (see accent_hints)
   long by position before two consonants or ζ ξ ψ (across word ends too);
                    before a stop + liquid or nasal (πρ, τλ, κν…) it may stay short
 and the exceptions verse allows, at a cost: a long vowel shortened before a
@@ -60,9 +60,11 @@ class Letter:
     marks: set
     word: int
     elided: bool = False    # the last letter of a word that lost its final vowel
+    capital: bool = False
 
 
-def _letters(line: str) -> list[Letter]:
+def letters_of(line: str) -> list[Letter]:
+    """The Greek letters of a text, each with its marks and the number of the word it's in."""
     out, word, in_word = [], 0, False
     for i, ch in enumerate(line):
         d = unicodedata.normalize("NFD", ch)
@@ -71,7 +73,7 @@ def _letters(line: str) -> list[Letter]:
             if not in_word:
                 word += 1
                 in_word = True
-            out.append(Letter(i, base, set(d[1:]), word))
+            out.append(Letter(i, base, set(d[1:]), word, capital=d[0] != base))
         elif ch in APOSTROPHES:
             if in_word and out:
                 out[-1].elided = True
@@ -102,7 +104,15 @@ class Nucleus:
     elision: bool = False     # read with the next, it's the next word's vowel that's heard
 
 
-def _nuclei(letters: list[Letter]) -> list[Nucleus]:
+def _adscript(a: Letter, b: Letter) -> bool:
+    """Whether a capital's ι belongs under it: Ἅιδης is ᾅδης (but Homer's Ἀίδης has three syllables)."""
+    return (a.capital and a.base in "αηω" and b.base == "ι" and not b.marks
+            and (ROUGH in a.marks or bool(a.marks & ACCENTS)))
+
+
+def nuclei_of(letters: list[Letter]) -> list[Nucleus]:
+    """The vowels and diphthongs those letters make, each long, short, or "?" for an α, ι or υ that its spelling
+    doesn't settle."""
     nuc, k = [], 0
     while k < len(letters):
         a = letters[k]
@@ -113,7 +123,7 @@ def _nuclei(letters: list[Letter]) -> list[Nucleus]:
         if k + 1 < len(letters):
             b = letters[k + 1]
             if (b.word == a.word and a.base + b.base in DIPHTHONGS and DIAER not in b.marks
-                    and not (a.marks & (ACCENTS | {ROUGH, SMOOTH}))):
+                    and (not a.marks & (ACCENTS | {ROUGH, SMOOTH}) or _adscript(a, b))):
                 last = k + 1
         marks = set().union(*(letters[j].marks for j in range(k, last + 1)))
         if last > k or a.base in "ηω" or IOTA_SUB in marks or CIRC in marks or MACRON in marks:
@@ -130,7 +140,7 @@ def _nuclei(letters: list[Letter]) -> list[Nucleus]:
     return nuc
 
 
-def _accent_hints(nuc: list[Nucleus], letters: list[Letter]):
+def accent_hints(nuc: list[Nucleus], letters: list[Letter]):
     """What the accent says about α, ι, υ: a circumflex marks a long vowel; a
     circumflex on the penult or an acute on the antepenult means a short final
     vowel; an acute on a long penult means a long one; an acute on the penult
@@ -365,11 +375,11 @@ def _fit(nuc: list[Nucleus], metre: Metre):
 
 def scan(line: str, metre: Metre) -> Scansion | None:
     """The best reading of one Greek line in a metre, or None if it doesn't fit."""
-    letters = _letters(line)
-    nuc = _nuclei(letters)
+    letters = letters_of(line)
+    nuc = nuclei_of(letters)
     if len(nuc) < 8:
         return None
-    _accent_hints(nuc, letters)
+    accent_hints(nuc, letters)
     _options(nuc, letters, metre.epic, line)
     return fit_line(line, letters, nuc, metre)
 

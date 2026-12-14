@@ -7,7 +7,7 @@ import tkinter as tk
 from collections import Counter
 from tkinter import messagebox
 
-from scriptorium.jobs.models import check_models, model_ok
+from scriptorium.jobs.models import can_read_again, check_models, model_ok
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
 from scriptorium.texts.library import work_names
@@ -280,8 +280,7 @@ class LibraryPage:
                 return
             busy = getattr(self.app, "import_job", None)
             old = [u for u in works if loads(u) and not best(u)]        # read without the model there is now
-            # reading again without the model what it read would make it worse
-            again = [u for u in unsectioned if loads(u) or not best(u)]
+            again = [u for u in unsectioned if can_read_again(self.app, works[u])]
             if old and not busy:
                 names = " and ".join(LANGUAGES[lang].model.name for lang in langs if any(lang_of_urn(u) == lang for u in old))
                 self.banner_lbl.config(text=f"{names} {'are' if ' and ' in names else 'is'} installed. Re-read "

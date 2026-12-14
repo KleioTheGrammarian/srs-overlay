@@ -8,3 +8,6 @@ __pycache__/
 
 # the code reference, made by maintenance/build_docs.py
 /docs/api/
+
+# the script to record a voice from, and the recordings: they're yours
+/voice/

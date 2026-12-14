@@ -1,8 +1,12 @@
-"""A word's parse in words: 'verb · aorist indicative active 3rd singular'."""
+"""A word's parse in words: 'verb · aorist indicative active 3rd singular', and its case."""
 from __future__ import annotations
 
 from scriptorium.lang.languages import LANGUAGES
 
+CASE_NAMES = {"Nom": "nominative", "Gen": "genitive", "Dat": "dative", "Acc": "accusative", "Voc": "vocative",
+              "Abl": "ablative", "Loc": "locative"}
+# words with no case of their own, whatever their parse says: LatinCy gives ad the case it takes
+UNCASED = {"ADP", "ADV", "SCONJ", "CCONJ", "PART", "INTJ"}
 _MORPH_LABELS = {
     "Tense": {"Pres": "present", "Past": "imperfect/aorist", "Fut": "future", "Pqp": "pluperfect",
               "Perf": "perfect", "Imp": "imperfect", "Aor": "aorist", "FutPerf": "future perfect"},
@@ -13,8 +17,7 @@ _MORPH_LABELS = {
     "Voice": {"Act": "active", "Mid": "middle", "Pass": "passive", "MidPass": "middle/passive"},
     "Person": {"1": "1st", "2": "2nd", "3": "3rd"},
     "Number": {"Sing": "singular", "Plur": "plural", "Dual": "dual"},
-    "Case": {"Nom": "nominative", "Gen": "genitive", "Dat": "dative", "Acc": "accusative",
-             "Voc": "vocative", "Abl": "ablative", "Loc": "locative"},
+    "Case": CASE_NAMES,
     "Gender": {"Masc": "masculine", "Fem": "feminine", "Neut": "neuter"},
     "Degree": {"Cmp": "comparative", "Sup": "superlative"},
 }
@@ -26,6 +29,14 @@ POS_LABELS = {
 }
 _ORDER = ["Tense", "Aspect", "Mood", "VerbForm", "Voice", "Person", "Case", "Gender", "Number",
           "Degree"]
+
+
+def case_of(pos: str, feats: str) -> str:
+    """The case a word is in: 'NOUN', 'Case=Gen|Number=Sing' → 'Gen'. "" for a word that has none, or whose
+    parse doesn't say (the forms it could be are in different cases)."""
+    if pos in UNCASED:
+        return ""
+    return next((p[5:] for p in feats.split("|") if p.startswith("Case=")), "")
 
 
 def describe_morph(pos: str, feats: str, lang: str = "grc") -> str:

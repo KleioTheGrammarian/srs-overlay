@@ -108,12 +108,13 @@ DEFAULT_SETTINGS = {
     "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
     "practice_popups": "0",     # 1 = when nothing is due, pop-ups bring studied cards as practice
     "level_colors": "",         # your reader colours: JSON list, one per level ("" = the usual one)
+    "case_colors": "",          # and by case: JSON, {"Gen": "#F08A4B"}, with only the ones you changed
     "new_per_day": "20",        # new cards introduced per day
     "new_order": "added",       # added | random
     "seeded": "0",              # welcome deck added on first run
     "shipped_decks": "",        # JSON list of the decks in decks/ already added (shipped_decks.py)
     "reader_font": "17",        # reader text size (points)
-    "reader_colors": "1",       # colour words by how well you know them
+    "reader_colors": "1",       # colour words: 1 = by how well you know them, 2 = by case, 0 = not
     "reader_scansion": "1",     # mark long and short syllables over verse
     "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere
     "reading_deck": "",         # last deck words were added to from the reader

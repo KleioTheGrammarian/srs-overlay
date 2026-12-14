@@ -10,7 +10,7 @@ importing texts, runs in a separate process, so the windows never wait for it.
     scriptorium/           the program
     resources/             what ships with it: the decks, the list of manuscripts
     tests/                 the tests; they need nothing installed
-    maintenance/           what makes resources/ and the code reference; the app never runs it
+    maintenance/           what makes resources/, the code reference and a voice; the app never runs it
     packaging/             the Windows installer
     docs/                  these pages
     data/                  your own cards and texts, made on the first start; never in git
@@ -23,6 +23,7 @@ Inside `scriptorium/`:
 | `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test | `lang`, `texts` |
 | `texts/` | The library: its tables, dictionaries, passages, citations, finding words | `lang`, `core` |
 | `grammar/` | Smyth and Allen & Greenough, and their links with your texts | `lang`, `texts` |
+| `speech/` | How Greek sounded: spelling into sounds, and which vowels are long. Nothing in the app uses it yet | `lang`, `texts` |
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
 | `importing/` | A text from download to `library.db` | `lang`, `texts`, `production` |
@@ -117,6 +118,8 @@ an upgraded file ends up the same as a new one.
 | how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
 | a level that's wrong | `lang/grade.py` |
 | how a line scans | `lang/meter.py`, `lang/latin_meter.py` |
+| how a Greek letter is pronounced | `speech/sounds.py` |
+| whether an α, ι or υ is long | `speech/known_lengths.py`, the words and endings by heart |
 | which grammar section a word leads to | the tables in `grammar/rules.py` |
 | which passages a grammar cites | `texts/citations.py` |
 | a rule of the Production page | `production/rules/`: each is a short function |

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from scriptorium.core.vocab import level_colors
 from scriptorium.lang.languages import lang_of, lang_of_urn, match_key
 from scriptorium.lang.lemmafix import possible_parse, shared_feats
+from scriptorium.lang.parses import case_of
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate, sentence_around, shorten
 from scriptorium.ui.reader_dialogs import AddWordDialog, FixHeadwordDialog
@@ -87,7 +88,7 @@ class TextWords:
             new_pos, feats = possible_parse(self.lex.part("grc").morph, form, lk, pos, feats)
         pos = new_pos
         kind = self.vocab.kind(lemma, pos)
-        info.update(lemma=lemma, key=lk, pos=pos, feats=feats, fixed=fixed, kind=kind)
+        info.update(lemma=lemma, key=lk, pos=pos, feats=feats, case=case_of(pos, feats), fixed=fixed, kind=kind)
         if kind == "word" and lk:
             u = self.vocab.unit_for(lk, form)
             info["unit"], info["level"] = u, self.vocab.level(u)

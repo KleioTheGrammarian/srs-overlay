@@ -45,6 +45,8 @@ The first time, a welcome window offers to set everything up: tick Ancient Greek
 | [Architecture](docs/architecture.md) | What's in each folder, and what may depend on what |
 | [Adding a language](docs/adding-a-language.md) | What a third language takes |
 | [Data and tools](docs/data-and-tools.md) | Where dictionaries, texts and models come from, and the programs that fetch and build them |
+| [How the Greek is pronounced](docs/pronunciation.md) | The sounds a voice will need, and which vowels are long (not in the app yet) |
+| [Recording a voice](docs/voice.md) | Reading Greek aloud for a computer voice to learn from: the script, Ableton, checking it |
 | [Building the installer](docs/packaging.md) | `Scriptorium-Setup-<version>.exe` |
 
 ## License

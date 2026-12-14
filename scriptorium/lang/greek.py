@@ -178,3 +178,4 @@ def headword_from_card(front: str) -> tuple[str | None, list[str]]:
 TENSES = {("Past", "Imp"): "imperfect", ("Past", "Perf"): "aorist", ("Past", None): "aorist",
           ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect"}
 POS_NAMES: dict[str, str] = {}          # parts of speech it calls something else than parses.POS_LABELS
+CASES = ("Nom", "Gen", "Dat", "Acc", "Voc")     # in the order a grammar lists them

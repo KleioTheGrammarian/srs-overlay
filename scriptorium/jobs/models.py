@@ -5,7 +5,7 @@ import os
 import subprocess
 import threading
 
-from scriptorium.lang.languages import LANGUAGES
+from scriptorium.lang.languages import LANGUAGES, lang_of_urn
 
 
 def nlp_python(lang: str = "grc") -> str | None:
@@ -17,6 +17,13 @@ def nlp_python(lang: str = "grc") -> str | None:
 def model_ok(app, lang: str) -> bool | None:
     """Whether a language's model loads; None when that hasn't been tried yet."""
     return app.model_ok.get(lang)
+
+
+def can_read_again(app, work: dict) -> bool:
+    """Whether a text of the library (Library.works) can be read again without harm. One that its language's model
+    read would get worse headwords if the model doesn't load now."""
+    lang = lang_of_urn(work["urn"])
+    return bool(model_ok(app, lang)) or work["engine"] != LANGUAGES[lang].model.engine
 
 
 def check_model(app, lang: str, done):

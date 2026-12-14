@@ -32,6 +32,9 @@ LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known
 LEVEL_HINTS = ["", "new, still in learning steps, or keeps slipping", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
 LEVEL_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", None]   # the usual ones; None: plain text
+# and by the case a word is in, when the reader colours by that
+CASE_COLORS = {"Nom": "#5BA7F7", "Gen": "#F08A4B", "Dat": "#7BC96F", "Acc": "#E8627A", "Voc": "#B58CFF",
+               "Abl": "#3FC1B0", "Loc": "#E6C84F"}
 HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
@@ -45,6 +48,23 @@ def level_colors(store) -> list[str | None]:
     mine = mine if isinstance(mine, list) else []
     return [c if i < len(mine) and isinstance(c := mine[i], str) and HEX_COLOR.fullmatch(c) else usual
             for i, usual in enumerate(LEVEL_COLORS)]
+
+
+def my_case_colors(store) -> dict[str, str]:
+    """The cases you chose a colour of your own for (Settings → Case colours): {"Gen": "#F08A4B"}."""
+    try:
+        mine = json.loads(store.setting("case_colors") or "{}")
+    except ValueError:
+        mine = {}
+    mine = mine if isinstance(mine, dict) else {}
+    return {c: mine[c] for c in CASE_COLORS if isinstance(mine.get(c), str) and HEX_COLOR.fullmatch(mine[c])}
+
+
+def case_colors(store) -> dict[str, str]:
+    """The colours words are shown in, by case: yours, or the usual ones."""
+    return CASE_COLORS | my_case_colors(store)
+
+
 KNOWN_FROM = 2      # levels counted as "known" in the library percentages
 
 DEFAULT_SPLITS = {(match_key("εἰμί"), f) for f in ("εστι", "εισι", "ην")}

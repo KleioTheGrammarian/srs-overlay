@@ -1,4 +1,4 @@
-"""The reader: a Greek or Latin text with every word coloured by how well you know it.
+"""The reader: a Greek or Latin text with every word coloured by how well you know it, or by its case.
 
 Hover a word for its parse; click it for its dictionary entry, or on the Grammar
 tab what Smyth (Allen and Greenough for Latin) has on it (grammar_tab.py);
@@ -15,17 +15,20 @@ from __future__ import annotations
 import time
 import tkinter as tk
 import tkinter.font as tkfont
+from collections import Counter
 from tkinter import ttk
 
-from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_colors
+from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors
+from scriptorium.jobs.models import can_read_again, check_model
 from scriptorium.lang import grade
-from scriptorium.lang.languages import match_key
-from scriptorium.lang.parses import describe_morph
+from scriptorium.lang.languages import LANGUAGES, match_key
+from scriptorium.lang.parses import CASE_NAMES, describe_morph
 from scriptorium.manuscripts import catalogue as manuscripts
 from scriptorium.texts.passages import is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
 from scriptorium.texts.scansion import TextMetres
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
+from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.reader_dialogs import PreReadDialog
 from scriptorium.ui.scansion_strips import ScansionStrips
 from scriptorium.ui.text_words import SELECT_BG, TextWords, word_at
@@ -34,6 +37,10 @@ from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, 
 from scriptorium.ui.word_panel import WordPanel
 
 DRAG_BG = "#51459A"             # what's selected by dragging
+# what words are coloured by, as the reader_colors setting has it and as the Colours button says it, in the
+# order the button goes through them
+BY_LEVEL, BY_CASE, PLAIN = "1", "2", "0"
+COLOR_MODES = {BY_LEVEL: "level", BY_CASE: "case", PLAIN: "off"}
 
 
 class Reader(TextWords):
@@ -42,15 +49,14 @@ class Reader(TextWords):
     def __init__(self, app, urn: str):
         super().__init__(app, urn)
         s = self.s
-        self.verse = is_verse(self.passages)
         self.page = min(self.lib.position(urn), len(self.pages) - 1)
         self.saved_page = self.page         # your place, kept when the window closes (see go_to)
-        self.metres = TextMetres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page])
+        self._set_out()
         self.scansion_on = self.app.store.setting("reader_scansion") == "1"
-        self._places = None                          # where each passage and section starts
-        self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
         self.font_size = self.app.store.setting_int("reader_font")
-        self.colors_on = self.app.store.setting("reader_colors") == "1"
+        self.case_colors = case_colors(self.app.store)          # yours, or the usual ones
+        mode = self.app.store.setting("reader_colors")
+        self.color_mode = mode if mode in COLOR_MODES else BY_LEVEL
         self.runs: list[tuple[int, int, int, int]] = []      # the text itself on the page (see render)
         self.hover_k: int | None = None
         self._stamp = None
@@ -60,14 +66,15 @@ class Reader(TextWords):
         top.title(f"{self.author_name}, {self.title_name}")
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.columnconfigure(0, weight=1)
-        top.rowconfigure(2, weight=1)
+        top.rowconfigure(3, weight=1)
         top.minsize(int(900 * s), int(560 * s))
         self._build_header()
         self._build_legend()
+        self._build_old_bar()
         self._build_body()
         self.status = tk.Label(top, bg=SURFACE, fg=TEXT_DIM, font=F_UI, anchor="w",
                                padx=int(16 * s), pady=int(6 * s))
-        self.status.grid(row=3, column=0, sticky="ew")
+        self.status.grid(row=4, column=0, sticky="ew")
         self.hint()
 
         for key in ("<Left>", "<Prior>"):
@@ -85,15 +92,61 @@ class Reader(TextWords):
                      f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
         style_window(top)
         self.show_page(self.page)
+        self._check_copy()
         bring_forward(top)
+
+    def _set_out(self):
+        """What follows from the whole text: whether it's verse, its metres, and what each page covers."""
+        self.verse = is_verse(self.passages)
+        self.metres = TextMetres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page])
+        self._places = None                          # where each passage and section starts
+        self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
+
+    def _read_again(self):
+        """The text was imported again while it was open: show it as it is now, at the same page."""
+        self.clear_selection()
+        page, saved = self.page, self.saved_page
+        self.read()
+        last = len(self.pages) - 1
+        self.page, self.saved_page = min(page, last), min(saved, last)
+        self._set_out()
+        self.loc.config(values=self.labels)
+        self.panel.grammar.new_text()
+        self.show_page(self.page)
+
+    def _check_copy(self):
+        """Say over the text if this copy of it is from before every section inside a paragraph was kept, and
+        offer to read it again."""
+        def show(_=None):
+            if not self.top.winfo_exists():
+                return
+            work = self.lib.work(self.urn)
+            if work is None or self.urn not in self.lib.unsectioned():
+                self.old_bar.grid_remove()
+                return
+            text = "An older version of Scriptorium imported this copy, and kept only the first section letter of each " \
+                   "paragraph (a, but not b, c…)."
+            if can_read_again(self.app, work):
+                self.old_btn.pack(side="right", padx=(int(14 * self.s), 0), before=self.old_lbl)
+            else:
+                self.old_btn.pack_forget()
+                model = LANGUAGES[self.lang].model.name
+                text += f" {model} read it but doesn't load now: repair it in Settings, then read this text again."
+            self.old_lbl.config(text=text)
+            self.old_bar.grid()
+
+        if self.urn in self.lib.unsectioned():
+            check_model(self.app, self.lang, show)          # (reading it again depends on that)
+        else:
+            show()
 
     # ------------------------------------------------------------ layout
     def _build_header(self):
         s = self.s
         bar = tk.Frame(self.top, bg=BG, padx=int(18 * s), pady=int(10 * s))
         bar.grid(row=0, column=0, sticky="ew")
-        tk.Label(bar, text=self.title_name, bg=BG, fg=TEXT, font=(self.family, 15, "bold")
-                 ).pack(side="left")
+        title = tk.Label(bar, text=self.title_name, bg=BG, fg=TEXT, font=(self.family, 15, "bold"))
+        title.pack(side="left")
         tk.Label(bar, text=self.author_name, bg=BG, fg=MUTED, font=(self.family, 12)).pack(
             side="left", padx=(10, 0), pady=(4, 0))
         g = self.app.library.grade(self.urn)
@@ -103,7 +156,7 @@ class Reader(TextWords):
             lv.pack(side="left", padx=(14, 0), pady=(5, 0))
             lv.bind("<Enter>", lambda e: self.status.config(text=f"Level {int(lvl)} of 10. " + grade.explain(g)))
         right = tk.Frame(bar, bg=BG)
-        right.pack(side="right")
+        right.pack(side="right", before=title)      # when there isn't room for all, the title is what's cut short
         FlatButton(right, "Pre-read this page…", self.preread_page, font=F_SMALL, pady=4
                    ).pack(side="right", padx=(10, 0))
         mss = manuscripts.shared().of(self.urn)
@@ -139,24 +192,24 @@ class Reader(TextWords):
         s = self.s
         bar = tk.Frame(self.top, bg=BG, padx=int(18 * s))
         bar.grid(row=1, column=0, sticky="ew", pady=(0, int(6 * s)))
+        # one of the two shows: the levels, or the cases (see _show_legend)
+        self.level_frame, self.case_frame = tk.Frame(bar, bg=BG), tk.Frame(bar, bg=BG)
         self.legend, self.legend_dots = [], []
         for lvl in range(5):
-            f = tk.Frame(bar, bg=BG)
-            f.pack(side="left", padx=(0, int(16 * s)))
-            dot = tk.Label(f, text="●", bg=BG, fg=self.level_colors[lvl] or TEXT, font=F_UI)
-            dot.pack(side="left")
+            dot, lbl = self._legend_entry(self.level_frame, self.level_colors[lvl] or TEXT,
+                                          LEVEL_NAMES[lvl] + (f": {LEVEL_HINTS[lvl]}" if LEVEL_HINTS[lvl] else ""))
             self.legend_dots.append(dot)
-            lbl = tk.Label(f, bg=BG, fg=TEXT_DIM, font=F_SMALL)
-            lbl.pack(side="left", padx=(3, 0))
-            for w in (f, dot, lbl):
-                w.bind("<Enter>", lambda e, l=lvl: self.status.config(
-                    text=f"{LEVEL_NAMES[l]}" + (f": {LEVEL_HINTS[l]}" if LEVEL_HINTS[l] else "")))
             self.legend.append(lbl)
+        self.case_legend = {case: self._legend_entry(
+            self.case_frame, self.case_colors[case],
+            f"{CASE_NAMES[case].capitalize()}, and how many words on this page are in it. Words that have no case, "
+            "or whose case isn't certain, are plain.") for case in LANGUAGES[self.lang].text.CASES}
         self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=("Segoe UI", 9, "underline"))
         self.unrec_lbl.pack(side="left")
         self.unrec_lbl.bind("<Enter>", lambda e: self.status.config(
             text="Underlined: no dictionary has the headword the lemmatizer gave, so the word isn't "
                  "counted. Right-click it to choose the headword."))
+        self._show_legend()
         self.page_cov = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
         self.page_cov.pack(side="right")
         self.metre_lbl = tk.Label(bar, bg=BG, fg=ACCENT_HI, font=F_SMALL)
@@ -168,10 +221,36 @@ class Reader(TextWords):
                      "spondee (– –), grey for any other; – long, ⏑ short, × either; ‖ the caesura. Point "
                      "at a foot for its name. Lines that fit no metre are left unmarked."))
 
+    def _build_old_bar(self):
+        s = self.s
+        self.old_bar = tk.Frame(self.top, bg=SURFACE, padx=int(14 * s), pady=int(6 * s))
+        self.old_bar.grid(row=2, column=0, sticky="ew", padx=int(18 * s), pady=(0, int(6 * s)))
+        self.old_bar.grid_remove()                  # until _check_copy finds it's an old copy
+        self.old_lbl = tk.Label(self.old_bar, bg=SURFACE, fg=TEXT, font=F_UI, anchor="w", justify="left")
+        self.old_lbl.pack(side="left", fill="x", expand=True)
+        self.old_lbl.bind("<Configure>", lambda e: self.old_lbl.config(wraplength=max(200, e.width - 4)))
+        self.old_btn = FlatButton(self.old_bar, "Re-read", self.reread, font=F_SMALL, pady=4)
+
+    def reread(self):
+        """Open the window that imports texts with just this one ticked. Once it's imported, this one shows it."""
+        ImportDialog(self.app, self.top, urns=[self.urn])
+
+    def _legend_entry(self, parent, color: str, hint: str) -> tuple[tk.Label, tk.Label]:
+        """A dot of a colour and room for what it's for, with a hint at the bottom of the window: (dot, text)"""
+        f = tk.Frame(parent, bg=BG)
+        f.pack(side="left", padx=(0, int(16 * self.s)))
+        dot = tk.Label(f, text="●", bg=BG, fg=color, font=F_UI)
+        dot.pack(side="left")
+        lbl = tk.Label(f, bg=BG, fg=TEXT_DIM, font=F_SMALL)
+        lbl.pack(side="left", padx=(3, 0))
+        for w in (f, dot, lbl):
+            w.bind("<Enter>", lambda e: self.status.config(text=hint))
+        return dot, lbl
+
     def _build_body(self):
         s = self.s
         body = tk.Frame(self.top, bg=BG)
-        body.grid(row=2, column=0, sticky="nsew")
+        body.grid(row=3, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
 
@@ -211,9 +290,10 @@ class Reader(TextWords):
         t.tag_configure("spin", font=("Segoe UI Semibold", max(9, size - 6)), foreground=ACCENT_HI)
         t.tag_configure("head", font=(fam, size + 5, "bold"), spacing1=int(size * 0.6 * s),
                         spacing3=int(size * 0.9 * s))
+        # every word has its level's tag and, if it's in a case, its case's; only one of the two kinds has
+        # colours at a time ("": a tag with none of its own)
         for lvl in range(5):
-            color = self.level_colors[lvl] if self.colors_on and self.level_colors[lvl] else TEXT
-            t.tag_configure(f"L{lvl}", foreground=color)
+            t.tag_configure(f"L{lvl}", foreground=self.level_colors[lvl] or "" if self.color_mode == BY_LEVEL else "")
         t.tag_configure("name", foreground=TEXT)
         t.tag_configure("unk", foreground=TEXT_DIM)
         t.tag_configure("unrec", foreground=TEXT_DIM, underline=True)
@@ -221,6 +301,9 @@ class Reader(TextWords):
             t.tag_configure("unrec", underlinefg=MUTED)
         except tk.TclError:                 # Tk older than 8.6.6
             pass
+        # after those three, so that its colour wins: names, and words no dictionary has, are in a case too
+        for case in self.case_legend:
+            t.tag_configure(f"C{case}", foreground=self.case_colors[case] if self.color_mode == BY_CASE else "")
         # scansion: a row of marks over each verse line, placed with tab stops at the
         # middle of each syllable's vowel, measured in the verse font
         self.strips.measure(tkfont.Font(root=t, family=fam, size=size), gutter + int(16 * s))
@@ -337,7 +420,7 @@ class Reader(TextWords):
                 put(i, cur, s0, (tag,))
                 info = self.token_info(i, s0, e0, lid, mid, text)
                 start = pos
-                put(i, s0, e0, (tag, info["tag"]))
+                put(i, s0, e0, (tag, info["tag"]) + ((f"C{info['case']}",) if info["case"] else ()))
                 self.spans.append((start, pos, info))
                 cur = e0
             for at, n in marks[mi:]:
@@ -373,6 +456,9 @@ class Reader(TextWords):
             lbl.config(text=f"{LEVEL_NAMES[lvl]}  {counts[lvl]}")
         unrec = {info["key"] or info["form_key"] for _, _, info in self.spans if info["kind"] == "unrec"}
         self.unrec_lbl.config(text=f"Not in the dictionaries  {len(unrec)}" if unrec else "")
+        cases = Counter(info["case"] for _, _, info in self.spans)      # every time, not different words
+        for case, (_, lbl) in self.case_legend.items():
+            lbl.config(text=f"{case}  {cases[case]}")
         total = len(seen)
         known = sum(counts[KNOWN_FROM:])
         incards = sum(counts[1:])
@@ -380,11 +466,21 @@ class Reader(TextWords):
                                   f"{known} known" if total else "")
 
     def cards_changed(self):
-        """Cards were added, edited or reviewed: recolour if anything changed."""
-        if (self.app.store.version, self.lib.stamp) != self._stamp:
-            y = self.text.yview()[0]
+        """Cards were added, edited or reviewed, or texts imported: if anything changed, recolour the words, and
+        show the new copy if this text was imported again."""
+        before = self._stamp
+        if (self.app.store.version, self.lib.stamp) == before:
+            return
+        y = self.text.yview()[0]
+        library_changed = before is None or self.lib.stamp != before[1]
+        work = self.lib.work(self.urn) if library_changed else None
+        if work is not None and work["imported"] != self.work.get("imported"):
+            self._read_again()
+        else:
             self.render()
-            self.text.yview_moveto(y)
+        if library_changed:
+            self._check_copy()
+        self.text.yview_moveto(y)
 
     # ------------------------------------------------------------ mouse
     def _token_at(self, x, y) -> int | None:
@@ -680,21 +776,33 @@ class Reader(TextWords):
         self.scan_btn.config(text="Scansion: on" if self.scansion_on else "Scansion: off")
 
     def toggle_colors(self):
-        """Colour words by how well you know them, or not. It's remembered."""
-        self.colors_on = not self.colors_on
-        self.app.store.set_setting("reader_colors", "1" if self.colors_on else "0")
+        """Colour words by the next thing: how well you know them, their case, nothing. It's remembered."""
+        modes = list(COLOR_MODES)
+        self.color_mode = modes[(modes.index(self.color_mode) + 1) % len(modes)]
+        self.app.store.set_setting("reader_colors", self.color_mode)
         self._color_btn_text()
+        self._show_legend()
         self._configure_text()
+
+    def _show_legend(self):
+        """Over the text: the cases when words are coloured by case, the levels otherwise."""
+        show, hide = self.level_frame, self.case_frame
+        if self.color_mode == BY_CASE:
+            show, hide = hide, show
+        hide.pack_forget()
+        show.pack(side="left", before=self.unrec_lbl)
 
     def colors_changed(self):
         """Your colours were changed in Settings: use them."""
-        self.level_colors = level_colors(self.app.store)
+        self.level_colors, self.case_colors = level_colors(self.app.store), case_colors(self.app.store)
         for lvl, dot in enumerate(self.legend_dots):
             dot.config(fg=self.level_colors[lvl] or TEXT)
+        for case, (dot, _) in self.case_legend.items():
+            dot.config(fg=self.case_colors[case])
         self._configure_text()
 
     def _color_btn_text(self):
-        self.color_btn.config(text="Colours: on" if self.colors_on else "Colours: off")
+        self.color_btn.config(text=f"Colours: {COLOR_MODES[self.color_mode]}")
 
     def _nav_key(self, e, d):
         if isinstance(e.widget, (tk.Entry, ttk.Combobox)):

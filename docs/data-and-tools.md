@@ -139,3 +139,5 @@ those.
   `python -m maintenance.harvest_manuscripts` fills it from libraries' own contents lists.
 - `python -m maintenance.convert_vocab_lists <folder of .txt lists> <output folder> "Deck name"` turns
   textbook-style `word : meaning` lists into card files the same way, one deck per list.
+- `python -m maintenance.voice_script` and `python -m maintenance.voice_cut` are for
+  [recording a voice](voice.md), which isn't in the app yet.

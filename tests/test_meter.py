@@ -61,6 +61,10 @@ class GreekTest(unittest.TestCase):
         vowels = [line[s.start:s.end] for s in meter.scan_line(line, ["hexameter"]).syllables]
         self.assertEqual(vowels[:7], ["ῆ", "ι", "ἄ", "ει", "ε", "ε", "ὰ"])
 
+    def test_a_capitals_iota_is_one_syllable_with_it_in_hades_but_not_in_homer(self):
+        self.assertEqual([n.nature for n in meter.nuclei_of(meter.letters_of("Ἅιδης"))], [meter.LONG] * 2)
+        self.assertEqual(len(meter.nuclei_of(meter.letters_of("Ἀίδης"))), 3)
+
     def test_prose_and_broken_lines_do_not_scan(self):
         self.assertEqual(meter.detect(["ὅτι μὲν ὑμεῖς, ὦ ἄνδρες Ἀθηναῖοι, πεπόνθατε ὑπὸ τῶν ἐμῶν κατηγόρων"] * 5), [])
         self.assertIsNone(meter.scan_line("μῆνιν ἄειδε", ["hexameter"]))

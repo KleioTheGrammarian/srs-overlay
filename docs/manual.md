@@ -160,7 +160,7 @@ Click the tray icon (or right-click → Manage cards) to open it.
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
 - **Settings**: pop-up timing and practice pop-ups, the languages you study, how much you
-  aim to remember, new cards per day and their order, the reader's colours, start with Windows, your data (open folder, back
+  aim to remember, new cards per day and their order, the reader's colours (by level and by case), start with Windows, your data (open folder, back
   up, export all cards, export for Anki, manuscript pages kept for reading offline), and **Credits and licenses** (who made the
   dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
   sets how likely you should be to remember a card when it comes back: higher means
@@ -317,8 +317,19 @@ well you know them:
 
 Those are the usual colours: **Settings → Reader colours** changes any of them (click a
 colour to pick another; a sample line shows how they look on the page), and **Use the
-usual colours** puts them back. The Library's bars use the same colours. **Colours: off**
-in the reader's header shows every word plainly.
+usual colours** puts them back. The Library's bars use the same colours.
+
+The **Colours** button in the reader's header changes what the colours mean. Each click
+goes on to the next, and the reader remembers it:
+
+- **Colours: level**: how well you know each word, as above.
+- **Colours: case**: the case each word is in, names included. The line under the header
+  shows which colour is which case, with how many words on the page are in it. Words with
+  no case (verbs, adverbs, prepositions) are plain, and so are words whose case isn't
+  certain. The case is the one in the word's parse, so where the lemmatizer misread a
+  word, its colour is wrong too. **Settings → Case colours** changes the colours, with a
+  sentence in each language you study to show them on.
+- **Colours: off**: every word is plain.
 
 - **Hover** a word for its headword, parse and gloss (bottom bar).
 - **Click** it for its dictionary entry on the right: Middle Liddell, or switch to LSJ;
@@ -334,8 +345,10 @@ in the reader's header shows every word plainly.
 - **Pre-read this page…** makes cards for the page's words that aren't in your cards yet.
 - **Section numbers**: each paragraph starts with the section it starts in, and a section
   that starts inside it (Plato's 173b–d, in a speech that starts at 173a) is shown, small,
-  before its first word. Texts imported before an update that kept these show only the
-  first; the Library page offers to **Re-read** them.
+  before its first word. Texts imported by version 1.0.0, which didn't keep these, show only
+  the first (424a, but not 424b–e). Updating the app doesn't change texts you already have:
+  open one and click **Re-read** over the text, or use **Re-read** on the Library page for
+  all of them at once. Your cards, headword fixes and place in the text stay.
 - **Underlined grey** words have a headword no dictionary has, so they aren't counted
   (the legend shows how many are on the page). Right-click one and **Choose its
   headword…**; for any other word, **Wrong headword? Choose another…**. The dialog
@@ -478,7 +491,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.2.1`).
+only its name and version (`Scriptorium/1.2.2`).
 
 ### Scansion
 

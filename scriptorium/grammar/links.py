@@ -29,6 +29,7 @@ from scriptorium.grammar import rules as grammar_rules
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of_urn, match_key
 from scriptorium.lang.latin_morph import LatinMorph
 from scriptorium.lang.lemmafix import Morph, feats_dict, possible_parse, tag_feats
+from scriptorium.lang.parses import UNCASED
 from scriptorium.texts import citations
 from scriptorium.texts.concordance import LIMIT, Gatherer, Place
 from scriptorium.texts.passages import paginate, sentence_around, shorten
@@ -360,9 +361,6 @@ CASES_OF = {
            for p in ("a ab abs absque coram cum de e ex prae pro sine tenus in sub subter super ad aduersus aduersum ante "
                      "apud circa circiter circum cis citra contra erga extra infra inter intra iuxta ob penes per pone "
                      "post praeter prope propter secundum supra trans uersus ultra").split()}}
-
-
-UNCASED = {"ADP", "ADV", "SCONJ", "CCONJ", "PART", "INTJ"}          # ad "has" the case it takes
 
 
 def matches(topic: Topic, w: Word) -> str:

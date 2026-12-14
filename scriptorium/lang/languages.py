@@ -34,7 +34,7 @@ class Language:
     name: str
     full_name: str
     # its alphabet and spelling (greek.py, latin.py). Each has LETTER, WORD_RE, match_key, bare, sort_key,
-    # tokenize, headword_from_card, TENSES and POS_NAMES
+    # tokenize, headword_from_card, TENSES, POS_NAMES and CASES
     text: ModuleType
     namespace: str                  # in its texts' names: urn:cts:<namespace>:tlg0059.tlg002
     file_code: str                  # in its texts' file names: tlg0059.tlg002.perseus-<code>2.xml

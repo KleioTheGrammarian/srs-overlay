@@ -42,6 +42,7 @@ class App:
         self.vocab = Vocab(self.store, self.library, self.lexicon)
         self.readers = {}
         self.manuscript_window = None
+        self.model_ok = {"grc": False, "la": False}
         self.opened = []
 
     def changed(self):

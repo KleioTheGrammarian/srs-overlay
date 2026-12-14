@@ -7,8 +7,9 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.core.vocab import LEVEL_HINTS, LEVEL_NAMES, level_colors
+from scriptorium.core.vocab import CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors, my_case_colors
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES
+from scriptorium.lang.parses import CASE_NAMES
 from scriptorium.startup import set_start_with_windows, starts_with_windows
 from scriptorium.ui import win32 as w32
 from scriptorium.ui.dialogs import CreditsWindow
@@ -136,29 +137,26 @@ class SettingsPage:
         self.row += 1
         self.swatches = []
         for lvl in range(5):
-            self._label(body, LEVEL_NAMES[lvl])
-            wrap = tk.Frame(body, bg=BG)
-            wrap.grid(row=self.row, column=1, sticky="w", pady=3)
-            sw = tk.Label(wrap, width=5, bg=BG, cursor="hand2", highlightthickness=1, highlightbackground=LINE)
-            sw.pack(side="left", ipady=int(2 * s))
-            code = tk.Label(wrap, bg=BG, fg=TEXT_DIM, font=F_SMALL, cursor="hand2", width=10, anchor="w")
-            code.pack(side="left", padx=(8, 0))
-            if LEVEL_HINTS[lvl]:
-                tk.Label(wrap, text=LEVEL_HINTS[lvl], bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(4, 0))
-            for w in (sw, code):
-                w.bind("<ButtonRelease-1>", lambda e, l=lvl: self.pick_color(l))
+            _, _, sw, code = self._swatch(body, LEVEL_NAMES[lvl], LEVEL_HINTS[lvl], lambda l=lvl: self.pick_color(l))
             self.swatches.append((sw, code))
-            self.row += 1
-        # how they look on the reader's page, one word for each level
-        self.sample = tk.Frame(body, bg=BG, highlightthickness=1, highlightbackground=LINE,
-                               padx=int(14 * s), pady=int(8 * s))
-        self.sample.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(int(8 * s), 0))
+        self.sample = self._sample_box(body)    # how they look on the reader's page, one word for each level
+        self._usual_colors(body, lambda: self.save_colors([""] * 5))
+
+        self._section(body, "Case colours")
+        tk.Label(body, text="The Colours button at the top of the reader goes from the colours above to these, one for "
+                            "each case, and then to none. Click a colour to change it.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
         self.row += 1
-        self.sample_words = []
+        self.case_swatches = {}
+        for case in CASE_COLORS:
+            having = [l.name for l in LANGUAGES.values() if case in l.text.CASES]
+            hint = f"only in {' and '.join(having)}" if len(having) < len(LANGUAGES) else ""
+            self.case_swatches[case] = self._swatch(body, CASE_NAMES[case].capitalize(), hint,
+                                                    lambda c=case: self.pick_case_color(c))
+        self.case_sample = self._sample_box(body)       # a sentence of each language you study
+        self._usual_colors(body, lambda: self.save_case_colors({}))
         self._sample_text()
-        FlatButton(body, "Use the usual colours", lambda: self.save_colors([""] * 5), kind="ghost",
-                   font=F_SMALL).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        self.row += 1
         self.show_colors()
 
         self._section(body, "Shortcuts")
@@ -223,9 +221,38 @@ class SettingsPage:
             row=self.row, column=0, columnspan=2, sticky="w", pady=(int(18 * s), int(6 * s)))
         self.row += 1
 
-    def _label(self, parent, text):
-        tk.Label(parent, text=text, bg=BG, fg=TEXT, font=F_UI).grid(
-            row=self.row, column=0, sticky="w", padx=(0, int(24 * self.s)), pady=4)
+    def _label(self, parent, text) -> tk.Label:
+        lbl = tk.Label(parent, text=text, bg=BG, fg=TEXT, font=F_UI)
+        lbl.grid(row=self.row, column=0, sticky="w", padx=(0, int(24 * self.s)), pady=4)
+        return lbl
+
+    def _swatch(self, parent, text: str, hint: str, pick) -> tuple[tk.Label, tk.Frame, tk.Label, tk.Label]:
+        """A row with a colour to click: its name, then the rest of the row, with the colour and its code in it."""
+        name = self._label(parent, text)
+        wrap = tk.Frame(parent, bg=BG)
+        wrap.grid(row=self.row, column=1, sticky="w", pady=3)
+        sw = tk.Label(wrap, width=5, bg=BG, cursor="hand2", highlightthickness=1, highlightbackground=LINE)
+        sw.pack(side="left", ipady=int(2 * self.s))
+        code = tk.Label(wrap, bg=BG, fg=TEXT_DIM, font=F_SMALL, cursor="hand2", width=10, anchor="w")
+        code.pack(side="left", padx=(8, 0))
+        if hint:
+            tk.Label(wrap, text=hint, bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(4, 0))
+        for w in (sw, code):
+            w.bind("<ButtonRelease-1>", lambda e: pick())
+        self.row += 1
+        return name, wrap, sw, code
+
+    def _sample_box(self, parent) -> tk.Frame:
+        box = tk.Frame(parent, bg=BG, highlightthickness=1, highlightbackground=LINE,
+                       padx=int(14 * self.s), pady=int(8 * self.s))
+        box.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(int(8 * self.s), 0))
+        self.row += 1
+        return box
+
+    def _usual_colors(self, parent, command):
+        FlatButton(parent, "Use the usual colours", command, kind="ghost", font=F_SMALL).grid(
+            row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.row += 1
 
     def _spin(self, parent, label, key, lo, hi, unit="", step=1, on_change=None):
         store = self.app.store
@@ -258,19 +285,36 @@ class SettingsPage:
     def _retention_changed(self):
         self.app.store.regap_all()
 
-    # ------------------------------------------------------------ OdyCy
     # ------------------------------------------------------------ reader colours
     def _sample_text(self):
-        """A line in the reader's font, its words coloured one level each."""
+        """Lines in the reader's font, in the languages you study: one with its words coloured one level each, and
+        one for each language with its words coloured by case. The cases none of them has aren't shown."""
         from scriptorium.ui.theme import greek_family
-        for w in self.sample_words:
-            w.destroy()
-        langs = self.app.store.languages()
-        words = UI[langs[0]].sample.split()
         font = (greek_family(self.app.root), max(11, self.app.store.setting_int("reader_font") - 2))
-        self.sample_words = [tk.Label(self.sample, text=w, bg=BG, font=font) for w in words]
-        for w in self.sample_words:
-            w.pack(side="left", padx=(0, int(8 * self.s)))
+
+        def line(box, words) -> list[tk.Label]:
+            row = tk.Frame(box, bg=BG)
+            row.pack(anchor="w")
+            labels = [tk.Label(row, text=w, bg=BG, fg=TEXT, font=font) for w in words]
+            for w in labels:
+                w.pack(side="left", padx=(0, int(8 * self.s)))
+            return labels
+
+        for box in (self.sample, self.case_sample):
+            for w in box.winfo_children():
+                w.destroy()
+        langs = self.app.store.languages()
+        self.sample_words = line(self.sample, UI[langs[0]].sample.split())
+        self.case_words = []                    # (the words, their case)
+        for lang in langs:
+            words = UI[lang].case_sample
+            self.case_words += zip(line(self.case_sample, [w for w, _ in words]), [case for _, case in words])
+        for case, (name, rest, _, _) in self.case_swatches.items():
+            for w in (name, rest):
+                if any(case in LANGUAGES[lang].text.CASES for lang in langs):
+                    w.grid()
+                else:
+                    w.grid_remove()
 
     def _my_colors(self) -> list[str]:
         try:
@@ -288,29 +332,53 @@ class SettingsPage:
             code.config(text=colors[lvl].upper() if colors[lvl] else "plain text")
         for lvl, w in enumerate(self.sample_words):
             w.config(fg=colors[lvl] or TEXT)
+        colors = case_colors(self.app.store)
+        for case, (_, _, sw, code) in self.case_swatches.items():
+            sw.config(bg=colors[case])
+            code.config(text=colors[case].upper())
+        for w, case in self.case_words:
+            w.config(fg=colors.get(case, TEXT))
+
+    def _ask_color(self, now: str, what: str) -> str:
+        """Ask for a colour, starting from the one there is now: "#F08A4B", or "" if you change your mind."""
+        from tkinter import colorchooser
+        _, picked = colorchooser.askcolor(color=now, parent=self.mgr.top, title=f"Colour for {what}")
+        return (picked or "").upper()
 
     def pick_color(self, lvl: int):
         """Ask for a colour for words at this level."""
-        from tkinter import colorchooser
-        now = level_colors(self.app.store)[lvl] or TEXT
-        _, picked = colorchooser.askcolor(color=now, parent=self.mgr.top,
-                                          title=f"Colour for {LEVEL_NAMES[lvl].lower()}")
+        picked = self._ask_color(level_colors(self.app.store)[lvl] or TEXT, LEVEL_NAMES[lvl].lower())
         if picked:
             mine = self._my_colors()
-            mine[lvl] = picked.upper()
+            mine[lvl] = picked
             self.save_colors(mine)
+
+    def pick_case_color(self, case: str):
+        """Ask for a colour for words in this case."""
+        picked = self._ask_color(case_colors(self.app.store)[case], f"the {CASE_NAMES[case]}")
+        if picked:
+            self.save_case_colors(my_case_colors(self.app.store) | {case: picked})
 
     def save_colors(self, mine: list[str]):
         """Keep your colours ("" for the usual one) and show them everywhere at once."""
         self.app.store.set_setting("level_colors", json.dumps(mine) if any(mine) else "")
-        self.show_colors()
-        for r in list(self.app.readers.values()):
-            if r.top.winfo_exists():
-                r.colors_changed()
+        self._colors_changed()
         lib = self.mgr.pages.get("library")
         if lib is not None:
             lib.colors_changed()
 
+    def save_case_colors(self, mine: dict[str, str]):
+        """Keep your colours for the cases ({"Gen": "#F08A4B"}, the others the usual ones) and show them at once."""
+        self.app.store.set_setting("case_colors", json.dumps(mine) if mine else "")
+        self._colors_changed()
+
+    def _colors_changed(self):
+        self.show_colors()
+        for r in list(self.app.readers.values()):
+            if r.top.winfo_exists():
+                r.colors_changed()
+
+    # ------------------------------------------------------------ the models
     def show_model(self, lang: str):
         """What matches a language's words to their headwords, and a button to change it."""
         from scriptorium.jobs.setup import MODEL_STEPS, model_installed
@@ -379,6 +447,8 @@ class SettingsPage:
             var.set(key in langs)
         for lang in self.model_lbl:
             self.show_model(lang)
+        self._sample_text()
+        self.show_colors()
 
     def _check(self, parent, text, var, command):
         ttk.Checkbutton(parent, text=text, variable=var, command=command).grid(
@@ -391,7 +461,7 @@ class SettingsPage:
             self.lang_vars[changed].set(True)
             on = [changed]
         self.app.store.set_setting("languages", ",".join(on))
-        self._sample_text()                     # the colours' sample line, in a language you study
+        self._sample_text()                     # the colours' sample lines and the cases, of what you study
         self.show_colors()
         for key in ("library", "dicts", "grammars", "typing", "production"):
             page = self.mgr.pages.get(key)
