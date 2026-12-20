@@ -1,8 +1,9 @@
 """Anki deck files: read Anki packages (.apkg, .colpkg) and Anki's plain-text
 exports, and write .apkg packages that Anki, AnkiDroid and AnkiMobile import.
 
-Only the words travel. Cards come in as new and go out as new: no progress
-either way. Pictures and sound are left out, since this app shows text only.
+Only the words travel, and going out, the pictures cut out of manuscripts that
+cards show. Cards come in as new and go out as new: no progress either way.
+Pictures and sound in an Anki deck are left out when it comes in.
 Decks that come from Anki are marked with "[anki-" on their top-level name,
 so they're easy to tell from your own.
 """
@@ -84,6 +85,29 @@ def to_text(s: str, is_html: bool = True) -> str:
 def to_html(s: str) -> str:
     """Plain text as an Anki field, which is HTML: <, > and & escaped, and line breaks kept."""
     return html.escape(s or "", quote=False).replace("\n", "<br>")
+
+
+@dataclass
+class Picture:
+    """A picture on a side of a card going out to Anki: the name of its file in the package, the picture, and
+    the line said under it (where it's from, for a cutout from a manuscript; none for an image of your own)."""
+    name: str
+    data: bytes
+    caption: str = ""
+
+
+def picture_html(text: str, pictures: Picture | list[Picture] | None) -> str:
+    """A side of a card as an Anki field: its pictures, one under the other, each with its line under it in small
+    grey letters, above its text."""
+    pictures = [pictures] if isinstance(pictures, Picture) else list(pictures or [])
+    if not pictures:
+        return to_html(text)
+    out = ""
+    for picture in pictures:
+        out += f'<div><img src="{html.escape(picture.name)}"></div>'
+        if picture.caption:
+            out += f'<div style="font-size:11px;color:#888">{to_html(picture.caption)}</div>'
+    return out + (f"<div>{to_html(text)}</div>" if text else "")
 
 
 # ---------------------------------------------------------------- templates
@@ -359,9 +383,13 @@ def _deck_id(name: str) -> int:
     return 1_500_000_000_000 + int.from_bytes(hashlib.sha256(name.encode("utf-8")).digest()[:5], "big")
 
 
-def write_package(path: str, cards: list[tuple[str, str, str]]) -> int:
+def write_package(path: str, cards: list[tuple[str, str, str]],
+                  pictures: dict[int, dict[str, Picture | list[Picture]]] | None = None) -> int:
     """Write [(front, back, deck)] as an .apkg of Basic cards, all new. Decks keep
-    their names and nesting ('::' means the same in Anki). Returns the card count."""
+    their names and nesting ('::' means the same in Anki). `pictures` has the pictures
+    on cards, by their place in `cards`: {"front": Picture, or [Picture, …], "back": …};
+    they go in the package once each. Returns the card count."""
+    pictures = pictures or {}
     now = int(time.time())
     now_ms = now * 1000
     names = set()
@@ -409,23 +437,32 @@ def write_package(path: str, cards: list[tuple[str, str, str]]) -> int:
                    (now - now % 86400, now_ms, now_ms, json.dumps(conf), json.dumps({str(MODEL_ID): model}),
                     json.dumps(decks), json.dumps(dconf)))
         seen = set()
+        files: dict[str, bytes] = {}
         for i, (front, back, deck) in enumerate(cards):
-            guid = _guid(front, back, deck)
+            pics = {side: [p] if isinstance(p, Picture) else list(p) for side, p in pictures.get(i, {}).items()}
+            names = [" ".join(p.name for p in pics.get(side, [])) for side in ("front", "back")]
+            guid = _guid(front, back, deck, *names) if any(names) else _guid(front, back, deck)
             if guid in seen:
                 continue
             seen.add(guid)
+            for side_pics in pics.values():
+                for pic in side_pics:
+                    files[pic.name] = pic.data
             nid, cid = now_ms + i, now_ms + len(cards) + i
-            f_html = to_html(front)
+            f_html = picture_html(front, pics.get("front"))
             csum = int(hashlib.sha1(front.encode("utf-8")).hexdigest()[:8], 16)
             db.execute("INSERT INTO notes VALUES (?, ?, ?, ?, -1, '', ?, ?, ?, 0, '')",
-                       (nid, guid, MODEL_ID, now, f_html + "\x1f" + to_html(back), front, csum))
+                       (nid, guid, MODEL_ID, now, f_html + "\x1f" + picture_html(back, pics.get("back")), front,
+                        csum))
             db.execute("INSERT INTO cards VALUES (?, ?, ?, 0, ?, -1, 0, 0, ?, 0, 0, 0, 0, 0, 0, 0, 0, '')",
                        (cid, nid, ids.get(deck, 1), now, i + 1))
         db.commit()
         db.close()
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(tmp, "collection.anki2")
-            z.writestr("media", "{}")
+            z.writestr("media", json.dumps({str(n): name for n, name in enumerate(files)}) if files else "{}")
+            for n, data in enumerate(files.values()):
+                z.writestr(str(n), data)
         return len(seen)
     finally:
         try:

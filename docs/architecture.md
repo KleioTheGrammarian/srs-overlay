@@ -59,13 +59,21 @@ texts, call `app.changed()`, which redraws what's showing.
 `ui/manager.py` is the main window. Each page is a class in a file of its own with a `frame`, and a
 `refresh()` that's called when it's shown. The bigger pages are in several files:
 
-- **Library**: `library_page.py`, with a tab for texts and one for saved quotes. The texts are in
-  `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
+- **Library**: `library_page.py`, with a tab for texts, one for saved quotes and one for cutouts. The texts
+  are in `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
   `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
-  clicked). Both lists are a `ShelfList` (`library_shelf.py`): categories, your
-  order, sorting and folding, with `library_drag.py` (dragging) and `library_categories.py` (the menus).
-  Each shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a database:
-  `texts/library.py` is one, and `texts/quotes.py` another.
+  clicked), the cutouts in `library_cutouts.py`. All three lists are a `ShelfList` (`library_shelf.py`):
+  categories, your order, sorting and folding, with `library_drag.py` (dragging) and `library_categories.py`
+  (the menus). Each shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a
+  database: `texts/library.py` is one, `texts/quotes.py` and `texts/cutouts.py` others.
+- **Manuscripts**: `manuscript_window.py` (the window, and the thread that fetches pictures), with
+  `manuscript_cut.py` (Cut out: the box, its bar, saving, and outlining a cutout opened from the Library).
+- **Pictures on cards**: a card's side can show a cutout (`card_pictures` in `cards.db`) and an image of
+  your own (`card_images`), both from `core/store.py`. `ui/card_pictures.py` has the pieces every window
+  uses: `PictureSlot` (a cutout) and `ImageSlot` (an image) where a card is written, `SideView` where it's
+  answered, and the windows that choose a cutout or a card. `ui/pictures.py` makes an image ready to keep
+  (from a file or what's copied) and makes and keeps the pictures at the sizes shown (with Pillow, or PNG
+  without it).
 - **Reader**: `reader.py`, with `word_panel.py` (the side panel), `grammar_tab.py`, `line_box.py` (the box
   that goes to a line, and the tick that shows only that; `texts/numbering.py` lists a text's numbers and finds the one that's typed),
   `scansion_strips.py` and `reader_dialogs.py`. What's known of a word, and what can be done with one, is in
@@ -93,7 +101,7 @@ All are in the data folder (`paths.data_dir()`).
 
 | File | What's in it | Written by |
 |---|---|---|
-| `cards.db` | cards, their history, settings, headword choices, saved sentences and quotes | the app (`core/store.py`) |
+| `cards.db` | cards, their history, settings, headword choices, saved sentences, quotes, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
 | `library.db` | imported texts, the catalog, categories, levels, page marks | the app and the import tool (`texts/schema.py`) |
 | `lexicon.db` | LSJ, Middle Liddell | `tools/build_lexicon.py` |
 | `latin.db` | Lewis & Short, Lewis, Whitaker's Words, the core list | `tools/build_latin.py` |
@@ -131,6 +139,8 @@ it. The new copy can have passages that the old one lacked, so what's kept by it
 | which grammar section a word leads to | the tables in `grammar/rules.py` |
 | which passages a grammar cites | `texts/citations.py` |
 | a rule of the Production page | `production/rules/`: each is a short function |
+| cutting out part of a manuscript page | `ui/manuscript_cut.py`; keeping cutouts, `texts/cutouts.py` |
+| how a picture shows on a card, or goes to Anki | `ui/card_pictures.py`, `core/ankifile.py` |
 | how a text's file is read | `importing/tei.py` |
 | which texts are offered to be read again | `texts/old_copies.py` |
 | what the windows say about a language | `ui/language_ui.py` |

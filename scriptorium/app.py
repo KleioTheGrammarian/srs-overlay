@@ -21,6 +21,7 @@ from scriptorium.paths import data_dir
 from scriptorium.startup import keep_startup_entry
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
+from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.quotes import Quotes
 from scriptorium.ui import setup_window as firstrun, win32 as w32
 from scriptorium.ui.dialogs import CardDialog, bring_forward
@@ -80,6 +81,7 @@ class App:
             pass
 
         self.quotes = Quotes(self.store)
+        self.cutouts = Cutouts(self.store)
         self.library = Library(os.path.join(self.dir, "library.db"))
         self.lexicon = Lexicon(os.path.join(self.dir, "lexicon.db"))
         self.vocab = Vocab(self.store, self.library, self.lexicon)
@@ -249,10 +251,10 @@ class App:
         self.next_popup_at = time.time() + self.store.setting_int("popup_minutes") * 60
         self.changed()
 
-    def open_card_dialog(self, card=None, on_saved=None, prev_fg: int = 0, deck: str | None = None):
+    def open_card_dialog(self, card=None, on_saved=None, prev_fg: int = 0, deck: str | None = None, **more):
         """Open the window for adding a card, or for changing one if it's given. on_saved is called once it's
-        saved."""
-        CardDialog(self, card, on_saved, prev_fg, deck)
+        saved. What else CardDialog takes (a new card's pictures and text) can be given too."""
+        CardDialog(self, card, on_saved, prev_fg, deck, **more)
 
     def open_reader(self, urn: str):
         """Open a text in the reader, or bring its window forward; the Reader."""
@@ -319,6 +321,11 @@ class App:
         """A quote was saved or removed in a window: the Library page shows it, if it's been opened."""
         if self.manager is not None:
             self.manager.pages["library"].quotes_changed()
+
+    def cutouts_changed(self):
+        """A cutout was saved, changed or removed: the Library page shows it, if it's been opened."""
+        if self.manager is not None:
+            self.manager.pages["library"].cutouts_changed()
 
     def quit(self):
         """Stop what's running in the background, take the icon out of the tray, and end the program."""

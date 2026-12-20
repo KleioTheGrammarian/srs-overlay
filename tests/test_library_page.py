@@ -17,6 +17,7 @@ from unittest import mock
 
 from scriptorium.core.store import Store
 from scriptorium.core.vocab import Vocab
+from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
 from scriptorium.texts.quotes import Quotes
@@ -68,7 +69,8 @@ class LibraryPageTest(unittest.TestCase):
         lexicon = Lexicon(os.path.join(tmp.name, "lexicon.db"))            # no dictionaries
         self.opened = []
         self.app = NS(root=self.root, scale=1.0, dir=tmp.name, store=self.store, library=self.lib, lexicon=lexicon,
-                      vocab=Vocab(self.store, self.lib, lexicon), quotes=Quotes(self.store), readers={},
+                      vocab=Vocab(self.store, self.lib, lexicon), quotes=Quotes(self.store),
+                      cutouts=Cutouts(self.store), readers={},
                       setup=None, import_job=None,
                       model_ok={"grc": False, "la": False}, manuscript_window=None, changed=lambda: None,
                       open_reader=self.opened.append)

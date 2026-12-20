@@ -10,7 +10,9 @@ has it) pictures come as JPEG; without it as PNG, which Tk shows by itself.
 
 It follows the reader: turning a page there turns to where that page starts here, worked
 out from marks (pages where a section starts: yours, kept in library.db, and the list's)
-or else guessed from where the list says the text starts and ends (catalogue.Placement)."""
+or else guessed from where the list says the text starts and ends (catalogue.Placement).
+
+Part of a page can be cut out and kept, with Cut out (manuscript_cut.py)."""
 from __future__ import annotations
 
 import base64
@@ -26,6 +28,7 @@ from tkinter import ttk
 from scriptorium.manuscripts import catalogue as manuscripts, iiif
 from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, style_window
+from scriptorium.ui.manuscript_cut import CutTool
 from scriptorium.ui.theme import ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton
 from scriptorium.version import VERSION
 
@@ -73,7 +76,10 @@ class Job:
 
     def run(self, fetch: iiif.Fetcher):
         """Do the download, on the loader's thread. Gives a Manifest, or for a picture (the page's whole size,
-        the picture); one that's only fetched ahead can come without the picture, as it's kept on disk."""
+        the picture); one that's only fetched ahead can come without the picture, as it's kept on disk. A cutout
+        being saved gives its picture as it came (and it isn't kept)."""
+        if self.kind == "cut":
+            return fetch.download(iiif.image_url(self.page, self.region, self.width, self.fmt))
         if self.kind == "manifest":
             man = iiif.Manifest.from_bytes(fetch.get(self.url, MANIFEST_AGE), self.url)
             if self.entry.get("pages"):             # the book's own order (a marks file has it)
@@ -119,7 +125,8 @@ class Job:
 class Loader:
     """Downloads in the background, one at a time. Each slot holds one wish, and a new
     one replaces what's waiting there (the view changes faster than pictures come);
-    "view" goes before "ahead" (the next page, fetched while you look at this one)."""
+    "view" goes before "ahead" (the next page, fetched while you look at this one).
+    Cutouts being saved (add) go before both, each in its turn."""
 
     SLOTS = ("view", "ahead")
 
@@ -128,6 +135,7 @@ class Loader:
         self.results: queue.Queue = queue.Queue()
         self._cv = threading.Condition()
         self._wants: dict[str, Job | None] = {s: None for s in self.SLOTS}
+        self._cuts: list[Job] = []
         self._stopped = False
         threading.Thread(target=self._run, daemon=True, name="manuscript downloads").start()
 
@@ -135,6 +143,12 @@ class Loader:
         """Put a job in a slot, "view" or "ahead", in place of any still waiting there. None empties it."""
         with self._cv:
             self._wants[slot] = job
+            self._cv.notify()
+
+    def add(self, job: Job):
+        """Do this download before any in the slots, after those added before it."""
+        with self._cv:
+            self._cuts.append(job)
             self._cv.notify()
 
     def stop(self):
@@ -146,12 +160,15 @@ class Loader:
     def _run(self):
         while True:
             with self._cv:
-                while not self._stopped and not any(self._wants.values()):
+                while not self._stopped and not self._cuts and not any(self._wants.values()):
                     self._cv.wait()
                 if self._stopped:
                     return
-                slot = next(s for s in self.SLOTS if self._wants[s])
-                job, self._wants[slot] = self._wants[slot], None
+                if self._cuts:
+                    job = self._cuts.pop(0)
+                else:
+                    slot = next(s for s in self.SLOTS if self._wants[s])
+                    job, self._wants[slot] = self._wants[slot], None
             try:
                 ok, value = True, job.run(self.fetch)
             except iiif.FetchError as e:
@@ -177,6 +194,13 @@ class ManuscriptWindow:
         app.manuscript_window = cls(app, urn, near)
         return app.manuscript_window
 
+    @classmethod
+    def show_cutout(cls, app, cutout, near: tk.Toplevel | None = None) -> "ManuscriptWindow":
+        """Show a cutout of yours where it was cut out: its manuscript, at its page, zoomed to it and outlined."""
+        w = cls.show(app, cutout.urn, near)
+        w.go_to_cutout(cutout)
+        return w
+
     def __init__(self, app, urn: str, near: tk.Toplevel | None = None):
         self.app, self.s = app, app.scale
         self.loader = Loader(fetcher(app))
@@ -195,7 +219,7 @@ class ManuscriptWindow:
         self._drag = None
         self._after_view = self._after_msg = None
         self._msg_box: tk.Frame | None = None
-        self._room = (0, 0)
+        self.room = (0, 0)                      # the canvas's size: the room a page has
 
         s = self.s
         top = self.top = tk.Toplevel(app.root, bg=BG)
@@ -257,6 +281,8 @@ class ManuscriptWindow:
         self.zoom_lbl = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL, width=5, anchor="e")
         self.zoom_lbl.pack(side="right", padx=(0, 4))
         self.start_btn = FlatButton(nav, "Start of the text", self.go_start, kind="ghost", font=F_SMALL, pady=3)
+        self.cut = CutTool(self, nav)
+        self.cut.button.pack(side="right", padx=(0, int(10 * s)))
 
         # where the reader is, and this page's mark: a line each, always there (a line that
         # came and went would resize the picture, and fetch it again)
@@ -314,7 +340,7 @@ class ManuscriptWindow:
         top.bind("<Key-0>", lambda e: self._key(self.fit))
         top.bind("<Home>", lambda e: self._key(self.go_start))
         top.bind("<Control-w>", lambda e: self.close())
-        top.bind("<Escape>", lambda e: self.close())
+        top.bind("<Escape>", lambda e: self.cut.escape() or self.close())
 
     def _key(self, fn):
         try:
@@ -409,6 +435,7 @@ class ManuscriptWindow:
         self.credit.config(text="")
         self.licence.config(text="")
         self.home.pack_forget()
+        self.cut.page_changed()
         self.view_job = None
         self.loader.want("view", None)
         self.loader.want("ahead", None)
@@ -438,7 +465,8 @@ class ManuscriptWindow:
             self.start_btn.pack(side="left", padx=(14, 0))
         self._place_text()
         target = self._target()
-        self.go(target[0] if target else (self._start() or 0))
+        if not self.cut.go_saved():
+            self.go(target[0] if target else (self._start() or 0))
 
     def _start(self) -> int | None:
         """The page the text starts on, if the list says."""
@@ -611,8 +639,35 @@ class ManuscriptWindow:
                 where = " · before the text" if i < a else (" · after the text" if i > b else " · the text")
         self.page_lbl.config(text=f"page {i + 1} of {n}{where}")
         self._clear()
+        self.cut.page_changed()
         self._request()
         self._show_place()
+
+    def go_to_cutout(self, cutout):
+        """Turn to a cutout of yours in this text's manuscripts, zoom to it and outline it."""
+        i = next((k for k, m in enumerate(self.entries) if m["manifest"] == cutout.manifest), None)
+        if i is None:
+            self.cut.show_toast(f"{cutout.ms} isn't in the list of this text's manuscripts any more.")
+            return
+        loading = self.view_job is not None and self.view_job.kind == "manifest" and self.ms_i == i
+        if i != self.ms_i or (self.manifest is None and not loading):
+            self.choose(i)
+        self.cut.saved_at, self.cut.zoom_pending = (cutout.canvas, cutout.region), True
+        if self.manifest is not None:
+            self.cut.go_saved()
+
+    def zoom_to(self, region: tuple[int, int, int, int]):
+        """Show this part of the page (x, y, w, h in its picture's pixels) as large as it fits with room round it."""
+        p = self.page
+        if p is None or not p.width or min(self.room) < 20:
+            return
+        w, h = self.room
+        whole = min(w / p.width, h / p.height)
+        want = min(w * 0.6 / max(1, region[2]), h * 0.6 / max(1, region[3]))
+        self.zoom = min(max(want / whole, 1.0), self._max_zoom())
+        self.cx = (region[0] + region[2] / 2) / p.width
+        self.cy = (region[1] + region[3] / 2) / p.height
+        self._view_changed(now=True)
 
     def fit(self):
         """Show the whole page again."""
@@ -621,35 +676,35 @@ class ManuscriptWindow:
             self._view_changed()
 
     # ------------------------------------------------------------ the view
-    def _scale(self) -> float:
+    def page_scale(self) -> float:
         """Screen pixels for each of the picture's pixels."""
         p = self.page
-        w, h = self._room
+        w, h = self.room
         return min(w / p.width, h / p.height) * self.zoom
 
     def _max_zoom(self) -> float:
         p = self.page
-        w, h = self._room
+        w, h = self.room
         return max(1.0, 1 / min(w / p.width, h / p.height))       # up to the picture's own pixels
 
-    def _origin(self) -> tuple[float, float]:
+    def page_origin(self) -> tuple[float, float]:
         """Where the canvas's top left corner is on the picture, in its pixels."""
-        p, s = self.page, self._scale()
-        w, h = self._room
+        p, s = self.page, self.page_scale()
+        w, h = self.room
         return self.cx * p.width - w / s / 2, self.cy * p.height - h / s / 2
 
     def _clamp(self):
-        p, s = self.page, self._scale()
-        w, h = self._room
+        p, s = self.page, self.page_scale()
+        w, h = self.room
         vw, vh = w / s / p.width, h / s / p.height                 # the view, as parts of the page
         self.cx = 0.5 if vw >= 1 else min(max(self.cx, vw / 2), 1 - vw / 2)
         self.cy = 0.5 if vh >= 1 else min(max(self.cy, vh / 2), 1 - vh / 2)
 
     def _region(self) -> tuple[int, int, int, int] | None:
         """The part of the picture in view (x, y, w, h), or None for all of it."""
-        p, s = self.page, self._scale()
-        w, h = self._room
-        x0, y0 = self._origin()
+        p, s = self.page, self.page_scale()
+        w, h = self.room
+        x0, y0 = self.page_origin()
         x1, y1 = max(0.0, x0), max(0.0, y0)
         x2, y2 = min(p.width, x0 + w / s), min(p.height, y0 + h / s)
         if x1 <= 0 and y1 <= 0 and x2 >= p.width and y2 >= p.height:
@@ -659,7 +714,7 @@ class ManuscriptWindow:
     def _request(self):
         """Ask for the picture of what's in view."""
         p = self.page
-        if p is None or min(self._room) < 20:
+        if p is None or min(self.room) < 20:
             return
         if not p.service and not p.image:
             self._error("The library's list has no picture for this page.", None)
@@ -668,16 +723,16 @@ class ManuscriptWindow:
             if self.plain_pic and self.plain_pic[0] is p:
                 self._draw_plain()
                 return
-            job = Job("view", page=p, region=None, width=None, room=self._room)
+            job = Job("view", page=p, region=None, width=None, room=self.room)
         elif not (p.width and p.height):
-            job = Job("view", page=p, region=None, width=None, room=self._room)
+            job = Job("view", page=p, region=None, width=None, room=self.room)
         else:
             region = self._region()
             rw = region[2] if region else p.width
-            width = max(1, min(rw, round(rw * self._scale())))
+            width = max(1, min(rw, round(rw * self.page_scale())))
             if self.shown == (p, region, width):
                 return
-            job = Job("view", page=p, region=region, width=width, room=self._room)
+            job = Job("view", page=p, region=region, width=width, room=self.room)
         self.view_job = job
         self.loader.want("view", job)
         self._loading("Loading the page…", delay=300)
@@ -693,6 +748,7 @@ class ManuscriptWindow:
         if not p.service:
             self.plain_pic = (p, pic)
             self._draw_plain()
+            self.cut.page_shown()
             self._ahead()
             return
         if job.region is not None and assumed != tuple(size):
@@ -700,19 +756,21 @@ class ManuscriptWindow:
             return
         if job.region is None:                      # the whole page (its size may have been unknown)
             self._clamp()
-            if self._region() is not None or iiif.fit_width(*size, *self._room) != job.width:
+            if self._region() is not None or iiif.fit_width(*size, *self.room) != job.width:
                 self._request()                     # the window changed meanwhile: ask again
                 return
         self._draw(pic, job.region)
         self.shown = (p, job.region, job.width)
         if job.region is None and Image is not None:
             self.fit_pic = (p, pic)
+        if job.region is None:
+            self.cut.page_shown()
         self._ahead()
 
     def _draw(self, pic, region):
         """Draw a picture of the region (None: the whole page) where it belongs in the view."""
-        p, s = self.page, self._scale()
-        x0, y0 = self._origin()
+        p, s = self.page, self.page_scale()
+        x0, y0 = self.page_origin()
         rx, ry, rw, rh = region or (0, 0, p.width, p.height)
         size = (max(1, round(rw * s)), max(1, round(rh * s)))
         try:
@@ -730,6 +788,7 @@ class ManuscriptWindow:
         self.canvas.create_image((rx - x0) * s, (ry - y0) * s, image=photo, anchor="nw", tags=("pic",))
         self.photo, self.under_photo = photo, None
         self._loaded()
+        self.cut.redraw()
 
     def _draw_plain(self):
         """A page without an image server: cut out and sized here from the whole picture."""
@@ -746,8 +805,8 @@ class ManuscriptWindow:
         if Image is None or not self.fit_pic or self.fit_pic[0] is not p:
             return
         pic = self.fit_pic[1]
-        s = self._scale()
-        x0, y0 = self._origin()
+        s = self.page_scale()
+        x0, y0 = self.page_origin()
         region = self._region() or (0, 0, p.width, p.height)
         kx, ky = pic.size[0] / p.width, pic.size[1] / p.height     # (its height was rounded)
         box = (min(region[0] * kx, pic.size[0] - 1), min(region[1] * ky, pic.size[1] - 1),
@@ -766,7 +825,7 @@ class ManuscriptWindow:
             return
         nxt = self.manifest.pages[self.page_i + 1]
         if nxt.service:
-            self.loader.want("ahead", Job("ahead", page=nxt, region=None, width=None, room=self._room))
+            self.loader.want("ahead", Job("ahead", page=nxt, region=None, width=None, room=self.room))
 
     def _view_changed(self, now: bool = False):
         """The zoom or the place in view changed: the old picture moves or goes, the page
@@ -782,6 +841,7 @@ class ManuscriptWindow:
         self.photo = None
         self.shown = None
         self._under()
+        self.cut.redraw()
         self._show_zoom()
         if self._after_view:
             self.top.after_cancel(self._after_view)
@@ -794,18 +854,18 @@ class ManuscriptWindow:
         """Zoom in or out by this factor. The point `at` (where the mouse is, or else the middle) stays where
         it was."""
         p = self.page
-        if p is None or not p.width or min(self._room) < 20:
+        if p is None or not p.width or min(self.room) < 20:
             return
         z = min(max(self.zoom * factor, 1.0), self._max_zoom())
         if abs(z - self.zoom) < 1e-6:
             return
-        w, h = self._room
+        w, h = self.room
         mx, my = at or (w / 2, h / 2)
-        s0 = self._scale()
-        x0, y0 = self._origin()
+        s0 = self.page_scale()
+        x0, y0 = self.page_origin()
         px, py = x0 + mx / s0, y0 + my / s0             # the point under the mouse stays there
         self.zoom = z
-        s = self._scale()
+        s = self.page_scale()
         self.cx = (px - mx / s + w / s / 2) / p.width
         self.cy = (py - my / s + h / s / 2) / p.height
         self._view_changed()
@@ -813,28 +873,36 @@ class ManuscriptWindow:
     # ------------------------------------------------------------ the mouse
     def _press(self, e):
         self.canvas.focus_set()                 # the arrow keys turn pages after a click
-        self._drag = (e.x, e.y)
+        self._drag = None if self.cut.press(e) else (e.x, e.y)
 
     def _motion(self, e):
+        if self.cut.motion(e):
+            return
         if not self._drag or self.page is None or not self.page.width or self.zoom == 1.0:
             return
         dx, dy = e.x - self._drag[0], e.y - self._drag[1]
         self._drag = (e.x, e.y)
-        p, s = self.page, self._scale()
+        p, s = self.page, self.page_scale()
         cx, cy = self.cx, self.cy
         self.cx -= dx / s / p.width
         self.cy -= dy / s / p.height
         self._clamp()
         for tag in ("pic", "under"):
             self.canvas.move(tag, round((cx - self.cx) * s * p.width), round((cy - self.cy) * s * p.height))
+        self.cut.redraw()
 
     def _release(self, e):
+        if self.cut.release(e):
+            return
         if self._drag and self.zoom != 1.0:
             self._drag = None
             self._view_changed(now=True)
         self._drag = None
 
     def _double(self, e):
+        if self.cut.press(e):                   # cutting out: the second click starts a box, as the first did
+            self._drag = None
+            return
         if self.zoom > 1.0:
             self.fit()
         else:
@@ -842,10 +910,10 @@ class ManuscriptWindow:
 
     def _resized(self, e):
         room = (e.width, e.height)
-        if room == self._room:
+        if room == self.room:
             return
-        first = min(self._room) < 20
-        self._room = room
+        first = min(self.room) < 20
+        self.room = room
         if self.page is None:
             self._center_msg()
         elif first or not self.page.width:
@@ -871,14 +939,14 @@ class ManuscriptWindow:
         self._hide_msg()
         box = self._msg_box = tk.Frame(self.canvas, bg=PAPER)
         tk.Label(box, text=text, bg=PAPER, fg=TEXT_DIM, font=F_UI, justify="center",
-                 wraplength=max(240, self._room[0] - int(60 * self.s))).pack()
+                 wraplength=max(240, self.room[0] - int(60 * self.s))).pack()
         if retry is not None:
             FlatButton(box, "Try again", retry, kind="ghost", font=F_SMALL).pack(pady=(10, 0))
         self.canvas.create_window(0, 0, window=box, tags=("msg",))
         self._center_msg()
 
     def _center_msg(self):
-        w, h = self._room
+        w, h = self.room
         self.canvas.coords("msg", w / 2, h / 2)
 
     def _loading(self, text: str, delay: int = 0):
@@ -912,6 +980,9 @@ class ManuscriptWindow:
         try:
             while True:
                 job, ok, value = self.loader.results.get_nowait()
+                if job.kind == "cut":
+                    self.cut.saved(job, ok, value)
+                    continue
                 if job is not self.view_job:
                     continue                    # fetched ahead, or no longer wanted (it's kept)
                 self.view_job = None
@@ -926,6 +997,7 @@ class ManuscriptWindow:
     def close(self):
         """Close the window, stop its downloads, and remember where it was."""
         self.loader.stop()
+        self.cut.close()
         if getattr(self, "_poll_job", None):
             self.top.after_cancel(self._poll_job)
         try:

@@ -7,6 +7,7 @@ Everything Scriptorium does, page by page. To install it, see the [README](../RE
 - [Review seen cards and practice](#review-seen-cards-and-practice)
 - [The 1–10 scale and how cards are scheduled](#the-110-scale-and-how-cards-are-scheduled)
 - [The manager window](#the-manager-window)
+  - [Pictures on cards](#pictures-on-cards)
 - [Importing cards](#importing-cards)
   - [Anki decks](#anki-decks)
   - [The decks it comes with](#the-decks-it-comes-with)
@@ -15,6 +16,7 @@ Everything Scriptorium does, page by page. To install it, see the [README](../RE
   - [Saved quotes](#saved-quotes)
   - [Texts and grammars](#texts-and-grammars)
   - [Manuscripts](#manuscripts)
+  - [Cutouts: manuscript writing on your cards](#cutouts-manuscript-writing-on-your-cards)
   - [Scansion](#scansion)
   - [Words and forms](#words-and-forms)
   - [Importing texts](#importing-texts)
@@ -169,6 +171,28 @@ Click the tray icon (or right-click → Manage cards) to open it.
   untick one and the Library, Dictionaries and Grammars pages show only the other's texts
   and books. Your cards are never touched.
 
+### Pictures on cards
+
+Each side of a card can have two pictures, apart from its text: a **cutout** from a manuscript
+(see *Cutouts* below), to learn to read a hand, and an **image** of your own, to remember a word
+by (a horse for ἵππος).
+
+- Where a card is written (**Add card**, **Edit**, the Cards page), each side has **Add a
+  cutout…** (once you have cutouts) and **Add an image…** by its name. **Add an image…** offers
+  **Choose a picture file…** (PNG, JPEG, GIF, BMP, WebP or TIFF) and **Paste the image you've
+  copied**. Quicker still: copy an image (in a browser, right-click it and **Copy image**; or
+  copy a picture file in Explorer), click in the side's text box and press `Ctrl+V`. When what's
+  copied is text, `Ctrl+V` pastes the text as always.
+- A side with a picture has **Change…** and **Take it off** beside it. A side needs some text, or
+  a picture of either kind. In the Cards list, `[cutout]` and `[image]` mark the sides with them.
+- In the pop-up and in practice, a side shows its cutout (with where it's from), then its image,
+  then its text. A card with a side that's only pictures teaches what's pictured, not a word, so
+  it doesn't count towards the words you know.
+- Images are kept in `cards.db` with the card (so **Back up now** covers them), at most 1600
+  pixels a side: a large photo is made smaller, and one taken on its side is turned the right
+  way. Deleting a card deletes its images. **Export for Anki** takes them with the cards; the
+  plain TSV export can't, and says how many cards had pictures.
+
 ## Importing cards
 
 **+ Import** takes files or a whole folder. Each line can be:
@@ -194,7 +218,9 @@ Anki import and export are extra options. The usual import and export above stay
   anything is added.
 - **Export for Anki…** (right-click a deck, or *All cards*, or Settings) saves an `.apkg`,
   named `[anki-deck name].apkg`. Anki opens it, and AnkiDroid and AnkiMobile import it.
-  The cards arrive as plain Front/Back cards in decks with the same names as here.
+  The cards arrive as plain Front/Back cards in decks with the same names as here. Pictures
+  on cards (see *Pictures on cards*) go with them, a cutout with its library's credit under it.
+  The plain **Export** (a TSV file) can't hold pictures, and says how many cards had them.
 - **Only the words travel: progress doesn't.** Cards start as new in either direction.
   Cards suspended in Anki come in turned off. Exporting a deck again doesn't give Anki a
   second copy of the cards it already has (a card you've edited here arrives as a new one).
@@ -221,8 +247,8 @@ meaning on the back.
 
 ## Reading Greek and Latin texts
 
-The manager's **Library** page has two tabs: **Texts**, and **Saved Quotes** (see *Saved
-quotes* below). Texts lists your Greek and Latin texts with each one's **level**
+The manager's **Library** page has three tabs: **Texts**, **Saved Quotes** (see *Saved
+quotes* below) and **Cutouts** (see *Cutouts*). Texts lists your Greek and Latin texts with each one's **level**
 and how much of its vocabulary your cards cover. Double-click a text (or **Read**) to open
 it in the reader. Greek authors and titles are shown in Greek with the English in
 brackets: Ξενοφῶν (Xenophon), Ἀνάβασις (Anabasis); Latin authors by their usual English
@@ -508,7 +534,47 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.2.4`).
+only its name and version (`Scriptorium/1.3.0`).
+
+### Cutouts: manuscript writing on your cards
+
+Cut a word or a line out of a manuscript page, keep it, and put it on a card, to learn to read
+the hand it's written in (Byzantine minuscule, say) alongside the words themselves.
+
+- **Cut one out**: in the manuscript window, press **Cut out** (by the zoom buttons) and drag
+  over the part of the page you want. Or, without it, hold **Shift** and drag. A bar under the
+  box asks what it says (you can leave that empty, and say it later), with **Save**, **Save and
+  make a card…** and **Cancel**. `Enter` saves; `Esc` takes the box away, then turns Cut out off.
+  Zoom in first to cut out a small part exactly.
+- The picture is asked of the library at its own sharpness (at most 2400 pixels a side), not
+  taken from the screen. A page shown from its plain picture (when the library's image server is
+  down) is cut out of that. The same part of the same page is kept once.
+- **Library → Cutouts** lists them, the latest first, each with its picture, what it says, its
+  manuscript and page, and when you saved it. Select one to see it larger on the right, with
+  its text and the place the page starts at, the library's credit and licence, and **It says**,
+  to write or correct what it reads (`Enter`, or click away). **Open in manuscript** (or
+  double-click it) turns to its page, zooms to it and outlines it.
+- **Make a card…** opens a new card with the picture on its front and what it says on its back,
+  in the deck **Manuscripts** (or the last you chose). Tick **Also make one the other way round**
+  for a second card: the words first, then the picture. If you hadn't yet said what the cutout
+  reads, the first line of the card's back is kept as what it says.
+- **Add to a card…** puts the picture on a card you have: search your cards, choose the front or
+  the back, and **Put it on the card**. It takes the place of a cutout already on that side; an
+  image of your own there stays.
+- Where a card is written, each side has **Add a cutout…**, next to **Add an image…** for an
+  image of your own (see *Pictures on cards*).
+- In the pop-up and in practice, the cutout is shown above the side's image and text, with where
+  it's from and the library's credit.
+- **Remove** asks first. Cards with the cutout on them keep their text and images; a card with
+  nothing else on that side would have nothing left to show, so it's deleted too, and the
+  question says how many.
+- Categories, your order, the search (Ctrl+F: what it says, the manuscript, the page, the text)
+  and the filters (language, manuscript, text, when) work as they do for quotes.
+
+Cutouts are kept in `cards.db` with your cards, so **Back up now** covers them. Each keeps its
+library's credit line and licence, shown wherever it is. Most libraries let you use their
+pictures for study; before you share cards with their pictures (an Anki deck, say), check what
+the licence allows: many say *non-commercial*.
 
 ### Scansion
 

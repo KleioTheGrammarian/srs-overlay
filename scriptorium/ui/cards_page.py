@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap, recall_chance
 from scriptorium.core.store import pretty_deck, short_deck
+from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, OFF_FG, ON_COLOR, RATING_COLORS,
                                   SURFACE, SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, entry, placeholder, text_box,
                                   typed)
@@ -41,7 +42,7 @@ class CardsPage:
         f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
         f.columnconfigure(0, weight=1)
         f.rowconfigure(2, weight=1)
-        self.loaded: tuple | None = None     # (id, front, back, deck) shown in the editor
+        self.loaded: tuple | None = None     # (id, front, back, deck, cutouts, images) shown in the editor
 
         head = tk.Frame(f, bg=BG)
         head.grid(row=0, column=0, columnspan=2, sticky="ew")
@@ -156,6 +157,7 @@ class CardsPage:
         yview = self.tree.yview()[0]
         self.tree.delete(*self.tree.get_children())
         cards = store.search(self.search_text(), deck, m.filter, m.sort, m.sort_desc, now)
+        pictures, images = store.all_card_pictures(), store.all_card_image_sides()
         for c in cards:
             sc = c.sched
             if sc.state == "new":
@@ -167,8 +169,11 @@ class CardsPage:
             struggling = sc.lapses >= 3 or (sc.state == "review" and sc.difficulty >= STRUGGLING_DIFFICULTY)
             off = c.off or c.deck in paused_decks
             tags = ("off",) if off else ("struggling",) if struggling else ()
+            pics, imgs = pictures.get(c.id, {}), images.get(c.id, set())
             self.tree.insert("", "end", iid=str(c.id), tags=tags, image=self.mgr.chk["off" if off else "on"],
-                             values=(one_line(c.front), one_line(c.back, 70), short_deck(c.deck),
+                             values=(side_line(one_line(c.front), "front" in pics, "front" in imgs),
+                                     side_line(one_line(c.back, 70), "back" in pics, "back" in imgs),
+                                     short_deck(c.deck),
                                      nxt, gap, diff, sc.reps or "", sc.lapses or ""))
         keep = [i for i in sel if self.tree.exists(i)]
         if keep:
@@ -258,16 +263,27 @@ class Editor:
         tk.Label(one, text="Deck", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=1, column=0, sticky="w", pady=(8, 0))
         self.deck = ttk.Combobox(one)
         self.deck.grid(row=2, column=0, sticky="ew", pady=(3, 8))
-        tk.Label(one, text="Front", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=3, column=0, sticky="w")
-        self.front = text_box(one, 3)
-        self.front.configure(bg=BG, font=("Segoe UI", 12))
-        self.front.grid(row=4, column=0, sticky="ew", pady=(3, 8))
-        tk.Label(one, text="Back", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=5, column=0, sticky="w")
-        self.back = text_box(one, 4)
-        self.back.configure(bg=BG)
-        self.back.grid(row=6, column=0, sticky="ew", pady=(3, 8))
+        # each side: its name, with Add a cutout… and Add an image… at its right; its cutout from a manuscript and
+        # its image of your own (card_pictures.py), if it has them; its text
+        self.slots, self.images, boxes = {}, {}, {}
+        for row, side, name, lines in ((3, "front", "Front", 3), (7, "back", "Back", 4)):
+            tk.Label(one, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=row, column=0, sticky="w")
+            adds = tk.Frame(one, bg=SURFACE)
+            adds.grid(row=row, column=0, sticky="e")
+            self.slots[side] = PictureSlot(self.app, one, SURFACE, self._dirty_hint, compact=True)
+            self.slots[side].put({"row": row + 1, "column": 0, "sticky": "w", "pady": (4, 0)},
+                                 {"in_": adds, "row": 0, "column": 0})
+            self.images[side] = ImageSlot(self.app, one, SURFACE, self._dirty_hint, compact=True)
+            self.images[side].put({"row": row + 2, "column": 0, "sticky": "w", "pady": (4, 0)},
+                                  {"in_": adds, "row": 0, "column": 1})
+            box = boxes[side] = text_box(one, lines)
+            box.configure(bg=BG)
+            box.grid(row=row + 3, column=0, sticky="ew", pady=(3, 8))
+            self.images[side].paste_into(box)
+        self.front, self.back = boxes["front"], boxes["back"]
+        self.front.configure(font=("Segoe UI", 12))
         row = tk.Frame(one, bg=SURFACE)
-        row.grid(row=7, column=0, sticky="ew")
+        row.grid(row=11, column=0, sticky="ew")
         btns = tk.Frame(row, bg=SURFACE)
         btns.pack(fill="x")
         self.save_btn = FlatButton(btns, "Save", self.save, kind="primary", pady=4)
@@ -288,13 +304,13 @@ class Editor:
         self.deck.bind("<Control-s>", lambda e: (self.save(), "break")[1])
 
         self.info = tk.Frame(one, bg=SURFACE)
-        self.info.grid(row=8, column=0, sticky="ew", pady=(14, 0))
+        self.info.grid(row=12, column=0, sticky="ew", pady=(14, 0))
         tk.Label(one, text="HISTORY", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD).grid(
-            row=9, column=0, sticky="w", pady=(14, 4))
+            row=13, column=0, sticky="w", pady=(14, 4))
         self.hist = tk.Frame(one, bg=SURFACE)
-        self.hist.grid(row=10, column=0, sticky="ew")
+        self.hist.grid(row=14, column=0, sticky="ew")
         acts = tk.Frame(one, bg=SURFACE)
-        acts.grid(row=11, column=0, sticky="ew", pady=(14, 0))
+        acts.grid(row=15, column=0, sticky="ew", pady=(14, 0))
         FlatButton(acts, "Reset progress", lambda: self.reset(), kind="ghost", font=F_SMALL,
                    padx=8, pady=3).pack(side="left")
         FlatButton(acts, "Delete", lambda: self.page.delete(), kind="ghost", font=F_SMALL,
@@ -328,14 +344,22 @@ class Editor:
         else:
             which.grid(row=0, column=0, sticky="new")
 
+    def pictures(self) -> dict[str, int | None]:
+        """The cutout chosen for each side: {"front": cutout id or None, "back": …}."""
+        return {side: slot.cutout for side, slot in self.slots.items()}
+
+    def own_images(self) -> dict[str, bytes | None]:
+        """The image of your own on each side: {"front": the picture or None, "back": …}."""
+        return {side: slot.image for side, slot in self.images.items()}
+
     def is_dirty(self) -> bool:
         """Whether the card shown has changes you haven't saved."""
         if not self.loaded:
             return False
-        _, front, back, deck = self.loaded
+        _, front, back, deck, pics, imgs = self.loaded
         return (self.front.get("1.0", "end-1c").strip() != front
                 or self.back.get("1.0", "end-1c").strip() != back
-                or self.deck.get().strip() != deck)
+                or self.deck.get().strip() != deck or self.pictures() != pics or self.own_images() != imgs)
 
     def _dirty_hint(self):
         self.status.config(text="Unsaved changes" if self.is_dirty() else "Ctrl+S",
@@ -366,7 +390,11 @@ class Editor:
                 w.delete("1.0", "end")
                 w.insert("1.0", text)
                 w.edit_reset()
-            self.loaded = (card.id, card.front, card.back, card.deck)
+            have, own = self.app.store.card_pictures(card.id), self.app.store.card_images(card.id)
+            for side, slot in self.slots.items():
+                slot.set(have.get(side))
+                self.images[side].set(own.get(side))
+            self.loaded = (card.id, card.front, card.back, card.deck, self.pictures(), self.own_images())
             self._dirty_hint()
         self._info(card)
         self._find_state(card)
@@ -442,17 +470,21 @@ class Editor:
                      font=F_SMALL).pack(anchor="w", pady=(2, 0))
 
     def save(self):
-        """Save the card. A side left empty is refused."""
+        """Save the card. A side left with neither text nor a picture (a cutout or an image) is refused."""
         if not self.loaded:
             return
         front = self.front.get("1.0", "end-1c").strip()
         back = self.back.get("1.0", "end-1c").strip()
         deck = self.deck.get().strip() or "Default"
-        if not front or not back:
-            self.status.config(text="Both sides need text", fg="#EE7D45")
+        pics, imgs = self.pictures(), self.own_images()
+        if any(not text and pics[side] is None and imgs[side] is None
+               for side, text in (("front", front), ("back", back))):
+            self.status.config(text="Each side needs text or a picture", fg="#EE7D45")
             return
         self.app.store.update_text(self.loaded[0], front, back, deck)
-        self.loaded = (self.loaded[0], front, back, deck)
+        self.app.store.set_card_pictures(self.loaded[0], pics)
+        self.app.store.set_card_images(self.loaded[0], imgs)
+        self.loaded = (self.loaded[0], front, back, deck, pics, imgs)
         self.app.changed()
         self.status.config(text="Saved", fg=MUTED)
 

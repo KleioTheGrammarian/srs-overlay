@@ -79,63 +79,119 @@ def ask_text(app, parent, title: str, prompt: str, initial: str = "") -> str | N
 # ---------------------------------------------------------------- card dialog
 
 class CardDialog:
-    """Add a new card, or edit one when `card` is given."""
+    """Add a new card, or edit one when `card` is given. Each side can have a cutout from a manuscript and an image
+    of your own (card_pictures.py). A new card can start with `pictures` ({"front": cutout id}) and text;
+    `from_cutout` is for one made from a cutout: it goes in the deck such cards went in last, and can come with one
+    the other way round."""
 
-    def __init__(self, app, card=None, on_saved=None, prev_fg: int = 0, deck: str | None = None):
+    def __init__(self, app, card=None, on_saved=None, prev_fg: int = 0, deck: str | None = None,
+                 pictures: dict[str, int] | None = None, front: str = "", back: str = "", from_cutout: bool = False):
+        from scriptorium.ui.card_pictures import ImageSlot, PictureSlot      # (it uses this module's helpers)
         self.app, self.card, self.on_saved, self.prev_fg = app, card, on_saved, prev_fg
+        self.from_cutout = from_cutout and not card
         s = app.scale
         top = self.top = tk.Toplevel(app.root, bg=BG, padx=int(22 * s), pady=int(18 * s))
-        top.title("Edit card" if card else "Add card")
+        top.title("Edit card" if card else "Make a card from a cutout" if self.from_cutout else "Add card")
         top.columnconfigure(0, weight=1)
 
         tk.Label(top, text="Deck", bg=BG, fg=MUTED, font=F_LABEL).grid(row=0, column=0, sticky="w")
         self.deck = ttk.Combobox(top, values=app.store.decks(), font=("Segoe UI", 11))
-        self.deck.set(card.deck if card else (deck or app.last_deck))
+        self.deck.set(card.deck if card else (deck or (app.store.setting("cutout_deck") if self.from_cutout
+                                                       else app.last_deck)))
         self.deck.grid(row=1, column=0, sticky="ew", pady=(4, 14))
 
-        tk.Label(top, text="Front", bg=BG, fg=MUTED, font=F_LABEL).grid(row=2, column=0, sticky="w")
-        self.front = text_box(top, 4)
-        self.front.grid(row=3, column=0, sticky="nsew", pady=(4, 14))
-        tk.Label(top, text="Back", bg=BG, fg=MUTED, font=F_LABEL).grid(row=4, column=0, sticky="w")
-        self.back = text_box(top, 5)
-        self.back.grid(row=5, column=0, sticky="nsew", pady=(4, 6))
-        top.rowconfigure(3, weight=1)
-        top.rowconfigure(5, weight=1)
-        if card:
-            self.front.insert("1.0", card.front)
-            self.back.insert("1.0", card.back)
+        # each side: its name, with Add a cutout… and Add an image… at its right; its cutout and its image, if it
+        # has them; its text
+        self.slots, self.images, boxes = {}, {}, {}
+        have = app.store.card_pictures(card.id) if card else (pictures or {})
+        own = app.store.card_images(card.id) if card else {}
+        for row, side, name, lines in ((2, "front", "Front", 4), (6, "back", "Back", 5)):
+            tk.Label(top, text=name, bg=BG, fg=MUTED, font=F_LABEL).grid(row=row, column=0, sticky="w")
+            adds = tk.Frame(top, bg=BG)
+            adds.grid(row=row, column=0, sticky="e")
+            slot = self.slots[side] = PictureSlot(app, top, BG, self._fit)
+            slot.cutout = have.get(side)
+            slot.put({"row": row + 1, "column": 0, "sticky": "w", "pady": (6, 0)},
+                     {"in_": adds, "row": 0, "column": 0})
+            image = self.images[side] = ImageSlot(app, top, BG, self._fit)
+            image.image = own.get(side)
+            image.put({"row": row + 2, "column": 0, "sticky": "w", "pady": (6, 0)},
+                      {"in_": adds, "row": 0, "column": 1})
+            box = boxes[side] = text_box(top, lines)
+            box.grid(row=row + 3, column=0, sticky="nsew", pady=(4, 14 if side == "front" else 6))
+            image.paste_into(box)
+            top.rowconfigure(row + 3, weight=1)
+        self.front, self.back = boxes["front"], boxes["back"]
+        self.front.insert("1.0", card.front if card else front)
+        self.back.insert("1.0", card.back if card else back)
+        self.reverse = tk.BooleanVar(top, self.from_cutout and app.store.setting("cutout_reverse") == "1")
+        if self.from_cutout:
+            ttk.Checkbutton(top, variable=self.reverse, text="Also make one the other way round: what it says "
+                            "first, then the picture").grid(row=10, column=0, sticky="w", pady=(0, 8))
 
         self.status = tk.Label(top, text="Ctrl+Enter saves", bg=BG, fg=MUTED, font=F_SMALL)
-        self.status.grid(row=6, column=0, sticky="w", pady=(0, 10))
+        self.status.grid(row=11, column=0, sticky="w", pady=(0, 10))
 
         bar = tk.Frame(top, bg=BG)
-        bar.grid(row=7, column=0, sticky="e")
+        bar.grid(row=12, column=0, sticky="e")
         FlatButton(bar, "Cancel", self.close, kind="ghost").pack(side="left", padx=(0, 8))
-        if not card:
+        if not card and not self.from_cutout:
             FlatButton(bar, "Save and add another", lambda: self.save(again=True)
                        ).pack(side="left", padx=(0, 8))
         FlatButton(bar, "Save", self.save, kind="primary").pack(side="left")
 
-        top.bind("<Control-Return>", lambda e: (self.save(again=not card), "break")[1])
+        again = not card and not self.from_cutout
+        top.bind("<Control-Return>", lambda e: (self.save(again=again), "break")[1])
         top.bind("<Escape>", lambda e: self.close())
         top.protocol("WM_DELETE_WINDOW", self.close)
 
-        place_center(top, int(520 * s), int(470 * s))
+        top.update_idletasks()
+        place_center(top, int(520 * s), max(int(470 * s), top.winfo_reqheight()))
         style_window(top)
-        bring_forward(top, self.front)
+        bring_forward(top, self.back if self.from_cutout else self.front)
+
+    def _fit(self):
+        """A picture was put on or taken off: grow the window if what's in it no longer fits."""
+        top = self.top
+        top.update_idletasks()
+        need = top.winfo_reqheight()
+        if need > top.winfo_height() > 1:
+            top.geometry(f"{top.winfo_width()}x{min(need, top.winfo_screenheight() - 80)}")
 
     def save(self, again: bool = False):
-        """Save the card and close. With `again`, for adding several, stay open and empty for the next one."""
+        """Save the card and close. With `again`, for adding several, stay open and empty for the next one. A side
+        can be left without text if it has a picture: a cutout, or an image."""
         front = self.front.get("1.0", "end").strip()
         back = self.back.get("1.0", "end").strip()
         deck = self.deck.get().strip() or "Default"
-        if not front or not back:
-            self.status.config(text="Both sides need some text.", fg=WARN)
+        pics = {side: slot.cutout for side, slot in self.slots.items()}
+        imgs = {side: slot.image for side, slot in self.images.items()}
+        if any(not text and pics[side] is None and imgs[side] is None
+               for side, text in (("front", front), ("back", back))):
+            self.status.config(text="Each side needs some text, or a picture.", fg=WARN)
             return
+        store = self.app.store
         if self.card:
-            self.app.store.update_text(self.card.id, front, back, deck)
+            store.update_text(self.card.id, front, back, deck)
+            store.set_card_pictures(self.card.id, pics)
+            store.set_card_images(self.card.id, imgs)
         else:
-            self.app.store.add(front, back, deck)
+            card_id = store.add(front, back, deck)
+            if any(v is not None for v in pics.values()):
+                store.set_card_pictures(card_id, pics)
+            if any(v is not None for v in imgs.values()):
+                store.set_card_images(card_id, imgs)
+            if self.reverse.get():
+                other = store.add(back, front, deck)
+                store.set_card_pictures(other, {"front": pics["back"], "back": pics["front"]})
+                store.set_card_images(other, {"front": imgs["back"], "back": imgs["front"]})
+        if self.from_cutout:
+            cut = self.app.cutouts.by_id(pics["front"])
+            if cut is not None and not cut.label and back:      # what it says, from the card
+                self.app.cutouts.set_label(cut.id, back.splitlines()[0])
+                self.app.cutouts_changed()
+            store.set_setting("cutout_deck", deck)
+            store.set_setting("cutout_reverse", "1" if self.reverse.get() else "0")
         self.app.last_deck = deck
         if self.on_saved:
             self.on_saved()
@@ -143,6 +199,8 @@ class CardDialog:
         if again:
             self.front.delete("1.0", "end")
             self.back.delete("1.0", "end")
+            for slot in (*self.slots.values(), *self.images.values()):
+                slot.set(None)
             self.deck.config(values=self.app.store.decks())
             self.status.config(text=f"Added to {deck.replace('::', ' › ')}.", fg=MUTED)
             self.front.focus_set()

@@ -1,6 +1,7 @@
-"""The Library page of the manager, with two tabs: Texts, the Greek and Latin texts and how much
-of each one's vocabulary you know, with the window for importing more; and Saved Quotes, what
-you've picked out of them (library_quotes.py)."""
+"""The Library page of the manager, with three tabs: Texts, the Greek and Latin texts and how much
+of each one's vocabulary you know, with the window for importing more; Saved Quotes, what
+you've picked out of them (library_quotes.py); and Cutouts, what you've cut out of their
+manuscripts' pages (library_cutouts.py)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -13,6 +14,7 @@ from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
 from scriptorium.texts import old_copies
 from scriptorium.texts.library import work_names
 from scriptorium.ui.import_dialog import ImportDialog
+from scriptorium.ui.library_cutouts import CutoutsTab
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.library_details import TextDetails
 from scriptorium.ui.library_list import TextList
@@ -31,8 +33,8 @@ GOT_BACK = {old_copies.SPEECHES: "the speeches it left out of plays", old_copies
 class LibraryPage:
     """The Library page. On its Texts tab, the list of texts (`list`, a TextList), and at its right the one
     chosen (`details`, a TextDetails); words and levels not yet known are worked out a text at a time, so the
-    window never waits. Its Saved Quotes tab is `quotes`, a QuotesTab. `tab` is the one showing: "texts" or
-    "quotes"."""
+    window never waits. Its Saved Quotes tab is `quotes`, a QuotesTab, and its Cutouts tab `cutouts`, a CutoutsTab.
+    `tab` is the one showing: "texts", "quotes" or "cutouts"."""
 
     def __init__(self, mgr, parent):
         self.mgr, self.app = mgr, mgr.app
@@ -52,7 +54,7 @@ class LibraryPage:
         top.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
         tk.Label(top, text="Library", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
         self.tab_chips = {}
-        for key, name in (("texts", "Texts"), ("quotes", "Saved Quotes")):
+        for key, name in (("texts", "Texts"), ("quotes", "Saved Quotes"), ("cutouts", "Cutouts")):
             c = self.tab_chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
                                            padx=int(12 * s), pady=int(5 * s))
             c.pack(side="left", padx=(0, 4), pady=(4, 0))
@@ -106,6 +108,7 @@ class LibraryPage:
         self.details = TextDetails(self, f)
 
         self.quotes = QuotesTab(self, whole)
+        self.cutouts = CutoutsTab(self, whole)
         self.tab = self.app.store.setting("library_tab")
         self._raise_tab()
 
@@ -113,7 +116,7 @@ class LibraryPage:
     def _raise_tab(self):
         if self.tab not in self.tab_chips:
             self.tab = "texts"
-        frames = {"texts": self.texts, "quotes": self.quotes.frame}
+        frames = {"texts": self.texts, "quotes": self.quotes.frame, "cutouts": self.cutouts.frame}
         for key, chip in self.tab_chips.items():
             chip.set(key == self.tab)
             if key == self.tab:
@@ -122,7 +125,7 @@ class LibraryPage:
                 frames[key].grid_remove()
 
     def show_tab(self, key: str):
-        """Show the "texts" or the "quotes". It's remembered."""
+        """Show the "texts", the "quotes" or the "cutouts". It's remembered."""
         self.tab = key
         self.app.store.set_setting("library_tab", key)
         self._raise_tab()
@@ -134,6 +137,14 @@ class LibraryPage:
         self.tab_chips["quotes"].config(text=f"Saved Quotes · {n}" if n else "Saved Quotes")
         if self.tab == "quotes":
             self.quotes.refresh()
+
+    def cutouts_changed(self):
+        """A cutout was saved, changed or removed: count them again on the tab, and show it if the cutouts are
+        showing."""
+        n = len(self.cutouts.mine())
+        self.tab_chips["cutouts"].config(text=f"Cutouts · {n}" if n else "Cutouts")
+        if self.tab == "cutouts":
+            self.cutouts.refresh()
 
     # ------------------------------------------------------------ data
     def _empty_text(self, langs: list[str]):
@@ -192,7 +203,8 @@ class LibraryPage:
         study, their levels, and how much of each you know; what has to be counted is left for after the page
         is drawn."""
         self.quotes_changed()
-        if self.tab == "quotes":
+        self.cutouts_changed()
+        if self.tab in ("quotes", "cutouts"):
             return
         lib = self.app.library
         langs = self.app.store.languages()

@@ -202,7 +202,10 @@ class Vocab:
     # ------------------------------------------------------------ cards
     def card_word(self, front: str, back: str = "") -> str:
         """The word a card teaches, or '' for a phrase or a card that is neither
-        Greek nor Latin."""
+        Greek nor Latin. A card with a side that's only a picture (a cutout from a
+        manuscript) teaches how something is written, not a word."""
+        if not front.strip() or not back.strip():
+            return ""
         if not _GREEK.search(front) and not _GREEK.search(back):
             return self.latin_card_word(front, back)
         head, _ = headword_from_card(front)

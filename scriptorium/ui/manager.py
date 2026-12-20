@@ -12,6 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from scriptorium.core import ankifile
 from scriptorium.core.scheduler import format_gap
 from scriptorium.core.store import deck_order, pretty_deck, short_deck
+from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui.cards_page import CardsPage
 from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, style_window
 from scriptorium.ui.dictionary_page import DictionaryPage
@@ -290,12 +291,18 @@ class Manager:
                                             filetypes=[("Tab-separated", "*.tsv")])
         if path:
             n = self.app.store.export_tsv(path, deck)
-            messagebox.showinfo("Export", f"Saved {n} cards to\n{path}", parent=self.top)
+            pics, imgs = self.app.store.all_card_pictures(), self.app.store.all_card_image_sides()
+            with_pics = sum(1 for card_id, *_ in self.app.store.cards_to_export(deck)
+                            if card_id in pics or card_id in imgs)
+            note = (f"\n\n{with_pics} of them have pictures, which a text file can't hold: only their text is in it."
+                    if with_pics else "")
+            messagebox.showinfo("Export", f"Saved {n} cards to\n{path}{note}", parent=self.top)
 
     def export_anki(self, deck: str | None):
         """An .apkg that Anki (desktop, AnkiDroid, AnkiMobile) imports: the words
-        only, as new cards in decks of the same names."""
-        cards = self.app.store.card_texts(deck)
+        and the cards' pictures, as new cards in decks of the same names."""
+        rows = self.app.store.cards_to_export(deck)
+        cards = [(front, back, d) for _, front, back, d in rows]
         if not cards:
             messagebox.showinfo("Export for Anki", "There are no cards to export.", parent=self.top)
             return
@@ -306,14 +313,31 @@ class Manager:
                                             filetypes=[("Anki deck package", "*.apkg")])
         if not path:
             return
+        on_cards, with_images = self.app.store.all_card_pictures(), self.app.store.all_card_image_sides()
+        pictures: dict[int, dict[str, list]] = {}       # {card's place: {side: [its cutout, its image]}}
+        cutouts = False
+        for i, (card_id, *_) in enumerate(rows):
+            for side, cutout_id in on_cards.get(card_id, {}).items():
+                cut, data = self.app.cutouts.by_id(cutout_id), self.app.cutouts.picture(cutout_id)
+                if cut is not None and data:
+                    name = f"scriptorium-cutout-{cut.id}.{picture_kind(data)}"
+                    pictures.setdefault(i, {}).setdefault(side, []).append(ankifile.Picture(name, data, cut.caption))
+                    cutouts = True
+            if card_id in with_images:
+                for side, data in self.app.store.card_images(card_id).items():
+                    name = f"scriptorium-image-{card_id}-{side}.{picture_kind(data)}"
+                    pictures.setdefault(i, {}).setdefault(side, []).append(ankifile.Picture(name, data))
         try:
-            n = ankifile.write_package(path, cards)
+            n = ankifile.write_package(path, cards, pictures)
         except OSError as e:
             messagebox.showerror("Export for Anki", f"Couldn't save the file:\n{e}", parent=self.top)
             return
+        note = ("\n\nThe pictures cut out of manuscripts go with their cards, each with its library's credit. "
+                "Before you share them, check what the library's licence allows." if cutouts else
+                "\n\nThe cards' images go with them." if pictures else "")
         messagebox.showinfo("Export for Anki", f"Saved {n} cards to\n{path}\n\nOpen it with Anki, or "
                             "import it in AnkiDroid or AnkiMobile. The cards start as new there: "
-                            "progress isn't included.", parent=self.top)
+                            f"progress isn't included.{note}", parent=self.top)
 
     def import_menu(self, widget=None):
         """Show the menu of things cards can be imported from."""
@@ -406,6 +430,8 @@ class Manager:
             page.focus_search()
         elif self.page == "library" and page.tab == "quotes":
             page.quotes.focus_search()
+        elif self.page == "library" and page.tab == "cutouts":
+            page.cutouts.focus_search()
         elif self.page == "production":
             return                          # (nothing to search, and the box may be being typed in)
         else:

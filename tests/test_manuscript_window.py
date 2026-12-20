@@ -268,7 +268,7 @@ class ManuscriptWindowTest(unittest.TestCase):
         return r / 255 * self.w.page.width, g / 255 * self.w.page.height
 
     def should_be_at(self, x, y):
-        s, (x0, y0) = self.w._scale(), self.w._origin()
+        s, (x0, y0) = self.w.page_scale(), self.w.page_origin()
         return x0 + x / s, y0 + y / s
 
     def assertNear(self, got, want, frac=0.03):
@@ -283,9 +283,9 @@ class ManuscriptWindowTest(unittest.TestCase):
         self.assertEqual(w.page_box.get(), "p2")                     # where the text starts
         self.assertEqual((w.page.width, w.page.height), SIZES[2])    # from the image server
         self.assertTrue(self.asked("/iiif/p2/info.json"))
-        want = iiif.fit_width(*SIZES[2], *w._room)
+        want = iiif.fit_width(*SIZES[2], *w.room)
         self.assertTrue(self.asked(f"/iiif/p2/full/{want},/0/default.jpg"), STATE["log"])
-        mid = (w._room[0] / 2, w._room[1] / 2)
+        mid = (w.room[0] / 2, w.room[1] / 2)
         self.assertNear(self.drawn_at(*mid), (SIZES[2][0] / 2, SIZES[2][1] / 2))
         self.assertEqual(w.credit.cget("text"), "Photo: The Test Library.")
         self.assertEqual(w.licence.cget("text"), "Licence: CC BY-NC 4.0")
@@ -294,14 +294,14 @@ class ManuscriptWindowTest(unittest.TestCase):
         w.go(2)                                                      # its manifest's size is wrong
         self.assertTrue(self.wait(self.shown))
         self.assertEqual((w.page.width, w.page.height), SIZES[3])
-        self.assertEqual(w.shown[2], iiif.fit_width(*SIZES[3], *w._room), "asked for at the right width")
+        self.assertEqual(w.shown[2], iiif.fit_width(*SIZES[3], *w.room), "asked for at the right width")
 
     def test_zoom_and_drag(self):
         w = self.open()
         self.assertTrue(self.wait(lambda: self.asked("/iiif/p3/full/")))
         time.sleep(0.2)
         STATE["most"] = 0
-        pt = (w._room[0] * 0.45, w._room[1] * 0.45)                  # (near an edge the page can't slide past it)
+        pt = (w.room[0] * 0.45, w.room[1] * 0.45)                  # (near an edge the page can't slide past it)
         before = self.should_be_at(*pt)
         w.zoom_by(3, pt)
         self.assertTrue(self.wait(self.shown))
@@ -317,12 +317,12 @@ class ManuscriptWindowTest(unittest.TestCase):
             fn(e)
         self.assertTrue(w.cx > cx and w.cy > cy)
         self.assertTrue(self.wait(self.shown))
-        mid = (w._room[0] / 2, w._room[1] / 2)
+        mid = (w.room[0] / 2, w.room[1] / 2)
         self.assertNear(self.drawn_at(*mid), self.should_be_at(*mid))
         for _ in range(20):
             w.zoom_by(2, mid)
         self.assertTrue(self.wait(self.shown))
-        self.assertAlmostEqual(w._scale(), 1, places=2)              # no further than the picture's own pixels
+        self.assertAlmostEqual(w.page_scale(), 1, places=2)              # no further than the picture's own pixels
         w.fit()
         self.assertTrue(self.wait(self.shown))
         self.assertIsNone(w._region())
@@ -427,7 +427,7 @@ class ManuscriptWindowTest(unittest.TestCase):
         self.assertTrue(self.wait(self.shown), self.message())
         self.assertIsNone(w.page.service)
         self.assertEqual((w.page.width, w.page.height), SIZES[4])
-        mid = (w._room[0] / 2, w._room[1] / 2)
+        mid = (w.room[0] / 2, w.room[1] / 2)
         self.assertNear(self.drawn_at(*mid), self.should_be_at(*mid))
 
     def test_without_pillow(self):

@@ -88,6 +88,36 @@ CREATE TABLE IF NOT EXISTS quote_categories (
     collapsed INTEGER NOT NULL DEFAULT 0, UNIQUE (parent, name));
 CREATE TABLE IF NOT EXISTS category_quotes (quote TEXT PRIMARY KEY, category INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS quote_arrangement (item TEXT PRIMARY KEY, pos INTEGER NOT NULL);
+-- parts of manuscript pages cut out in the manuscript window (texts/cutouts.py): the picture itself, what it's
+-- of (the text, the manuscript, the page and where on it), the library's credit, and what you say it reads
+CREATE TABLE IF NOT EXISTS cutouts (
+    id INTEGER PRIMARY KEY, urn TEXT NOT NULL,
+    author TEXT, title TEXT, author_grc TEXT, title_grc TEXT,
+    ms TEXT NOT NULL,           -- the manuscript's name, as the list has it: "Venetus A (A)"
+    shelfmark TEXT NOT NULL DEFAULT '',
+    manifest TEXT NOT NULL,     -- the library's list of its pages
+    canvas TEXT NOT NULL,       -- the page, by the list's id for it
+    page TEXT NOT NULL DEFAULT '',      -- and its name: "12r"
+    x INTEGER NOT NULL, y INTEGER NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL,  -- in the page's pixels
+    place TEXT NOT NULL DEFAULT '',     -- the section that page starts at, if it was known
+    label TEXT NOT NULL DEFAULT '',     -- what it says, as you read it
+    credit TEXT NOT NULL DEFAULT '', rights TEXT NOT NULL DEFAULT '', homepage TEXT NOT NULL DEFAULT '',
+    picture BLOB NOT NULL,      -- JPEG, or PNG
+    pw INTEGER NOT NULL, ph INTEGER NOT NULL,   -- its size in pixels
+    created REAL NOT NULL);
+-- their categories and order, like the quotes'; a cutout is called "cutout:<id>"
+CREATE TABLE IF NOT EXISTS cutout_categories (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, parent INTEGER NOT NULL DEFAULT 0,
+    collapsed INTEGER NOT NULL DEFAULT 0, UNIQUE (parent, name));
+CREATE TABLE IF NOT EXISTS category_cutouts (cutout TEXT PRIMARY KEY, category INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cutout_arrangement (item TEXT PRIMARY KEY, pos INTEGER NOT NULL);
+-- a cutout shown on a side of a card ('front' or 'back'), one at most on each
+CREATE TABLE IF NOT EXISTS card_pictures (
+    card_id INTEGER NOT NULL, side TEXT NOT NULL, cutout INTEGER NOT NULL, PRIMARY KEY (card_id, side));
+CREATE INDEX IF NOT EXISTS card_pictures_cutout ON card_pictures(cutout);
+-- an image of your own on a side of a card, one at most on each, besides any cutout (ui/pictures.py makes it)
+CREATE TABLE IF NOT EXISTS card_images (
+    card_id INTEGER NOT NULL, side TEXT NOT NULL, image BLOB NOT NULL, PRIMARY KEY (card_id, side));
 """
 
 DEFAULT_SETTINGS = {
@@ -101,8 +131,11 @@ DEFAULT_SETTINGS = {
     "production_lang": "",          # the Production page's language ('' = the first you study)
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
-    "library_tab": "texts",         # what the Library page shows: texts or quotes
+    "library_tab": "texts",         # what the Library page shows: texts, quotes or cutouts
     "quotes_loose_folded": "",      # 1 = Not in a category is folded on the Saved Quotes tab
+    "cutouts_loose_folded": "",     # and on the Cutouts tab
+    "cutout_deck": "Manuscripts",   # the deck cards made from cutouts go in, the last one chosen
+    "cutout_reverse": "0",          # 1 = a card made from a cutout comes with one the other way round
     "popup_minutes": "15",      # how often a batch may pop up
     "batch_size": "3",          # cards per pop-up
     "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
@@ -145,6 +178,9 @@ FILTERS = {
     "struggling": f"(lapses >= 3 OR (state = 'review' AND difficulty >= {STRUGGLING_DIFFICULTY}))",
     "off": f"NOT {ACTIVE}",
 }
+
+
+SIDES = ("front", "back")        # a card's sides, as card_pictures and card_images call them
 
 
 @dataclass
@@ -326,11 +362,68 @@ class Store:
         self._commit()
 
     def delete(self, card_ids: list[int]) -> None:
-        """Delete cards, with their reviews. There's no undo."""
+        """Delete cards, with their reviews, their images, and which cutouts they showed (the cutouts stay).
+        There's no undo."""
         self.db.executemany("DELETE FROM cards WHERE id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM reviews WHERE card_id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM practice WHERE card_id=?", [(i,) for i in card_ids])
+        self.db.executemany("DELETE FROM card_pictures WHERE card_id=?", [(i,) for i in card_ids])
+        self.db.executemany("DELETE FROM card_images WHERE card_id=?", [(i,) for i in card_ids])
         self._commit()
+
+    # pictures on cards (cutouts from manuscripts: texts/cutouts.py) --------------
+    def card_pictures(self, card_id: int) -> dict[str, int]:
+        """The cutouts a card shows: {"front": cutout id, "back": cutout id}, each only if it has one."""
+        return {side: cut for side, cut in self.q("SELECT side, cutout FROM card_pictures WHERE card_id=?",
+                                                    (card_id,))}
+
+    def set_card_pictures(self, card_id: int, pictures: dict[str, int | None]) -> None:
+        """Show a cutout on a side of a card, in place of any it showed; None takes the picture off that side.
+        Sides not named stay as they are."""
+        for side, cut in pictures.items():
+            if side not in SIDES:
+                raise ValueError(f"no side of a card called {side!r}")
+            if cut is None:
+                self.q("DELETE FROM card_pictures WHERE card_id=? AND side=?", (card_id, side))
+            else:
+                self.q("INSERT OR REPLACE INTO card_pictures VALUES (?, ?, ?)", (card_id, side, cut))
+        self._commit()
+
+    def all_card_pictures(self) -> dict[int, dict[str, int]]:
+        """{card id: its pictures, as card_pictures gives them}, for every card that has one."""
+        out: dict[int, dict[str, int]] = {}
+        for card_id, side, cut in self.q("SELECT card_id, side, cutout FROM card_pictures"):
+            out.setdefault(card_id, {})[side] = cut
+        return out
+
+    def cards_showing(self, cutout: int) -> list[int]:
+        """The ids of the cards that show a cutout, on either side."""
+        return sorted({r[0] for r in self.q("SELECT card_id FROM card_pictures WHERE cutout=?", (cutout,))})
+
+    # images of your own on cards (a picture file, or one copied) ----------------
+    def card_images(self, card_id: int) -> dict[str, bytes]:
+        """A card's own images: {"front": the picture, "back": the picture}, each only if it has one."""
+        return {side: bytes(image) for side, image in self.q("SELECT side, image FROM card_images WHERE card_id=?",
+                                                             (card_id,))}
+
+    def set_card_images(self, card_id: int, images: dict[str, bytes | None]) -> None:
+        """Put an image (a PNG or JPEG, made by ui/pictures.py) on a side of a card, in place of any it had; None
+        takes it off that side. Sides not named stay as they are."""
+        for side, image in images.items():
+            if side not in SIDES:
+                raise ValueError(f"no side of a card called {side!r}")
+            if image is None:
+                self.q("DELETE FROM card_images WHERE card_id=? AND side=?", (card_id, side))
+            else:
+                self.q("INSERT OR REPLACE INTO card_images VALUES (?, ?, ?)", (card_id, side, image))
+        self._commit()
+
+    def all_card_image_sides(self) -> dict[int, set[str]]:
+        """{card id: the sides with an image of their own}, for every card that has one; without the images."""
+        out: dict[int, set[str]] = {}
+        for card_id, side in self.q("SELECT card_id, side FROM card_images"):
+            out.setdefault(card_id, set()).add(side)
+        return out
 
     def move(self, card_ids: list[int], deck: str) -> None:
         """Put cards in another deck, which is made if there's no such deck."""
@@ -698,6 +791,13 @@ class Store:
         cond, args = _in_deck(deck, "deck")
         return [tuple(r) for r in self.q(
             f"SELECT front, back, deck FROM cards WHERE {cond} ORDER BY deck, created, id", args)]
+
+    def cards_to_export(self, deck: str | None = None) -> list[tuple[int, str, str, str]]:
+        """(id, front, back, deck) of every card in a deck and its sub-decks (all cards for None), in the order
+        card_texts() gives them."""
+        cond, args = _in_deck(deck, "deck")
+        return [tuple(r) for r in self.q(
+            f"SELECT id, front, back, deck FROM cards WHERE {cond} ORDER BY deck, created, id", args)]
 
     def export_tsv(self, path: str, deck: str | None = None) -> int:
         """Write a deck's cards, or all of them, to a tab-separated file that import_text() can read, and

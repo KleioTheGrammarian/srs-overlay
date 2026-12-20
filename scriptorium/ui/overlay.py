@@ -2,7 +2,9 @@
 
 It never takes keyboard focus on its own, so a pop-up can't eat your
 typing. Click it, or press the review shortcut, to answer with the keyboard;
-when you're done, focus goes back to the app you were in.
+when you're done, focus goes back to the app you were in. A side of a card
+can have a picture cut out of a manuscript and an image of your own
+(card_pictures.SideView).
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import tkinter as tk
 
 from scriptorium.core import scheduler
 from scriptorium.ui import win32 as w32
+from scriptorium.ui.card_pictures import SideView
 from scriptorium.ui.theme import (BG, F_BACK, F_CARD, F_CHIP, F_SMALL, F_SMALL_BOLD, LINE, MUTED, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, hex_rgb)
 
@@ -22,6 +25,7 @@ class Overlay:
     whether it's up, `engaged` whether it has the keyboard, `revealed` whether the answer is showing."""
     WIDTH = 470
     MARGIN = 18
+    PICTURE_HEIGHT = 220        # the most a picture on a card may take
 
     def __init__(self, app):
         self.app = app
@@ -59,12 +63,15 @@ class Overlay:
         edit = FlatButton(head, "Edit", self._edit, kind="ghost", font=F_SMALL, padx=8, pady=2)
         edit.pack(side="right")
 
+        room = (self.width - 2 * pad, int(self.PICTURE_HEIGHT * s))
         self.front_lbl = tk.Label(body, bg=BG, fg=TEXT, font=F_CARD, justify="left",
                                   anchor="w", wraplength=self.width - 2 * pad)
-        self.front_lbl.pack(fill="x", pady=(int(10 * s), int(12 * s)))
+        self.front_side = SideView(app, body, self.front_lbl, BG, *room)
+        self.front_side.frame.pack(fill="x", pady=(int(10 * s), int(12 * s)))
         self.divider = tk.Frame(body, bg=LINE, height=1)
         self.back_lbl = tk.Label(body, bg=BG, fg=TEXT_DIM, font=F_BACK, justify="left",
                                  anchor="w", wraplength=self.width - 2 * pad)
+        self.back_side = SideView(app, body, self.back_lbl, BG, *room)
 
         self.actions = tk.Frame(body, bg=BG)
         self.actions.pack(fill="x")
@@ -76,7 +83,8 @@ class Overlay:
                                  justify="left")
         self.hint_lbl.pack(fill="x", pady=(int(8 * s), 0))
 
-        for w in (self.front_lbl, self.back_lbl, self.deck_lbl, self.progress_lbl):
+        for w in (self.front_lbl, self.back_lbl, self.deck_lbl, self.progress_lbl, self.front_side.pic,
+                  self.back_side.pic, self.front_side.img, self.back_side.img):
             w.bind("<Button-1>", lambda e: self.engage())
         win.bind("<Key>", self._on_key)
 
@@ -129,9 +137,8 @@ class Overlay:
             self.practice_lbl.pack(side="left", padx=(10, 0), after=self.progress_lbl)
         else:
             self.practice_lbl.pack_forget()
-        self.front_lbl.config(text=c.front)
-        self.back_lbl.config(text=c.back)
-        for w in (self.divider, self.back_lbl, self.rating):
+        self._show_sides(c)
+        for w in (self.divider, self.back_side.frame, self.rating):
             w.pack_forget()
         self.reveal_btn.pack(fill="x")
         self._default_hint()
@@ -147,7 +154,7 @@ class Overlay:
             self.card.sched, time.time(), store.retention(), store.setting_int("popup_minutes"), key=self.card.id)
         self.reveal_btn.pack_forget()
         self.divider.pack(fill="x", before=self.actions, pady=(0, int(12 * self.s)))
-        self.back_lbl.pack(fill="x", before=self.actions, pady=(0, int(14 * self.s)))
+        self.back_side.frame.pack(fill="x", before=self.actions, pady=(0, int(14 * self.s)))
         self.rating.pack(fill="x")
         self._default_hint()
         self._layout()
@@ -230,9 +237,14 @@ class Overlay:
             fresh.practice = self.card.practice
             self.cards[self.index] = self.card = fresh
             self.deck_lbl.config(text=fresh.deck.upper())
-            self.front_lbl.config(text=fresh.front)
-            self.back_lbl.config(text=fresh.back)
+            self._show_sides(fresh)
             self._layout()
+
+    def _show_sides(self, card):
+        """Put a card's front and back in place, each with its cutout and its image, if it has them."""
+        pics, imgs = self.app.store.card_pictures(card.id), self.app.store.card_images(card.id)
+        self.front_side.show(card.front, pics.get("front"), imgs.get("front"))
+        self.back_side.show(card.back, pics.get("back"), imgs.get("back"))
 
     def _hover(self, chip, r, on):
         color = RATING_COLORS[r]
