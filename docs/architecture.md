@@ -138,6 +138,7 @@ it. The new copy can have passages that the old one lacked, so what's kept by it
 | To change... | Look in |
 |---|---|
 | when a card comes back | `core/scheduler.py` |
+| Mark as forgotten | `core/store.py: Store.forget`, and its button, `ui/forget_button.py` |
 | what counts as knowing a word | `core/vocab.py` |
 | how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
 | a level that's wrong | `lang/grade.py` |

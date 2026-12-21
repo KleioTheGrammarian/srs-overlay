@@ -48,6 +48,7 @@ from datetime import datetime, timedelta
 DAY = 86400.0
 MAX_INTERVAL_DAYS = 3650
 PASS = 4                     # ratings >= PASS count as remembered
+FORGOT = 1                   # what Mark as forgotten is kept as: the first of the Forgot band
 DAY_STARTS_AT_HOUR = 4       # a card due "tomorrow" is due from 4am tomorrow
 MIN_GAP_HOURS = 8            # ...but never sooner than this (answers after midnight)
 RETRY_MINUTES = 10           # gap after a fail, unless the caller says otherwise

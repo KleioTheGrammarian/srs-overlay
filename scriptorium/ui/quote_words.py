@@ -15,6 +15,7 @@ from scriptorium.lang.lemmafix import shared_feats
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate
 from scriptorium.texts.quotes import Quote, by_itself, in_text
+from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.text_words import TextWords
 from scriptorium.ui.theme import F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton, Flow
 from scriptorium.ui.word_panel import WordPanel
@@ -203,6 +204,8 @@ class QuotePanel(WordPanel):
         small = {"font": F_SMALL, "pady": int(3 * s)}
         self.card_btn = FlatButton(row, "Add to cards", self.r.add_selected, kind="primary", padx=int(8 * s), **small)
         self.split_btn = FlatButton(row, "", self.r.toggle_split, kind="ghost", padx=int(5 * s), **small)
+        self.forget = ForgetButton(self.app, row, lambda text: self.r.sel and self.show_word(self.r.sel, True),
+                                   padx=int(5 * s), **small)
         self.fix_btn = FlatButton(row, "", self.r.fix_headword, kind="ghost", padx=int(5 * s), **small)
 
     def _fit(self, e):
@@ -220,4 +223,4 @@ class QuotePanel(WordPanel):
         menu."""
         self.state.update_idletasks()
         state = [self.state] if self.w_status.cget("text") else []
-        self.buttons.show(*state, *(b for b in (self.card_btn, self.fix_btn) if b in buttons))
+        self.buttons.show(*state, *(b for b in (self.card_btn, self.forget.button, self.fix_btn) if b in buttons))

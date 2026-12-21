@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap, recall_chance
 from scriptorium.core.store import pretty_deck, short_deck
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
+from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, OFF_FG, ON_COLOR, RATING_COLORS,
                                   SURFACE, SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, entry, placeholder, text_box,
@@ -316,6 +317,11 @@ class Editor:
                    padx=8, pady=3).pack(side="left")
         FlatButton(acts, "Delete", lambda: self.page.delete(), kind="ghost", font=F_SMALL,
                    padx=8, pady=3).pack(side="right")
+        # forgotten, found out while reading say: back to the pop-ups (forget_button.py), and what that did
+        self.forget = ForgetButton(self.app, acts, self._forgot, font=F_SMALL, padx=8, pady=3)
+        self.forget_note = tk.Label(one, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
+                                    wraplength=int(290 * s))
+        self.note_for = None            # the card forget_note is about
 
         # several cards
         many = self.many = tk.Frame(f, bg=SURFACE)
@@ -399,7 +405,22 @@ class Editor:
             self._dirty_hint()
         self._info(card)
         self._find_state(card)
+        if self.forget.show_for([card.id]):
+            self.forget.button.pack(side="left", padx=(6, 0))
+        else:
+            self.forget.button.pack_forget()
+        if self.note_for != card.id:
+            self.forget_note.grid_forget()
         self._show(self.one)
+
+    def _forgot(self, text: str):
+        """Mark as forgotten was clicked (or Undo): say what it did, and show the card's new schedule."""
+        card = self.app.store.get(self.forget.ids[0])
+        self.note_for = card.id if card else None
+        self.forget_note.config(text=text)
+        self.forget_note.grid(row=16, column=0, sticky="ew", pady=(8, 0))
+        if card:
+            self._info(card)
 
     def _find_state(self, card):
         """Find in texts is there for a card that teaches one Greek or Latin word, once
@@ -460,11 +481,13 @@ class Editor:
         for r in hist[:8]:
             row = tk.Frame(self.hist, bg=SURFACE)
             row.pack(fill="x", pady=1)
-            tk.Label(row, text=str(r["rating"]), bg=RATING_COLORS[r["rating"]], fg=ON_COLOR,
+            marked = r["marked"]            # Mark as forgotten, not a number you pressed
+            tk.Label(row, text="–" if marked else str(r["rating"]), bg=RATING_COLORS[r["rating"]], fg=ON_COLOR,
                      font=F_SMALL_BOLD, width=3).pack(side="left")
             when = datetime.fromtimestamp(r["ts"]).strftime("%d %b, %H:%M")
             tk.Label(row, text=when, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL).pack(side="left", padx=(8, 0))
-            tk.Label(row, text=f"{RATING_LABELS[r['rating']]} · {band_name(r['rating'])}", bg=SURFACE,
+            what = "Marked as forgotten" if marked else RATING_LABELS[r["rating"]]
+            tk.Label(row, text=f"{what} · {band_name(r['rating'])}", bg=SURFACE,
                      fg=MUTED, font=F_SMALL).pack(side="right")
         if len(hist) > 8:
             tk.Label(self.hist, text=f"and {len(hist) - 8} earlier", bg=SURFACE, fg=MUTED,

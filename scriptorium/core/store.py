@@ -227,6 +227,9 @@ class Store:
             self.db.execute("ALTER TABLE cards ADD COLUMN word TEXT")
         if "off" not in cols:        # 1 = turned off: kept, but never comes up for review
             self.db.execute("ALTER TABLE cards ADD COLUMN off INTEGER NOT NULL DEFAULT 0")
+        if "marked" not in {r[1] for r in self.db.execute("PRAGMA table_info(reviews)")}:
+            # 1 = marked as forgotten (forget()), not answered: the statistics leave it out
+            self.db.execute("ALTER TABLE reviews ADD COLUMN marked INTEGER NOT NULL DEFAULT 0")
         self.version = 0              # bumped on every change, so caches know to refresh
         self._commit()
         if self.setting("scheduler") != scheduler.VERSION:
@@ -458,19 +461,53 @@ class Store:
         return _row_to_card(row) if row else None
 
     def history(self, card_id: int) -> list[sqlite3.Row]:
-        """A card's reviews, newest first: when, the rating, and the gap in days it gave."""
-        return self.q("SELECT ts, rating, interval FROM reviews WHERE card_id=? ORDER BY ts DESC",
+        """A card's reviews, newest first: when, the rating, the gap in days it gave, and whether it was marked
+        as forgotten rather than answered."""
+        return self.q("SELECT ts, rating, interval, marked FROM reviews WHERE card_id=? ORDER BY ts DESC, id DESC",
                       (card_id,)).fetchall()
 
     def save_review(self, card: Card, new: CardState, rating: int) -> None:
         """Save an answer: the card's new schedule, and a line in its history."""
+        self._add_review(card, new, rating)
+        self._commit()
+
+    def _add_review(self, card: Card, new: CardState, rating: int, marked: bool = False) -> int:
         sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
         self.q(f"UPDATE cards SET {sets} WHERE id=?",
                [getattr(new, k) for k in STATE_FIELDS] + [card.id])
-        self.q("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state, stability, "
-               "difficulty) VALUES (?,?,?,?,0,?,?,?)",
-               (card.id, new.last_review, rating, new.interval, card.sched.state,
-                new.stability, new.difficulty))
+        return self.q("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state, stability, "
+                      "difficulty, marked) VALUES (?,?,?,?,0,?,?,?,?)",
+                      (card.id, new.last_review, rating, new.interval, card.sched.state,
+                       new.stability, new.difficulty, int(marked))).lastrowid
+
+    def forget(self, card_ids: list[int], now: float | None = None) -> list[tuple[int, CardState, int]]:
+        """Mark cards you've studied as forgotten, as if you'd answered them Forgot: each comes back in the
+        pop-ups, as soon as a failed card does, to be learned again, and once you pass it its gap starts again
+        from what a forgotten card gets. New cards are left alone (they come up anyway). It goes in the card's
+        history marked, so the statistics, which count what you answered, leave it out. Returns what
+        undo_forget() needs to put them back: (card id, its schedule before, the line added to its history)."""
+        now = time.time() if now is None else now
+        retention, retry = self.retention(), self.setting_int("popup_minutes")
+        undo = []
+        for cid in card_ids:
+            card = self.get(cid)
+            if card is None or card.sched.state == "new":
+                continue
+            new = scheduler.schedule(card.sched, scheduler.FORGOT, now, None, retention, retry, cid)
+            undo.append((cid, card.sched, self._add_review(card, new, scheduler.FORGOT, marked=True)))
+        self._commit()
+        return undo
+
+    def undo_forget(self, undo: list[tuple[int, CardState, int]]) -> None:
+        """Put cards marked as forgotten back as they were (forget() gave `undo`). A card answered since is left
+        as it is: putting it back would lose that answer."""
+        sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
+        for cid, before, review in undo:
+            last = self.q("SELECT MAX(id) FROM reviews WHERE card_id=?", (cid,)).fetchone()[0]
+            if last != review:
+                continue
+            self.q("DELETE FROM reviews WHERE id=?", (review,))
+            self.q(f"UPDATE cards SET {sets} WHERE id=?", [getattr(before, k) for k in STATE_FIELDS] + [cid])
         self._commit()
 
     # words (see vocab.py) -----------------------------------------------
@@ -696,7 +733,7 @@ class Store:
         counts = dict(self.q(
             f"SELECT CASE WHEN state IN ('learning','relearning') THEN 'learning' ELSE state END, "
             f"COUNT(*) FROM cards WHERE {cond} GROUP BY 1", args).fetchall())
-        rev_join = f"reviews r JOIN cards ON cards.id = r.card_id WHERE {cond}"
+        rev_join = f"reviews r JOIN cards ON cards.id = r.card_id WHERE {cond} AND r.marked = 0"  # answers only
         today = self.q(f"SELECT COUNT(*) FROM {rev_join} AND r.ts >= ?", [*args, start]).fetchone()[0]
         month = start - 29 * 86400
         ratings = {r: 0 for r in range(1, 11)}
@@ -714,7 +751,7 @@ class Store:
                 day_counts[idx] += 1
 
         def studied(day_start):
-            return self.q("SELECT 1 FROM reviews WHERE ts >= ? AND ts < ? LIMIT 1",
+            return self.q("SELECT 1 FROM reviews WHERE ts >= ? AND ts < ? AND marked = 0 LIMIT 1",
                           (day_start, day_start + 86400)).fetchone() is not None
 
         # consecutive study days, ending today (or yesterday, if today isn't done yet)

@@ -118,6 +118,18 @@ the work. Remembering a word after a long gap counts for more than after a short
   come back on the same days.
 
 Hover a number on the card to see exactly when it would come back.
+
+**Mark as forgotten.** Found out you've forgotten a word between its reviews, say while
+reading? Click **Mark as forgotten**: on the Cards page (the panel on the right), in the
+Edit card window, or in the reader's side panel under a word whose card you've studied.
+It does what answering the card Forgot would: the card comes back with the pop-ups once
+the pop-up interval has passed (15 minutes unless you change it), to be learned again,
+with a lapse counted, and once you pass it, its gap starts again short instead of from
+the long gap it had. A new card has no such button, as it comes up anyway. It's kept in
+the card's history as *Marked as forgotten*, and left out of the statistics, which count
+what you answered. Straight after, the button is **Undo**, which puts the card back as it
+was, until another card or word is shown. A card that's turned off is marked all the
+same, but it won't come up until you turn it on again.
 When you first start this version, your cards are moved to FSRS by replaying every answer
 you've given, after a backup of your card file (`backups\cards.db.before-fsrs.bak`).
 
@@ -140,7 +152,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
   difficulty (1–10), your chance of remembering it right now, and every rating you've given
-  it. Select several to move, reset, turn off or delete them together. Cards you keep
+  it. **Mark as forgotten** sends a card you've studied back to the pop-ups (see *Mark as
+  forgotten* above). Select several to move, reset, turn off or delete them together. Cards you keep
   forgetting (3+ lapses, or difficulty 9 or more) are *Struggling* and show in orange;
   cards that are off, in grey. **Find in texts** lists every sentence in your texts with
   the card's word in it; double-click one to read it in its place.
@@ -375,6 +388,9 @@ goes on to the next, and the reader remembers it:
   A Greek word in an entry, and a word of a Latin quotation, is a link to its own entry.
 - **Grammar**, next to the dictionaries, shows what the grammar has on the word instead:
   see *Texts and grammars* below.
+- **Mark as forgotten**, under a word whose card you've studied, sends that card back to the
+  pop-ups (with every card of the word, if it has more than one): see *Mark as forgotten*
+  above. Straight after, it's **Undo**.
 - **Right-click** it to open its entry in the big dictionary (LSJ, Lewis & Short),
   **add it to your cards**, edit its card, or count a form as a word of its own. A new
   card gets the dictionary form on the front (`ὁ ἀγρός`, `ἀγαθός, -ή, -όν`; `pars,
@@ -436,7 +452,7 @@ Keep the passages you want to find again.
   adds the author, title and place.
 - **Click a word** of the quote on the right, and it opens under the quote as it does in the
   reader's side panel: its headword, parse and meaning, how well you know it, **Add to cards**
-  or **Edit card**, and its **dictionary** entries and the **Grammar** tab. Right-click it for
+  or **Edit card**, **Mark as forgotten**, and its **dictionary** entries and the **Grammar** tab. Right-click it for
   the same menu as in the reader. A headword you correct here is corrected in the text too. **✕**
   (or Escape) gives the quote the whole panel again. In a low window the quote's title, and
   then its buttons, make way while a word is open.

@@ -14,7 +14,7 @@ from unittest import mock
 
 from scriptorium.texts.quotes import Quotes
 from scriptorium.ui import library_categories, library_page, library_quotes, library_shelf, reader
-from tests import test_places_window
+from tests import test_forget, test_places_window
 from tests.test_library_page import FakeMenu
 
 ILIAD, APOLOGY, GAUL = ("urn:cts:greekLit:tlg0012.tlg001", "urn:cts:greekLit:tlg0059.tlg002",
@@ -402,6 +402,21 @@ class TabTest(WindowTest):
         d.word.panel.grammar_chip.event_generate("<ButtonRelease-1>")
         self.root.update()
         self.assertIn("grammar isn't set up yet", d.word.panel.grammar.lt.t.get("1.0", "end"))
+
+    def test_marking_a_word_s_card_as_forgotten(self):
+        card = test_forget.studied(self.app.store, "λόγος")
+        self.choose(self.plato.item)
+        self.press("λόγος")
+        panel = self.tab.details.word.panel
+        self.assertTrue(panel.forget.button.winfo_ismapped())
+        self.assertEqual(panel.forget.button.cget("text"), "Mark as forgotten")
+        panel.forget.click()
+        self.root.update()
+        self.assertEqual(self.app.store.get(card).sched.state, "relearning")
+        self.assertEqual(panel.forget.button.cget("text"), "Undo")
+        self.assertTrue(panel.w_status.cget("text").startswith("Marked as forgotten · "))
+        self.press("καλός")                                 # not in your cards
+        self.assertFalse(panel.forget.button.winfo_ismapped())
 
     def test_putting_the_word_away(self):
         d = self.tab.details

@@ -89,6 +89,7 @@ class CardDialog:
     def __init__(self, app, card=None, on_saved=None, prev_fg: int = 0, deck: str | None = None,
                  pictures: dict[str, int] | None = None, front: str = "", back: str = "", from_cutout: bool = False):
         from scriptorium.ui.card_pictures import ImageSlot, PictureSlot      # (it uses this module's helpers)
+        from scriptorium.ui.forget_button import ForgetButton
         self.app, self.card, self.on_saved, self.prev_fg = app, card, on_saved, prev_fg
         self.from_cutout = from_cutout and not card
         s = app.scale
@@ -141,6 +142,12 @@ class CardDialog:
             FlatButton(bar, "Save and add another", lambda: self.save(again=True)
                        ).pack(side="left", padx=(0, 8))
         FlatButton(bar, "Save", self.save, kind="primary").pack(side="left")
+        # a card you've studied: Mark as forgotten, at the left (forget_button.py). It's done straight away,
+        # whether the rest is saved or not.
+        self.forget = ForgetButton(app, top, lambda text: self.status.config(text=text, fg=TEXT_DIM))
+        if card and self.forget.show_for([card.id]):
+            self.forget.button.grid(row=12, column=0, sticky="w")
+        self.status.config(wraplength=int(470 * s), justify="left")
 
         again = not card and not self.from_cutout
         bind_shortcut(top, "<Control-Return>", lambda e: (self.save(again=again), "break")[1])

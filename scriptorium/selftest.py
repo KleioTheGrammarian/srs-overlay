@@ -249,6 +249,35 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the keyboard cheatsheet opens: {traceback.format_exc()}")
 
+    try:                                 # Cards → Mark as forgotten, on a card studied three days ago, then Undo
+        from scriptorium.core import scheduler
+        st = a.store
+        cid = st.add("λόγος", "word, reason", "Self-test")
+        card = st.get(cid)
+        st.save_review(card, scheduler.schedule(card.sched, 7, time.time() - 3 * 86400, None, st.retention(),
+                                                st.setting_int("popup_minutes"), cid), 7)
+        answered = st.stats(time.time())["ratings"]
+        m.show_page("cards")
+        page = m.pages["cards"]
+        page.refresh()
+        page.tree.selection_set(str(cid))
+        page.tree.see(str(cid))
+        pump(0.4)
+        ed = page.editor
+        ed.forget.click()
+        pump(0.4)
+        marked = st.get(cid).sched.state, ed.forget.button.cget("text"), st.stats(time.time())["ratings"]
+        _capture(m.top, os.path.join(out, "forgotten.png"), pump)
+        ed.forget.click()
+        pump(0.2)
+        back = st.get(cid).sched.state
+        st.delete([cid])
+        a.changed()
+        check(marked == ("relearning", "Undo", answered) and back == "review",
+              f"Mark as forgotten sends a card back and Undo puts it back ({marked[0]}, then {back})")
+    except Exception:  # noqa: BLE001
+        check(False, f"Mark as forgotten sends a card back: {traceback.format_exc()}")
+
     try:                                 # Grammars → In your texts, and the reader's Grammar tab
         from scriptorium.grammar import links as grammar_links
         from scriptorium.ui import grammar_tab

@@ -12,6 +12,7 @@ from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
 from scriptorium.lang.parses import describe_morph
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
+from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.grammar_tab import GrammarTab
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.platform import shortcut_held
@@ -142,16 +143,21 @@ class WordPanel:
         self.split_btn.pack(side="left", padx=(8, 0))
         fixes = tk.Frame(head, bg=SURFACE)
         fixes.pack(fill="x", pady=(4, 0))
+        # a word whose card you've studied, that you find you've forgotten: back to the pop-ups (forget_button.py)
+        self.forget = ForgetButton(self.app, fixes, lambda text: self.r.sel and self.show_word(self.r.sel, True),
+                                   font=F_SMALL, pady=4, padx=8)
         self.fix_btn = FlatButton(fixes, "Wrong headword?", self.r.fix_headword, kind="ghost", font=F_SMALL,
                                   pady=4, padx=8)
         self.fix_btn.pack(side="left")
 
     def show_buttons(self, *buttons: FlatButton):
-        """Show these of the word's buttons (card_btn, split_btn and fix_btn), and not the others."""
-        for b in (self.card_btn, self.split_btn, self.fix_btn):
+        """Show these of the word's buttons (card_btn, split_btn, the forget button and fix_btn), and not the
+        others."""
+        for b in (self.card_btn, self.split_btn, self.forget.button, self.fix_btn):
             b.pack_forget()
             if b in buttons:
-                b.pack(side="left", padx=(8 if b is self.split_btn else 0, 0))
+                after = b is self.split_btn or (b is self.fix_btn and self.forget.button in buttons)
+                b.pack(side="left", padx=(8 if after else 0, 0))
 
     def _placeholder(self, e: tk.Entry, text: str):
         def show(_=None):
@@ -188,6 +194,8 @@ class WordPanel:
     def show_word(self, info, keep_dict: bool = False):
         """Show a word from the text: its form, headword, parse and meaning, its card if there is one, and its
         entry. None clears the panel. With keep_dict, the dictionary stays on what it's showing."""
+        ids = self.vocab.cards.get(info["unit"], []) if info and info["unit"] else []
+        forgettable = self.forget.show_for(ids)
         if info is None:
             self.w_form.config(text="")
             self.w_lemma.config(text=f"Click a word in {self.r.TEXT}.")
@@ -215,11 +223,13 @@ class WordPanel:
         if info["unit"]:
             lvl = info["level"]
             self.w_dot.config(fg=self.r.level_colors[lvl] or TEXT)
-            ids = self.vocab.cards.get(info["unit"], [])
-            self.w_status.config(text=self.card_status(lvl, ids, info))
+            marked = "Marked as forgotten · " if self.forget.undo else ""
+            self.w_status.config(text=marked + self.card_status(lvl, ids, info))
             self.card_btn.config(text="Edit card" if ids else "Add to cards")
             self.card_btn.command = (lambda: self.r.edit_card(ids[0])) if ids else self.r.add_selected
             buttons.append(self.card_btn)
+            if forgettable:
+                buttons.append(self.forget.button)
             split = self.split_label(info)
             irregular = self.vocab.is_split(info["key"], info["form"]) or should_split(
                 norm_form(info["form"]), bare(info["lemma"]))
