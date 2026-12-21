@@ -1,0 +1,93 @@
+# Builds the Linux app on GitHub's Ubuntu machines, with packaging/build_linux.py:
+# Scriptorium-<version>-linux-x86_64.tar.gz (for PCs with Intel's or AMD's chips) and
+# Scriptorium-<version>-linux-aarch64.tar.gz (for ARM ones: a Raspberry Pi 4 or 5 with a 64-bit system, ARM
+# laptops). Each is for every desktop, X11 and Wayland alike (docs/linux.md says why there's no need for more).
+#
+# - Actions tab > linux > Run workflow builds them. They're then under Artifacts, at the bottom of that run's
+#   page. (The button shows once this file is on the default branch; the list next to it picks the branch.)
+# - Publishing a release on GitHub builds them too, and adds them to the release.
+#
+# Each build tests itself first, on a screen in memory (Xvfb), as the Windows one does, and makes no .tar.gz if
+# that fails. A run started by hand runs the tests on Linux afterwards as well, for information.
+name: linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Run the tests on Linux too (some minutes more; they don't stop the build)"
+        type: boolean
+        default: true
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04, the oldest Ubuntu GitHub has: the app runs on systems with its C library (glibc 2.35)
+          # or a newer one. (GitHub's ARM machines are free for public repositories.)
+          - runner: ubuntu-22.04
+            arch: x86_64
+          - runner: ubuntu-22.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: write                   # to add the .tar.gz to a release
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      # GitHub's Python, built with Ubuntu's Tk 8.6, which draws with the desktop's fonts (Xft): the Python
+      # 3.14 packaging/build.py names
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14.11"
+
+      # Tk itself, the libraries the app carries, and Xvfb for the self-test (a screen in memory)
+      - name: Tk and Xvfb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libtk8.6 libtcl8.6 libxft2 libxss1 xvfb xauth
+
+      - name: Build, self-test, archive
+        run: python packaging/build_linux.py
+
+      - name: Keep the .tar.gz
+        uses: actions/upload-artifact@v7
+        with:
+          name: Scriptorium-linux-${{ matrix.arch }}
+          path: packaging/dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0          # (a .tar.gz is compressed already)
+
+      # what each check of the self-test said, also when one failed
+      - name: Keep the self-test's report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: selftest-linux-${{ matrix.arch }}
+          path: packaging/build/selftest
+          if-no-files-found: ignore
+
+      - name: Add the .tar.gz to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" packaging/dist/*.tar.gz --clobber --repo "$GITHUB_REPOSITORY"
+
+      # The tests on Linux, for information: they were written on Windows, and some may take it for granted.
+      # A failure shows on this step, but the run (and its .tar.gz, above) stays.
+      - name: Tests on Linux (for information)
+        if: github.event_name == 'workflow_dispatch' && inputs.tests
+        continue-on-error: true
+        timeout-minutes: 20
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" packaging/.venv-linux/bin/python -m unittest

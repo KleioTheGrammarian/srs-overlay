@@ -167,6 +167,15 @@ class SettingsPage:
         self._section(body, system.NAME)
         self.startup = tk.BooleanVar(value=starts_at_sign_in())
         self._check(body, "Start Scriptorium when you sign in", self.startup, self._toggle_startup)
+        # where no tray shows the app's icon (a Linux desktop without one), there's no other way to quit
+        self.no_tray = tk.Frame(body, bg=BG)
+        tk.Label(self.no_tray, text="Nothing here shows Scriptorium's icon, so it keeps running when its window "
+                                    "is closed: start it again to get the window back. To stop it:",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)).pack(anchor="w")
+        FlatButton(self.no_tray, "Quit Scriptorium", lambda: self.app.quit()).pack(anchor="w", pady=(6, 0))
+        self.no_tray.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(4, 8))
+        self.no_tray.grid_remove()
+        self.row += 1
 
         self._section(body, "Your data")
         tk.Label(body, text=self.app.dir, bg=BG, fg=TEXT_DIM, font=F_SMALL).grid(
@@ -484,8 +493,12 @@ class SettingsPage:
 
     def refresh(self):
         """Called when the page is shown: which keys the shortcuts got, and the manuscript pages' size."""
-        review = self.app.hotkey(system.HOTKEY_REVIEW) or "none free"
-        add = self.app.hotkey(system.HOTKEY_ADD) or "none free"
+        review = self.app.hotkey(system.HOTKEY_REVIEW) or system.hotkey_fallback(system.HOTKEY_REVIEW)
+        add = self.app.hotkey(system.HOTKEY_ADD) or system.hotkey_fallback(system.HOTKEY_ADD)
+        if self.app.shell.has_icon:
+            self.no_tray.grid_remove()
+        else:
+            self.no_tray.grid()
         self.keys.config(text=f"Review now / answer with keys:   {review}\n"
                               f"Add a card from any app:   {add}\n"
                               "Inside the card:   Space shows the answer · 1–9, 0 = 10 · E edits · Esc closes")

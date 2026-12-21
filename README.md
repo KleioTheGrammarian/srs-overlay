@@ -16,8 +16,8 @@ which words your cards already cover.
   Dictionary*. **Grammars**: Smyth and Allen & Greenough.
 - **MnemoType**: a typing test on passages from your texts.
 
-For Windows. (The code supports a Mac as well, but no Mac version has been built or tried yet: see
-[docs/mac.md](docs/mac.md).) Free software under the GNU GPL, version 3 or later (see [License](#license)).
+For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux
+desktop yet: see [docs/mac.md](docs/mac.md) and [docs/linux.md](docs/linux.md).) Free software under the GNU GPL, version 3 or later (see [License](#license)).
 
 ## Install it
 

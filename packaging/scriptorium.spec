@@ -1,16 +1,19 @@
-# PyInstaller spec for Scriptorium.exe, and on a Mac Scriptorium.app; packaging/build.py runs it on
-# Windows, packaging/build_mac.py on a Mac.
-# One folder (dist/Scriptorium): Scriptorium.exe, and _internal with Python, Tcl/Tk and the
-# app; on a Mac that folder is put in Scriptorium.app. The app's code is in it twice: compiled, for
+# PyInstaller spec for Scriptorium.exe, on a Mac Scriptorium.app, and on Linux the Scriptorium program;
+# packaging/build.py runs it on Windows, packaging/build_mac.py on a Mac, packaging/build_linux.py on Linux.
+# One folder (dist/Scriptorium): Scriptorium.exe (on Linux, Scriptorium), and _internal with Python, Tcl/Tk
+# and the app; on a Mac that folder is put in Scriptorium.app. The app's code is in it twice: compiled, for
 # the program, and as source, in src, for OdyCy's and LatinCy's own Python to run when reading
 # texts. The sources have a folder of their own: next to the build's compiled modules (made for its
-# Python), OdyCy's Python would load those and fail. The other system's half of ui/platform is left
-# out: it's never imported.
+# Python), OdyCy's Python would load those and fail. The other systems' parts of ui/platform are left
+# out: they're never imported.
 import os
 import re
 import sys
 
 MAC = sys.platform == "darwin"
+WINDOWS = sys.platform == "win32"
+LINUX = not (MAC or WINDOWS)
+HALF = "mac" if MAC else "windows" if WINDOWS else "linux"     # this system's part of ui/platform
 ROOT = os.path.dirname(SPECPATH)
 BUILD = os.path.join(SPECPATH, "build")
 with open(os.path.join(ROOT, "scriptorium", "version.py"), encoding="utf-8") as f:
@@ -23,9 +26,11 @@ def files(folder, ext):
             for base, _, names in os.walk(os.path.join(ROOT, folder)) for n in sorted(names) if n.endswith(ext)]
 
 
-# the other system's half of ui/platform is left out, as source and compiled (ui/platform/__init__.py names both)
-OTHER = os.path.join("scriptorium", "ui", "platform", "windows.py" if MAC else "mac.py")
-code = [(path, folder) for path, folder in files("scriptorium", ".py") if not path.endswith(OTHER)]
+# the other systems' parts of ui/platform are left out, as source and compiled (ui/platform/__init__.py names
+# them all)
+OTHERS = [n for n in ("windows", "mac", "linux") if n != HALF]
+code = [(path, folder) for path, folder in files("scriptorium", ".py")
+        if not any(path.endswith(os.path.join("scriptorium", "ui", "platform", f"{n}.py")) for n in OTHERS)]
 sources = [(path, os.path.join("src", folder)) for path, folder in code]
 sources.append((os.path.join(ROOT, "Scriptorium.pyw"), "src"))
 # every module by name, as most windows and tools are only imported when they're needed
@@ -36,10 +41,23 @@ a = Analysis(
     pathex=[ROOT],
     # what ships with the app: the decks, the list of manuscripts and its marks files
     datas=sources + files("resources", ".tsv") + files("resources", ".json"),
-    hiddenimports=modules + ["PIL.ImageTk"] + (["AppKit", "Foundation", "certifi"] if MAC else []),
-    excludes=["idlelib", "turtledemo", "turtle", "lib2to3", "test"]
-    + (["scriptorium.ui.platform.windows"] if MAC else ["scriptorium.ui.platform.mac", "AppKit", "Foundation", "objc"]),
+    # (a Mac's menu-bar icon needs PyObjC; Linux's tray icon jeepney; both carry certifi's certificates. On
+    # Linux, Pillow finds Tk for its pictures with _tkinter_finder.)
+    hiddenimports=modules + ["PIL.ImageTk"] + (["AppKit", "Foundation", "certifi"] if MAC else [])
+    + (["certifi", "jeepney", "jeepney.bus_messages", "jeepney.io.blocking", "PIL._tkinter_finder"] if LINUX else []),
+    excludes=["idlelib", "turtledemo", "turtle", "lib2to3", "test"] + [f"scriptorium.ui.platform.{n}" for n in OTHERS]
+    + ([] if MAC else ["AppKit", "Foundation", "objc"])
+    + (["readline"] if LINUX else ["jeepney"]),     # (the app has no console: Linux's Python would bring GNU's)
 )
+if LINUX:
+    # The system's own X11, font and compression libraries and C++ runtime, which every Linux desktop has, are
+    # used rather than the build machine's copies: a newer system's fontconfig, say, has settings an older one
+    # can't read, and its libraries may need a newer libstdc++. Tk, Xft and Xss, which a desktop may not have,
+    # are carried (Pillow's own libraries, in its folder, too).
+    SYSTEM_LIBS = re.compile(r"lib(X11|X11-xcb|xcb[-\w]*|Xext|Xrender|Xau|Xdmcp|fontconfig|freetype|expat|z|bz2|png16"
+                             r"|brotli\w*|bsd|md|stdc\+\+|gcc_s)\.so")
+    a.binaries = [b for b in a.binaries if not (b[1].startswith(("/usr/lib", "/lib"))
+                                                and SYSTEM_LIBS.match(os.path.basename(b[1])))]
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
@@ -48,8 +66,8 @@ exe = EXE(
     exclude_binaries=True,
     name="Scriptorium",
     console=False,
-    icon=None if MAC else os.path.join(BUILD, "icon.ico"),
-    version=None if MAC else os.path.join(BUILD, "version.txt"),
+    icon=os.path.join(BUILD, "icon.ico") if WINDOWS else None,
+    version=os.path.join(BUILD, "version.txt") if WINDOWS else None,
     upx=False,
 )
 coll = COLLECT(exe, a.binaries, a.datas, name="Scriptorium", upx=False)

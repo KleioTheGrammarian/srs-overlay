@@ -208,9 +208,10 @@ def single_instance(name: str) -> bool:
     return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
 
 
-def show_running() -> bool:
+def show_running(what: str = "show") -> bool:
     """Ask the copy that's already running to show its window (so starting the app
-    again opens it rather than doing nothing)."""
+    again opens it rather than doing nothing). On Windows it's shown whatever `what` asks: its own
+    shortcuts do the rest (on Linux's Wayland, a second start is the shortcuts: linux.py)."""
     hwnd = user32.FindWindowW(SHELL_CLASS, None)
     if not hwnd:
         return False
@@ -218,6 +219,11 @@ def show_running() -> bool:
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     user32.AllowSetForegroundWindow(pid.value)      # let it come to the front
     return bool(user32.PostMessageW(hwnd, WM_SHOW, 0, 0))
+
+
+def hotkey_fallback(hk_id: int) -> str:
+    """What Settings says for a shortcut that couldn't be had: every choice was taken by another program."""
+    return "none free"
 
 
 def handle(tk_widget) -> int:
@@ -365,6 +371,7 @@ class Shell(threading.Thread):
         self.default_item = 0
         self.hwnd = None
         self.hotkey_names: dict[int, str] = {}
+        self.has_icon = True            # (the tray is always there)
         self._taskbar_created = None
         self.ready = threading.Event()
 

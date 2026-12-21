@@ -18,7 +18,8 @@ install; --remove takes it all away.
 
 The versions are pinned to a set known to work, and the downloads that aren't from
 PyPI (uv, Python and the model) are checked against their SHA-256. uv and Python come in
-a build for each system (BUILDS): Windows, and a Mac with Apple's chips or Intel's.
+a build for each system (BUILDS): Windows, a Mac with Apple's chips or Intel's, and Linux on Intel's and AMD's
+chips (x86_64) or ARM's (aarch64).
 
 Python is unpacked here rather than installed with `uv python install`, which links a
 3.12 folder to the 3.12.x one with an NTFS junction. Windows' RedirectionGuard refuses
@@ -60,6 +61,12 @@ BUILDS = {
     "mac-x86_64": ("x86_64-apple-darwin", "tar.gz",
                    "3d03adbdd9f943190a6cc21042396d084f5389a2f2fdeea947616ed8f39d90f5",
                    "67787e702e1deee0e5b718668371b122ae3df669298890c47a5a1b03874b1607"),
+    "linux-x86_64": ("x86_64-unknown-linux-gnu", "tar.gz",
+                     "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9",
+                     "9c494efad4224aa6f6ed2e0083ff26abd2a743c6698451fd99758974b453a617"),
+    "linux-aarch64": ("aarch64-unknown-linux-gnu", "tar.gz",
+                      "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e",
+                      "75e8448caee1ad84d8ed3b923e7f48046da746b5f944acc9ff0834b5d27d4f67"),
 }
 WINDOWS = os.name == "nt"
 UV = "uv.exe" if WINDOWS else "uv"
@@ -92,6 +99,8 @@ def build_name(system: str = sys.platform, machine: str = platform.machine()) ->
     """Which of BUILDS a computer needs."""
     if system == "darwin":
         return "mac-arm64" if machine == "arm64" else "mac-x86_64"
+    if "linux" in system:
+        return "linux-aarch64" if machine in ("aarch64", "arm64") else "linux-x86_64"
     return "windows"
 
 

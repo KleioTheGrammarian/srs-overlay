@@ -50,13 +50,13 @@ RESOURCES = os.path.join(APP, "Contents", "Resources")
 ENTITLEMENTS = os.path.join(HERE, "mac-entitlements.plist")
 
 
-def license_file(dist: str) -> str:
-    """The license file an installed package (in the build environment) came with; the build stops if it
-    came with none."""
+def license_file(dist: str, py: str = PY) -> str:
+    """The license file an installed package (in the build environment, or py's) came with; the build stops if
+    it came with none. (build_linux.py uses it too.)"""
     code = ("import importlib.metadata as m, os, sys; d = m.distribution(sys.argv[1]); "
             "print(next((str(d.locate_file(f)) for f in d.files or () "
             "if os.path.basename(str(f)).lower().startswith(('license', 'copying'))), ''))")
-    found = subprocess.run([PY, "-c", code, dist], capture_output=True, text=True, check=True).stdout.strip()
+    found = subprocess.run([py, "-c", code, dist], capture_output=True, text=True, check=True).stdout.strip()
     return found or sys.exit(f"{dist} came without a license file, and the app has to carry its license.")
 
 

@@ -26,7 +26,8 @@ The app's own windows name the right keys on each. The manual still describes Wi
 ## Where the code is
 
 - **`scriptorium/ui/platform/`**: everything that talks to the system. `__init__.py` picks the half for
-  this computer, `windows.py` or `mac.py`, as `system`. `INTERFACE` lists the names both halves have, and the
+  this computer, `windows.py` or `mac.py`, as `system`. `INTERFACE` lists the names all of them have (Linux's
+  `linux.py` too: docs/linux.md), and the
   rest of the app uses no others. It also holds what's shared but differs inside: the mouse wheel's step,
   right-clicks, Ctrl/Cmd shortcuts (`bind_shortcut`) and the icon.
 - **`startup.py`**: the registry's Run key, or the launch agent.
@@ -37,7 +38,7 @@ The app's own windows name the right keys on each. The manual still describes Wi
 
 Only `ui/platform/` (and `startup.py`, `toolrun.py`, `selftest.py`) may import the systems' own modules
 (ctypes, winreg, AppKit…) or ask which system it is; `tests/test_platform.py` fails otherwise. Something new
-the app needs from the system goes in both halves and in `INTERFACE`.
+the app needs from the system goes in each system's part and in `INTERFACE`.
 
 How the Mac half works:
 

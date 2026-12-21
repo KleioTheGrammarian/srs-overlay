@@ -40,3 +40,11 @@ On a Mac, `python3.14 packaging/build_mac.py` makes `Scriptorium-<version>-mac-<
 spec, with the same self-test; docs/mac.md says how, and how to sign it. Without a Mac, GitHub's Macs can
 build it (`.github/workflows/mac.yml`: Actions → mac → Run workflow, or publishing a release). No Mac version
 has been built yet.
+
+## The Linux app
+
+On Linux, `python3.14 packaging/build_linux.py` makes `Scriptorium-<version>-linux-<arch>.tar.gz` from the same
+spec, with the same self-test: the program, and `install.sh` and `uninstall.sh` (`packaging/linux`). One build
+is for X11 and Wayland desktops alike; docs/linux.md says why, which Python it needs, and what's been tried.
+GitHub builds it too (`.github/workflows/linux.yml`: Actions → linux → Run workflow, or publishing a release),
+for x86_64 and aarch64.

@@ -1,11 +1,12 @@
-"""What the app needs from the system it runs on, for Windows and for a Mac.
+"""What the app needs from the system it runs on, for Windows, a Mac and Linux.
 
-`system` is this computer's half: windows.py on Windows, mac.py on a Mac. The two have the same names
-(INTERFACE lists them, and tests/test_platform.py holds both to it), so the rest of the app calls
-`system.foreground()` and the like without asking which it is. Only this folder knows about the system's own
-functions; the other half is never imported, and a build leaves it out.
+`system` is this computer's part: windows.py on Windows, mac.py on a Mac, linux.py on Linux (and the other
+systems whose desktops are X11's). The three have the same names (INTERFACE lists them, and
+tests/test_platform.py holds them to it), so the rest of the app calls `system.foreground()` and the like
+without asking which it is. Only this folder knows about the system's own functions; the others are never
+imported, and a build leaves them out.
 
-Also here, the same on both, with what differs between them inside: the mouse wheel, right-clicks, Ctrl
+Also here, the same on all three, with what differs between them inside: the mouse wheel, right-clicks, Ctrl
 shortcuts (Cmd on a Mac), and drawing the app's icon.
 """
 from __future__ import annotations
@@ -16,18 +17,22 @@ import tkinter as tk
 import zlib
 
 MAC = sys.platform == "darwin"
+WINDOWS = sys.platform == "win32"
+LINUX = not (MAC or WINDOWS)            # Linux, and the other systems with X11's desktops
 
 if MAC:
     from scriptorium.ui.platform import mac as system
-else:
+elif WINDOWS:
     from scriptorium.ui.platform import windows as system
+else:
+    from scriptorium.ui.platform import linux as system
 
-# what windows.py and mac.py both have: what the rest of the app uses
+# what windows.py, mac.py and linux.py all have: what the rest of the app uses
 INTERFACE = (
     # constants
     "NAME", "TRAY", "TRAY_QUIT", "CLICK_TAKES_KEYBOARD", "HOTKEY_REVIEW", "HOTKEY_ADD",
-    # the app's start
-    "set_dpi_aware", "prepare", "single_instance", "show_running",
+    # the app's start, and what Settings says of a shortcut it couldn't have
+    "set_dpi_aware", "prepare", "single_instance", "show_running", "hotkey_fallback",
     # windows: a window's handle, and the pop-up's
     "handle", "make_overlay_window", "set_no_activate", "show_no_activate", "hide", "rounded_corners",
     "dark_title_bar",
@@ -44,8 +49,9 @@ CTRL = "Cmd" if MAC else "Ctrl"         # the shortcut key, as the app's text na
 # ---------------------------------------------------------------- the mouse
 
 def wheel_notch(mac: bool, tk_version: float) -> int:
-    """How much one notch of the mouse wheel is in a <MouseWheel> event's delta: 120, as on Windows, but Tk 8.6
-    on a Mac gives 1 for each step."""
+    """How much one notch of the mouse wheel is in a <MouseWheel> event's delta: 120, as on Windows (and on
+    Linux: Tk 8.7 and later give it so, and linux.py makes Tk 8.6's buttons 4 and 5 so), but Tk 8.6 on a Mac
+    gives 1 for each step."""
     return 1 if mac and tk_version < 8.7 else 120
 
 

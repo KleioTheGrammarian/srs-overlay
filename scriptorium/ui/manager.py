@@ -461,9 +461,14 @@ class Manager:
         self.top.focus_force()
 
     def hide(self):
-        """Hide the window and keep running in the tray (a Mac's menu bar), which it says the first time."""
+        """Hide the window and keep running in the tray (a Mac's menu bar), which it says the first time. (Where
+        nothing shows the icon, it says how to get the window back, and Settings has Quit.)"""
         self.top.withdraw()
         if not self.app.told_about_tray:
             self.app.told_about_tray = True
-            self.app.shell.balloon("Still running", f"Scriptorium keeps popping up cards "
-                                   f"from {system.TRAY}. {system.TRAY_QUIT}")
+            if self.app.shell.has_icon:
+                self.app.shell.balloon("Still running", f"Scriptorium keeps popping up cards "
+                                       f"from {system.TRAY}. {system.TRAY_QUIT}")
+            else:
+                self.app.shell.balloon("Still running", "Scriptorium keeps popping up cards. Start it again "
+                                       "to get its window back; Settings has Quit.")

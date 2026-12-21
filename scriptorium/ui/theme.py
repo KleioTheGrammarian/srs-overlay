@@ -3,7 +3,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
-from scriptorium.ui.platform import MAC
+from scriptorium.ui.platform import LINUX, MAC
 
 BG = "#1C1D22"
 SURFACE = "#25262C"
@@ -24,12 +24,13 @@ RATING_COLORS = {
     7: "#A3C74A", 8: "#74BF58", 9: "#4CB567", 10: "#30A46C",
 }
 
-# The app's font: Segoe UI on Windows, where its semibold is a family of its own; on a Mac Helvetica Neue, as
-# bold (Tk knows only normal and bold). The sizes are points: a Mac's Tk is set to Windows' 96 pixels an inch
-# (mac.prepare()), so they come out the same size on both.
-UI_FAMILY = "Helvetica Neue" if MAC else "Segoe UI"
-SEMIBOLD = ("Helvetica Neue", "bold") if MAC else ("Segoe UI Semibold",)
-MONO_FAMILY = "Menlo" if MAC else "Consolas"
+# The app's font: Segoe UI on Windows, where its semibold is a family of its own; on a Mac Helvetica Neue, and
+# on Linux Noto Sans (or what the desktop puts in its place, where it hasn't it), as bold (Tk knows only normal
+# and bold). The sizes are points: a Mac's Tk is set to Windows' 96 pixels an inch (mac.prepare()), and Linux's
+# to the desktop's (linux.prepare()), so they come out the same size.
+UI_FAMILY = "Helvetica Neue" if MAC else "Noto Sans" if LINUX else "Segoe UI"
+SEMIBOLD = (UI_FAMILY, "bold") if MAC or LINUX else ("Segoe UI Semibold",)
+MONO_FAMILY = "Menlo" if MAC else "DejaVu Sans Mono" if LINUX else "Consolas"
 
 
 def ui_font(size: int, *style: str) -> tuple:
@@ -246,7 +247,7 @@ def check_images(master, scale: float) -> dict[str, tk.PhotoImage]:
 
 
 GREEK_FONTS = ["Gentium Plus", "Gentium Book Plus", "Brill", "Palatino Linotype", "Palatino", "Cambria",
-               "Times New Roman"]       # (Palatino: a Mac's)
+               "Times New Roman", "Noto Serif", "DejaVu Serif"]   # (Palatino: a Mac's; the last two Linux's)
 
 
 def greek_family(root) -> str:

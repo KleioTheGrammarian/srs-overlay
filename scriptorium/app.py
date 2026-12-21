@@ -42,7 +42,7 @@ class App:
     library, the dictionaries, the pop-up, the tray icon, the main window). Pages and windows are given the
     app and read these from it."""
 
-    def __init__(self, review_now: bool = False, open_window: bool = False):
+    def __init__(self, review_now: bool = False, open_window: bool = False, add_card: bool = False):
         self.dir = data_dir()
         self.log_path = os.path.join(self.dir, "error.log")
         self.icon_path = os.path.join(self.dir, "icon.ico")
@@ -111,6 +111,8 @@ class App:
         self.root.after(30_000, self._slow_tick)
         if review_now:
             self.root.after(300, self.review_now)
+        elif add_card:                      # (--add: a Linux desktop's own shortcut, on Wayland)
+            self.root.after(300, self.open_card_dialog)
         elif open_window:                   # started by hand: show that it's running
             self.root.after(100, self.open_manager)
 
@@ -360,10 +362,11 @@ def main():
         from scriptorium import selftest
         sys.exit(selftest.run(sys.argv[sys.argv.index("--selftest") + 1]))
     system.set_dpi_aware()
+    what = "review" if "--now" in sys.argv else "add" if "--add" in sys.argv else "show"
     if not system.single_instance("Scriptorium"):
-        system.show_running()       # already running (in the tray): open its window instead
+        system.show_running(what)   # already running (in the tray): open its window (on Linux, do what's asked)
         return
-    App(review_now="--now" in sys.argv, open_window="--tray" not in sys.argv).run()
+    App(review_now=what == "review", open_window="--tray" not in sys.argv, add_card=what == "add").run()
 
 
 if __name__ == "__main__":

@@ -8,7 +8,8 @@ sets of files there; the program's own folder is the same however it's started.
 
 The packaged program (Scriptorium.exe, from the installer) keeps them in
 %APPDATA%\\Scriptorium instead, so updating or uninstalling it never touches them; on a Mac,
-Scriptorium.app keeps them in ~/Library/Application Support/Scriptorium.
+Scriptorium.app keeps them in ~/Library/Application Support/Scriptorium, and on Linux in
+~/.local/share/Scriptorium (XDG_DATA_HOME's, where that's set).
 
 Set SCRIPTORIUM_DATA to use another folder.
 """
@@ -21,6 +22,7 @@ import sys
 FROZEN = bool(getattr(sys, "frozen", False))      # the packaged Scriptorium.exe (or Scriptorium.app)
 MAC = sys.platform == "darwin"
 WINDOWS = os.name == "nt"
+LINUX = not (MAC or WINDOWS)            # (and the other systems like it)
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     # the folder the scriptorium package is in
 RESOURCES = os.path.join(APP_DIR, "resources")      # what ships with the app: the decks, the list of manuscripts
 # the code as files, for another Python to run (packaged, APP_DIR is _internal, which has a copy of them in src)
@@ -28,19 +30,23 @@ CODE_DIR = os.path.join(APP_DIR, "src") if FROZEN else APP_DIR
 TOOLS_DIR = os.path.join(CODE_DIR, "scriptorium", "tools")
 
 
-def home_dirs(mac: bool, env, home: str) -> tuple[str, str]:
+def home_dirs(mac: bool, env, home: str, linux: bool = False) -> tuple[str, str]:
     """(the folder for what the packaged app keeps, the one for OdyCy's and LatinCy's Pythons), each with a
     Scriptorium folder in it: on Windows %APPDATA% and %LOCALAPPDATA%; on a Mac ~/Library/Application Support
-    and ~/Library/Caches (Apple's place for what can be downloaded again). APPDATA and LOCALAPPDATA count on a
-    Mac too, so the tests and the build's self-test can give it empty folders."""
+    and ~/Library/Caches (Apple's place for what can be downloaded again); on Linux XDG_DATA_HOME and
+    XDG_CACHE_HOME, which are ~/.local/share and ~/.cache unless they're set. APPDATA and LOCALAPPDATA count on
+    a Mac and Linux too, so the tests and the build's self-test can give it empty folders."""
     if mac:
         library = os.path.join(home, "Library")
         return (env.get("APPDATA") or os.path.join(library, "Application Support"),
                 env.get("LOCALAPPDATA") or os.path.join(library, "Caches"))
+    if linux:
+        return (env.get("APPDATA") or env.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share"),
+                env.get("LOCALAPPDATA") or env.get("XDG_CACHE_HOME") or os.path.join(home, ".cache"))
     return env.get("APPDATA") or home, env.get("LOCALAPPDATA") or home
 
 
-_APPDATA = home_dirs(MAC, os.environ, os.path.expanduser("~"))[0]
+_APPDATA = home_dirs(MAC, os.environ, os.path.expanduser("~"), LINUX)[0]
 USER_DIR = os.path.join(_APPDATA, "Scriptorium")    # when the program's folder can't be written to
 OLD_DIR = os.path.join(_APPDATA, "SRS Overlay")     # where it kept its files long ago (as SRS Overlay)
 DATABASES = ("cards.db", "library.db", "lexicon.db", "morph.db", "latin.db", "grammar.db")
@@ -97,13 +103,13 @@ def sources_dir() -> str:
 
 
 def local_dir() -> str:
-    """%LOCALAPPDATA%\\Scriptorium (a Mac's ~/Library/Caches/Scriptorium): OdyCy's and LatinCy's Python and
-    environments (big, and not worth roaming)."""
-    return os.path.join(home_dirs(MAC, os.environ, os.path.expanduser("~"))[1], "Scriptorium")
+    """%LOCALAPPDATA%\\Scriptorium (a Mac's ~/Library/Caches/Scriptorium, Linux's ~/.cache/Scriptorium):
+    OdyCy's and LatinCy's Python and environments (big, and not worth roaming)."""
+    return os.path.join(home_dirs(MAC, os.environ, os.path.expanduser("~"), LINUX)[1], "Scriptorium")
 
 
 def venv_python(venv: str) -> str:
-    """A Python environment's own Python: Scripts\\python.exe on Windows, bin/python on a Mac."""
+    """A Python environment's own Python: Scripts\\python.exe on Windows, bin/python on a Mac and Linux."""
     return os.path.join(venv, "Scripts", "python.exe") if WINDOWS else os.path.join(venv, "bin", "python")
 
 

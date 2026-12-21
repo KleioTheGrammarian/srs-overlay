@@ -145,9 +145,10 @@ def single_instance(name: str) -> bool:
     return True
 
 
-def show_running() -> bool:
+def show_running(what: str = "show") -> bool:
     """Ask the copy that's already running to show its window: a signal (SIGUSR1) to the process its lock file
-    names. (Opening the app again from the Finder or the Dock needs no help: macOS tells the running copy.)"""
+    names. (Opening the app again from the Finder or the Dock needs no help: macOS tells the running copy.) It's
+    shown whatever `what` asks: a Mac's own shortcuts do the rest."""
     try:
         with open(_lock_path, encoding="utf-8") as f:
             pid = int(f.read().strip())
@@ -155,6 +156,11 @@ def show_running() -> bool:
         return True
     except (OSError, ValueError):
         return False
+
+
+def hotkey_fallback(hk_id: int) -> str:
+    """What Settings says for a shortcut that couldn't be had: every choice was taken by another app."""
+    return "none free"
 
 
 # ---------------------------------------------------------------- windows
@@ -362,6 +368,11 @@ class Shell:
         self._menu_items = list(items)
         if self.item is not None:
             self.item.setMenu_(self._menu())
+
+    @property
+    def has_icon(self) -> bool:
+        """Whether the menu bar shows the app's icon (without PyObjC it doesn't: the Dock's icon is there)."""
+        return self.item is not None
 
     def start(self) -> None:
         """Make the menu-bar icon and the shortcuts, and listen for what macOS tells the app."""

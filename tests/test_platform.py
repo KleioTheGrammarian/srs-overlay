@@ -1,12 +1,14 @@
-"""Windows and the Mac: ui/platform's two halves have the same names (INTERFACE) and the app uses no others;
-only that folder, and the few modules listed here, reach the systems' own functions; and what can be checked of
-the Mac's side away from a Mac is: the start at login, its folders, the language tools' downloads, the shared
-helpers for the mouse and the keys, and the Mac half's own small parts. None of it touches the registry, a
-launch agent or anything else outside a temporary folder.
+"""Windows, the Mac and Linux: ui/platform's three parts have the same names (INTERFACE) and the app uses no
+others; only that folder, and the few modules listed here, reach the systems' own functions; and what can be
+checked of the Mac's and Linux's sides away from them is: the start at login, their folders, the language
+tools' downloads, the shared helpers for the mouse and the keys, and each part's own small pieces (on Linux,
+with an X11 screen, some of its X11 too). None of it touches the registry, a launch agent, an autostart entry
+or anything else outside a temporary folder.
 
 Run with:  python -m unittest tests.test_platform -v
 """
 import ast
+import importlib.util
 import os
 import plistlib
 import re
@@ -24,14 +26,16 @@ from unittest import mock
 from scriptorium import paths, startup
 from scriptorium.tools import install_odycy
 from scriptorium.ui import overlay, platform
-from scriptorium.ui.platform import mac
+from scriptorium.ui.platform import linux, mac
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE = os.path.join(ROOT, "scriptorium")
-HALVES = {name: os.path.join(PACKAGE, "ui", "platform", f"{name}.py") for name in ("windows", "mac")}
+HALVES = {name: os.path.join(PACKAGE, "ui", "platform", f"{name}.py") for name in ("windows", "mac", "linux")}
 # the systems' own modules, and which of ours may import them
 SYSTEM_MODULES = {"ctypes", "winreg", "msvcrt", "fcntl", "AppKit", "Foundation", "objc", "Quartz"}
-MAY_USE_THE_SYSTEM = {"ui.platform.windows", "ui.platform.mac", "startup", "toolrun", "selftest"}
+MAY_USE_THE_SYSTEM = {"ui.platform.windows", "ui.platform.mac", "ui.platform.linux", "startup", "toolrun", "selftest"}
+X11 = sys.platform.startswith("linux") and bool(os.environ.get("DISPLAY"))      # an X11 screen to try things on
+JEEPNEY = importlib.util.find_spec("jeepney") is not None
 # where the code asks which system it's on
 MAY_ASK = {"ui.platform", "paths", "startup", "toolrun", "selftest", "tools.install_odycy"}
 
@@ -79,7 +83,7 @@ def shell_names(cls: ast.ClassDef) -> set[str]:
 
 
 class InterfaceTest(unittest.TestCase):
-    """The two halves, read as code (neither has to be importable here)."""
+    """The three parts, read as code (none has to be importable here)."""
 
     @classmethod
     def setUpClass(cls):
@@ -94,19 +98,21 @@ class InterfaceTest(unittest.TestCase):
             a = f.args
             return [x.arg for x in a.posonlyargs + a.args], len(a.defaults), [x.arg for x in a.kwonlyargs]
         for name in platform.INTERFACE:
-            w, m = self.halves["windows"][name], self.halves["mac"][name]
-            self.assertEqual(type(w), type(m), name)
-            if isinstance(w, ast.FunctionDef):
-                self.assertEqual(args(w), args(m), name)
+            w = self.halves["windows"][name]
+            for other in ("mac", "linux"):
+                o = self.halves[other][name]
+                self.assertEqual(type(w), type(o), f"{name}, {other}")
+                if isinstance(w, ast.FunctionDef):
+                    self.assertEqual(args(w), args(o), f"{name}, {other}")
 
-    def test_the_app_uses_no_more_of_a_shell_than_both_have(self):
+    def test_the_app_uses_no_more_of_a_shell_than_all_have(self):
         used = set()
         for path in our_modules().values():
             used |= set(re.findall(r"\bshell\.(\w+)", source(path)))
         windows = shell_names(self.halves["windows"]["Shell"]) | {"start", "join"}     # (a Thread's)
-        mac_shell = shell_names(self.halves["mac"]["Shell"])
         self.assertEqual(sorted(used - windows), [])
-        self.assertEqual(sorted(used - mac_shell), [])
+        for other in ("mac", "linux"):
+            self.assertEqual(sorted(used - shell_names(self.halves[other]["Shell"])), [], other)
 
     def test_the_app_uses_only_what_the_interface_lists(self):
         used = {}
@@ -126,8 +132,8 @@ class InterfaceTest(unittest.TestCase):
                 for mod in mods:
                     if mod.split(".")[0] in SYSTEM_MODULES and name not in MAY_USE_THE_SYSTEM:
                         wrong.append(f"{name} imports {mod}")
-                    if mod in ("scriptorium.ui.platform.windows", "scriptorium.ui.platform.mac") and \
-                            name != "ui.platform":
+                    if mod in ("scriptorium.ui.platform.windows", "scriptorium.ui.platform.mac",
+                               "scriptorium.ui.platform.linux") and name != "ui.platform":
                         wrong.append(f"{name} imports {mod}: use ui.platform's `system`")
             text = source(path)
             if "os.startfile" in text and name != "ui.platform.windows":
@@ -136,10 +142,12 @@ class InterfaceTest(unittest.TestCase):
                 wrong.append(f"{name} asks which system it's on")
         self.assertEqual(wrong, [])
 
-    def test_the_build_leaves_the_other_half_out(self):
+    def test_the_build_leaves_the_others_out(self):
         spec = source(os.path.join(ROOT, "packaging", "scriptorium.spec"))
-        self.assertIn('"windows.py" if MAC else "mac.py"', spec)                 # its source
-        self.assertIn('["scriptorium.ui.platform.windows"] if MAC else ["scriptorium.ui.platform.mac"', spec)
+        self.assertIn('HALF = "mac" if MAC else "windows" if WINDOWS else "linux"', spec)
+        self.assertIn('OTHERS = [n for n in ("windows", "mac", "linux") if n != HALF]', spec)
+        self.assertIn('os.path.join("scriptorium", "ui", "platform", f"{n}.py")) for n in OTHERS', spec)   # sources
+        self.assertIn('[f"scriptorium.ui.platform.{n}" for n in OTHERS]', spec)                           # compiled
         self.assertIn(f'bundle_identifier="{startup.AGENT}"', spec)      # the launch agent's label is the app's
 
     def test_githubs_macs_build_with_the_same_python(self):
@@ -153,6 +161,23 @@ class InterfaceTest(unittest.TestCase):
         self.assertEqual(version and version.group(1), build.PYTHON)
         self.assertRegex(workflow, r"PYTHON_SHA256: [0-9a-f]{64}\n")
         self.assertIn("packaging/build_mac.py", workflow)
+
+    def test_githubs_linux_builds_with_the_same_python(self):
+        sys.path.insert(0, os.path.join(ROOT, "packaging"))
+        try:
+            import build
+        finally:
+            sys.path.remove(os.path.join(ROOT, "packaging"))
+        workflow = source(os.path.join(ROOT, ".github", "workflows", "linux.yml"))
+        version = re.search(r'python-version: "(\d+\.\d+)\.\d+"', workflow)
+        self.assertEqual(version and version.group(1), build.PYTHON)
+        self.assertIn("python packaging/build_linux.py", workflow)
+        self.assertIn("libtk8.6", workflow)                 # (Ubuntu's Tk: the build stops without Xft)
+        self.assertIn('JEEPNEY = "jeepney==', source(os.path.join(ROOT, "packaging", "build_linux.py")))
+        for f in ("install.sh", "uninstall.sh"):            # Linux's line ends, in the repository and the archive
+            with open(os.path.join(ROOT, "packaging", "linux", f), "rb") as script:
+                self.assertNotIn(b"\r", script.read(), f)
+        self.assertIn("*.sh text eol=lf", source(os.path.join(ROOT, ".gitattributes")))
 
 
 class SharedHelpersTest(unittest.TestCase):
@@ -176,7 +201,7 @@ class SharedHelpersTest(unittest.TestCase):
         self.assertEqual(platform.mac_sequence("<Control-Return>"), "<Command-Return>")
         self.assertEqual(platform.mac_sequence("<Control-BackSpace>"), "<Option-BackSpace>")
 
-    @unittest.skipIf(platform.MAC, "Windows' keys")
+    @unittest.skipIf(platform.MAC, "Windows' keys (and Linux's)")
     def test_windows_shortcuts_are_as_they_were(self):
         root = tk.Tk()
         root.withdraw()
@@ -244,6 +269,43 @@ class StartAtLoginTest(unittest.TestCase):
             self.assertFalse(os.path.exists(self.agent))
             startup.set_start_at_sign_in(False)                                      # (not there: no matter)
 
+    def test_linux_writes_an_autostart_entry(self):
+        entry = os.path.join(self.dir.name, "autostart", startup.DESKTOP_FILE)
+        with mock.patch.object(startup, "MAC", False), mock.patch.object(startup, "LINUX", True), \
+                mock.patch.object(startup, "agent_path", lambda: entry):
+            self.assertFalse(startup.starts_at_sign_in())
+            startup.set_start_at_sign_in(True)
+            with open(entry, encoding="utf-8", newline="") as f:
+                text = f.read()
+            self.assertIn(f'\nExec="{sys.executable}" --tray\n', text)        # (quoted: there's a space)
+            self.assertTrue(text.startswith("[Desktop Entry]\nType=Application\n"))
+            self.assertNotIn("\r", text)
+            self.assertEqual(startup.startup_command(), startup.launch_command())
+            self.assertIsNone(startup.startup_command(startup.OLD_RUN_NAME))
+            with open(entry, "a", encoding="utf-8") as f:
+                f.write("Hidden=true\n")                # turned off in the desktop's settings: still there
+            self.assertTrue(startup.starts_at_sign_in())
+            startup.keep_startup_entry(True)                # (and left as it is)
+            with open(entry, encoding="utf-8") as f:
+                self.assertIn("Hidden=true", f.read())
+            startup.set_start_at_sign_in(False)
+            self.assertFalse(os.path.exists(entry))
+            startup.set_start_at_sign_in(False)
+
+    def test_a_desktop_entrys_exec(self):
+        # the Desktop Entry Specification's examples: quoted where needed, \ " ` $ escaped in quotes, % doubled,
+        # and the file's own escape for a backslash on top
+        self.assertEqual(startup.desktop_exec(["/usr/bin/scriptorium", "--tray"]), "/usr/bin/scriptorium --tray")
+        self.assertEqual(startup.desktop_exec(["/a b/S"]), '"/a b/S"')
+        self.assertEqual(startup.desktop_exec(["/a\\b"]), '"/a\\\\\\\\b"')
+        self.assertEqual(startup.desktop_exec(['say "$x"', "100%"]), '"say \\\\\"\\\\$x\\\\\"" 100%%')
+        for args in (["/opt/My Apps/S", "--tray"], ["/x/y\\z", "a%b", 'q"`$', "t\tu", ""],
+                     ["/usr/bin/python3", "/home/me/Scriptorium.pyw", "--tray"]):
+            self.assertEqual(startup.exec_args(startup.desktop_exec(args)), args)
+        self.assertEqual(startup.entry_exec("[Desktop Entry]\nName=x\nExec = /a b\n[Desktop Action n]\nExec=c\n"),
+                         "/a b")
+        self.assertIsNone(startup.entry_exec("[Desktop Action n]\nExec=c\n"))
+
     def test_a_mac_brings_an_old_agent_up_to_date(self):
         with mock.patch.object(startup, "MAC", True):
             startup.write_entry(f'"{sys.executable}"')               # an older one, without --tray
@@ -255,7 +317,7 @@ class StartAtLoginTest(unittest.TestCase):
             with open(self.agent, "rb") as f:
                 self.assertEqual(f.read(), before)
 
-    @unittest.skipIf(platform.MAC, "the registry")
+    @unittest.skipUnless(sys.platform == "win32", "the registry")
     def test_windows_entry_is_as_it_was(self):
         winreg = startup.winreg
         key = mock.MagicMock()
@@ -283,6 +345,15 @@ class FoldersTest(unittest.TestCase):
         self.assertEqual(paths.home_dirs(False, {"APPDATA": "A", "LOCALAPPDATA": "B"}, home), ("A", "B"))
         self.assertEqual(paths.home_dirs(False, {}, home), (home, home))
 
+    def test_linuxs_folders(self):
+        home = "/home/someone"
+        self.assertEqual(paths.home_dirs(False, {}, home, True),
+                         (os.path.join(home, ".local", "share"), os.path.join(home, ".cache")))
+        self.assertEqual(paths.home_dirs(False, {"XDG_DATA_HOME": "/d", "XDG_CACHE_HOME": "/c"}, home, True),
+                         ("/d", "/c"))
+        self.assertEqual(paths.home_dirs(False, {"APPDATA": "/a", "LOCALAPPDATA": "/b", "XDG_DATA_HOME": "/d"},
+                                         home, True), ("/a", "/b"))       # (the tests' and self-test's folders)
+
     def test_an_environments_python(self):
         with mock.patch.object(paths, "WINDOWS", True):
             self.assertEqual(paths.venv_python("v"), os.path.join("v", "Scripts", "python.exe"))
@@ -297,6 +368,8 @@ class LanguageToolsTest(unittest.TestCase):
         self.assertEqual(install_odycy.build_name("darwin", "arm64"), "mac-arm64")
         self.assertEqual(install_odycy.build_name("darwin", "x86_64"), "mac-x86_64")
         self.assertEqual(install_odycy.build_name("win32", "AMD64"), "windows")
+        self.assertEqual(install_odycy.build_name("linux", "x86_64"), "linux-x86_64")
+        self.assertEqual(install_odycy.build_name("linux", "aarch64"), "linux-aarch64")
 
     def test_windows_downloads_are_as_they_were(self):
         get = install_odycy.downloads("windows")
@@ -316,6 +389,19 @@ class LanguageToolsTest(unittest.TestCase):
             self.assertIn(f"-{name}-install_only_stripped.tar.gz", get["python"])
             self.assertEqual(get["uv_member"], f"uv-{name}/uv")
             self.assertTrue(all(re.fullmatch("[0-9a-f]{64}", get[k]) for k in ("uv_sha256", "python_sha256")))
+
+    def test_linuxs_downloads(self):
+        for build, name, uv_sha in (
+                ("linux-x86_64", "x86_64-unknown-linux-gnu",
+                 "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"),
+                ("linux-aarch64", "aarch64-unknown-linux-gnu",
+                 "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e")):
+            get = install_odycy.downloads(build)
+            self.assertTrue(get["uv"].endswith(f"/0.13.13/uv-{name}.tar.gz"))
+            self.assertEqual(get["uv_sha256"], uv_sha)
+            self.assertIn(f"cpython-3.12.16%2B20261201-{name}-install_only_stripped.tar.gz", get["python"])
+            self.assertEqual(get["uv_member"], f"uv-{name}/uv")
+            self.assertRegex(get["python_sha256"], "^[0-9a-f]{64}$")
 
     def test_taking_uv_out(self):
         with tempfile.TemporaryDirectory() as d:
@@ -423,6 +509,204 @@ class PopUpTest(unittest.TestCase):
         self.assertEqual(self.close(False, "pop-up"), ["hide", "closed"])   # Windows: a click doesn't take it
         self.assertEqual(self.close(False, "pop-up", engaged=True),
                          ["hide", "disengage", ("activate", 4242), "closed"])
+
+
+class LinuxHalfTest(unittest.TestCase):
+    """linux.py's small parts, anywhere; the tray icon's D-Bus answers where jeepney is; starting once, the
+    mouse wheel and X11 itself on Linux with an X11 screen (on GitHub, Xvfb's)."""
+
+    def test_which_desktop(self):
+        self.assertTrue(linux.is_wayland({"XDG_SESSION_TYPE": "wayland", "DISPLAY": ":0"}))
+        self.assertTrue(linux.is_wayland({"WAYLAND_DISPLAY": "wayland-0"}))
+        self.assertFalse(linux.is_wayland({"XDG_SESSION_TYPE": "x11", "DISPLAY": ":0"}))
+        self.assertFalse(linux.is_wayland({}))
+
+    def test_small_parts(self):
+        self.assertEqual(linux.xft_dpi("Xft.antialias:\t1\nXft.dpi:\t144\n"), 144.0)
+        self.assertIsNone(linux.xft_dpi("Xft.antialias:\t1\n"))
+        self.assertIsNone(linux.xft_dpi("Xft.dpi: lots\n"))
+        self.assertEqual(linux.gdbus_number("(uint64 5231,)\n"), 5231)
+        self.assertEqual(linux.gdbus_number("(uint32 12,)"), 12)
+        self.assertIsNone(linux.gdbus_number(""))
+        self.assertEqual(linux.argb([[(1, 2, 3, 4), (5, 6, 7, 8)]]), bytes((4, 1, 2, 3, 8, 5, 6, 7)))
+        self.assertEqual(set(linux.COMMANDS), {"show", "review", "add"})
+        self.assertEqual(linux.COMMANDS["review"], ("hotkey", linux.HOTKEY_REVIEW, 0))
+
+    def test_the_main_screens_free_part(self):
+        screens = [(False, 0, 0, 1920, 1080), (True, 1920, 0, 4480, 1440)]
+        self.assertEqual(linux.main_work_area(screens, [0, 32, 4480, 1408], (4480, 1440)), (1920, 32, 4480, 1440))
+        self.assertEqual(linux.main_work_area(screens, [], (4480, 1440)), (1920, 0, 4480, 1440))
+        self.assertEqual(linux.main_work_area([], [], (1920, 1080)), (0, 0, 1920, 1080))
+        self.assertEqual(linux.main_work_area([(False, 0, 0, 800, 600)], [0, 0, 0, 0], (800, 600)), (0, 0, 800, 600))
+
+    def test_shortcuts(self):
+        keys = [(mods, key) for candidates in linux.HOTKEYS.values() for mods, key, _ in candidates]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertIn(0, linux.LOCKS)
+        names = [name for candidates in linux.HOTKEYS.values() for _, _, name in candidates]
+        windows_names = re.findall(r'"(Ctrl\+[^"]+)"', source(HALVES["windows"]))
+        self.assertEqual(names, windows_names)          # the same shortcuts as on Windows, in the same order
+        with mock.patch.object(linux, "WAYLAND", False):
+            self.assertEqual(linux.hotkey_fallback(linux.HOTKEY_REVIEW), "none free")
+        with mock.patch.object(linux, "WAYLAND", True), mock.patch.object(linux.shutil, "which", lambda n: None):
+            self.assertTrue(linux.hotkey_fallback(linux.HOTKEY_REVIEW).endswith(" --now"))
+            self.assertTrue(linux.hotkey_fallback(linux.HOTKEY_ADD).endswith(" --add"))
+            self.assertNotIn("--tray", linux.hotkey_fallback(linux.HOTKEY_ADD))
+
+    def test_the_tray_menu(self):
+        items = [(1, "Review now (3 due)\tCtrl+Alt+Space"), None, (9, "Quit_it")]
+        self.assertEqual(linux.menu_entries(items), [
+            (1, {"label": ("s", "Review now (3 due)   (Ctrl+Alt+Space)"), "enabled": ("b", True),
+                 "visible": ("b", True)}),
+            (linux.SEPARATOR_IDS + 1, {"type": ("s", "separator")}),
+            (9, {"label": ("s", "Quit__it"), "enabled": ("b", True), "visible": ("b", True)})])
+        top = linux.menu_layout(items)
+        self.assertEqual(top[0], 0)
+        self.assertEqual([child[1][0] for child in top[2]], [1, linux.SEPARATOR_IDS + 1, 9])
+
+    @unittest.skipUnless(JEEPNEY, "jeepney (the Linux build carries it)")
+    def test_the_tray_answers(self):
+        import queue
+
+        from jeepney import DBusAddress, MessageType, new_method_call
+        events = queue.Queue()
+        shell = linux.Shell(events, "icon.ico", "Scriptorium · 3 due")
+        shell.menu_items = [(1, "Review now\tCtrl+Alt+Space"), None, (9, "Quit")]
+        icon = linux.StatusIcon(shell)
+        sent = []
+        icon.conn = NS(send=sent.append)
+        item = DBusAddress(linux.ITEM_PATH, "org.example.Tray", linux.SNI)
+        menu = DBusAddress(linux.MENU_PATH, "org.example.Tray", linux.DBUSMENU)
+        props = DBusAddress(linux.ITEM_PATH, "org.example.Tray", linux.PROPERTIES)
+
+        def ask(msg):
+            icon.answer(msg)
+            reply = sent.pop()
+            self.assertEqual(reply.header.message_type, MessageType.method_return, reply.body)
+            return reply.body
+
+        ask(new_method_call(item, "Activate", "ii", (0, 0)))
+        self.assertEqual(events.get_nowait(), ("tray_click",))
+        revision, layout = ask(new_method_call(menu, "GetLayout", "iias", (0, -1, [])))
+        self.assertEqual([child[1][0] for child in layout[2]], [1, linux.SEPARATOR_IDS + 1, 9])
+        ask(new_method_call(menu, "Event", "isvu", (9, "clicked", ("i", 0), 0)))
+        ask(new_method_call(menu, "Event", "isvu", (linux.SEPARATOR_IDS + 1, "clicked", ("i", 0), 0)))
+        self.assertEqual(events.get_nowait(), ("menu", 9))
+        self.assertTrue(events.empty())                 # (a separator isn't a command)
+        everything = ask(new_method_call(props, "GetAll", "s", (linux.SNI,)))[0]
+        self.assertEqual(everything["ToolTip"][1][2:], ("Scriptorium", "Scriptorium · 3 due"))
+        self.assertEqual(everything["Menu"], ("o", linux.MENU_PATH))
+        self.assertEqual([size for size, _, _ in everything["IconPixmap"][1]], [22, 32, 48])
+        self.assertTrue(all(len(data) == 4 * size * size for size, _, data in everything["IconPixmap"][1]))
+        icon.answer(new_method_call(item, "NoSuchThing"))
+        self.assertEqual(sent.pop().header.message_type, MessageType.error)
+        shell.tray = icon
+        shell.menu_items = [(1, "Review now")]          # the tray is told the menu changed
+        self.assertEqual(icon.outbox.get_nowait(), ("menu",))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux's locks and sockets")
+    def test_one_copy_at_a_time(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(linux, "runtime_path", lambda name, ending: os.path.join(d, f"{name}.{ending}")):
+            saved = linux._lock, linux._commands, linux._lock_path, linux._socket_path
+            first = ()
+            try:
+                self.assertTrue(linux.single_instance("ScriptoriumTest"))
+                first = linux._lock, linux._commands
+                self.assertFalse(linux.single_instance("ScriptoriumTest"))     # (a second copy's open)
+                self.assertTrue(linux.show_running("review"))
+                first[1].settimeout(2)
+                self.assertEqual(first[1].recv(64), b"review")
+                with open(os.path.join(d, "ScriptoriumTest.lock"), encoding="utf-8") as f:
+                    self.assertEqual(f.read(), str(os.getpid()))
+            finally:
+                for thing in first:
+                    thing.close()
+                linux._lock, linux._commands, linux._lock_path, linux._socket_path = saved
+
+    def test_the_wheel_from_tk_86s_buttons(self):
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            kept = linux.wheel_from_buttons(root)
+            self.assertEqual(kept, [])                  # every kind of widget with buttons' bindings has the wheel's
+            if root.tk.call("tk", "windowingsystem") == "x11":
+                self.assertEqual(root.bind_class("Text", "<Button-4>"), "")
+                self.assertNotEqual(root.bind_class("Text", "<MouseWheel>"), "")
+            top = tk.Toplevel(root)
+            canvas = tk.Canvas(top, width=50, height=50)
+            canvas.pack()
+            got = []
+            canvas.bind("<MouseWheel>", lambda e: got.append((e.delta, bool(e.state & 1))))
+            top.update()
+            canvas.event_generate("<Button-4>", x=5, y=5)
+            canvas.event_generate("<Button-5>", x=5, y=5, state=1)
+            self.assertEqual(got, [(120, False), (-120, True)])
+        finally:
+            root.destroy()
+
+    @unittest.skipUnless(X11, "an X11 screen")
+    def test_x11(self):
+        root = tk.Tk()
+        try:
+            linux.prepare(root, os.path.join(tempfile.gettempdir(), "scriptorium-test-icon.ico"))
+            top = tk.Toplevel(root)
+            top.geometry("200x100+50+50")
+            top.update()
+            w = linux.wrapper(top)
+            self.assertNotEqual(w, 0)
+            linux.set_numbers(w, "_SCRIPTORIUM_TEST", linux.XA_CARDINAL, [7, 0xFFFFFFFF])
+            self.assertEqual(linux.numbers(w, "_SCRIPTORIUM_TEST"), [7, 0xFFFFFFFF])
+            self.assertEqual(linux.numbers(w, "_NO_SUCH_PROPERTY"), [])
+            linux.dark_title_bar(top)
+            left, up, right, down = linux.work_area_of_main_monitor()
+            self.assertTrue(right > left and down > up)
+            self.assertGreaterEqual(linux.idle_ms(), 0)
+            self.assertIsInstance(linux.foreground_is_fullscreen(), bool)
+            linux.show_no_activate(top)
+            linux.hide(top)
+            self.assertEqual(top.state(), "withdrawn")
+            pop = tk.Toplevel(root)                         # the pop-up, as Overlay makes it, on Wayland
+            pop.overrideredirect(True)
+            pop.geometry("200x100+-30000+-30000")
+            with mock.patch.object(linux, "WAYLAND", True):
+                linux.make_overlay_window(pop)
+                self.assertFalse(pop.overrideredirect())
+                self.assertIn(str(pop), linux._overlays)
+                self.assertEqual(linux.numbers(linux.wrapper(pop), "_MOTIF_WM_HINTS"), [2, 0, 0, 0, 0])
+                self.assertEqual(linux.numbers(linux.wrapper(pop), "_NET_WM_DESKTOP"), [0xFFFFFFFF])
+                linux.hide(pop)
+                pop.geometry("200x100+50+50")
+                linux.show_no_activate(pop)
+                root.update()
+                self.assertEqual(pop.state(), "normal")
+                linux.hide(pop)
+        finally:
+            linux._overlays.clear()
+            root.destroy()
+
+    @unittest.skipUnless(X11, "an X11 screen")
+    def test_a_shortcut_another_program_has(self):
+        # Two sets of shortcuts, as if two programs: the second gets each action's next choice, and the X
+        # server's refusal of the first (BadAccess) doesn't stop the program, as Tk's own handler would.
+        import queue
+        root = tk.Tk()
+        root.withdraw()
+        first, second = linux.Keys(queue.Queue(), root), linux.Keys(queue.Queue(), root)
+        try:
+            got = first.register()
+            if linux.HOTKEY_REVIEW not in got:
+                self.skipTest("this desktop has the shortcuts already")
+            self.assertEqual(got[linux.HOTKEY_REVIEW], "Ctrl+Alt+Space")
+            taken = second.register()
+            self.assertNotEqual(taken.get(linux.HOTKEY_REVIEW), "Ctrl+Alt+Space")
+            root.update()
+            first.stop()                                    # let go: another program may have it now
+            self.assertIsNone(first.dpy)
+        finally:
+            first.stop()
+            second.stop()
+            root.destroy()
 
 
 if __name__ == "__main__":

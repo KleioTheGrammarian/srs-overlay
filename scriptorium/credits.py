@@ -35,7 +35,9 @@ CREDITS = [
          "licenses are in the program folder's licenses\\Python.txt (on a Mac, in the app's "
          "Contents/Resources/licenses)."),
         ("Tcl/Tk 8.6", "The Tcl/Tk authors", "Tcl/Tk license (BSD-style)", "https://www.tcl-lang.org",
-         "Built into the installed program; draws its windows."),
+         "Built into the installed program; draws its windows. The Linux version carries Ubuntu's build of it, "
+         "with the libraries it needs that a desktop may not have (Xft, Xss, and what Python was built with): "
+         "their licenses, as Ubuntu gives them, are in the program folder's licenses/ubuntu."),
         ("Pillow", "Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB",
          "MIT-CMU (HPND)", "https://python-pillow.github.io",
          "Built into the installed program; shows the manuscripts' pictures. Its license is in the "
@@ -53,8 +55,13 @@ CREDITS = [
          "the app's Contents/Resources/licenses/PyObjC.txt."),
         ("certifi", "Kenneth Reitz and contributors; the certificates from Mozilla", "MPL-2.0",
          "https://github.com/certifi/python-certifi",
-         "Only in the Mac version: the certificates websites are checked against when it downloads. Its source "
-         "is at that address; its license is in the app's Contents/Resources/licenses/certifi.txt."),
+         "Only in the Mac and Linux versions: the certificates websites are checked against when it downloads "
+         "(on Linux, where the system keeps none where Python looks). Its source is at that address; its "
+         "license is in the app's Contents/Resources/licenses/certifi.txt (on Linux, the program folder's "
+         "licenses/certifi.txt)."),
+        ("jeepney", "Thomas Kluyver and contributors", "MIT", "https://gitlab.com/takluyver/jeepney",
+         "Only in the Linux version: its tray icon talks to the desktop (over D-Bus) through it. Its license "
+         "is in the program folder's licenses/jeepney.txt."),
     ]),
     ("Greek: downloaded when you set it up", [
         ("LSJ, A Greek–English Lexicon", "Liddell, Scott and Jones; Perseus Digital Library, Tufts University",
