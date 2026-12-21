@@ -51,11 +51,13 @@ ENTITLEMENTS = os.path.join(HERE, "mac-entitlements.plist")
 
 
 def license_file(dist: str) -> str:
-    """The license file an installed package (in the build environment) came with."""
+    """The license file an installed package (in the build environment) came with; the build stops if it
+    came with none."""
     code = ("import importlib.metadata as m, os, sys; d = m.distribution(sys.argv[1]); "
-            "print(next(str(d.locate_file(f)) for f in d.files "
-            "if os.path.basename(str(f)).lower().startswith(('license', 'copying'))))")
-    return subprocess.run([PY, "-c", code, dist], capture_output=True, text=True, check=True).stdout.strip()
+            "print(next((str(d.locate_file(f)) for f in d.files or () "
+            "if os.path.basename(str(f)).lower().startswith(('license', 'copying'))), ''))")
+    found = subprocess.run([PY, "-c", code, dist], capture_output=True, text=True, check=True).stdout.strip()
+    return found or sys.exit(f"{dist} came without a license file, and the app has to carry its license.")
 
 
 def make_dmg(folder: str, dmg: str, attempts: int = 4) -> None:
@@ -91,6 +93,10 @@ def main():
     if not tk:
         sys.exit("The build environment's Python has no Tkinter: make it with python.org's Python.")
     print(f"   Tk {tk}")
+    # The licenses the app carries, looked for now so that a missing one stops the build before PyInstaller's
+    # minutes. PyObjC's is in pyobjc-framework-Cocoa: pyobjc-core's wheel has none.
+    licensed = {"Pillow": license_file("pillow"), "PyObjC": license_file("pyobjc-framework-Cocoa"),
+                "certifi": license_file("certifi")}
 
     step("Icon")
     os.makedirs(BUILD, exist_ok=True)
@@ -111,9 +117,8 @@ def main():
     where = (os.path.join(base, "LICENSE.txt"), os.path.join(base, "lib", f"python{PYTHON}", "LICENSE.txt"))
     python_license = next(p for p in where if os.path.exists(p))        # (python.org's is in lib)
     shutil.copy2(python_license, os.path.join(licenses, "Python.txt"))
-    shutil.copy2(license_file("pillow"), os.path.join(licenses, "Pillow.txt"))
-    shutil.copy2(license_file("pyobjc-core"), os.path.join(licenses, "PyObjC.txt"))
-    shutil.copy2(license_file("certifi"), os.path.join(licenses, "certifi.txt"))
+    for name, path in licensed.items():
+        shutil.copy2(path, os.path.join(licenses, f"{name}.txt"))
 
     step("Self-test, as a brand-new copy")
     test = os.path.join(BUILD, "selftest")
