@@ -127,6 +127,7 @@ DEFAULT_SETTINGS = {
     "mnemotype_best": "{}",         # longest challenge run in each language: {lang: seconds}
     "mnemotype_custom": "120",      # seconds, when custom
     "mnemotype_lang": "",           # grc or la ('' = the first language you study)
+    "mnemotype_keyboard": "",       # the keyboard cheatsheet's layout (lang/greek_keyboards.py; '' = this system's)
     "mnemotype_places": "{}",       # where you stopped in each text: {urn: [seq, word]}
     "production_lang": "",          # the Production page's language ('' = the first you study)
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)

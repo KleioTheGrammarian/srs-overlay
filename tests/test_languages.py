@@ -33,6 +33,7 @@ class TablesTest(unittest.TestCase):
                             ("production/reading.py: SENTENCE", reading.SENTENCE),
                             ("production/checker.py: RULES", checker.RULES), ("core/mnemotype.py: SAMPLES", mnemotype.SAMPLES),
                             ("ui/mnemotype_page.py: LEGEND", mnemotype_page.LEGEND),
+                            ("ui/mnemotype_page.py: KEYBOARDS", mnemotype_page.KEYBOARDS),
                             ("ui/dictionary_page.py: DICT_INFO",
                              {d["lang"] for d in dictionary_page.DICT_INFO.values()})):
             self.every_language(table, what)

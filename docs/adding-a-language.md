@@ -38,7 +38,7 @@ yet, and names the file:
 | `jobs/setup.py` | the steps that set it up |
 | `grammar/books.py`, `grammar/links.py`, `grammar/rules.py` | its grammar, and which word leads to which section |
 | `production/reading.py`, `production/checker.py` | where a sentence ends, and the rules that check one |
-| `core/mnemotype.py`, `ui/mnemotype_page.py` | a sample to type, and the mistakes it can have |
+| `core/mnemotype.py`, `ui/mnemotype_page.py` | a sample to type, the mistakes it can have, and the keyboards its cheatsheet shows (none: no button) |
 | `ui/language_ui.py` | all the windows say about it |
 | `ui/dictionary_page.py`, `ui/import_dialog.py` | its dictionaries on the shelf, its repositories in the list |
 

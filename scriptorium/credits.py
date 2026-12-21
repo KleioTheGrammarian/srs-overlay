@@ -46,6 +46,12 @@ CREDITS = [
          "(IRHT–CNRS) and the editions' lists of manuscripts", "CC BY-SA 4.0", "",
          "Which manuscripts of a text are online, and where the text is in them "
          "(manuscripts\\manuscripts.json)."),
+        ("Greek keyboard cheatsheet", "The Scriptorium authors, from Windows' own Greek Polytonic keyboard, the "
+         "GreekKeys Unicode User's Guide (Society for Classical Studies), Unicode CLDR's keyboard data and "
+         "xkeyboard-config's gr(polytonic) with X11's Compose tables", "Part of Scriptorium (GPL); CLDR's data: "
+         "Unicode License v3; xkeyboard-config and X11: MIT", "https://github.com/unicode-org/cldr",
+         "MnemoType's Keyboard cheatsheet: which keys type polytonic Greek on Windows, a Mac and Linux "
+         "(lang\\greek_keyboards.py)."),
         ("PyInstaller", "The PyInstaller team", "GPL 2.0 with an exception for the programs it builds",
          "https://pyinstaller.org", "Its launcher starts the installed program."),
         ("Inno Setup", "Jordan Russell and Martijn Laan", "Inno Setup License", "https://jrsoftware.org",

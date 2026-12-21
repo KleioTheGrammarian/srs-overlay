@@ -546,7 +546,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.3.1`).
+only its name and version (`Scriptorium/1.3.2`).
 
 ### Cutouts: manuscript writing on your cards
 
@@ -744,6 +744,28 @@ The **MnemoType** tab, above Cards, is a typing test on passages from your libra
 - Windows' Greek Polytonic keyboard works with all its dead keys: both acute keys (`;`
   for tonos, `Q` for oxia), breathings, circumflex, grave, iota subscript and long/short
   marks. The same goes for every other text box in the app.
+
+**Keyboard cheatsheet**
+
+When you type Greek, the **Keyboard cheatsheet** button, top right, opens a window that shows how to type
+polytonic Greek. Pick a keyboard from its list:
+
+- Windows' own Greek Polytonic
+- GreekKeys, the Society for Classical Studies' keyboard for Windows
+- a Mac's own Greek Polytonic
+- Linux's Greek (polytonic)
+
+It opens on your system's own keyboard, and remembers the one you pick.
+
+- **The keyboard drawing:** what each key types; small, at the top, is the same key with Shift.
+  A coloured key is a mark: press it, then the letter. Its colour is that mark's colour in the
+  test, so a missed breathing (green) is the green keys.
+- **with AltGr** (**with Option** on a Mac) shows those keys' other level.
+- **The table:** every accent, breathing, iota subscript, diaeresis and long or short mark,
+  with the keys that type it, and the raised dot, question mark and apostrophe.
+- **Underneath:** how to add the keyboard to your system.
+
+The window stays above MnemoType while you type; Esc closes it.
 
 **What counts as the same**
 

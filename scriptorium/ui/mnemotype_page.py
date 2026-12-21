@@ -14,6 +14,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from scriptorium.core import mnemotype as mt
+from scriptorium.lang import greek_keyboards
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts.library import work_names
 from scriptorium.ui.platform import bind_shortcut
@@ -36,6 +37,7 @@ NAMES = {mt.OK: "right", mt.BREATHING: "breathing", mt.ACCENT: "accent", mt.IOTA
          mt.DIAERESIS: "diaeresis", mt.LENGTH: "long/short mark", mt.CAPITAL: "capital", mt.WRONG: "wrong letter"}
 LEGEND = {"grc": (mt.BREATHING, mt.ACCENT, mt.IOTA, mt.DIAERESIS, mt.CAPITAL, mt.WRONG),
           "la": (mt.LENGTH, mt.CAPITAL, mt.WRONG)}
+KEYBOARDS = {"grc": greek_keyboards.LAYOUTS, "la": ()}     # the keyboard cheatsheet's layouts (none: no button)
 LENGTHS = ("15", "30", "60", "custom", "challenge")
 AHEAD = 60                  # words kept ready past the one you're typing
 PICK = "Choose a text…"
@@ -69,6 +71,8 @@ class MnemoTypePage:
         tk.Label(head, text="MnemoType", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left")
         tk.Label(head, text="type a passage against the clock", bg=BG, fg=MUTED, font=F_UI).pack(
             side="left", padx=(14, 0), pady=(6, 0))
+        self.keys_btn = FlatButton(head, "Keyboard cheatsheet", self.open_keyboards, kind="normal", font=F_SMALL,
+                                   pady=4)
 
         # length, language, text
         bar = tk.Frame(f, bg=BG)
@@ -251,6 +255,10 @@ class MnemoTypePage:
             self.lang_box.pack(side="left", after=self.time_box)
         else:
             self.lang_box.pack_forget()
+        if KEYBOARDS[self.lang()]:
+            self.keys_btn.pack(side="right", pady=(4, 0))
+        else:
+            self.keys_btn.pack_forget()
         for w in self.legend.winfo_children():
             w.destroy()
         for kind in (mt.OK, "gold") + LEGEND[self.lang()]:
@@ -281,6 +289,11 @@ class MnemoTypePage:
                                f"{mt.CHALLENGE_GAIN:g} s, worth half as much every {mt.CHALLENGE_HALF_LIFE:g} "
                                f"seconds, so every run ends. Mistakes cost:  {lost}")
         self.rules.grid()
+
+    def open_keyboards(self):
+        """Open the keyboard cheatsheet: how to type the language's letters on each system's keyboards."""
+        from scriptorium.ui.keyboard_sheet import KeyboardSheet
+        KeyboardSheet.show(self.app, KEYBOARDS[self.lang()], self.mgr.top)
 
     def _works(self) -> list[dict]:
         return [w for w in self.app.library.works() if lang_of_urn(w["urn"]) == self.lang()]

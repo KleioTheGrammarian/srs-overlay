@@ -236,6 +236,19 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the Find in texts window opens: {traceback.format_exc()}")
 
+    try:                                 # MnemoType's Keyboard cheatsheet, from its button
+        from scriptorium.ui.keyboard_sheet import KeyboardSheet
+        m.pages["typing"].open_keyboards()
+        pump(0.5)
+        win = KeyboardSheet._open
+        rows = [w for col in win.table.winfo_children() for w in col.winfo_children()]
+        _capture(win.top, os.path.join(out, "keyboards.png"), pump)
+        check(win.top.winfo_exists() and len(rows) > 80 and win.canvas.find_all(),
+              f"the keyboard cheatsheet opens ({win.layout.name}: {len(rows)} parts in its table)")
+        win.close()
+    except Exception:  # noqa: BLE001
+        check(False, f"the keyboard cheatsheet opens: {traceback.format_exc()}")
+
     try:                                 # Grammars → In your texts, and the reader's Grammar tab
         from scriptorium.grammar import links as grammar_links
         from scriptorium.ui import grammar_tab
