@@ -56,7 +56,7 @@ CREDITS = [
         ("certifi", "Kenneth Reitz and contributors; the certificates from Mozilla", "MPL-2.0",
          "https://github.com/certifi/python-certifi",
          "Only in the Mac and Linux versions: the certificates websites are checked against when it downloads "
-         "(on Linux, where the system keeps none where Python looks). Its source is at that address; its "
+         "(on Linux, where the system has no file of its own). Its source is at that address; its "
          "license is in the app's Contents/Resources/licenses/certifi.txt (on Linux, the program folder's "
          "licenses/certifi.txt)."),
         ("jeepney", "Thomas Kluyver and contributors", "MIT", "https://gitlab.com/takluyver/jeepney",

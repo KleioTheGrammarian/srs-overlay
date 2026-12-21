@@ -8,19 +8,16 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 if sys.platform != "win32" and not os.environ.get("SSL_CERT_FILE"):
-    # python.org's Python on a Mac doesn't use the Mac's own list of the certificates websites are checked
-    # against: the Mac app carries certifi's. (From the sources, python.org's "Install Certificates.command"
-    # gives Python one.) The Linux app looks where its Python was built to (/etc/ssl/certs, Debian's and
-    # Ubuntu's), and carries certifi's for the systems that keep them elsewhere. Set here, it's there for the
-    # tools the app runs too.
+    # The certificates websites are checked against, where Python finds no file of them: on a Mac certifi's
+    # (python.org's Python doesn't use the Mac's own; from the sources, its "Install Certificates.command" gives
+    # it one), on Linux the system's own file, or certifi's (paths.certificates_file). Set here, it's there for
+    # the tools the app runs too.
     import ssl
-    found = ssl.get_default_verify_paths()
-    if not (found.cafile or (found.capath and os.path.isdir(found.capath) and os.listdir(found.capath))):
-        try:
-            import certifi
-            os.environ["SSL_CERT_FILE"] = certifi.where()
-        except ImportError:
-            pass
+
+    from scriptorium.paths import certificates_file
+    chosen = certificates_file(sys.platform, ssl.get_default_verify_paths().cafile)
+    if chosen:
+        os.environ["SSL_CERT_FILE"] = chosen
 if len(sys.argv) > 2 and sys.argv[1] == "--tool":
     from scriptorium.toolrun import run_tool
     sys.exit(run_tool(sys.argv[2], sys.argv[3:]))

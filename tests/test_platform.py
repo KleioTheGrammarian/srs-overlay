@@ -354,6 +354,20 @@ class FoldersTest(unittest.TestCase):
         self.assertEqual(paths.home_dirs(False, {"APPDATA": "/a", "LOCALAPPDATA": "/b", "XDG_DATA_HOME": "/d"},
                                          home, True), ("/a", "/b"))       # (the tests' and self-test's folders)
 
+    def test_which_certificates(self):
+        certifi = NS(where=lambda: "/certifi/cacert.pem")
+        with mock.patch.dict(sys.modules, {"certifi": certifi}):
+            self.assertIsNone(paths.certificates_file("win32", None))                   # Windows' own
+            self.assertIsNone(paths.certificates_file("linux", "/usr/lib/ssl/cert.pem"))  # Python found a file
+            fedora = "/etc/pki/tls/certs/ca-bundle.crt"
+            self.assertEqual(paths.certificates_file("linux", None, lambda p: p == fedora), fedora)
+            self.assertEqual(paths.certificates_file("linux", None, lambda p: p.startswith("/etc/")),
+                             "/etc/ssl/certs/ca-certificates.crt")          # (Debian's and Ubuntu's first)
+            self.assertEqual(paths.certificates_file("linux", None, lambda p: False), "/certifi/cacert.pem")
+            self.assertEqual(paths.certificates_file("darwin", None, lambda p: True), "/certifi/cacert.pem")
+        with mock.patch.dict(sys.modules, {"certifi": None}):                     # (none: Python's own, then)
+            self.assertIsNone(paths.certificates_file("linux", None, lambda p: False))
+
     def test_an_environments_python(self):
         with mock.patch.object(paths, "WINDOWS", True):
             self.assertEqual(paths.venv_python("v"), os.path.join("v", "Scripts", "python.exe"))

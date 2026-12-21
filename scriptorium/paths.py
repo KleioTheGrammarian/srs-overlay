@@ -52,6 +52,34 @@ OLD_DIR = os.path.join(_APPDATA, "SRS Overlay")     # where it kept its files lo
 DATABASES = ("cards.db", "library.db", "lexicon.db", "morph.db", "latin.db", "grammar.db")
 
 
+# Where Linux systems keep the certificates websites are checked against, as one file
+CA_BUNDLES = ("/etc/ssl/certs/ca-certificates.crt",                 # Debian, Ubuntu, Arch, Gentoo
+              "/etc/pki/tls/certs/ca-bundle.crt",                   # Fedora, RHEL
+              "/etc/ssl/ca-bundle.pem",                             # openSUSE
+              "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",  # CentOS, RHEL 7
+              "/etc/ssl/cert.pem")                                  # Alpine
+
+
+def certificates_file(platform_name: str, cafile: str | None, exists=os.path.exists) -> str | None:
+    """The file of certificates to check websites against, where Python's own won't do (Scriptorium.pyw sets
+    SSL_CERT_FILE to it), or None to leave Python to it: on Windows (the system's own), and wherever Python
+    found a file of them (cafile). A Mac: certifi's (python.org's Python has none of the Mac's). Linux: the
+    system's own file (CA_BUNDLES), so certificates its administrator added count too, else certifi's (which
+    the Linux app carries). The Linux app's OpenSSL looks only where Ubuntu's does, and not every Ubuntu has a
+    file there: 22.04 has only a folder, which OpenSSL reads one certificate at a time."""
+    if platform_name == "win32" or cafile:
+        return None
+    if platform_name != "darwin":
+        found = next((p for p in CA_BUNDLES if exists(p)), None)
+        if found:
+            return found
+    try:
+        import certifi
+        return certifi.where()
+    except ImportError:
+        return None
+
+
 def data_dir() -> str:
     """The folder everything the app makes goes in, made if it isn't there: SCRIPTORIUM_DATA if that's set,
     else as the top of this file says."""
