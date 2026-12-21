@@ -29,6 +29,12 @@ POS_LABELS = {
 }
 _ORDER = ["Tense", "Aspect", "Mood", "VerbForm", "Voice", "Person", "Case", "Gender", "Number",
           "Degree"]
+# the parts of speech words can be coloured as (the reader's Colours: part of speech), in the order a grammar
+# takes them up; a parse's tag is in the one its label (POS_LABELS, or the language's POS_NAMES) names
+WORD_CLASSES = {"NOUN": "noun", "PROPN": "proper name", "PRON": "pronoun", "ADJ": "adjective", "DET": "article",
+                "NUM": "numeral", "VERB": "verb", "ADV": "adverb", "ADP": "preposition", "CONJ": "conjunction",
+                "PART": "particle", "INTJ": "interjection"}
+_CLASS_OF_LABEL = {label: c for c, label in WORD_CLASSES.items()}
 
 
 def case_of(pos: str, feats: str) -> str:
@@ -37,6 +43,19 @@ def case_of(pos: str, feats: str) -> str:
     if pos in UNCASED:
         return ""
     return next((p[5:] for p in feats.split("|") if p.startswith("Case=")), "")
+
+
+def word_class(pos: str, lang: str = "grc") -> str:
+    """The part of speech a word is coloured as, by what its parse's tag is called: 'AUX' → 'VERB', 'SCONJ' →
+    'CONJ', and in Latin, which has no article, 'DET' (hic, omnis) → 'ADJ'. "" for none ('X', or no parse)."""
+    label = LANGUAGES[lang].text.POS_NAMES.get(pos) or POS_LABELS.get(pos, "")
+    return _CLASS_OF_LABEL.get(label, "")
+
+
+def word_classes(lang: str) -> list[str]:
+    """The parts of speech a language's words can be coloured as, in WORD_CLASSES' order (Latin has no article)."""
+    have = {word_class(pos, lang) for pos in POS_LABELS}
+    return [c for c in WORD_CLASSES if c in have]
 
 
 def describe_morph(pos: str, feats: str, lang: str = "grc") -> str:

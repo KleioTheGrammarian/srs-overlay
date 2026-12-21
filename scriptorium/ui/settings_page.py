@@ -7,9 +7,10 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.core.vocab import CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors, my_case_colors
+from scriptorium.core.vocab import (CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, POS_COLORS, case_colors, level_colors,
+                                    my_case_colors, my_pos_colors, pos_colors)
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES
-from scriptorium.lang.parses import CASE_NAMES
+from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
 from scriptorium.startup import set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui.dialogs import CreditsWindow
 from scriptorium.ui.language_ui import UI
@@ -144,7 +145,7 @@ class SettingsPage:
 
         self._section(body, "Case colours")
         tk.Label(body, text="The Colours button at the top of the reader goes from the colours above to these, one for "
-                            "each case, and then to none. Click a colour to change it.",
+                            "each case. Click a colour to change it.",
                  bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
         self.row += 1
@@ -156,6 +157,22 @@ class SettingsPage:
                                                     lambda c=case: self.pick_case_color(c))
         self.case_sample = self._sample_box(body)       # a sentence of each language you study
         self._usual_colors(body, lambda: self.save_case_colors({}))
+
+        self._section(body, "Part-of-speech colours")
+        tk.Label(body, text="After the cases, the Colours button goes to these, one for each part of speech (as each "
+                            "word's parse has it), and then to none. Click a colour to change it.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        self.row += 1
+        self.pos_swatches = {}
+        for c in POS_COLORS:
+            having = [lang.name for code, lang in LANGUAGES.items() if c in word_classes(code)]
+            hint = (f"only in {' and '.join(having)}" if len(having) < len(LANGUAGES)
+                    else "with its participles and infinitives" if c == "VERB" else "")
+            self.pos_swatches[c] = self._swatch(body, WORD_CLASSES[c].capitalize(), hint,
+                                                lambda c=c: self.pick_pos_color(c))
+        self.pos_sample = self._sample_box(body)        # a sentence of each language you study, in two lines
+        self._usual_colors(body, lambda: self.save_pos_colors({}))
         self._sample_text()
         self.show_colors()
 
@@ -297,7 +314,8 @@ class SettingsPage:
     # ------------------------------------------------------------ reader colours
     def _sample_text(self):
         """Lines in the reader's font, in the languages you study: one with its words coloured one level each, and
-        one for each language with its words coloured by case. The cases none of them has aren't shown."""
+        one for each language with its words coloured by case, and one by part of speech. The cases and parts of
+        speech none of them has aren't shown."""
         from scriptorium.ui.theme import greek_family
         font = (greek_family(self.app.root), max(11, self.app.store.setting_int("reader_font") - 2))
 
@@ -309,7 +327,7 @@ class SettingsPage:
                 w.pack(side="left", padx=(0, int(8 * self.s)))
             return labels
 
-        for box in (self.sample, self.case_sample):
+        for box in (self.sample, self.case_sample, self.pos_sample):
             for w in box.winfo_children():
                 w.destroy()
         langs = self.app.store.languages()
@@ -318,9 +336,19 @@ class SettingsPage:
         for lang in langs:
             words = UI[lang].case_sample
             self.case_words += zip(line(self.case_sample, [w for w, _ in words]), [case for _, case in words])
+        self.pos_words = []                     # (the words, their part of speech)
+        for lang in langs:
+            for words in UI[lang].pos_sample:
+                self.pos_words += zip(line(self.pos_sample, [w for w, _ in words]), [c for _, c in words])
         for case, (name, rest, _, _) in self.case_swatches.items():
             for w in (name, rest):
                 if any(case in LANGUAGES[lang].text.CASES for lang in langs):
+                    w.grid()
+                else:
+                    w.grid_remove()
+        for c, (name, rest, _, _) in self.pos_swatches.items():
+            for w in (name, rest):
+                if any(c in word_classes(lang) for lang in langs):
                     w.grid()
                 else:
                     w.grid_remove()
@@ -347,6 +375,12 @@ class SettingsPage:
             code.config(text=colors[case].upper())
         for w, case in self.case_words:
             w.config(fg=colors.get(case, TEXT))
+        colors = pos_colors(self.app.store)
+        for c, (_, _, sw, code) in self.pos_swatches.items():
+            sw.config(bg=colors[c])
+            code.config(text=colors[c].upper())
+        for w, c in self.pos_words:
+            w.config(fg=colors.get(c, TEXT))
 
     def _ask_color(self, now: str, what: str) -> str:
         """Ask for a colour, starting from the one there is now: "#F08A4B", or "" if you change your mind."""
@@ -368,6 +402,12 @@ class SettingsPage:
         if picked:
             self.save_case_colors(my_case_colors(self.app.store) | {case: picked})
 
+    def pick_pos_color(self, c: str):
+        """Ask for a colour for words of this part of speech ('VERB')."""
+        picked = self._ask_color(pos_colors(self.app.store)[c], f"{WORD_CLASSES[c]}s")
+        if picked:
+            self.save_pos_colors(my_pos_colors(self.app.store) | {c: picked})
+
     def save_colors(self, mine: list[str]):
         """Keep your colours ("" for the usual one) and show them everywhere at once."""
         self.app.store.set_setting("level_colors", json.dumps(mine) if any(mine) else "")
@@ -379,6 +419,12 @@ class SettingsPage:
     def save_case_colors(self, mine: dict[str, str]):
         """Keep your colours for the cases ({"Gen": "#F08A4B"}, the others the usual ones) and show them at once."""
         self.app.store.set_setting("case_colors", json.dumps(mine) if mine else "")
+        self._colors_changed()
+
+    def save_pos_colors(self, mine: dict[str, str]):
+        """Keep your colours for the parts of speech ({"VERB": "#E8627A"}, the others the usual ones) and show them
+        at once."""
+        self.app.store.set_setting("pos_colors", json.dumps(mine) if mine else "")
         self._colors_changed()
 
     def _colors_changed(self):

@@ -18,11 +18,11 @@ import tkinter.font as tkfont
 from collections import Counter
 from tkinter import ttk
 
-from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors
+from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors, pos_colors
 from scriptorium.jobs.models import can_read_again, check_model
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, match_key
-from scriptorium.lang.parses import CASE_NAMES, describe_morph
+from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, describe_morph, word_classes
 from scriptorium.manuscripts import catalogue as manuscripts
 from scriptorium.texts import old_copies
 from scriptorium.texts.moves import moves, page_now
@@ -43,8 +43,11 @@ from scriptorium.ui.word_panel import WordPanel
 DRAG_BG = "#51459A"             # what's selected by dragging
 # what words are coloured by, as the reader_colors setting has it and as the Colours button says it, in the
 # order the button goes through them
-BY_LEVEL, BY_CASE, PLAIN = "1", "2", "0"
-COLOR_MODES = {BY_LEVEL: "level", BY_CASE: "case", PLAIN: "off"}
+BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"
+COLOR_MODES = {BY_LEVEL: "level", BY_CASE: "case", BY_POS: "part of speech", PLAIN: "off"}
+# the parts of speech, as the legend over the text names them when words are coloured by them
+POS_SHORT = {"NOUN": "Noun", "PROPN": "Name", "PRON": "Pron.", "ADJ": "Adj.", "DET": "Art.", "NUM": "Num.",
+             "VERB": "Verb", "ADV": "Adv.", "ADP": "Prep.", "CONJ": "Conj.", "PART": "Part.", "INTJ": "Interj."}
 # what's said over a copy that an older version made, by what it got wrong (see Library.outdated)
 OUTDATED = {old_copies.LETTERS: "kept only the first section letter of each paragraph (a, but not b, c…)",
             old_copies.SPEECHES: "can have left out some of its speeches",
@@ -64,6 +67,7 @@ class Reader(TextWords):
         self.scansion_on = self.app.store.setting("reader_scansion") == "1"
         self.font_size = self.app.store.setting_int("reader_font")
         self.case_colors = case_colors(self.app.store)          # yours, or the usual ones
+        self.pos_colors = pos_colors(self.app.store)
         mode = self.app.store.setting("reader_colors")
         self.color_mode = mode if mode in COLOR_MODES else BY_LEVEL
         self.runs: list[tuple[int, int, int, int]] = []      # the text itself on the page (see render), and
@@ -248,8 +252,8 @@ class Reader(TextWords):
         s = self.s
         bar = tk.Frame(self.top, bg=BG, padx=int(18 * s))
         bar.grid(row=1, column=0, sticky="ew", pady=(0, int(6 * s)))
-        # one of the two shows: the levels, or the cases (see _show_legend)
-        self.level_frame, self.case_frame = tk.Frame(bar, bg=BG), tk.Frame(bar, bg=BG)
+        # one of the three shows: the levels, the cases or the parts of speech (see _show_legend)
+        self.level_frame, self.case_frame, self.pos_frame = (tk.Frame(bar, bg=BG) for _ in range(3))
         self.legend, self.legend_dots = [], []
         for lvl in range(5):
             dot, lbl = self._legend_entry(self.level_frame, self.level_colors[lvl] or TEXT,
@@ -260,12 +264,22 @@ class Reader(TextWords):
             self.case_frame, self.case_colors[case],
             f"{CASE_NAMES[case].capitalize()}, and how many of the words below are in it. Words that have no case, "
             "or whose case isn't certain, are plain.") for case in LANGUAGES[self.lang].text.CASES}
+        # only those that are on the page show, in as many lines as they need (see _flow_pos_legend)
+        self.pos_legend = {c: self._legend_entry(
+            self.pos_frame, self.pos_colors[c],
+            f"{WORD_CLASSES[c].capitalize()}s, and how many of the words below are {WORD_CLASSES[c]}s. It's the part "
+            "of speech in each word's parse, so a word it misread has the wrong colour; words with none are plain.")
+            for c in word_classes(self.lang)}
+        for dot, _ in self.pos_legend.values():
+            dot.master.pack_forget()
+        self.pos_counts: Counter = Counter()
+        self._pos_lines: list | None = None          # where each is now: [(part of speech, line, place in it)]
+        bar.bind("<Configure>", lambda e: self._flow_pos_legend(), add="+")
         self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=ui_font(9, "underline"))
         self.unrec_lbl.pack(side="left")
         self.unrec_lbl.bind("<Enter>", lambda e: self.status.config(
             text="Underlined: no dictionary has the headword the lemmatizer gave, so the word isn't "
                  "counted. Right-click it to choose the headword."))
-        self._show_legend()
         self.page_cov = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
         self.page_cov.pack(side="right")
         self.metre_lbl = tk.Label(bar, bg=BG, fg=ACCENT_HI, font=F_SMALL)
@@ -276,6 +290,7 @@ class Reader(TextWords):
                 text="Scansion: each foot is a band of its own, violet for a dactyl (– ⏑ ⏑), teal for a "
                      "spondee (– –), grey for any other; – long, ⏑ short, × either; ‖ the caesura. Point "
                      "at a foot for its name. Lines that fit no metre are left unmarked."))
+        self._show_legend()
 
     def _build_old_bar(self):
         s = self.s
@@ -360,6 +375,8 @@ class Reader(TextWords):
         # after those three, so that its colour wins: names, and words no dictionary has, are in a case too
         for case in self.case_legend:
             t.tag_configure(f"C{case}", foreground=self.case_colors[case] if self.color_mode == BY_CASE else "")
+        for c in self.pos_legend:
+            t.tag_configure(f"W{c}", foreground=self.pos_colors[c] if self.color_mode == BY_POS else "")
         # scansion: a row of marks over each verse line, placed with tab stops at the
         # middle of each syllable's vowel, measured in the verse font
         self.strips.measure(tkfont.Font(root=t, family=fam, size=size), gutter + int(16 * s))
@@ -517,7 +534,8 @@ class Reader(TextWords):
                 put(i, cur, s0, (tag,))
                 info = self.token_info(i, s0, e0, lid, mid, text)
                 start = pos
-                put(i, s0, e0, (tag, info["tag"]) + ((f"C{info['case']}",) if info["case"] else ()))
+                put(i, s0, e0, (tag, info["tag"]) + ((f"C{info['case']}",) if info["case"] else ())
+                    + ((f"W{info['wclass']}",) if info["wclass"] else ()))
                 self.spans.append((start, pos, info))
                 cur = e0
             for at, n in marks[mi:]:
@@ -557,11 +575,41 @@ class Reader(TextWords):
         cases = Counter(info["case"] for _, _, info in self.spans)      # every time, not different words
         for case, (_, lbl) in self.case_legend.items():
             lbl.config(text=f"{case}  {cases[case]}")
+        self.pos_counts = Counter(info["wclass"] for _, _, info in self.spans)
+        for c, (_, lbl) in self.pos_legend.items():
+            lbl.config(text=f"{POS_SHORT[c]}  {self.pos_counts[c]}")
         total = len(seen)
         known = sum(counts[KNOWN_FROM:])
         incards = sum(counts[1:])
         self.page_cov.config(text=f"{self.PAGE.capitalize()}: {total} different words · {incards} in your cards · "
                                   f"{known} known" if total else "")
+        self._flow_pos_legend()
+
+    def _flow_pos_legend(self):
+        """Lay out the parts of speech that are on the page in the room the line over the text has beside what
+        else is on it, going on to another line when there isn't room for the next."""
+        if not self.pos_frame.winfo_manager():
+            return
+        s, bar = self.s, self.pos_frame.master
+        others = [w for w in (self.unrec_lbl, self.page_cov, self.metre_lbl) if w.winfo_manager()]
+        room = (bar.winfo_width() - 2 * int(18 * s) - sum(w.winfo_reqwidth() for w in others) - int(40 * s)
+                if bar.winfo_width() > 100 else 10 ** 6)            # not showing yet: in one line, until it is
+        gap, lines, x, line, place = int(16 * s), [], 0, 0, 0
+        for c, (dot, lbl) in self.pos_legend.items():
+            if not self.pos_counts[c]:
+                continue
+            need = dot.winfo_reqwidth() + lbl.winfo_reqwidth() + 3 + gap
+            if place and x + need > room:
+                line, place, x = line + 1, 0, 0
+            lines.append((c, line, place))
+            x, place = x + need, place + 1
+        if lines == self._pos_lines:
+            return
+        self._pos_lines = lines
+        for dot, _ in self.pos_legend.values():
+            dot.master.grid_forget()
+        for c, line, place in lines:
+            self.pos_legend[c][0].master.grid(row=line, column=place, sticky="w", padx=(0, gap))
 
     def cards_changed(self):
         """Cards were added, edited or reviewed, or texts imported: if anything changed, recolour the words, and
@@ -886,7 +934,8 @@ class Reader(TextWords):
         self._fit_header()
 
     def toggle_colors(self):
-        """Colour words by the next thing: how well you know them, their case, nothing. It's remembered."""
+        """Colour words by the next thing: how well you know them, their case, their part of speech, nothing. It's
+        remembered."""
         modes = list(COLOR_MODES)
         self.color_mode = modes[(modes.index(self.color_mode) + 1) % len(modes)]
         self.app.store.set_setting("reader_colors", self.color_mode)
@@ -895,20 +944,24 @@ class Reader(TextWords):
         self._configure_text()
 
     def _show_legend(self):
-        """Over the text: the cases when words are coloured by case, the levels otherwise."""
-        show, hide = self.level_frame, self.case_frame
-        if self.color_mode == BY_CASE:
-            show, hide = hide, show
-        hide.pack_forget()
+        """Over the text: the cases or the parts of speech when words are coloured by them, the levels otherwise."""
+        show = {BY_CASE: self.case_frame, BY_POS: self.pos_frame}.get(self.color_mode, self.level_frame)
+        for f in (self.level_frame, self.case_frame, self.pos_frame):
+            if f is not show:
+                f.pack_forget()
         show.pack(side="left", before=self.unrec_lbl)
+        self._flow_pos_legend()
 
     def colors_changed(self):
         """Your colours were changed in Settings: use them."""
         self.level_colors, self.case_colors = level_colors(self.app.store), case_colors(self.app.store)
+        self.pos_colors = pos_colors(self.app.store)
         for lvl, dot in enumerate(self.legend_dots):
             dot.config(fg=self.level_colors[lvl] or TEXT)
         for case, (dot, _) in self.case_legend.items():
             dot.config(fg=self.case_colors[case])
+        for c, (dot, _) in self.pos_legend.items():
+            dot.config(fg=self.pos_colors[c])
         self._configure_text()
 
     def _color_btn_text(self):

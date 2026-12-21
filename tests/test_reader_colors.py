@@ -1,4 +1,4 @@
-"""The reader's colours: by level, by case and off, and choosing them in Settings. A small made-up library in a
+"""The reader's colours: by level, by case, by part of speech and off, and choosing them in Settings. A small made-up library in a
 temporary folder; the colour dialog is replaced, so none opens.
 
 Run with:  python -m unittest tests.test_reader_colors -v
@@ -13,7 +13,8 @@ from tkinter import colorchooser
 from types import SimpleNamespace as NS
 from unittest import mock
 
-from scriptorium.core.vocab import CASE_COLORS, LEVEL_COLORS, case_colors
+from scriptorium.core.vocab import CASE_COLORS, LEVEL_COLORS, POS_COLORS, case_colors, pos_colors
+from scriptorium.lang.parses import word_class, word_classes
 from scriptorium.ui import reader, settings_page
 from scriptorium.ui.theme import TEXT, TEXT_DIM
 from tests import test_places_window
@@ -108,29 +109,63 @@ class ReaderTest(ColorsTest):
                          {"Gallia": c["Nom"], "est": TEXT, "divisa": c["Nom"], "in": TEXT, "partes": c["Acc"],
                           "tres": c["Acc"], "quas": c["Acc"], "Romae": c["Loc"], "vidit": TEXT})
 
-    def test_the_button_goes_through_the_three(self):
+    def test_words_are_coloured_by_part_of_speech(self):
+        self.store.set_setting("reader_colors", reader.BY_POS)
+        c = POS_COLORS
+        self.assertEqual(self.colors(self.app.open_reader(ILIAD)),
+                         {"μῆνιν": c["NOUN"], "ἄειδε": c["VERB"], "θεὰ": c["NOUN"], "Πηληϊάδεω": c["PROPN"],
+                          "Ἀχιλῆος": c["PROPN"]})
+        # est is a verb too; partes has its colour, though no dictionary has it
+        self.assertEqual(self.colors(self.app.open_reader(GAUL)),
+                         {"Gallia": c["PROPN"], "est": c["VERB"], "divisa": c["VERB"], "in": c["ADP"],
+                          "partes": c["NOUN"], "tres": c["NUM"], "quas": c["PRON"], "Romae": c["PROPN"],
+                          "vidit": c["VERB"]})
+
+    def test_which_part_of_speech(self):
+        self.assertEqual([word_class(pos, "grc") for pos in ("AUX", "SCONJ", "CCONJ", "DET", "PROPN", "X", "")],
+                         ["VERB", "CONJ", "CONJ", "DET", "PROPN", "", ""])
+        self.assertEqual(word_class("DET", "la"), "ADJ")                  # hic, omnis: Latin has no article
+        self.assertEqual(word_classes("grc"), list(POS_COLORS))
+        self.assertEqual(word_classes("la"), [c for c in POS_COLORS if c != "DET"])
+
+    def test_the_button_goes_through_the_four(self):
         r = self.app.open_reader(GAUL)
         by_level = {"Gallia": TEXT, "est": LEVEL_COLORS[0], "divisa": LEVEL_COLORS[0], "in": LEVEL_COLORS[0],
                     "partes": TEXT_DIM, "tres": LEVEL_COLORS[0], "quas": LEVEL_COLORS[0], "Romae": TEXT,
                     "vidit": LEVEL_COLORS[0]}
         seen = []
-        for _ in range(4):
+        for _ in range(5):
             self.root.update()
-            seen.append((r.color_btn.cget("text"), self.store.setting("reader_colors"), bool(r.level_frame.winfo_manager()),
-                         bool(r.case_frame.winfo_manager())))
+            seen.append((r.color_btn.cget("text"), self.store.setting("reader_colors"),
+                         *(bool(f.winfo_manager()) for f in (r.level_frame, r.case_frame, r.pos_frame))))
             if r.color_mode == reader.BY_LEVEL:
                 self.assertEqual(self.colors(r), by_level)
             if r.color_mode == reader.PLAIN:
                 self.assertEqual(set(self.colors(r).values()), {TEXT, TEXT_DIM})
             r.toggle_colors()
-        self.assertEqual(seen, [("Colours: level", "1", True, False), ("Colours: case", "2", False, True),
-                                ("Colours: off", "0", True, False), ("Colours: level", "1", True, False)])
+        self.assertEqual(seen, [("Colours: level", "1", True, False, False), ("Colours: case", "2", False, True, False),
+                                ("Colours: part of speech", "3", False, False, True),
+                                ("Colours: off", "0", True, False, False), ("Colours: level", "1", True, False, False)])
 
     def test_the_legend_counts_the_words_in_each_case(self):
         r = self.app.open_reader(GAUL)
         self.assertEqual([lbl.cget("text") for _, lbl in r.case_legend.values()],
                          ["Nom  2", "Gen  0", "Dat  0", "Acc  3", "Abl  0", "Voc  0", "Loc  1"])
         self.assertEqual(list(self.app.open_reader(ILIAD).case_legend), ["Nom", "Gen", "Dat", "Acc", "Voc"])
+
+    def test_the_legend_shows_the_parts_of_speech_on_the_page(self):
+        self.store.set_setting("reader_colors", reader.BY_POS)
+        r = self.app.open_reader(GAUL)
+        self.root.update()
+        self.assertEqual([lbl.cget("text") for dot, lbl in r.pos_legend.values() if dot.master.winfo_manager()],
+                         ["Noun  1", "Name  2", "Pron.  1", "Num.  1", "Verb  3", "Prep.  1"])
+        self.assertEqual({line for _, line, _ in r._pos_lines}, {0})       # room for them all in one line
+        r.page_cov.config(text="x" * 300)                                  # and when there isn't, in more
+        r._flow_pos_legend()
+        self.assertGreater(len({line for _, line, _ in r._pos_lines}), 1)
+        self.assertEqual([c for c, _, _ in r._pos_lines], ["NOUN", "PROPN", "PRON", "NUM", "VERB", "ADP"])
+        self.assertNotIn("DET", r.pos_legend)                             # no article in Latin
+        self.assertEqual(r.pos_legend["VERB"][0].cget("fg"), POS_COLORS["VERB"])
 
     def test_a_setting_it_does_not_know(self):
         self.store.set_setting("reader_colors", "7")
@@ -180,6 +215,33 @@ class SettingsTest(ColorsTest):
         self.assertEqual((self.colors(r)["μῆνιν"], page.sample_words[0].cget("fg")), ("#12AB34", "#12AB34"))
         self.assertEqual(self.store.setting("case_colors"), "")
 
+    def test_choosing_a_colour_for_a_part_of_speech(self):
+        self.store.set_setting("reader_colors", reader.BY_POS)
+        r, page = self.app.open_reader(ILIAD), self.settings()
+        _, _, swatch, code = page.pos_swatches["VERB"]
+        self.click(swatch)
+        self.assertEqual(self.asked, [(POS_COLORS["VERB"], "Colour for verbs")])
+        self.assertEqual(json.loads(self.store.setting("pos_colors")), {"VERB": "#12AB34"})
+        self.assertEqual((swatch.cget("bg"), code.cget("text")), ("#12AB34", "#12AB34"))
+        self.assertEqual({w.cget("fg") for w, c in page.pos_words if c == "VERB"}, {"#12AB34"})
+        self.assertEqual((self.colors(r)["ἄειδε"], r.pos_legend["VERB"][0].cget("fg")), ("#12AB34", "#12AB34"))
+        self.assertEqual((self.store.setting("case_colors"), self.store.setting("level_colors")), ("", ""))
+        page.save_pos_colors({})                            # Use the usual colours
+        self.assertEqual((self.store.setting("pos_colors"), self.colors(r)["ἄειδε"]), ("", POS_COLORS["VERB"]))
+
+    def test_the_article_only_for_greek(self):
+        page = self.settings()
+
+        def shown():
+            return [c for c, (name, *_) in page.pos_swatches.items() if name.winfo_manager()]
+
+        self.assertEqual(shown(), list(POS_COLORS))
+        self.assertEqual({c for _, c in page.pos_words}, set(POS_COLORS))     # the samples have every one
+        page.lang_vars["grc"].set(False)
+        page._set_languages("grc")
+        self.assertNotIn("DET", shown())
+        self.assertEqual({c for _, c in page.pos_words}, set(POS_COLORS) - {"DET"})
+
     def test_only_the_cases_of_the_languages_you_study(self):
         page = self.settings()
 
@@ -199,6 +261,8 @@ class SettingsTest(ColorsTest):
         for bad in ("{", "[1, 2]", '{"Gen": "red", "Dat": 5, "Xyz": "#112233"}'):
             self.store.set_setting("case_colors", bad)
             self.assertEqual(case_colors(self.store), CASE_COLORS, bad)
+            self.store.set_setting("pos_colors", bad)
+            self.assertEqual(pos_colors(self.store), POS_COLORS, bad)
 
 
 if __name__ == "__main__":

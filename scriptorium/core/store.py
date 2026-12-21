@@ -142,12 +142,14 @@ DEFAULT_SETTINGS = {
     "practice_popups": "0",     # 1 = when nothing is due, pop-ups bring studied cards as practice
     "level_colors": "",         # your reader colours: JSON list, one per level ("" = the usual one)
     "case_colors": "",          # and by case: JSON, {"Gen": "#F08A4B"}, with only the ones you changed
+    "pos_colors": "",           # and by part of speech: the same, {"VERB": "#E8627A"}
     "new_per_day": "20",        # new cards introduced per day
     "new_order": "added",       # added | random
     "seeded": "0",              # welcome deck added on first run
     "shipped_decks": "",        # JSON list of the decks in decks/ already added (shipped_decks.py)
     "reader_font": "17",        # reader text size (points)
-    "reader_colors": "1",       # colour words: 1 = by how well you know them, 2 = by case, 0 = not
+    "reader_colors": "1",       # colour words: 1 = by how well you know them, 2 = by case, 3 = by part of speech,
+                                # 0 = not
     "reader_scansion": "1",     # mark long and short syllables over verse
     "reader_alone": "0",        # 1 = show only the line or section gone to, not the rest of its page
     "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere

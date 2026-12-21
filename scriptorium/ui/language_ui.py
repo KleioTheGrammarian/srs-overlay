@@ -11,6 +11,8 @@ class LanguageUI:
     style: str                      # the text style its words are in (bookview.py); style + "b" is the bold one
     sample: str                     # a few words of it, to show the reader's colours on (Settings)
     case_sample: tuple[tuple[str, str], ...]    # and a sentence with every case in it: (words, their case or "")
+    # and one with every part of speech in it, in lines: (a word, its part of speech, as parses.WORD_CLASSES has it)
+    pos_sample: tuple[tuple[tuple[str, str], ...], ...]
     example_form: str               # a form that isn't its own headword, for the word panel's explanation
 
     # the Library page and the import window
@@ -43,6 +45,11 @@ UI = {
         # friend, the boy is bringing wine to his father's guest
         case_sample=(("ὦ", ""), ("φίλε,", "Voc"), ("ὁ παῖς", "Nom"), ("τῷ", "Dat"), ("τοῦ πατρὸς", "Gen"),
                      ("ξένῳ", "Dat"), ("οἶνον", "Acc"), ("φέρει", "")),
+        # stranger, Socrates and I are always telling two fine stories in the agora
+        pos_sample=((("ὦ", "INTJ"), ("ξένε,", "NOUN"), ("ὁ", "DET"), ("Σωκράτης", "PROPN"), ("καὶ", "CONJ"),
+                     ("ἐγὼ", "PRON")),
+                    (("ἀεὶ", "ADV"), ("δὴ", "PART"), ("δύο", "NUM"), ("καλοὺς", "ADJ"), ("λόγους", "NOUN"),
+                     ("ἐν", "ADP"), ("ἀγορᾷ", "NOUN"), ("λέγομεν.", "VERB"))),
         example_form="ἐστί",
         starters="ten well-known Greek works (Xenophon's Anabasis, three Plato dialogues, Lysias 1, John, "
                  "the Iliad, Herodotus, Antigone, Medea)",
@@ -78,6 +85,10 @@ UI = {
         # Marcus, the boy is gladly giving his father's friend wine at home
         case_sample=(("Mārce,", "Voc"), ("puer", "Nom"), ("patris", "Gen"), ("amīcō", "Dat"), ("vīnum", "Acc"),
                      ("domī", "Loc"), ("cum", ""), ("gaudiō", "Abl"), ("dat", "")),
+        # oh Marcus, Gaius and I don't always read two good books in the forum
+        pos_sample=((("ō", "INTJ"), ("Mārce,", "PROPN"), ("ego", "PRON"), ("et", "CONJ"), ("Gāius", "PROPN")),
+                    (("in", "ADP"), ("forō", "NOUN"), ("duōs", "NUM"), ("bonōs", "ADJ"), ("librōs", "NOUN"),
+                     ("nōn", "PART"), ("semper", "ADV"), ("legimus.", "VERB"))),
         example_form="tulit",
         starters="ten well-known Latin works (Caesar's Gallic War, Cicero against Catiline, Catullus, the Aeneid, "
                  "Ovid's Metamorphoses, Sallust's Catiline, Nepos' Hannibal, Pliny's letters, Horace's Odes, "

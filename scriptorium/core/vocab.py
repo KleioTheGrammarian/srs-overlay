@@ -35,6 +35,11 @@ LEVEL_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", None]   # the usual 
 # and by the case a word is in, when the reader colours by that
 CASE_COLORS = {"Nom": "#5BA7F7", "Gen": "#F08A4B", "Dat": "#7BC96F", "Acc": "#E8627A", "Voc": "#B58CFF",
                "Abl": "#3FC1B0", "Loc": "#E6C84F"}
+# and by part of speech (parses.WORD_CLASSES): the names a shade of the nouns' blue, the pronouns between the two
+# and violet, the article grey (a Greek page has one word in eight that's an article)
+POS_COLORS = {"NOUN": "#5BA7F7", "PROPN": "#9CCBFF", "PRON": "#8E9BFF", "ADJ": "#7BC96F", "DET": "#9AA3B5",
+              "NUM": "#3FC1B0", "VERB": "#E8627A", "ADV": "#F08A4B", "ADP": "#E6C84F", "CONJ": "#B58CFF",
+              "PART": "#E58FD0", "INTJ": "#C9A27E"}
 HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
@@ -50,19 +55,36 @@ def level_colors(store) -> list[str | None]:
             for i, usual in enumerate(LEVEL_COLORS)]
 
 
-def my_case_colors(store) -> dict[str, str]:
-    """The cases you chose a colour of your own for (Settings → Case colours): {"Gen": "#F08A4B"}."""
+def _chosen(store, setting: str, usual: dict[str, str]) -> dict[str, str]:
+    """The colours of your own in a setting that keeps them as JSON ({"Gen": "#F08A4B"}), of the things `usual`
+    has a colour for."""
     try:
-        mine = json.loads(store.setting("case_colors") or "{}")
+        mine = json.loads(store.setting(setting) or "{}")
     except ValueError:
         mine = {}
     mine = mine if isinstance(mine, dict) else {}
-    return {c: mine[c] for c in CASE_COLORS if isinstance(mine.get(c), str) and HEX_COLOR.fullmatch(mine[c])}
+    return {c: mine[c] for c in usual if isinstance(mine.get(c), str) and HEX_COLOR.fullmatch(mine[c])}
+
+
+def my_case_colors(store) -> dict[str, str]:
+    """The cases you chose a colour of your own for (Settings → Case colours): {"Gen": "#F08A4B"}."""
+    return _chosen(store, "case_colors", CASE_COLORS)
 
 
 def case_colors(store) -> dict[str, str]:
     """The colours words are shown in, by case: yours, or the usual ones."""
     return CASE_COLORS | my_case_colors(store)
+
+
+def my_pos_colors(store) -> dict[str, str]:
+    """The parts of speech you chose a colour of your own for (Settings → Part-of-speech colours): {"VERB":
+    "#E8627A"}."""
+    return _chosen(store, "pos_colors", POS_COLORS)
+
+
+def pos_colors(store) -> dict[str, str]:
+    """The colours words are shown in, by part of speech: yours, or the usual ones."""
+    return POS_COLORS | my_pos_colors(store)
 
 
 KNOWN_FROM = 2      # levels counted as "known" in the library percentages

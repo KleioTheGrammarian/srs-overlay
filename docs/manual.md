@@ -166,7 +166,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
 - **Settings**: pop-up timing and practice pop-ups, the languages you study, how much you
-  aim to remember, new cards per day and their order, the reader's colours (by level and by case), start with Windows, your data (open folder, back
+  aim to remember, new cards per day and their order, the reader's colours (by level, by case and by part of
+  speech), start with Windows, your data (open folder, back
   up, export all cards, export for Anki, manuscript pages kept for reading offline), and **Credits and licenses** (who made the
   dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
   sets how likely you should be to remember a card when it comes back: higher means
@@ -359,6 +360,13 @@ goes on to the next, and the reader remembers it:
   certain. The case is the one in the word's parse, so where the lemmatizer misread a
   word, its colour is wrong too. **Settings → Case colours** changes the colours, with a
   sentence in each language you study to show them on.
+- **Colours: part of speech**: whether each word is a noun, a name, a pronoun, an adjective,
+  an article, a numeral, a verb, an adverb, a preposition, a conjunction, a particle or an
+  interjection, as the bottom bar calls it. The line under the header shows the ones on the
+  page, with how many words are in each (point at one for its full name). Participles and
+  infinitives are verbs, *est* and εἰμί included; "and" and "because" are both conjunctions;
+  Latin has no article, so *hic* and *omnis* are adjectives. Like the cases, it comes from the
+  word's parse. **Settings → Part-of-speech colours** changes the colours.
 - **Colours: off**: every word is plain.
 
 - **Hover** a word for its headword, parse and gloss (bottom bar).
@@ -538,7 +546,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.3.0`).
+only its name and version (`Scriptorium/1.3.1`).
 
 ### Cutouts: manuscript writing on your cards
 
