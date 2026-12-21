@@ -103,9 +103,18 @@ def _run(out, report, check):
             a.root.update()
             time.sleep(0.02)
 
+    # The welcome window comes 0.3 s after the main window is made, which a slow computer (GitHub's Macs) can
+    # take seconds over: wait for it, up to 30 s.
+    start = time.time()
     pump(2.0)
+    while not shown and time.time() < start + 30:
+        pump(0.2)
+    report["welcome_after"] = round(time.time() - start, 1)
     check(a.dir == os.environ.get("SCRIPTORIUM_DATA", a.dir), "the data folder is the one given")
-    check(len(shown) == 1 and shown[0].top.title() == "Welcome to Scriptorium", "the welcome window opens")
+    welcomed = len(shown) == 1 and shown[0].top.title() == "Welcome to Scriptorium"
+    check(welcomed, "the welcome window opens" + ("" if welcomed else
+          f" ({len(shown)} came: {', '.join(repr(w.top.title()) for w in shown) or 'none'}, "
+          f"in {report['welcome_after']} s)"))
     from scriptorium.core import shipped_decks
     decks = {d.split("::")[0] for d in a.store.decks()}
     shipped = set(shipped_decks.available())

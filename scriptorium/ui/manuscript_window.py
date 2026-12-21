@@ -999,8 +999,10 @@ class ManuscriptWindow:
         """Close the window, stop its downloads, and remember where it was."""
         self.loader.stop()
         self.cut.close()
-        if getattr(self, "_poll_job", None):
-            self.top.after_cancel(self._poll_job)
+        for job in (getattr(self, "_poll_job", None), getattr(self, "_after_view", None),
+                    getattr(self, "_after_msg", None)):      # (see dialogs.bring_forward)
+            if job:
+                self.top.after_cancel(job)
         try:
             self.app.store.set_setting("manuscript_window", self.top.geometry())
         except Exception:  # noqa: BLE001  (closing anyway)

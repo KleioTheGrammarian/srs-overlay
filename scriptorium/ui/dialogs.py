@@ -40,7 +40,9 @@ def bring_forward(win: tk.Toplevel, focus: tk.Widget | None = None):
     win.lift()
     win.focus_force()
     (focus or win).focus_set()
-    win.after(400, lambda: win.winfo_exists() and win.attributes("-topmost", False))
+    # (the main window's timer: a timer of a window closed before it goes off is left calling a name tkinter
+    # may give something else, a button's hover say, which then gets called without its event)
+    win._root().after(400, lambda: win.winfo_exists() and win.attributes("-topmost", False))
 
 
 def ask_text(app, parent, title: str, prompt: str, initial: str = "") -> str | None:
