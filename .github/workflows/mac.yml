@@ -30,7 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-26            # Apple's chips: the arm64 app
+          # Apple's chips: the arm64 app. On macOS 15, as GitHub had too few macOS 26 Macs with Apple's chips
+          # (December 2026: the job waited and was given up); the app is the same, built on either.
+          - runner: macos-15
             arch: arm64
           - runner: macos-26-intel      # Intel: the x86_64 app (GitHub has Intel Macs until autumn 2027)
             arch: x86_64
