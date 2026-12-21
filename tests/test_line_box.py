@@ -258,6 +258,7 @@ class LineBoxTest(unittest.TestCase):
 
     def test_a_narrow_window_leaves_things_out_rather_than_cut_them(self):
         r, b = self.open(ILIAD)
+        r.top.maxsize(4000, 4000)                   # Tk keeps a window to the screen's size, and GitHub's screen is smaller
         for width, shown in ((1500, True), (900, False)):
             r.top.geometry(f"{width}x700")
             end = time.time() + 5

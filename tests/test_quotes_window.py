@@ -519,6 +519,7 @@ class TabTest(WindowTest):
         self.choose(self.homer.item)
         d = self.tab.details
         self.press("θεὰ")
+        self.root.maxsize(4000, 4000)               # Tk keeps a window to the screen's size, and GitHub's screen is smaller
         for height, title, buttons in ((800, True, True), (640, False, True), (500, False, False)):
             self.root.geometry(f"1200x{height}")
             self.wait(lambda: self.root.winfo_height() == height, "the window never changes its height")

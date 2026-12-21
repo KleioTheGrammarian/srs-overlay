@@ -708,9 +708,8 @@ class ManuscriptWindow:
         x0, y0 = self.page_origin()
         x1, y1 = max(0.0, x0), max(0.0, y0)
         x2, y2 = min(p.width, x0 + w / s), min(p.height, y0 + h / s)
-        if x1 <= 0 and y1 <= 0 and x2 >= p.width and y2 >= p.height:
-            return None
-        return round(x1), round(y1), max(1, round(x2 - x1)), max(1, round(y2 - y1))
+        region = round(x1), round(y1), max(1, round(x2 - x1)), max(1, round(y2 - y1))
+        return None if region == (0, 0, p.width, p.height) else region     # (x0 can be a hair over 0 when it's 0)
 
     def _request(self):
         """Ask for the picture of what's in view."""

@@ -296,6 +296,15 @@ class ManuscriptWindowTest(unittest.TestCase):
         self.assertEqual((w.page.width, w.page.height), SIZES[3])
         self.assertEqual(w.shown[2], iiif.fit_width(*SIZES[3], *w.room), "asked for at the right width")
 
+    def test_the_whole_page_at_any_size_of_window(self):
+        """Not a part of it the size of it, which a hair's error in where the view starts made at some sizes."""
+        w = self.open()
+        room = w.room
+        for n in range(300, 1200):
+            for w.room in ((700, n), (n, 700)):
+                self.assertIsNone(w._region(), w.room)
+        w.room = room
+
     def test_zoom_and_drag(self):
         w = self.open()
         self.assertTrue(self.wait(lambda: self.asked("/iiif/p3/full/")))
