@@ -10,10 +10,10 @@ from typing import TYPE_CHECKING
 from scriptorium.core.vocab import CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors, my_case_colors
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES
 from scriptorium.lang.parses import CASE_NAMES
-from scriptorium.startup import set_start_with_windows, starts_with_windows
-from scriptorium.ui import win32 as w32
+from scriptorium.startup import set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui.dialogs import CreditsWindow
 from scriptorium.ui.language_ui import UI
+from scriptorium.ui.platform import notches, system
 from scriptorium.ui.theme import BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, FlatButton
 
 if TYPE_CHECKING:
@@ -49,7 +49,7 @@ class SettingsPage:
             if not isinstance(e.widget, tk.Misc) or not str(e.widget).startswith(str(canvas)):
                 return                          # (somewhere else: another page or window)
             if sb.winfo_ismapped() and e.widget.winfo_class() not in ("TCombobox", "Spinbox", "TSpinbox"):
-                canvas.yview_scroll(int(-e.delta / 120) * 3, "units")
+                canvas.yview_scroll(int(-notches(e)) * 3, "units")
 
         f.bind("<Configure>", fit)
         canvas.bind("<Configure>", lambda e: (canvas.itemconfigure(item, width=e.width), fit()))
@@ -164,8 +164,8 @@ class SettingsPage:
         self.keys.grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
 
-        self._section(body, "Windows")
-        self.startup = tk.BooleanVar(value=starts_with_windows())
+        self._section(body, system.NAME)
+        self.startup = tk.BooleanVar(value=starts_at_sign_in())
         self._check(body, "Start Scriptorium when you sign in", self.startup, self._toggle_startup)
 
         self._section(body, "Your data")
@@ -174,7 +174,7 @@ class SettingsPage:
         self.row += 1
         btns = tk.Frame(body, bg=BG)
         btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        FlatButton(btns, "Open data folder", lambda: os.startfile(self.app.dir)).pack(side="left")
+        FlatButton(btns, "Open data folder", lambda: system.open_path(self.app.dir)).pack(side="left")
         FlatButton(btns, "Back up now", self.backup).pack(side="left", padx=(8, 0))
         FlatButton(btns, "Export all cards…", lambda: self.mgr.export(None)).pack(side="left", padx=(8, 0))
         FlatButton(btns, "Export for Anki…", lambda: self.mgr.export_anki(None)).pack(side="left", padx=(8, 0))
@@ -470,12 +470,12 @@ class SettingsPage:
 
     def _toggle_startup(self):
         try:
-            set_start_with_windows(self.startup.get())
+            set_start_at_sign_in(self.startup.get())
             self.app.store.set_setting("start_with_windows", "1" if self.startup.get() else "0")
         except OSError as e:
             messagebox.showerror("Scriptorium", f"Couldn't change the startup setting:\n{e}",
                                  parent=self.mgr.top)
-            self.startup.set(starts_with_windows())
+            self.startup.set(starts_at_sign_in())
 
     def backup(self):
         """Save a copy of your cards in the backups folder of the app's data."""
@@ -484,8 +484,8 @@ class SettingsPage:
 
     def refresh(self):
         """Called when the page is shown: which keys the shortcuts got, and the manuscript pages' size."""
-        review = self.app.hotkey(w32.HOTKEY_REVIEW) or "none free"
-        add = self.app.hotkey(w32.HOTKEY_ADD) or "none free"
+        review = self.app.hotkey(system.HOTKEY_REVIEW) or "none free"
+        add = self.app.hotkey(system.HOTKEY_ADD) or "none free"
         self.keys.config(text=f"Review now / answer with keys:   {review}\n"
                               f"Add a card from any app:   {add}\n"
                               "Inside the card:   Space shows the answer · 1–9, 0 = 10 · E edits · Esc closes")

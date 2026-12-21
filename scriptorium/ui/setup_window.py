@@ -18,7 +18,9 @@ from scriptorium.jobs.setup import MODEL_STEPS, STEPS, Setup, model_installed, n
 from scriptorium.lang.languages import LANGUAGES
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
-from scriptorium.ui.theme import ACCENT, BG, F_LABEL, F_SMALL, F_UI, LINE, MUTED, TEXT, TEXT_DIM, WARN, FlatButton
+from scriptorium.ui.platform import system
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, LINE, MUTED, TEXT, TEXT_DIM, WARN, FlatButton,
+                                  ui_semibold)
 
 OK = "#8CC152"
 
@@ -87,7 +89,7 @@ class SetupWindow:
     # ------------------------------------------------------------ welcome
     def _welcome(self):
         s = self.s
-        self._label("Welcome to Scriptorium", font=("Segoe UI Semibold", 16))
+        self._label("Welcome to Scriptorium", font=ui_semibold(16))
         self._label("Before you start reading, Scriptorium needs its dictionaries. They're downloaded and "
                     "built once, and after that everything works offline. Choose what to set up:",
                     fg=TEXT_DIM, pady=(int(8 * s), int(14 * s)))
@@ -115,7 +117,7 @@ class SetupWindow:
         self._label("Homer, Plato, Herodotus… and Vergil, Caesar, Ovid…: you can add hundreds more from the "
                     "Library later.", fg=MUTED, font=F_SMALL, pady=(0, int(14 * s)), padx=int(24 * s))
         self._label("It takes a few minutes. You can close this window and carry on: setting up goes on "
-                    "in the background, and the tray icon tells you when it's done.",
+                    f"in the background, and the app's icon in {system.TRAY} tells you when it's done.",
                     fg=MUTED, font=F_SMALL, pady=(0, int(16 * s)))
         self.msg = self._label("", fg=WARN, font=F_SMALL)
         bar = tk.Frame(self.body, bg=BG)
@@ -170,7 +172,7 @@ class SetupWindow:
     def _build(self):
         s, setup = self.s, self.setup
         self._clear()
-        self.head = self._label("Setting up", font=("Segoe UI Semibold", 16), pady=(0, int(12 * s)))
+        self.head = self._label("Setting up", font=ui_semibold(16), pady=(0, int(12 * s)))
         self.rows = {}
         for st in setup.steps:
             row = tk.Frame(self.body, bg=BG)

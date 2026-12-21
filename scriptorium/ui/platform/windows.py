@@ -1,11 +1,15 @@
-"""Windows-only glue via ctypes: tray icon, global hotkeys, focus control,
-idle and fullscreen detection. No third-party packages needed."""
+"""The Windows half of ui/platform, by ctypes: the tray icon, the global shortcuts, a pop-up that doesn't take
+the keyboard, focus, idle and fullscreen detection. No third-party packages needed.
+
+mac.py has the same functions and classes (ui/platform/__init__.py lists them); the rest of the app reaches
+them as `system`. A window here is its HWND, an int.
+"""
 from __future__ import annotations
 
 import ctypes
 import ctypes.wintypes as wt
+import os
 import queue
-import struct
 import threading
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -42,6 +46,11 @@ TPM_RIGHTBUTTON, TPM_RETURNCMD = 0x2, 0x100
 IMAGE_ICON, LR_LOADFROMFILE, LR_DEFAULTSIZE = 1, 0x10, 0x40
 MONITOR_DEFAULTTOPRIMARY = 1
 ERROR_ALREADY_EXISTS = 183
+
+NAME = "Windows"                    # the system, as Settings names its section
+TRAY = "the tray"                   # where the app's icon is
+TRAY_QUIT = "Right-click the icon to quit."
+CLICK_TAKES_KEYBOARD = False        # the pop-up can be clicked without it taking the keyboard
 
 
 class GUID(ctypes.Structure):
@@ -185,10 +194,17 @@ def read_every_typed_letter() -> None:
                                                 kernel32.GetCurrentThreadId())
 
 
+def prepare(root, icon_path: str) -> None:
+    """Once the app's Tk is made: polytonic Greek letters reach it intact (see above), and its windows get the
+    app's icon."""
+    read_every_typed_letter()
+    root.iconbitmap(default=icon_path)
+
+
 def single_instance(name: str) -> bool:
     """True if no other copy is running. Keeps the mutex for the process' life."""
     global _mutex
-    _mutex = kernel32.CreateMutexW(None, False, name)
+    _mutex = kernel32.CreateMutexW(None, False, f"Local\\{name}.SingleInstance")
     return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
 
 
@@ -204,7 +220,7 @@ def show_running() -> bool:
     return bool(user32.PostMessageW(hwnd, WM_SHOW, 0, 0))
 
 
-def top_hwnd(tk_widget) -> int:
+def handle(tk_widget) -> int:
     """The handle of the whole window a Tk widget is in."""
     return user32.GetAncestor(tk_widget.winfo_id(), GA_ROOT)
 
@@ -256,10 +272,11 @@ def rounded_corners(hwnd: int, border_rgb: tuple[int, int, int] | None = None) -
         dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 34, ctypes.byref(color), 4)
 
 
-def dark_title_bar(hwnd: int) -> None:
-    """Give a window a dark title bar, on a Windows that can."""
+def dark_title_bar(win) -> None:
+    """Give a Tk window a dark title bar, on a Windows that can."""
     if not dwmapi:
         return
+    hwnd = handle(win)
     on = ctypes.c_int(1)
     dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 20, ctypes.byref(on), 4)
     user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER
@@ -301,6 +318,11 @@ def foreground_is_fullscreen() -> bool:
     return is_fullscreen(user32.GetForegroundWindow())
 
 
+def open_path(target: str) -> None:
+    """Open a folder in Explorer, or a file or a web address in the program Windows has for it."""
+    os.startfile(target)
+
+
 def work_area_of_main_monitor() -> tuple[int, int, int, int]:
     """(left, top, right, bottom) of the work area on the main (primary) monitor,
     the one Windows puts at (0, 0)."""
@@ -309,52 +331,6 @@ def work_area_of_main_monitor() -> tuple[int, int, int, int]:
     user32.GetMonitorInfoW(mon, ctypes.byref(mi))
     w = mi.rcWork
     return w.left, w.top, w.right, w.bottom
-
-
-# ---------------------------------------------------------------- icon
-
-def write_icon(path: str) -> None:
-    """Draw the app icon (32x32, a white card on a violet tile) as an .ico file."""
-    size, ss = 32, 4
-
-    def inside_round_rect(x, y, x0, y0, x1, y1, r):
-        cx = min(max(x, x0 + r), x1 - r)
-        cy = min(max(y, y0 + r), y1 - r)
-        return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
-
-    tile, card, line = (124, 92, 255), (255, 255, 255), (124, 92, 255)
-    px = []
-    for y in range(size - 1, -1, -1):           # BMP rows are bottom-up
-        for x in range(size):
-            acc = [0.0, 0.0, 0.0, 0.0]
-            for sy in range(ss):
-                for sx in range(ss):
-                    fx, fy = x + (sx + 0.5) / ss, y + (sy + 0.5) / ss
-                    col = None
-                    if inside_round_rect(fx, fy, 0, 0, 32, 32, 7):
-                        col = tile
-                        if inside_round_rect(fx, fy, 7, 8, 25, 24, 2.5):
-                            col = card
-                            if 10 <= fx <= 22 and (12 <= fy <= 14 or 17.5 <= fy <= 19.5 and fx <= 18):
-                                col = line
-                    if col:
-                        acc[0] += col[2]; acc[1] += col[1]; acc[2] += col[0]; acc[3] += 255
-            n = ss * ss
-            a = acc[3] / n
-            if a:
-                px.append(bytes((int(acc[0] / n * 255 / a), int(acc[1] / n * 255 / a),
-                                 int(acc[2] / n * 255 / a), int(a))))
-            else:
-                px.append(b"\0\0\0\0")
-    pixels = b"".join(px)
-    mask = b"\0" * (4 * size)
-    header = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0,
-                         len(pixels) + len(mask), 0, 0, 0, 0)
-    image = header + pixels + mask
-    icondir = struct.pack("<HHH", 0, 1, 1)
-    entry = struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(image), 6 + 16)
-    with open(path, "wb") as f:
-        f.write(icondir + entry + image)
 
 
 # ---------------------------------------------------------------- shell thread
@@ -375,14 +351,15 @@ class Shell(threading.Thread):
 
     Everything it sees is put on `events` for the Tk thread to handle:
       ("hotkey", id, foreground_hwnd)   ("tray_click",)   ("menu", id)
+    (mac.py's also sends ("quit",) and ("settings",), from the Mac's own menu.)
     `hotkey_names` maps each hotkey id to the shortcut that was registered
     (missing if every candidate was taken).
     `menu_items` is a list of (id, label) or None for a separator; the Tk
     thread may replace it at any time.
     """
 
-    def __init__(self, events: queue.Queue, icon_path: str, tip: str):
-        super().__init__(daemon=True, name="win32-shell")
+    def __init__(self, events: queue.Queue, icon_path: str, tip: str, root=None):
+        super().__init__(daemon=True, name="win32-shell")     # (root: mac.py's needs it; this runs apart)
         self.events, self.icon_path, self.tip = events, icon_path, tip
         self.menu_items: list = []
         self.default_item = 0

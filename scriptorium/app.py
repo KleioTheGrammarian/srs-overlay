@@ -23,10 +23,11 @@ from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
 from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.quotes import Quotes
-from scriptorium.ui import setup_window as firstrun, win32 as w32
+from scriptorium.ui import setup_window as firstrun
 from scriptorium.ui.dialogs import CardDialog, bring_forward
 from scriptorium.ui.manager import Manager
 from scriptorium.ui.overlay import Overlay
+from scriptorium.ui.platform import system, write_icon
 from scriptorium.ui.theme import apply_ttk_style
 
 IDLE_BEFORE_POPUP_MS = 1500     # wait for a pause in your typing...
@@ -46,18 +47,17 @@ class App:
         self.log_path = os.path.join(self.dir, "error.log")
         self.icon_path = os.path.join(self.dir, "icon.ico")
         if not os.path.exists(self.icon_path):
-            w32.write_icon(self.icon_path)
+            write_icon(self.icon_path)
 
         self.root = tk.Tk()
-        w32.read_every_typed_letter()       # polytonic Greek letters reach Tk intact
+        system.prepare(self.root, self.icon_path)      # (Windows: polytonic Greek letters reach Tk intact)
         self.root.withdraw()
         self.root.report_callback_exception = self._log_exception
-        self.root.iconbitmap(default=self.icon_path)
         self.scale = self.root.winfo_fpixels("1i") / 96
         apply_ttk_style(self.root, self.scale)
 
         self.events: queue.Queue = queue.Queue()
-        self.shell = w32.Shell(self.events, self.icon_path, "Scriptorium")
+        self.shell = system.Shell(self.events, self.icon_path, "Scriptorium", self.root)
         self.shell.default_item = MENU_MANAGE
         self.shell.start()
         self.shell.ready.wait(5)
@@ -65,8 +65,8 @@ class App:
         self.store = Store(os.path.join(self.dir, "cards.db"))
         if not self.store.setting_int("seeded"):
             if self.store.stats(time.time())["total"] == 0:
-                seed_welcome(self.store, self.hotkey(w32.HOTKEY_REVIEW) or "the review shortcut",
-                             self.hotkey(w32.HOTKEY_ADD) or "the add-card shortcut")
+                seed_welcome(self.store, self.hotkey(system.HOTKEY_REVIEW) or "the review shortcut",
+                             self.hotkey(system.HOTKEY_ADD) or "the add-card shortcut")
             self.store.set_setting("seeded", 1)
         try:
             shipped_decks.add_new(self.store)       # Greek and Latin Top 1000, turned off
@@ -136,15 +136,20 @@ class App:
         kind = ev[0]
         if kind == "hotkey":
             _, hk, fg = ev
-            if hk == w32.HOTKEY_REVIEW:
+            if hk == system.HOTKEY_REVIEW:
                 if self.overlay.visible:
                     self.overlay.engage()
                 else:
                     self.review_now(engage=True, prev_fg=fg)
-            elif hk == w32.HOTKEY_ADD:
+            elif hk == system.HOTKEY_ADD:
                 self.open_card_dialog(prev_fg=fg)
         elif kind == "tray_click":
             self.open_manager()
+        elif kind == "quit":                    # a Mac's Quit: its app menu, Cmd+Q, the Dock
+            self.quit()
+        elif kind == "settings":                # a Mac's Settings… (Cmd+,)
+            self.open_manager()
+            self.manager.show_page("settings")
         elif kind == "menu":
             cmd = ev[1]
             if cmd == MENU_REVIEW:
@@ -170,7 +175,7 @@ class App:
     def _maybe_popup(self):
         now = time.time()
         ov = self.overlay
-        if ov.engaged and w32.foreground() != ov.hwnd:
+        if ov.engaged and system.foreground() != ov.hwnd:
             ov.disengage()          # you clicked back into another app
         self.held_back = ""
         if ov.visible or self.is_paused() or now < self.next_popup_at:
@@ -183,12 +188,12 @@ class App:
         if self.typing:
             self.held_back = "a typing test is running"
             return
-        if self.store.setting("skip_fullscreen") == "1" and w32.foreground_is_fullscreen():
+        if self.store.setting("skip_fullscreen") == "1" and system.foreground_is_fullscreen():
             self.held_back = "a fullscreen app is in front"
             return
         if self.waiting_since is None:
             self.waiting_since = now
-        if (w32.idle_ms() < IDLE_BEFORE_POPUP_MS
+        if (system.idle_ms() < IDLE_BEFORE_POPUP_MS
                 and now - self.waiting_since < MAX_WAIT_FOR_PAUSE_S):
             return
         self.waiting_since = None
@@ -302,9 +307,9 @@ class App:
             tip = f"Scriptorium · {due} due" if due else "Scriptorium · all caught up"
         self.shell.set_tip(tip)
         self.shell.menu_items = [
-            (MENU_REVIEW, f"Review now ({due} due)\t{self.hotkey(w32.HOTKEY_REVIEW)}"),
+            (MENU_REVIEW, f"Review now ({due} due)\t{self.hotkey(system.HOTKEY_REVIEW)}"),
             (MENU_REVIEW_SEEN, f"Review seen cards ({seen} due)" if seen else "Practise seen cards"),
-            (MENU_ADD, f"Add card…\t{self.hotkey(w32.HOTKEY_ADD)}"),
+            (MENU_ADD, f"Add card…\t{self.hotkey(system.HOTKEY_ADD)}"),
             (MENU_MANAGE, "Manage cards…"),
             None,
             (MENU_PAUSE, "Resume pop-ups" if self.is_paused() else "Pause for 1 hour"),
@@ -354,9 +359,9 @@ def main():
     if "--selftest" in sys.argv:        # a packaged build checks itself (packaging/build.py)
         from scriptorium import selftest
         sys.exit(selftest.run(sys.argv[sys.argv.index("--selftest") + 1]))
-    w32.set_dpi_aware()
-    if not w32.single_instance("Local\\Scriptorium.SingleInstance"):
-        w32.show_running()          # already running (in the tray): open its window instead
+    system.set_dpi_aware()
+    if not system.single_instance("Scriptorium"):
+        system.show_running()       # already running (in the tray): open its window instead
         return
     App(review_now="--now" in sys.argv, open_window="--tray" not in sys.argv).run()
 

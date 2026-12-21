@@ -16,8 +16,9 @@ from tkinter import ttk
 from scriptorium.core import mnemotype as mt
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts.library import work_names
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, FlatButton, greek_family)
+from scriptorium.ui.platform import bind_shortcut
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+                                  FlatButton, greek_family, ui_semibold)
 
 DIM = "#646669"             # letters not typed yet
 GOLD = "#E2B714"
@@ -104,9 +105,9 @@ class MnemoTypePage:
 
         hud = tk.Frame(f, bg=BG)
         hud.grid(row=3, column=0, sticky="ew", pady=(int(6 * s), int(4 * s)))
-        self.time_lbl = tk.Label(hud, bg=BG, fg=GOLD, font=("Segoe UI Semibold", 24), width=5, anchor="w")
+        self.time_lbl = tk.Label(hud, bg=BG, fg=GOLD, font=ui_semibold(24), width=5, anchor="w")
         self.time_lbl.pack(side="left")
-        self.delta_lbl = tk.Label(hud, bg=BG, font=("Segoe UI Semibold", 12), width=6, anchor="w")
+        self.delta_lbl = tk.Label(hud, bg=BG, font=ui_semibold(12), width=6, anchor="w")
         self.delta_lbl.pack(side="left", anchor="s", pady=(0, 6))     # challenge: time won or lost
         self.delta_job = None
         self.combo_lbl = self._stat(hud, "combo")
@@ -130,7 +131,7 @@ class MnemoTypePage:
         self.tags = ("current", "gold", "cursor") + tuple(COLORS)
         t.bind("<Key>", self._key)
         t.bind("<BackSpace>", lambda e: self._backspace(False))
-        t.bind("<Control-BackSpace>", lambda e: self._backspace(True))
+        bind_shortcut(t, "<Control-BackSpace>", lambda e: self._backspace(True))
         t.bind("<Tab>", lambda e: (self.restart(), "break")[1])
         for ev in ("<Button-1>", "<Double-Button-1>", "<Triple-Button-1>", "<B1-Motion>"):
             t.bind(ev, lambda e: (t.focus_set(), "break")[1])
@@ -172,7 +173,7 @@ class MnemoTypePage:
     def _stat(self, parent, caption) -> tk.Label:
         box = tk.Frame(parent, bg=BG)
         box.pack(side="left", padx=(int(26 * self.s), 0))
-        value = tk.Label(box, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 16))
+        value = tk.Label(box, bg=BG, fg=TEXT, font=ui_semibold(16))
         value.pack(side="left", anchor="s")
         tk.Label(box, text=caption, bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", anchor="s",
                                                                        padx=(5, 0), pady=(0, 4))
@@ -563,14 +564,14 @@ class MnemoTypePage:
             if r["lasted"] > best:
                 bests[self.test_lang] = round(r["lasted"], 1)
                 self.app.store.set_setting("mnemotype_best", json.dumps(bests))
-            tk.Label(top, text=f"{r['lasted']:.1f}", bg=BG, fg=GOLD, font=("Segoe UI Semibold", 30)).pack(side="left")
+            tk.Label(top, text=f"{r['lasted']:.1f}", bg=BG, fg=GOLD, font=ui_semibold(30)).pack(side="left")
             tk.Label(top, text="new best!" if r["lasted"] > best and best else
                      "seconds" + (f" (best {best:.1f})" if best else ""), bg=BG, fg=MUTED, font=F_UI).pack(
                 side="left", anchor="s", padx=(4, 24), pady=(0, 8))
         wpm_color = TEXT if r["challenge"] else GOLD
-        tk.Label(top, text=f"{r['wpm']:.0f}", bg=BG, fg=wpm_color, font=("Segoe UI Semibold", 30)).pack(side="left")
+        tk.Label(top, text=f"{r['wpm']:.0f}", bg=BG, fg=wpm_color, font=ui_semibold(30)).pack(side="left")
         tk.Label(top, text="wpm", bg=BG, fg=MUTED, font=F_UI).pack(side="left", anchor="s", padx=(4, 24), pady=(0, 8))
-        tk.Label(top, text=f"{r['accuracy']:.0f}%", bg=BG, fg=TEXT, font=("Segoe UI Semibold", 30)).pack(side="left")
+        tk.Label(top, text=f"{r['accuracy']:.0f}%", bg=BG, fg=TEXT, font=ui_semibold(30)).pack(side="left")
         tk.Label(top, text="accuracy", bg=BG, fg=MUTED, font=F_UI).pack(side="left", anchor="s", padx=(4, 24),
                                                                        pady=(0, 8))
         tk.Label(top, text=f"score {r['score']:,}  ·  best combo {r['best_combo']}x  ·  "

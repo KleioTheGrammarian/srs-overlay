@@ -8,6 +8,7 @@ from tkinter import ttk
 from typing import TYPE_CHECKING
 
 from scriptorium.texts.numbering import Numbering
+from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import BG, F_UI, MUTED, TEXT, mix
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ class LineBox:
         box.bind("<MouseWheel>", lambda e: "break")         # or rolling over it would go to one line after another
         box.bind("<Enter>", lambda e: reader.status.config(
             text=f"Type a line's number, such as {self._example()}, and press Enter, or choose it from the list   ·   "
-                 "Ctrl+G"))
+                 f"{CTRL}+G"))
         self.only = tk.BooleanVar(parent, reader.app.store.setting("reader_alone") == "1")
         self.tick = ttk.Checkbutton(parent, text="Only this", variable=self.only, command=self._ticked)
         self.tick.bind("<Enter>", lambda e: reader.status.config(

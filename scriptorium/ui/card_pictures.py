@@ -13,6 +13,7 @@ from scriptorium.core.store import pretty_deck, short_deck
 from scriptorium.texts.cutouts import narrow
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.pictures import IMAGE_TYPES, clipboard_image, image_file, pictures_of
+from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_UI, MUTED, TEXT, TEXT_DIM, WARN, Chip, FlatButton, entry,
                                   menu, placeholder, typed)
 
@@ -166,7 +167,7 @@ class ImageSlot:
         """Offer a picture file or the copied image, in a menu under a button."""
         m = menu(under)
         m.add_command(label="Choose a picture file…", command=self.from_file)
-        m.add_command(label="Paste the image you've copied  (or Ctrl+V in the box)", command=self.paste)
+        m.add_command(label=f"Paste the image you've copied  (or {CTRL}+V in the box)", command=self.paste)
         m.tk_popup(under.winfo_rootx(), under.winfo_rooty() + under.winfo_height())
 
     def from_file(self) -> bool:

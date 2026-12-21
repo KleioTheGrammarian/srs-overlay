@@ -31,8 +31,9 @@ CREDITS = [
          "https://dcc.dickinson.edu/latin-core-list1", ""),
         ("Python 3.14", "Python Software Foundation", "PSF License Agreement", "https://www.python.org",
          "Built into the installed program, with the libraries it carries (OpenSSL, SQLite, libffi, "
-         "bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, the Microsoft C runtime). Their licenses are in "
-         "the program folder's licenses\\Python.txt."),
+         "bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, and on Windows the Microsoft C runtime). Their "
+         "licenses are in the program folder's licenses\\Python.txt (on a Mac, in the app's "
+         "Contents/Resources/licenses)."),
         ("Tcl/Tk 8.6", "The Tcl/Tk authors", "Tcl/Tk license (BSD-style)", "https://www.tcl-lang.org",
          "Built into the installed program; draws its windows."),
         ("Pillow", "Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB",
@@ -46,7 +47,14 @@ CREDITS = [
         ("PyInstaller", "The PyInstaller team", "GPL 2.0 with an exception for the programs it builds",
          "https://pyinstaller.org", "Its launcher starts the installed program."),
         ("Inno Setup", "Jordan Russell and Martijn Laan", "Inno Setup License", "https://jrsoftware.org",
-         "Makes the installer."),
+         "Makes the Windows installer."),
+        ("PyObjC", "Ronald Oussoren and contributors", "MIT", "https://github.com/ronaldoussoren/pyobjc",
+         "Only in the Mac version: its menu-bar icon and pop-up talk to macOS through it. Its license is in "
+         "the app's Contents/Resources/licenses/PyObjC.txt."),
+        ("certifi", "Kenneth Reitz and contributors; the certificates from Mozilla", "MPL-2.0",
+         "https://github.com/certifi/python-certifi",
+         "Only in the Mac version: the certificates websites are checked against when it downloads. Its source "
+         "is at that address; its license is in the app's Contents/Resources/licenses/certifi.txt."),
     ]),
     ("Greek: downloaded when you set it up", [
         ("LSJ, A Greek–English Lexicon", "Liddell, Scott and Jones; Perseus Digital Library, Tufts University",

@@ -71,7 +71,7 @@ def main():
 
     step("Icon and version")
     os.makedirs(BUILD, exist_ok=True)
-    run([PY, "-c", "import sys; from scriptorium.ui import win32; win32.write_icon(sys.argv[1])",
+    run([PY, "-c", "import sys; from scriptorium.ui.platform import write_icon; write_icon(sys.argv[1])",
          os.path.join(BUILD, "icon.ico")], cwd=ROOT)
     nums = ", ".join((VERSION.split(".") + ["0"] * 4)[:4])
     with open(os.path.join(BUILD, "version.txt"), "w", encoding="utf-8") as f:

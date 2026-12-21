@@ -2,6 +2,10 @@
 
 Everything Scriptorium does, page by page. To install it, see the [README](../README.md#install-it).
 
+This manual describes Windows. The code also supports a Mac (not yet tried there): in the menu bar
+instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd where Windows has Ctrl. See
+[Scriptorium on a Mac](mac.md).
+
 - [Start it](#start-it)
 - [How the pop-up behaves](#how-the-pop-up-behaves)
 - [Review seen cards and practice](#review-seen-cards-and-practice)

@@ -14,12 +14,14 @@ Scriptorium is free software under the GNU General Public License, version 3 or 
 |---|---|---|
 | [Greek Top 1000 (deck)](https://dcc.dickinson.edu/greek-core-list) | Words 1–524 and their meanings: Christopher Francese, Greek Core Vocabulary, Dickinson College Commentaries (2014). Words 525–1000: ranked by how often they occur in 1.5 million words of Perseus texts (54 works) read by OdyCy; their cards written for Scriptorium, checked against LSJ and Middle Liddell | CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA) |
 | [Latin Top 1000 (deck)](https://dcc.dickinson.edu/latin-core-list1) | Latin Core Vocabulary, Dickinson College Commentaries | CC BY-SA 4.0 (Dickinson College Commentaries' list: CC BY-SA) |
-| [Python 3.14](https://www.python.org)<br>Built into the installed program, with the libraries it carries (OpenSSL, SQLite, libffi, bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, the Microsoft C runtime). Their licenses are in the program folder's licenses\Python.txt. | Python Software Foundation | PSF License Agreement |
+| [Python 3.14](https://www.python.org)<br>Built into the installed program, with the libraries it carries (OpenSSL, SQLite, libffi, bzip2, XZ, zlib, Zstandard, Expat, mpdecimal, and on Windows the Microsoft C runtime). Their licenses are in the program folder's licenses\Python.txt (on a Mac, in the app's Contents/Resources/licenses). | Python Software Foundation | PSF License Agreement |
 | [Tcl/Tk 8.6](https://www.tcl-lang.org)<br>Built into the installed program; draws its windows. | The Tcl/Tk authors | Tcl/Tk license (BSD-style) |
 | [Pillow](https://python-pillow.github.io)<br>Built into the installed program; shows the manuscripts' pictures. Its license is in the program folder's licenses\Pillow.txt. | Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB | MIT-CMU (HPND) |
 | List of manuscripts<br>Which manuscripts of a text are online, and where the text is in them (manuscripts\manuscripts.json). | The Scriptorium authors, from the libraries' own descriptions, Pinakes (IRHT–CNRS) and the editions' lists of manuscripts | CC BY-SA 4.0 |
 | [PyInstaller](https://pyinstaller.org)<br>Its launcher starts the installed program. | The PyInstaller team | GPL 2.0 with an exception for the programs it builds |
-| [Inno Setup](https://jrsoftware.org)<br>Makes the installer. | Jordan Russell and Martijn Laan | Inno Setup License |
+| [Inno Setup](https://jrsoftware.org)<br>Makes the Windows installer. | Jordan Russell and Martijn Laan | Inno Setup License |
+| [PyObjC](https://github.com/ronaldoussoren/pyobjc)<br>Only in the Mac version: its menu-bar icon and pop-up talk to macOS through it. Its license is in the app's Contents/Resources/licenses/PyObjC.txt. | Ronald Oussoren and contributors | MIT |
+| [certifi](https://github.com/certifi/python-certifi)<br>Only in the Mac version: the certificates websites are checked against when it downloads. Its source is at that address; its license is in the app's Contents/Resources/licenses/certifi.txt. | Kenneth Reitz and contributors; the certificates from Mozilla | MPL-2.0 |
 
 ## Greek: downloaded when you set it up
 

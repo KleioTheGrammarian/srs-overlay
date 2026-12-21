@@ -13,7 +13,7 @@ from scriptorium.lang.languages import lang_of_urn
 from scriptorium.texts.library import work_names
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.theme import (ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton)
+                                  FlatButton, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -44,7 +44,7 @@ class TextDetails:
         wl = int(400 * s)
         tf = tk.Frame(d, bg=SURFACE)
         tf.grid(row=0, column=0, sticky="ew")
-        self.d_title = tk.Label(tf, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 13), anchor="w",
+        self.d_title = tk.Label(tf, bg=SURFACE, fg=TEXT, font=ui_semibold(13), anchor="w",
                                 justify="left", wraplength=wl)
         self.d_title.pack(fill="x")
         self.d_level = tk.Label(tf, bg=SURFACE, fg=ACCENT_HI, font=F_SMALL_BOLD, anchor="w", justify="left",

@@ -19,8 +19,9 @@ from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_quotes import WHENS, saved_on, since
 from scriptorium.ui.library_shelf import ShelfList
 from scriptorium.ui.pictures import pictures_of
+from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
-                                  FlatButton, Flow, entry, placeholder, typed)
+                                  FlatButton, Flow, entry, placeholder, typed, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -114,7 +115,7 @@ class CutoutDetails:
             lbl.grid(row=row, column=0, sticky="ew")
             return lbl
 
-        self.title = label(0, fg=TEXT, font=("Segoe UI Semibold", 13))
+        self.title = label(0, fg=TEXT, font=ui_semibold(13))
         self.place = label(1, fg=ACCENT_HI, font=F_SMALL_BOLD)
         self.about = label(2, fg=TEXT_DIM, font=F_SMALL)
         self.pic = tk.Label(d, bg=SURFACE, anchor="w", cursor="hand2")
@@ -273,7 +274,7 @@ class CutoutsTab:
         wrap.columnconfigure(0, weight=1)
         self.list = CutoutList(self, wrap)
         self.empty = tk.Frame(wrap, bg=SURFACE, padx=int(24 * s), pady=int(20 * s))
-        self.empty_title = tk.Label(self.empty, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 12))
+        self.empty_title = tk.Label(self.empty, bg=SURFACE, fg=TEXT, font=ui_semibold(12))
         self.empty_title.pack(anchor="w")
         self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
                                   wraplength=int(420 * s))
@@ -286,7 +287,7 @@ class CutoutsTab:
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         self.search = entry(bar, width=24)
         self.search.grid(row=0, column=0, sticky="ew", ipady=5, ipadx=6)
-        placeholder(self.search, "Search  (Ctrl+F)")
+        placeholder(self.search, f"Search  ({CTRL}+F)")
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
 

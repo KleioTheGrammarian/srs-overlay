@@ -20,7 +20,7 @@ from scriptorium.grammar import links as grammar_links
 from scriptorium.lang.languages import match_key
 from scriptorium.texts import citations
 from scriptorium.ui.bookview import GOLD, LinkText, WordPopup, grammar_styles, write_section
-from scriptorium.ui.theme import ACCENT_HI, F_SMALL, MUTED, SURFACE, TEXT, FlatButton
+from scriptorium.ui.theme import ACCENT_HI, F_SMALL, MUTED, SURFACE, TEXT, FlatButton, ui_font, ui_semibold
 
 SHOWN = 6               # sections listed under a topic before "all of them"
 MOST = 12               # sections shown at once
@@ -60,14 +60,14 @@ class GrammarTab:
                                 on_ref=self._ref, padx=10, pady=8)
         lt.frame.grid(row=1, column=0, sticky="nsew")
         t = lt.t
-        t.tag_configure("topic", font=("Segoe UI Semibold", 10), foreground=TEXT, spacing1=int(10 * s),
+        t.tag_configure("topic", font=ui_semibold(10), foreground=TEXT, spacing1=int(10 * s),
                         spacing3=int(3 * s))
-        t.tag_configure("maybe", font=("Segoe UI", 9), foreground=MUTED)
+        t.tag_configure("maybe", font=ui_font(9), foreground=MUTED)
         t.tag_configure("line", lmargin1=int(16 * s), lmargin2=int(30 * s), spacing3=int(2 * s))
         t.tag_configure("first", spacing1=int(5 * s), spacing3=0)
         t.tag_configure("under", lmargin1=int(30 * s), lmargin2=int(44 * s))
         t.tag_configure("here", foreground=GOLD)
-        t.tag_configure("note", font=("Segoe UI", 9), foreground=MUTED, spacing1=int(4 * s))
+        t.tag_configure("note", font=ui_font(9), foreground=MUTED, spacing1=int(4 * s))
         t.tag_configure("printed", font=(reader.family, 12), foreground=TEXT)
         t.tag_configure("go", foreground=ACCENT_HI)
         t.tag_raise("hit")

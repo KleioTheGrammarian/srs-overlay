@@ -6,11 +6,12 @@ import subprocess
 import threading
 
 from scriptorium.lang.languages import LANGUAGES, lang_of_urn
+from scriptorium.paths import venv_python
 
 
 def nlp_python(lang: str = "grc") -> str | None:
     """The Python with a language's model installed, if there is one."""
-    p = os.path.join(LANGUAGES[lang].model.venv(), "Scripts", "python.exe")
+    p = venv_python(LANGUAGES[lang].model.venv())
     return p if os.path.exists(p) else None
 
 

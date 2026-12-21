@@ -14,8 +14,9 @@ from scriptorium.lang.parses import describe_morph
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
 from scriptorium.ui.grammar_tab import GrammarTab
 from scriptorium.ui.language_ui import UI
+from scriptorium.ui.platform import shortcut_held
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI,
-                                  TEXT, TEXT_DIM, FlatButton, entry)
+                                  TEXT, TEXT_DIM, FlatButton, entry, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
@@ -64,7 +65,7 @@ class WordPanel:
         dwrap.columnconfigure(0, weight=1)
         d = self.dict_text = tk.Text(dwrap, wrap="word", bg=SURFACE, fg=TEXT_DIM, relief="flat", bd=0,
                                      padx=int(10 * s), pady=int(10 * s), highlightthickness=0,
-                                     font=("Segoe UI", 10), cursor="arrow", insertwidth=0,
+                                     font=ui_font(10), cursor="arrow", insertwidth=0,
                                      selectbackground=ACCENT, spacing1=1, spacing3=3)
         d.grid(row=0, column=0, sticky="nsew")
         dsb = ttk.Scrollbar(dwrap, orient="vertical", command=d.yview)
@@ -76,10 +77,10 @@ class WordPanel:
         d.tag_configure("d_f", font=(fam, 12), foreground=MUTED)
         d.tag_configure("d_la", font=(fam, 12, "italic"), foreground=TEXT)      # Latin in an entry
         d.tag_configure("d_lab", font=(fam, 12, "bold"), foreground=TEXT)
-        d.tag_configure("d_tr", font=("Segoe UI Semibold", 10), foreground="#F1CF7A")
-        d.tag_configure("d_b", font=("Segoe UI", 8), foreground=MUTED)
-        d.tag_configure("d_n", font=("Segoe UI Semibold", 10), foreground=ACCENT_HI)
-        d.tag_configure("d_", font=("Segoe UI", 10), foreground=TEXT_DIM)
+        d.tag_configure("d_tr", font=ui_semibold(10), foreground="#F1CF7A")
+        d.tag_configure("d_b", font=ui_font(8), foreground=MUTED)
+        d.tag_configure("d_n", font=ui_semibold(10), foreground=ACCENT_HI)
+        d.tag_configure("d_", font=ui_font(10), foreground=TEXT_DIM)
         d.tag_configure("d_title", font=F_SMALL_BOLD, foreground=MUTED, spacing1=8)
         d.tag_configure("d_link", font=(fam, 13), foreground=ACCENT_HI, underline=True)
         d.tag_bind("d_link", "<Enter>", lambda e: d.config(cursor="hand2"))
@@ -88,7 +89,7 @@ class WordPanel:
         d.tag_bind("d_gw", "<Enter>", lambda e: d.config(cursor="hand2"))     # Greek or Latin words in an entry
         d.tag_bind("d_gw", "<Leave>", lambda e: d.config(cursor="arrow"))
         d.tag_bind("d_gw", "<ButtonRelease-1>", self._dict_word)
-        d.bind("<Key>", lambda e: None if (e.state & 4 and e.keysym.lower() in ("c", "a")) else "break")
+        d.bind("<Key>", lambda e: None if (shortcut_held(e) and e.keysym.lower() in ("c", "a")) else "break")
         self.show_word(None)
         self._dict_chips()
 
@@ -122,7 +123,7 @@ class WordPanel:
         self.w_parse = tk.Label(head, bg=SURFACE, fg=MUTED, font=F_UI, anchor="w", justify="left",
                                 wraplength=wl)
         self.w_parse.pack(fill="x", pady=(2, 0))
-        self.w_gloss = tk.Label(head, bg=SURFACE, fg=TEXT, font=("Segoe UI", 11), anchor="w",
+        self.w_gloss = tk.Label(head, bg=SURFACE, fg=TEXT, font=ui_font(11), anchor="w",
                                 justify="left", wraplength=wl)
         self.w_gloss.pack(fill="x", pady=(6, 0))
         st = tk.Frame(head, bg=SURFACE)

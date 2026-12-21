@@ -1,7 +1,7 @@
 # Architecture
 
-Scriptorium is one Windows program in Python and Tkinter, with nothing outside the standard library
-(Pillow is optional). It keeps its data in SQLite files. Slow work, such as building dictionaries or
+Scriptorium is one program in Python and Tkinter, for Windows and (not yet tried there) the Mac, with
+nothing outside the standard library (Pillow is optional; on a Mac, PyObjC shows the menu-bar icon). It keeps its data in SQLite files. Slow work, such as building dictionaries or
 importing texts, runs in a separate process, so the windows never wait for it.
 
 ## The folders
@@ -11,7 +11,7 @@ importing texts, runs in a separate process, so the windows never wait for it.
     resources/             what ships with it: the decks, the list of manuscripts
     tests/                 the tests; they need nothing installed
     maintenance/           what makes resources/, the code reference and a voice; the app never runs it
-    packaging/             the Windows installer
+    packaging/             the Windows installer, and the Mac app (docs/mac.md)
     docs/                  these pages
     data/                  your own cards and texts, made on the first start; never in git
 
@@ -32,7 +32,7 @@ Inside `scriptorium/`:
 | `ui/` | Every window and page | all of the above but `tools` |
 
 At the top are `app.py` (puts it all together), `paths.py` (where files go), `toolrun.py` (how a tool is
-started), `startup.py` (starting with Windows), `credits.py`, `version.py` and `selftest.py`.
+started), `startup.py` (starting when you sign in), `credits.py`, `version.py` and `selftest.py`.
 
 `core` and `texts` are side by side: cards know which dictionary word they teach, and searching texts
 needs to know that too. No two modules import each other.
@@ -47,6 +47,9 @@ needs to know that too. No two modules import each other.
 2. **A folder imports only those the table allows.** To allow one more, change the table in the test and
    here, and say why in the pull request.
 3. **No circles.** If two modules need each other, what they share belongs in a third, lower down.
+
+And `tests/test_platform.py` checks a fourth: **only `ui/platform/` talks to the system** (with
+`startup.py`, `toolrun.py` and `selftest.py`), so the rest is the same on Windows and on a Mac.
 
 ## Starting, and the main loop
 
@@ -80,8 +83,12 @@ texts, call `app.changed()`, which redraws what's showing.
   `text_words.py`: the reader is a `TextWords`, and so are the words of a saved quote, which is how both have
   the same panel, menu and dialogs.
 
-`ui/win32.py` has everything that talks to Windows directly. One thing there is easy to miss: Tk turns typed
-letters outside monotonic Greek into "?", so `read_every_typed_letter()` hands it them as Unicode.
+`ui/platform/` has everything that talks to the system directly: `windows.py` for Windows, `mac.py` for a
+Mac, with the same names (`INTERFACE` in its `__init__.py`). The rest of the app reaches the one for this
+computer as `system` (`system.foreground()`, `system.Shell`), and uses `bind_shortcut`, `bind_right_click`
+and `notches` from there for the keys and the mouse; docs/mac.md has the differences. One thing in
+`windows.py` is easy to miss: Tk turns typed letters outside monotonic Greek into "?", so
+`read_every_typed_letter()` hands it them as Unicode.
 
 ## Work in the background
 
@@ -145,3 +152,4 @@ it. The new copy can have passages that the old one lacked, so what's kept by it
 | which texts are offered to be read again | `texts/old_copies.py` |
 | what the windows say about a language | `ui/language_ui.py` |
 | colours and fonts | `ui/theme.py` |
+| anything that's different on Windows and on a Mac | `ui/platform/`, and docs/mac.md |

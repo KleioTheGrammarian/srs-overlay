@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 from scriptorium.core.scheduler import DAY, RATING_LABELS, band_name
 from scriptorium.core.store import pretty_deck
 from scriptorium.ui.charts import BarChart
-from scriptorium.ui.theme import ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, SURFACE, TEXT
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, SURFACE, TEXT,
+                                  ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -38,7 +39,7 @@ class StatsPage:
             tiles.columnconfigure(i, weight=1, uniform="tile")
             t = tk.Frame(tiles, bg=SURFACE, padx=int(14 * s), pady=int(10 * s))
             t.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else int(10 * s), 0))
-            val = tk.Label(t, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 20), anchor="w")
+            val = tk.Label(t, bg=SURFACE, fg=TEXT, font=ui_semibold(20), anchor="w")
             val.pack(fill="x")
             lbl = tk.Label(t, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
             lbl.pack(fill="x")

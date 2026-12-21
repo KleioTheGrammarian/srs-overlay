@@ -1,0 +1,132 @@
+# Builds the Mac app on GitHub's Macs, with packaging/build_mac.py: Scriptorium-<version>-mac-arm64.dmg (for
+# Macs with Apple's chips) and Scriptorium-<version>-mac-x86_64.dmg (for Intel Macs).
+#
+# - Actions tab > mac > Run workflow builds them. They're then under Artifacts, at the bottom of that run's
+#   page. (The button shows once this file is on the default branch; the list next to it picks the branch.)
+# - Publishing a release on GitHub builds them too, and adds them to the release.
+#
+# Each build tests itself first, as the Windows one does, and makes no .dmg if that fails. A run started by
+# hand runs the tests on a Mac afterwards as well, for information. Signing: docs/mac.md. Without the secrets
+# it lists, the app is signed ad hoc, and a Mac asks before it opens it (System Settings > Privacy & Security
+# > Open Anyway).
+name: mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Run the tests on a Mac too (some minutes more; they don't stop the build)"
+        type: boolean
+        default: true
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26            # Apple's chips: the arm64 app
+            arch: arm64
+          - runner: macos-26-intel      # Intel: the x86_64 app (GitHub has Intel Macs until autumn 2027)
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: write                   # to add the .dmg to a release
+    env:
+      PYTHONUTF8: "1"
+      # python.org's installer, whose Python carries its own Tcl/Tk: the Python 3.14 packaging/build.py names
+      PYTHON_VERSION: "3.14.11"
+      PYTHON_SHA256: ce89b7aaf6567e80fb08ff2e99626c5779ebf40cba81bcae477060a4b7eefbf9
+      SIGNING: ${{ secrets.MAC_CERTIFICATE != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Python ${{ env.PYTHON_VERSION }} from python.org
+        run: |
+          pkg="python-$PYTHON_VERSION-macos11.pkg"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$pkg" "https://www.python.org/ftp/python/$PYTHON_VERSION/$pkg"
+          echo "$PYTHON_SHA256  $RUNNER_TEMP/$pkg" | shasum -a 256 -c -
+          sudo installer -pkg "$RUNNER_TEMP/$pkg" -target /
+          minor="${PYTHON_VERSION%.*}"
+          echo "PY=/Library/Frameworks/Python.framework/Versions/$minor/bin/python$minor" >> "$GITHUB_ENV"
+
+      # Only once the repository has the secrets docs/mac.md lists (Settings > Secrets and variables > Actions):
+      # the certificate goes in a keychain of this run's own, which is deleted at the end.
+      - name: Signing certificate
+        if: env.SIGNING == 'true'
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          MAC_NOTARY_APPLE_ID: ${{ secrets.MAC_NOTARY_APPLE_ID }}
+          MAC_NOTARY_TEAM_ID: ${{ secrets.MAC_NOTARY_TEAM_ID }}
+          MAC_NOTARY_PASSWORD: ${{ secrets.MAC_NOTARY_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -hex 24)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$MAC_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MAC_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          ident=$(security find-identity -v -p codesigning "$keychain" \
+            | awk '/Developer ID Application/ {print $2; exit}')
+          if [ -z "$ident" ]; then
+            echo "::error::MAC_CERTIFICATE has no Developer ID Application certificate in it"
+            exit 1
+          fi
+          echo "SCRIPTORIUM_SIGN_ID=$ident" >> "$GITHUB_ENV"
+          if [ -n "$MAC_NOTARY_APPLE_ID" ]; then
+            xcrun notarytool store-credentials scriptorium --apple-id "$MAC_NOTARY_APPLE_ID" \
+              --team-id "$MAC_NOTARY_TEAM_ID" --password "$MAC_NOTARY_PASSWORD" --keychain "$keychain"
+            echo "SCRIPTORIUM_NOTARY_PROFILE=scriptorium" >> "$GITHUB_ENV"
+            echo "SCRIPTORIUM_NOTARY_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build, self-test, sign, disk image
+        run: '"$PY" packaging/build_mac.py'
+
+      - name: Keep the .dmg
+        uses: actions/upload-artifact@v7
+        with:
+          name: Scriptorium-mac-${{ matrix.arch }}
+          path: packaging/dist/*.dmg
+          if-no-files-found: error
+          compression-level: 0          # (a .dmg is compressed already)
+
+      # what each check of the self-test said, also when one failed
+      - name: Keep the self-test's report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: selftest-mac-${{ matrix.arch }}
+          path: packaging/build/selftest
+          if-no-files-found: ignore
+
+      - name: Add the .dmg to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" packaging/dist/*.dmg --clobber --repo "$GITHUB_REPOSITORY"
+
+      # The tests on a Mac, for information: they were written on Windows, and some may take it for granted.
+      # A failure shows on this step, but the run (and its .dmg, above) stays.
+      - name: Tests on a Mac (for information)
+        if: github.event_name == 'workflow_dispatch' && inputs.tests
+        continue-on-error: true
+        timeout-minutes: 20
+        run: packaging/.venv-mac/bin/python -m unittest
+
+      - name: Delete the signing keychain
+        if: always() && env.SIGNING == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

@@ -29,8 +29,9 @@ from scriptorium.texts.dictionaries import KINDS
 from scriptorium.toolrun import tool_command
 from scriptorium.ui.bookview import GOLD, GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
 from scriptorium.ui.language_ui import UI
+from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, FlatButton, greek_family, menu)
+                                  TEXT_DIM, FlatButton, greek_family, menu, ui_font, ui_semibold)
 
 TITLE = "Production [EXPERIMENTAL]"
 RED, AMBER = "#E5686C", "#EBA53F"
@@ -178,17 +179,17 @@ class ProductionPage:
         b.grid(row=0, column=0, sticky="ew")
         for level, color in COLOR.items():
             b.tag_configure(level, underline=True, underlinefg=color)
-        b.bind("<Control-Return>", lambda e: (self.check(), "break")[1])
-        b.bind("<Control-Key-s>", lambda e: (self.save(), "break")[1])
+        bind_shortcut(b, "<Control-Return>", lambda e: (self.check(), "break")[1])
+        bind_shortcut(b, "<Control-Key-s>", lambda e: (self.save(), "break")[1])
         b.bind("<<Modified>>", self._typed)
-        b.bind("<Button-3>", self._right_click)
+        bind_right_click(b, self._right_click)
         self.beta = tk.Label(self.work, bg=BG, fg=TEXT_DIM, font=(self.family, 14), anchor="w", justify="left")
         self.beta.grid(row=1, column=0, sticky="ew", pady=(4, 0))
         bar = tk.Frame(self.work, bg=BG)
         bar.grid(row=2, column=0, sticky="ew", pady=(int(8 * s), 0))
         self.check_btn = FlatButton(bar, "Check", self.check, kind="primary")
         self.check_btn.pack(side="left")
-        tk.Label(bar, text="Ctrl+Enter", bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(8, 0))
+        tk.Label(bar, text=f"{CTRL}+Enter", bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(8, 0))
         self.status = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL, anchor="w")
         self.status.pack(side="left", padx=(int(18 * s), 0))
         self.saved_btn = FlatButton(bar, "Saved sentences", self.toggle_saved, kind="ghost", font=F_SMALL, pady=5)
@@ -217,11 +218,11 @@ class ProductionPage:
         st.update({
             "h": {"font": (fam, 14, "bold"), "foreground": TEXT},           # (a dictionary's own)
             "f": {"font": (fam, 12), "foreground": MUTED},
-            "tr": {"font": ("Segoe UI Semibold", 11), "foreground": GOLD},
-            "b": {"font": ("Segoe UI", 9), "foreground": MUTED},
-            "n": {"font": ("Segoe UI Semibold", 11), "foreground": ACCENT_HI},
-            "small": {"font": ("Segoe UI", 9), "foreground": MUTED},
-            "parse": {"font": ("Segoe UI", 10), "foreground": TEXT_DIM},
+            "tr": {"font": ui_semibold(11), "foreground": GOLD},
+            "b": {"font": ui_font(9), "foreground": MUTED},
+            "n": {"font": ui_semibold(11), "foreground": ACCENT_HI},
+            "small": {"font": ui_font(9), "foreground": MUTED},
+            "parse": {"font": ui_font(10), "foreground": TEXT_DIM},
             "head": {"font": (fam, 17, "bold"), "foreground": TEXT},
         })
         return st
@@ -229,16 +230,16 @@ class ProductionPage:
     def _tags(self):
         t, s = self.lt.t, self.s
         t.tag_configure("sentence", font=(self.family, 15), foreground=TEXT, spacing1=int(16 * s), spacing3=int(4 * s))
-        t.tag_configure("part", font=("Segoe UI Semibold", 12), foreground=TEXT, spacing1=int(14 * s),
+        t.tag_configure("part", font=ui_semibold(12), foreground=TEXT, spacing1=int(14 * s),
                         spacing3=int(2 * s))
-        t.tag_configure(model.MISTAKE, font=("Segoe UI Semibold", 11), foreground=RED, spacing1=int(8 * s),
+        t.tag_configure(model.MISTAKE, font=ui_semibold(11), foreground=RED, spacing1=int(8 * s),
                         spacing3=int(1 * s))
-        t.tag_configure(model.CHECK, font=("Segoe UI Semibold", 11), foreground=AMBER, spacing1=int(8 * s),
+        t.tag_configure(model.CHECK, font=ui_semibold(11), foreground=AMBER, spacing1=int(8 * s),
                         spacing3=int(1 * s))
-        t.tag_configure("fine", font=("Segoe UI Semibold", 11), foreground=TEXT_DIM, spacing1=int(8 * s),
+        t.tag_configure("fine", font=ui_semibold(11), foreground=TEXT_DIM, spacing1=int(8 * s),
                         spacing3=int(1 * s))
         t.tag_configure("item", lmargin1=int(14 * s), lmargin2=int(28 * s), spacing1=int(5 * s), spacing3=int(2 * s))
-        t.tag_configure("note", font=("Segoe UI", 9), foreground=MUTED, spacing3=int(4 * s))
+        t.tag_configure("note", font=ui_font(9), foreground=MUTED, spacing3=int(4 * s))
         t.tag_configure("gloss", spacing1=int(6 * s), spacing3=int(8 * s))
         t.tag_configure("word", spacing1=int(16 * s), spacing3=int(1 * s))
         t.tag_configure("form", lmargin1=int(14 * s), lmargin2=int(28 * s))
@@ -633,8 +634,8 @@ class ProductionPage:
         rest = st.gap[w.i].strip()
         wide = int(170 * s)
         rows = [(w.form + rest, (self.family, 15), TEXT), (production_gloss.parse_short(w, self.lang), F_SMALL, TEXT_DIM),
-                (production_gloss.job(st, w).replace("«", "").replace("»", ""), ("Segoe UI", 8), MUTED),
-                (short_gloss(self.meaning(w)) or "–", ("Segoe UI", 9), GOLD)]
+                (production_gloss.job(st, w).replace("«", "").replace("»", ""), ui_font(8), MUTED),
+                (short_gloss(self.meaning(w)) or "–", ui_font(9), GOLD)]
         for text, font, fg in rows:
             tk.Label(inner, text=text, bg=bg, fg=fg, font=font, anchor="w", justify="left", pady=0,
                      wraplength=wide).pack(anchor="w")

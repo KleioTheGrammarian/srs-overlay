@@ -20,11 +20,12 @@ from scriptorium.grammar import links as grammar_links
 from scriptorium.texts import concordance
 from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, LINE, MUTED, SURFACE, TEXT, TEXT_DIM,
-                                  FlatButton, greek_family, menu)
+                                  FlatButton, greek_family, menu, ui_font, ui_semibold)
 
 LEAD = 70                   # letters of a long sentence the list shows before the word
-HINT = "Double-click a sentence to read it in its place  ·  Ctrl+C copies  ·  right-click for more"
+HINT = f"Double-click a sentence to read it in its place  ·  {CTRL}+C copies  ·  right-click for more"
 
 
 def plural(n: int, word: str) -> str:
@@ -151,7 +152,7 @@ class PlacesWindow:
         line = tk.Frame(head, bg=BG)
         line.grid(row=0, column=0, sticky="w")
         self.word_lbl = tk.Label(line, text=source.heading, bg=BG, fg=TEXT,
-                                 font=(fam, 18, "bold") if source.greek else ("Segoe UI Semibold", 14))
+                                 font=(fam, 18, "bold") if source.greek else ui_semibold(14))
         self.word_lbl.pack(side="left")
         tk.Label(line, text=source.note, bg=BG, fg=MUTED, font=F_UI if source.greek else F_SMALL
                  ).pack(side="left", padx=(12, 0), pady=(6, 0))
@@ -183,13 +184,13 @@ class PlacesWindow:
         sb = ttk.Scrollbar(box, orient="vertical", command=t.yview)
         sb.grid(row=0, column=1, sticky="ns")
         t.configure(yscrollcommand=sb.set)
-        self.empty = tk.Label(box, bg=SURFACE, fg=MUTED, font=("Segoe UI", 10, "italic"))
+        self.empty = tk.Label(box, bg=SURFACE, fg=MUTED, font=ui_font(10, "italic"))
         t.bind("<<TreeviewSelect>>", lambda e: self._preview())
         t.bind("<Double-1>", self._double)
         t.bind("<Return>", lambda e: self.open_selected())
-        t.bind("<Control-c>", lambda e: (self.copy(), "break")[1])
-        t.bind("<Control-a>", lambda e: (t.selection_set(t.get_children()), "break")[1])
-        t.bind("<Button-3>", self._right_click)
+        bind_shortcut(t, "<Control-c>", lambda e: (self.copy(), "break")[1])
+        bind_shortcut(t, "<Control-a>", lambda e: (t.selection_set(t.get_children()), "break")[1])
+        bind_right_click(t, self._right_click)
 
         pv = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
         pv.grid(row=2, column=0, sticky="ew", padx=pad, pady=(int(10 * s), 0))
@@ -211,7 +212,7 @@ class PlacesWindow:
         self.note.pack(side="right")
 
         top.bind("<Escape>", lambda e: self.close())
-        top.bind("<Control-w>", lambda e: self.close())
+        bind_shortcut(top, "<Control-w>", lambda e: self.close())
         place_center(top, int(1120 * s), int(680 * s), parent)
         style_window(top)
         bring_forward(top, t)

@@ -9,7 +9,8 @@ from tkinter import messagebox, ttk
 
 from scriptorium.ui.library_categories import CategoryMenu
 from scriptorium.ui.library_drag import RowDrag
-from scriptorium.ui.theme import SURFACE_HI, TEXT
+from scriptorium.ui.platform import bind_right_click
+from scriptorium.ui.theme import SURFACE_HI, TEXT, ui_semibold
 
 DROP_BG = "#4A3F86"               # a category something is being dragged onto
 
@@ -44,8 +45,8 @@ class ShelfList:
             side = "e" if numbers else "w"
             t.heading(key, text=title, anchor=side, command=lambda k=key: self.sort_by(k))
             t.column(key, width=int(width * s), stretch=stretch, anchor=side)
-        t.tag_configure("cat", background=SURFACE_HI, foreground=TEXT, font=("Segoe UI Semibold", 10))
-        t.tag_configure("drop", background=DROP_BG, foreground="#FFFFFF", font=("Segoe UI Semibold", 10))
+        t.tag_configure("cat", background=SURFACE_HI, foreground=TEXT, font=ui_semibold(10))
+        t.tag_configure("drop", background=DROP_BG, foreground="#FFFFFF", font=ui_semibold(10))
         self.tree_col = False              # is the fold-arrow column showing (only with categories)
         self._arrows_w = 0                  # and how wide it is (wider for categories in categories)
         self.drag, self.categories = RowDrag(self), CategoryMenu(self)
@@ -59,7 +60,7 @@ class ShelfList:
         t.bind("<ButtonPress-1>", self.drag.press)
         t.bind("<B1-Motion>", self.drag.motion)
         t.bind("<ButtonRelease-1>", self.drag.release)
-        t.bind("<Button-3>", self.categories.menu)
+        bind_right_click(t, self.categories.menu)
         t.bind("<Alt-Up>", lambda e: self.nudge(-1))
         t.bind("<Alt-Down>", lambda e: self.nudge(1))
         t.bind("<<TreeviewOpen>>", lambda e: self._folded(False))
@@ -230,7 +231,7 @@ class ShelfList:
 
     def _pad(self) -> str:
         """Spaces that indent a category's name as far as its fold arrow is indented."""
-        space = max(1, tkfont.Font(font=("Segoe UI Semibold", 10)).measure(" "))
+        space = max(1, tkfont.Font(font=ui_semibold(10)).measure(" "))
         return " " * max(1, round(self.indent / space))
 
     def _arrow_column(self, on: bool, depth: int):

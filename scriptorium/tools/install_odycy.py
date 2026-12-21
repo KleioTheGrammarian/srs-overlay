@@ -1,8 +1,8 @@
 """Install OdyCy, the accurate Greek lemmatizer, with no terminal and no Python 3.12 needed.
 
 OdyCy runs on spaCy 3.7, which needs Python 3.12 or older, so it gets a Python of its
-own. Everything goes in %LOCALAPPDATA%\\Scriptorium, and nothing is added to PATH or
-the registry:
+own. Everything goes in %LOCALAPPDATA%\\Scriptorium (on a Mac ~/Library/Caches/Scriptorium,
+paths.local_dir()), and nothing is added to PATH or the registry:
 
     uv\\         uv (Astral's package installer), only while installing
     python\\     a private Python 3.12 (a python-build-standalone build, as uv uses)
@@ -17,7 +17,8 @@ install; --remove takes it all away.
     python -m scriptorium.tools.install_odycy --remove
 
 The versions are pinned to a set known to work, and the downloads that aren't from
-PyPI (uv, Python and the model) are checked against their SHA-256.
+PyPI (uv, Python and the model) are checked against their SHA-256. uv and Python come in
+a build for each system (BUILDS): Windows, and a Mac with Apple's chips or Intel's.
 
 Python is unpacked here rather than installed with `uv python install`, which links a
 3.12 folder to the 3.12.x one with an NTFS junction. Windows' RedirectionGuard refuses
@@ -31,9 +32,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import platform
 import re
 import shutil
+import stat
 import subprocess
+import sys
 import tarfile
 import time
 import urllib.request
@@ -42,12 +46,23 @@ import zipfile
 from scriptorium import paths
 
 UV_VERSION = "0.13.13"
-UV_URL = f"https://github.com/astral-sh/uv/releases/download/{UV_VERSION}/uv-x86_64-pc-windows-msvc.zip"
-UV_SHA256 = "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a"
 PYTHON = "3.12.16"
-PYTHON_URL = ("https://github.com/astral-sh/python-build-standalone/releases/download/20261201/"
-              "cpython-3.12.16%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz")
-PYTHON_SHA256 = "952f83b16f7e8023bac5e1c48dba9e4c1b9a14d63341eb5433c05869093acb97"   # the release's SHA256SUMS
+PYTHON_RELEASE = "20261201"
+# For each system: its name in the downloads' names, how uv comes, and the SHA-256 of uv (its release's
+# .sha256 files) and of Python (the release's SHA256SUMS)
+BUILDS = {
+    "windows": ("x86_64-pc-windows-msvc", "zip",
+                "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a",
+                "952f83b16f7e8023bac5e1c48dba9e4c1b9a14d63341eb5433c05869093acb97"),
+    "mac-arm64": ("aarch64-apple-darwin", "tar.gz",
+                  "9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5",
+                  "36a3944fac60849b70a557f7b3ae6bbe71ffd8776a903b836e9517067de83f65"),
+    "mac-x86_64": ("x86_64-apple-darwin", "tar.gz",
+                   "3d03adbdd9f943190a6cc21042396d084f5389a2f2fdeea947616ed8f39d90f5",
+                   "67787e702e1deee0e5b718668371b122ae3df669298890c47a5a1b03874b1607"),
+}
+WINDOWS = os.name == "nt"
+UV = "uv.exe" if WINDOWS else "uv"
 # The model's wheel at a fixed commit of huggingface.co/chcaa/grc_odycy_joint_sm. Its
 # published name has "any" for a version, which pip and uv refuse: saved as 0.7.0.
 MODEL_URL = ("https://huggingface.co/chcaa/grc_odycy_joint_sm/resolve/5737617d53b012a62f017a383b8469a6a5b9f5d9/"
@@ -71,6 +86,23 @@ TEST_LEMMAS = {"ἀρχῇ": "ἀρχή", "ἦν": "εἰμί", "θεόν": "θ�
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 NETWORK = re.compile(r"Failed to (fetch|download)|error sending request|dns error|tcp connect|timed out|"
                      r"connection|network", re.I)
+
+
+def build_name(system: str = sys.platform, machine: str = platform.machine()) -> str:
+    """Which of BUILDS a computer needs."""
+    if system == "darwin":
+        return "mac-arm64" if machine == "arm64" else "mac-x86_64"
+    return "windows"
+
+
+def downloads(build: str | None = None) -> dict[str, str]:
+    """Where uv and Python come from for this computer (or one of BUILDS), and their checksums."""
+    name, kind, uv_sha256, python_sha256 = BUILDS[build or build_name()]
+    return {"uv": f"https://github.com/astral-sh/uv/releases/download/{UV_VERSION}/uv-{name}.{kind}",
+            "uv_sha256": uv_sha256, "uv_member": "uv.exe" if kind == "zip" else f"uv-{name}/uv",
+            "python": (f"https://github.com/astral-sh/python-build-standalone/releases/download/{PYTHON_RELEASE}/"
+                       f"cpython-{PYTHON}%2B{PYTHON_RELEASE}-{name}-install_only_stripped.tar.gz"),
+            "python_sha256": python_sha256}
 
 
 def log(*a):
@@ -137,7 +169,7 @@ def uv_env(w: dict) -> dict:
 
 def run_uv(w: dict, args: list[str], what: str) -> None:
     """Run uv, passing on its lines (each package it installs is one: the app counts them)."""
-    proc = subprocess.Popen([os.path.join(w["uv"], "uv.exe"), *args], stdout=subprocess.PIPE,
+    proc = subprocess.Popen([os.path.join(w["uv"], UV), *args], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=uv_env(w),
                             creationflags=NO_WINDOW)
     lines = []
@@ -154,13 +186,13 @@ def run_uv(w: dict, args: list[str], what: str) -> None:
 
 
 def venv_python(w: dict) -> str:
-    """The python.exe of a model's environment."""
-    return os.path.join(w["venv"], "Scripts", "python.exe")
+    """The Python of a model's environment."""
+    return paths.venv_python(w["venv"])
 
 
 def base_python(w: dict) -> str:
-    """The python.exe of the private Python that the environments are made from."""
-    return os.path.join(w["python"], "python.exe")
+    """The Python of the private Python that the environments are made from."""
+    return os.path.join(w["python"], "python.exe") if WINDOWS else os.path.join(w["python"], "bin", "python3")
 
 
 def is_python(py: str, version: str) -> bool:
@@ -176,11 +208,24 @@ def is_python(py: str, version: str) -> bool:
     return r.returncode == 0 and (got == version or got.startswith(version + "."))
 
 
+def unpack_uv(archive: str, member: str, uv: str) -> None:
+    """Take uv out of its download, to `uv`: uv.exe from Windows' .zip, or uv-<build>/uv from a Mac's .tar.gz
+    (made runnable)."""
+    if archive.endswith(".zip"):
+        with zipfile.ZipFile(archive) as z:
+            z.extract(member, os.path.dirname(uv))
+        return
+    with tarfile.open(archive) as t, open(uv, "wb") as f:
+        shutil.copyfileobj(t.extractfile(member), f)
+    os.chmod(uv, os.stat(uv).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
 def unpack_python(w: dict) -> None:
     """Download Python and unpack it into python\\ (anything there before, such as uv's
     layout from an older version of this installer, is cleared out first)."""
     archive = os.path.join(w["uv"], "python.tar.gz")
-    download(PYTHON_URL, archive, PYTHON_SHA256, f"Python {PYTHON} for it (22 MB)")
+    get = downloads()
+    download(get["python"], archive, get["python_sha256"], f"Python {PYTHON} for it (22 MB)")
     log(f"Unpacking Python {PYTHON}…")
     tmp = w["python"] + ".part"
     for d in (tmp, w["python"]):
@@ -191,8 +236,11 @@ def unpack_python(w: dict) -> None:
             t.extractall(tmp, filter="data")
         else:                                       # Pythons before the filters: check the names by hand
             root = os.path.realpath(tmp)
-            for m in t.getmembers():
-                if not os.path.realpath(os.path.join(tmp, m.name)).startswith(root + os.sep) or m.issym() or m.islnk():
+            for m in t.getmembers():            # (a Mac's has links, such as bin/python3 to python3.12)
+                where_to = os.path.join(tmp, m.name)
+                if m.issym():
+                    where_to = os.path.join(os.path.dirname(where_to), m.linkname)
+                if not os.path.realpath(where_to).startswith(root + os.sep) or m.islnk():
                     raise SystemExit(f"The Python download has an unexpected entry: {m.name}")
             t.extractall(tmp)
     os.replace(os.path.join(tmp, "python"), w["python"])
@@ -229,13 +277,13 @@ def install(kit: Kit = ODYCY) -> None:
         return
     os.makedirs(w["base"], exist_ok=True)
 
-    uv = os.path.join(w["uv"], "uv.exe")
+    uv = os.path.join(w["uv"], UV)
     if not os.path.exists(uv):
-        zpath = os.path.join(w["uv"], "uv.zip")
-        download(UV_URL, zpath, UV_SHA256, f"uv {UV_VERSION}, the installer (16 MB)")
-        with zipfile.ZipFile(zpath) as z:
-            z.extract("uv.exe", w["uv"])
-        os.remove(zpath)
+        get = downloads()
+        archive = os.path.join(w["uv"], os.path.basename(get["uv"]))
+        download(get["uv"], archive, get["uv_sha256"], f"uv {UV_VERSION}, the installer (16 MB)")
+        unpack_uv(archive, get["uv_member"], uv)
+        os.remove(archive)
 
     if not is_python(base_python(w), PYTHON):
         unpack_python(w)

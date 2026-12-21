@@ -12,10 +12,11 @@ import time
 import tkinter as tk
 
 from scriptorium.core import scheduler
-from scriptorium.ui import win32 as w32
 from scriptorium.ui.card_pictures import SideView
+from scriptorium.ui.platform import system
 from scriptorium.ui.theme import (BG, F_BACK, F_CARD, F_CHIP, F_SMALL, F_SMALL_BOLD, LINE, MUTED, ON_COLOR,
-                                  RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, hex_rgb)
+                                  RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, hex_rgb, ui_font,
+                                  ui_semibold)
 
 LEGEND = [("Forgot", 0, 3), ("Hard", 3, 2), ("Good", 5, 4), ("Easy", 9, 1)]   # scheduler.BANDS
 
@@ -54,10 +55,10 @@ class Overlay:
         self.progress_lbl = tk.Label(head, bg=BG, fg=MUTED, font=F_SMALL)
         self.progress_lbl.pack(side="left", padx=(8, 0))
         self.kb_lbl = tk.Label(head, text="KEYBOARD", bg=SURFACE_HI, fg=TEXT_DIM,
-                               font=("Segoe UI Semibold", 7), padx=6, pady=1)
+                               font=ui_semibold(7), padx=6, pady=1)
         # a card that isn't due, shown for practice: answering it changes nothing
         self.practice_lbl = tk.Label(head, text="PRACTICE", bg=SURFACE_HI, fg=TEXT_DIM,
-                                     font=("Segoe UI Semibold", 7), padx=6, pady=1)
+                                     font=ui_semibold(7), padx=6, pady=1)
         close = FlatButton(head, "✕", self.dismiss, kind="ghost", padx=8, pady=2)
         close.pack(side="right")
         edit = FlatButton(head, "Edit", self._edit, kind="ghost", font=F_SMALL, padx=8, pady=2)
@@ -89,10 +90,10 @@ class Overlay:
         win.bind("<Key>", self._on_key)
 
         win.update()
-        self.hwnd = w32.top_hwnd(win)
-        w32.make_overlay_window(self.hwnd)
-        w32.rounded_corners(self.hwnd, hex_rgb(LINE))
-        w32.hide(self.hwnd)
+        self.hwnd = system.handle(win)
+        system.make_overlay_window(self.hwnd)
+        system.rounded_corners(self.hwnd, hex_rgb(LINE))
+        system.hide(self.hwnd)
 
     def _build_rating(self, parent) -> tk.Frame:
         f = tk.Frame(parent, bg=BG)
@@ -109,7 +110,7 @@ class Overlay:
             chip.bind("<Leave>", lambda e, c=chip, r=r: self._hover(c, r, False))
             chip.bind("<ButtonRelease-1>", lambda e, r=r: self.rate(r))
         for text, col, span in LEGEND:
-            tk.Label(f, text=text, bg=BG, fg=MUTED, font=("Segoe UI", 8)).grid(
+            tk.Label(f, text=text, bg=BG, fg=MUTED, font=ui_font(8)).grid(
                 row=1, column=col, columnspan=span, pady=(2, 0),
                 padx=(int(10 * self.s) if col == 3 else 0, 0))
         return f
@@ -119,10 +120,10 @@ class Overlay:
         """Pop up with these cards, one after another. `engage` gives it the keyboard at once. When it closes,
         the keyboard goes back to `prev_fg`, or else to the window that has it now."""
         self.cards, self.index = cards, 0
-        self.prev_fg = prev_fg or w32.foreground()
-        self.area = w32.work_area_of_main_monitor()
+        self.prev_fg = prev_fg or system.foreground()
+        self.area = system.work_area_of_main_monitor()
         self._show_card()
-        w32.show_no_activate(self.hwnd)
+        system.show_no_activate(self.hwnd)
         self.visible = True
         if engage:
             self.engage()
@@ -179,12 +180,16 @@ class Overlay:
         """Hide it, and give the keyboard back if it had it."""
         if not self.visible:
             return
-        w32.hide(self.hwnd)
+        # (on a Mac, clicking it gave it the keyboard: that goes back too)
+        clicked = system.CLICK_TAKES_KEYBOARD and not self.engaged and system.foreground() == self.hwnd
+        system.hide(self.hwnd)
         self.visible = False
         self.card = None
         if self.engaged:
             self.disengage()
-            w32.activate(self.prev_fg)
+            system.activate(self.prev_fg)
+        elif clicked:
+            system.activate(self.prev_fg)
         self.app.overlay_closed()
 
     # ------------------------------------------------------------ keyboard
@@ -193,12 +198,12 @@ class Overlay:
         if not self.visible:
             return
         if not self.engaged:
-            fg = w32.foreground()
+            fg = system.foreground()
             if fg and fg != self.hwnd:
                 self.prev_fg = fg
         self.engaged = True
-        w32.set_no_activate(self.hwnd, False)
-        w32.activate(self.hwnd)
+        system.set_no_activate(self.hwnd, False)
+        system.activate(self.hwnd)
         self.win.focus_force()
         self.kb_lbl.pack(side="left", padx=(10, 0))
         self._default_hint()
@@ -206,7 +211,7 @@ class Overlay:
     def disengage(self):
         """Let go of the keyboard, and go back to never taking it."""
         self.engaged = False
-        w32.set_no_activate(self.hwnd, True)
+        system.set_no_activate(self.hwnd, True)
         self.kb_lbl.pack_forget()
         if self.visible:
             self._default_hint()
@@ -268,7 +273,7 @@ class Overlay:
         elif self.revealed:
             text = "How easy was it? Hover a number to see when it comes back"
         else:
-            key = self.app.hotkey(w32.HOTKEY_REVIEW)
+            key = self.app.hotkey(system.HOTKEY_REVIEW)
             text = (f"Click the card or press {key} to use the keyboard" if key
                     else "Click the card to use the keyboard")
         self.hint_lbl.config(fg=MUTED, text=text)

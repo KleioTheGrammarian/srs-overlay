@@ -29,6 +29,7 @@ from scriptorium.manuscripts import catalogue as manuscripts, iiif
 from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, style_window
 from scriptorium.ui.manuscript_cut import CutTool
+from scriptorium.ui.platform import bind_shortcut, notches
 from scriptorium.ui.theme import ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton
 from scriptorium.version import VERSION
 
@@ -261,7 +262,7 @@ class ManuscriptWindow:
         c.bind("<B1-Motion>", self._motion)
         c.bind("<ButtonRelease-1>", self._release)
         c.bind("<Double-Button-1>", self._double)
-        c.bind("<MouseWheel>", lambda e: self.zoom_by(ZOOM_STEP ** (e.delta / 120), (e.x, e.y)))
+        c.bind("<MouseWheel>", lambda e: self.zoom_by(ZOOM_STEP ** notches(e), (e.x, e.y)))
 
         nav = tk.Frame(top, bg=BG, padx=int(16 * s), pady=int(8 * s))
         nav.grid(row=3, column=0, sticky="ew")
@@ -339,7 +340,7 @@ class ManuscriptWindow:
             top.bind(key, lambda e: self._key(lambda: self.zoom_by(ZOOM_STEP ** -2)))
         top.bind("<Key-0>", lambda e: self._key(self.fit))
         top.bind("<Home>", lambda e: self._key(self.go_start))
-        top.bind("<Control-w>", lambda e: self.close())
+        bind_shortcut(top, "<Control-w>", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.cut.escape() or self.close())
 
     def _key(self, fn):

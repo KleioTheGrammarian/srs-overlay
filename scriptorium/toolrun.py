@@ -22,20 +22,26 @@ TOOLS = tuple(f"{name}.py" for name in NAMES)
 def _output() -> None:
     """A program without a console has no sys.stdout; the app gives it a pipe to print
     to, so print there (as UTF-8, a line at a time, as the app reads it)."""
-    for name, handle in (("stdout", -11), ("stderr", -12)):
+    for name, handle, number in (("stdout", -11, 1), ("stderr", -12, 2)):
         stream = getattr(sys, name)
         if stream is None:
-            import ctypes
-            import msvcrt
-            h = ctypes.windll.kernel32.GetStdHandle(handle)
-            if not h or h == ctypes.c_void_p(-1).value:
-                continue
+            if os.name == "nt":                 # Windows: the pipe is a handle, made into a file number
+                import ctypes
+                import msvcrt
+                h = ctypes.windll.kernel32.GetStdHandle(handle)
+                if not h or h == ctypes.c_void_p(-1).value:
+                    continue
+                try:
+                    fd = msvcrt.open_osfhandle(h, os.O_WRONLY)
+                except OSError:
+                    continue
+            else:                               # a Mac: it's file number 1 or 2 already
+                fd = number
             try:
-                fd = msvcrt.open_osfhandle(h, os.O_WRONLY)
-            except OSError:
+                stream = io.TextIOWrapper(io.FileIO(fd, "w", closefd=False), encoding="utf-8",
+                                          errors="replace", line_buffering=True)
+            except OSError:                     # (nothing there to print to)
                 continue
-            stream = io.TextIOWrapper(io.FileIO(fd, "w", closefd=False), encoding="utf-8",
-                                      errors="replace", line_buffering=True)
             setattr(sys, name, stream)
         else:
             try:
@@ -72,7 +78,7 @@ def run_tool(script: str, args: list[str]) -> int:
 
 
 def plain_python() -> str:
-    """python.exe, when the app itself runs under pythonw.exe."""
+    """python.exe, when the app itself runs under pythonw.exe (on a Mac, the Python the app runs on)."""
     exe = sys.executable
     cand = os.path.join(os.path.dirname(exe), "python.exe")
     return cand if os.path.exists(cand) else exe

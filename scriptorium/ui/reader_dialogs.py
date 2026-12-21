@@ -11,8 +11,9 @@ from scriptorium.lang.languages import lang_of, match_key
 from scriptorium.lang.lemmafix import MORPH_POS
 from scriptorium.lang.parses import describe_morph
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN,
-                                  FlatButton, entry, text_box)
+from scriptorium.ui.platform import bind_shortcut
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton,
+                                  entry, text_box, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
@@ -46,7 +47,7 @@ class AddWordDialog:
         default = app.store.setting("reading_deck") or f"Reading::{reader.work['title']}"
         decks = app.store.decks()
         self.deck = ttk.Combobox(top, values=([default] if default not in decks else []) + decks,
-                                 font=("Segoe UI", 11))
+                                 font=ui_font(11))
         self.deck.set(default)
         self.deck.grid(row=1, column=0, sticky="ew", pady=(4, 14))
         tk.Label(top, text="Front", bg=BG, fg=MUTED, font=F_LABEL).grid(row=2, column=0, sticky="w")
@@ -67,7 +68,7 @@ class AddWordDialog:
         bar.grid(row=7, column=0, sticky="e")
         FlatButton(bar, "Cancel", top.destroy, kind="ghost").pack(side="left", padx=(0, 8))
         FlatButton(bar, "Add card", self.save, kind="primary").pack(side="left")
-        top.bind("<Control-Return>", lambda e: (self.save(), "break")[1])
+        bind_shortcut(top, "<Control-Return>", lambda e: (self.save(), "break")[1])
         top.bind("<Escape>", lambda e: top.destroy())
         place_center(top, int(560 * s), int(520 * s), reader.top)
         style_window(top)
@@ -297,7 +298,7 @@ class PreReadDialog:
         top.transient(parent)
         top.columnconfigure(0, weight=1)
         top.rowconfigure(3, weight=1)
-        tk.Label(top, text=title, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 13), anchor="w"
+        tk.Label(top, text=title, bg=BG, fg=TEXT, font=ui_semibold(13), anchor="w"
                  ).grid(row=0, column=0, sticky="ew")
         tk.Label(top, text="Words you don't have cards for yet, most useful first. Click a row to tick or "
                            "untick it, then add the ticked ones as new cards.", bg=BG, fg=MUTED, font=F_UI, anchor="w",
@@ -307,7 +308,7 @@ class PreReadDialog:
         tk.Label(deckrow, text="Deck", bg=BG, fg=MUTED, font=F_LABEL).pack(side="left")
         decks = app.store.decks()
         self.deck = ttk.Combobox(deckrow, values=([deck] if deck not in decks else []) + decks,
-                                 font=("Segoe UI", 11), width=40)
+                                 font=ui_font(11), width=40)
         self.deck.set(deck)
         self.deck.pack(side="left", padx=(10, 0), fill="x", expand=True)
 

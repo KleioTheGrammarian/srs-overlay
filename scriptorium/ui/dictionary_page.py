@@ -14,7 +14,7 @@ from scriptorium.ui.bookview import (GOLD, SUPERSCRIPT, History, LinkText, Virtu
                                      set_chip, shelf_card, to_greek)
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton, entry, greek_family)
+                                  FlatButton, entry, greek_family, ui_font, ui_semibold)
 
 DICT_INFO = {
     "ml": {
@@ -136,7 +136,7 @@ class DictionaryPage:
         langs = self.app.store.languages()
         for lang in langs:
             if len(langs) > 1:
-                tk.Label(self.shelf, text=LANG_NAMES[lang], bg=BG, fg=TEXT_DIM, font=("Segoe UI Semibold", 12),
+                tk.Label(self.shelf, text=LANG_NAMES[lang], bg=BG, fg=TEXT_DIM, font=ui_semibold(12),
                          anchor="w").pack(fill="x", pady=(int(4 * s), int(6 * s)))
             if not self.lex.available_for(lang):
                 self._setup_card(lang).pack(fill="x", pady=(0, int(10 * s)))
@@ -185,17 +185,17 @@ class DictionaryPage:
         bar = tk.Frame(v, bg=BG)
         bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         FlatButton(bar, "‹ All dictionaries", self.show_shelf, kind="ghost", padx=8, pady=4).pack(side="left")
-        self.back_btn = FlatButton(bar, "←", self.back, kind="ghost", padx=8, pady=2, font=("Segoe UI", 12))
+        self.back_btn = FlatButton(bar, "←", self.back, kind="ghost", padx=8, pady=2, font=ui_font(12))
         self.back_btn.pack(side="left", padx=(int(8 * s), 0))
-        self.fwd_btn = FlatButton(bar, "→", self.forward, kind="ghost", padx=8, pady=2, font=("Segoe UI", 12))
+        self.fwd_btn = FlatButton(bar, "→", self.forward, kind="ghost", padx=8, pady=2, font=ui_font(12))
         self.fwd_btn.pack(side="left")
-        self.title = tk.Label(bar, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 15))
+        self.title = tk.Label(bar, bg=BG, fg=TEXT, font=ui_semibold(15))
         self.title.pack(side="left", padx=(int(10 * s), 0))
         self.dict_chips = {}
         self.chip_bar = bar
         for key in DICT_INFO:
             self.dict_chips[key] = chip(bar, self.lex.DICTS.get(key, key), lambda k=key: self.switch(k), bg=BG,
-                                        s=s, font=("Segoe UI Semibold", 10))
+                                        s=s, font=ui_semibold(10))
 
         left = tk.Frame(v, bg=SURFACE, width=int(300 * s))
         left.grid(row=1, column=0, sticky="nsew", padx=(0, int(12 * s)))
@@ -225,7 +225,7 @@ class DictionaryPage:
         self.stack.grid(row=3, column=0, sticky="nsew")
         self.stack.rowconfigure(0, weight=1)
         self.stack.columnconfigure(0, weight=1)
-        self.results = VirtualList(self.stack, ("Segoe UI", 10), s, on_select=lambda i: self._picked("results", i),
+        self.results = VirtualList(self.stack, ui_font(10), s, on_select=lambda i: self._picked("results", i),
                                    on_enter=lambda: self._open_index("results", self.results.sel))
         self.results.box.grid(row=0, column=0, sticky="nsew")
         self.count_lbl = tk.Label(left, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w")
@@ -233,17 +233,17 @@ class DictionaryPage:
 
         fam = self.family
         styles = {
-            "": {"font": ("Segoe UI", 11), "foreground": TEXT_DIM},
+            "": {"font": ui_font(11), "foreground": TEXT_DIM},
             "h": {"font": (fam, 19, "bold"), "foreground": TEXT},
             "g": {"font": (fam, 13), "foreground": TEXT},
             "f": {"font": (fam, 13), "foreground": MUTED},
             "la": {"font": (fam, 12, "italic"), "foreground": TEXT},
-            "tr": {"font": ("Segoe UI Semibold", 11), "foreground": GOLD},
-            "b": {"font": ("Segoe UI", 9), "foreground": MUTED},
-            "n": {"font": ("Segoe UI Semibold", 11), "foreground": ACCENT_HI},
-            "note": {"font": ("Segoe UI", 10), "foreground": MUTED},
+            "tr": {"font": ui_semibold(11), "foreground": GOLD},
+            "b": {"font": ui_font(9), "foreground": MUTED},
+            "n": {"font": ui_semibold(11), "foreground": ACCENT_HI},
+            "note": {"font": ui_font(10), "foreground": MUTED},
             "noteg": {"font": (fam, 13), "foreground": ACCENT_HI},
-            "rule": {"font": ("Segoe UI", 4), "foreground": SURFACE_HI},
+            "rule": {"font": ui_font(4), "foreground": SURFACE_HI},
         }
         self.text = LinkText(v, styles, s, bg=BG, on_word=self._word)
         self.text.frame.grid(row=1, column=1, sticky="nsew")
@@ -347,7 +347,7 @@ class DictionaryPage:
             set_chip(c, k == mode)
         self.hint.config(text=UI[self.lang()].look_up_hint if mode == "greek"
                          else ENGLISH_HINT)
-        self.search.configure(font=(self.family, 13) if mode == "greek" else ("Segoe UI", 11))
+        self.search.configure(font=(self.family, 13) if mode == "greek" else ui_font(11))
         if mode == "greek" and self.dict:
             self.lists[self.dict]["lb"].box.tkraise()
             self.count_lbl.config(text=f"{len(self.lists[self.dict]['ids']):,} headwords")

@@ -19,11 +19,12 @@ from scriptorium.ui.dictionary_page import DictionaryPage
 from scriptorium.ui.grammar_page import GrammarPage
 from scriptorium.ui.library_page import LibraryPage
 from scriptorium.ui.mnemotype_page import MnemoTypePage
+from scriptorium.ui.platform import bind_right_click, bind_shortcut, system
 from scriptorium.ui.production_page import ProductionPage
 from scriptorium.ui.settings_page import SettingsPage
 from scriptorium.ui.stats_page import StatsPage
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, OFF_FG, SURFACE_HI, TEXT, TEXT_DIM, Chip,
-                                  FlatButton, check_images, menu)
+                                  FlatButton, check_images, menu, ui_semibold)
 
 SIDEBAR = "#16171B"
 ALL = "__all__"
@@ -69,8 +70,8 @@ class Manager:
         for p in self.pages.values():
             p.frame.grid(row=0, column=0, sticky="nsew")
 
-        top.bind("<Control-f>", lambda e: self._find())
-        top.bind("<Control-n>", lambda e: self.app.open_card_dialog(deck=self.deck))
+        bind_shortcut(top, "<Control-f>", lambda e: self._find())
+        bind_shortcut(top, "<Control-n>", lambda e: self.app.open_card_dialog(deck=self.deck))
         w, h = int(1240 * s), int(760 * s)
         top.geometry(f"{w}x{h}+{(top.winfo_screenwidth() - w) // 2}"
                      f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
@@ -96,7 +97,7 @@ class Manager:
         sb.columnconfigure(0, weight=1)
         sb.rowconfigure(4, weight=1)
 
-        tk.Label(sb, text="Scriptorium", bg=SIDEBAR, fg=TEXT, font=("Segoe UI Semibold", 13)
+        tk.Label(sb, text="Scriptorium", bg=SIDEBAR, fg=TEXT, font=ui_semibold(13)
                  ).grid(row=0, column=0, sticky="w", padx=(4, 0))
         rv = tk.Frame(sb, bg=SIDEBAR)
         rv.grid(row=1, column=0, sticky="ew", pady=(int(14 * s), int(10 * s)))
@@ -138,14 +139,14 @@ class Manager:
         t.column("due", width=int(36 * s), anchor="e", stretch=False)
         t.column("total", width=int(42 * s), anchor="e", stretch=False)
         t.tag_configure("paused", foreground=OFF_FG)
-        t.tag_configure("all", font=("Segoe UI Semibold", 10))
+        t.tag_configure("all", font=ui_semibold(10))
         t.grid(row=0, column=0, sticky="nsew")
         ysb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
         t.configure(yscrollcommand=lambda a, b: (ysb.grid() if float(b) - float(a) < 1 else ysb.grid_remove(),
                                                 ysb.set(a, b)))
         ysb.grid(row=0, column=1, sticky="ns")
         t.bind("<<TreeviewSelect>>", self._deck_selected)
-        t.bind("<Button-3>", self._deck_menu)
+        bind_right_click(t, self._deck_menu)
         t.bind("<Button-1>", self._deck_click)
 
         self.pause_lbl = tk.Label(sb, bg=SIDEBAR, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
@@ -460,9 +461,9 @@ class Manager:
         self.top.focus_force()
 
     def hide(self):
-        """Hide the window and keep running in the tray, which it says the first time."""
+        """Hide the window and keep running in the tray (a Mac's menu bar), which it says the first time."""
         self.top.withdraw()
         if not self.app.told_about_tray:
             self.app.told_about_tray = True
-            self.app.shell.balloon("Still running", "Scriptorium keeps popping up cards "
-                                   "from the tray. Right-click the icon to quit.")
+            self.app.shell.balloon("Still running", f"Scriptorium keeps popping up cards "
+                                   f"from {system.TRAY}. {system.TRAY_QUIT}")

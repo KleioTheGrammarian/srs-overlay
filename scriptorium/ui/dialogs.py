@@ -5,9 +5,9 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
-from scriptorium.ui import win32 as w32
+from scriptorium.ui.platform import CTRL, bind_shortcut, notches, system
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE, MUTED, SURFACE, TEXT, TEXT_DIM, WARN,
-                                  FlatButton, entry, text_box)
+                                  FlatButton, entry, text_box, ui_font, ui_semibold)
 
 
 # ---------------------------------------------------------------- startup
@@ -18,7 +18,7 @@ from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE,
 def style_window(win: tk.Toplevel):
     """Give a window the dark title bar, like the rest of the app's."""
     win.update_idletasks()
-    w32.dark_title_bar(w32.top_hwnd(win))
+    system.dark_title_bar(win)
 
 
 def place_center(win: tk.Toplevel, w: int, h: int, parent: tk.Misc | None = None):
@@ -53,7 +53,7 @@ def ask_text(app, parent, title: str, prompt: str, initial: str = "") -> str | N
     result: list[str | None] = [None]
     tk.Label(top, text=prompt, bg=BG, fg=MUTED, font=F_LABEL).pack(anchor="w")
     e = entry(top, width=44)
-    e.configure(font=("Segoe UI", 11))
+    e.configure(font=ui_font(11))
     e.pack(fill="x", pady=(6, 16), ipady=5, ipadx=6)
     e.insert(0, initial)
     e.select_range(0, "end")
@@ -95,7 +95,7 @@ class CardDialog:
         top.columnconfigure(0, weight=1)
 
         tk.Label(top, text="Deck", bg=BG, fg=MUTED, font=F_LABEL).grid(row=0, column=0, sticky="w")
-        self.deck = ttk.Combobox(top, values=app.store.decks(), font=("Segoe UI", 11))
+        self.deck = ttk.Combobox(top, values=app.store.decks(), font=ui_font(11))
         self.deck.set(card.deck if card else (deck or (app.store.setting("cutout_deck") if self.from_cutout
                                                        else app.last_deck)))
         self.deck.grid(row=1, column=0, sticky="ew", pady=(4, 14))
@@ -129,7 +129,7 @@ class CardDialog:
             ttk.Checkbutton(top, variable=self.reverse, text="Also make one the other way round: what it says "
                             "first, then the picture").grid(row=10, column=0, sticky="w", pady=(0, 8))
 
-        self.status = tk.Label(top, text="Ctrl+Enter saves", bg=BG, fg=MUTED, font=F_SMALL)
+        self.status = tk.Label(top, text=f"{CTRL}+Enter saves", bg=BG, fg=MUTED, font=F_SMALL)
         self.status.grid(row=11, column=0, sticky="w", pady=(0, 10))
 
         bar = tk.Frame(top, bg=BG)
@@ -141,7 +141,7 @@ class CardDialog:
         FlatButton(bar, "Save", self.save, kind="primary").pack(side="left")
 
         again = not card and not self.from_cutout
-        top.bind("<Control-Return>", lambda e: (self.save(again=again), "break")[1])
+        bind_shortcut(top, "<Control-Return>", lambda e: (self.save(again=again), "break")[1])
         top.bind("<Escape>", lambda e: self.close())
         top.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -211,7 +211,7 @@ class CardDialog:
         """Close without saving, and go back to the window you were in before."""
         self.top.destroy()
         if self.prev_fg:
-            w32.activate(self.prev_fg)
+            system.activate(self.prev_fg)
 
 
 # ---------------------------------------------------------------- import dialog
@@ -241,7 +241,7 @@ class ImportDialog:
 
         names = [os.path.basename(p) for p in paths]
         what = names[0] if len(names) == 1 else f"{len(names)} files from {source_name}"
-        tk.Label(top, text=what, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 12)).pack(anchor="w")
+        tk.Label(top, text=what, bg=BG, fg=TEXT, font=ui_semibold(12)).pack(anchor="w")
         if len(names) > 1:
             more = ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
             tk.Label(top, text=more, bg=BG, fg=MUTED, font=F_SMALL, wraplength=int(420 * s),
@@ -249,7 +249,7 @@ class ImportDialog:
 
         tk.Label(top, text="Deck", bg=BG, fg=MUTED, font=F_LABEL).pack(anchor="w", pady=(16, 0))
         self.deck = entry(top, width=44)
-        self.deck.configure(font=("Segoe UI", 11))
+        self.deck.configure(font=ui_font(11))
         self.deck.pack(fill="x", pady=(4, 2), ipady=5, ipadx=6)
         default = os.path.splitext(names[0])[0] if len(names) == 1 else source_name
         self.deck.insert(0, default)
@@ -318,7 +318,7 @@ class CreditsWindow:
         top.title("Credits and licenses")
         top.transient(parent)
         tk.Label(top, text="Credits and licenses", bg=BG, fg=TEXT,
-                 font=("Segoe UI Semibold", 13)).pack(anchor="w")
+                 font=ui_semibold(13)).pack(anchor="w")
 
         bar = tk.Frame(top, bg=BG)
         bar.pack(side="bottom", anchor="e", pady=(12, 0))
@@ -326,7 +326,7 @@ class CreditsWindow:
 
         box = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
         box.pack(fill="both", expand=True, pady=(10, 0))
-        t = tk.Text(box, wrap="word", bg=SURFACE, fg=TEXT, relief="flat", font=("Segoe UI", 10),
+        t = tk.Text(box, wrap="word", bg=SURFACE, fg=TEXT, relief="flat", font=ui_font(10),
                     padx=14, pady=10, cursor="arrow", highlightthickness=0,
                     selectbackground=ACCENT, selectforeground="#FFFFFF", spacing1=1, spacing3=1)
         sb = ttk.Scrollbar(box, orient="vertical", command=t.yview)
@@ -334,8 +334,8 @@ class CreditsWindow:
         sb.pack(side="right", fill="y")
         t.pack(side="left", fill="both", expand=True)
         t.tag_configure("intro", foreground=TEXT_DIM, spacing3=6)
-        t.tag_configure("group", font=("Segoe UI Semibold", 9), foreground=MUTED, spacing1=14, spacing3=4)
-        t.tag_configure("name", font=("Segoe UI Semibold", 10), spacing1=8)
+        t.tag_configure("group", font=ui_semibold(9), foreground=MUTED, spacing1=14, spacing3=4)
+        t.tag_configure("name", font=ui_semibold(10), spacing1=8)
         t.tag_configure("by", foreground=TEXT_DIM, lmargin1=12, lmargin2=12)
         t.tag_configure("note", foreground=MUTED, lmargin1=12, lmargin2=12)
         t.tag_configure("lic", foreground=TEXT, lmargin1=12, lmargin2=12)
@@ -352,11 +352,11 @@ class CreditsWindow:
                 if note:
                     t.insert("end", note + "\n", "note")
                 if url:
-                    t.tag_bind(tag, "<Button-1>", lambda _e, u=url: os.startfile(u))
+                    t.tag_bind(tag, "<Button-1>", lambda _e, u=url: system.open_path(u))
                     t.tag_bind(tag, "<Enter>", lambda _e: t.configure(cursor="hand2"))
                     t.tag_bind(tag, "<Leave>", lambda _e: t.configure(cursor="arrow"))
         t.configure(state="disabled")
-        t.bind("<MouseWheel>", lambda e: (t.yview_scroll(int(-e.delta / 120) * 3, "units"), "break")[1])
+        t.bind("<MouseWheel>", lambda e: (t.yview_scroll(int(-notches(e)) * 3, "units"), "break")[1])
 
         top.bind("<Escape>", lambda _: top.destroy())
         style_window(top)
@@ -380,7 +380,7 @@ class AnkiImportDialog:
 
         names = [os.path.basename(p) for p, _ in found]
         what = names[0] if len(names) == 1 else f"{len(names)} Anki files"
-        tk.Label(top, text=what, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 12),
+        tk.Label(top, text=what, bg=BG, fg=TEXT, font=ui_semibold(12),
                  wraplength=wrap, justify="left").pack(anchor="w")
 
         counts: dict[str, int] = {}
@@ -392,7 +392,7 @@ class AnkiImportDialog:
         lines = [f"{d.replace('::', ' › ')}   {counts[d]}" for d in shown]
         if len(counts) > len(shown):
             lines.append(f"and {len(counts) - len(shown)} more")
-        tk.Label(top, text="\n".join(lines), bg=BG, fg=TEXT, font=("Segoe UI", 10),
+        tk.Label(top, text="\n".join(lines), bg=BG, fg=TEXT, font=ui_font(10),
                  wraplength=wrap, justify="left").pack(anchor="w")
 
         notes = ["Cards come in as new: progress from Anki isn't brought over."]

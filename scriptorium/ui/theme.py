@@ -3,6 +3,8 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
+from scriptorium.ui.platform import MAC
+
 BG = "#1C1D22"
 SURFACE = "#25262C"
 SURFACE_HI = "#30313A"
@@ -22,14 +24,32 @@ RATING_COLORS = {
     7: "#A3C74A", 8: "#74BF58", 9: "#4CB567", 10: "#30A46C",
 }
 
-F_UI = ("Segoe UI", 10)
-F_SMALL = ("Segoe UI", 9)
-F_SMALL_BOLD = ("Segoe UI Semibold", 9)
-F_LABEL = ("Segoe UI Semibold", 10)
-F_TITLE = ("Segoe UI Semibold", 17)
-F_CARD = ("Segoe UI Semibold", 15)
-F_BACK = ("Segoe UI", 13)
-F_CHIP = ("Segoe UI Semibold", 11)
+# The app's font: Segoe UI on Windows, where its semibold is a family of its own; on a Mac Helvetica Neue, as
+# bold (Tk knows only normal and bold). The sizes are points: a Mac's Tk is set to Windows' 96 pixels an inch
+# (mac.prepare()), so they come out the same size on both.
+UI_FAMILY = "Helvetica Neue" if MAC else "Segoe UI"
+SEMIBOLD = ("Helvetica Neue", "bold") if MAC else ("Segoe UI Semibold",)
+MONO_FAMILY = "Menlo" if MAC else "Consolas"
+
+
+def ui_font(size: int, *style: str) -> tuple:
+    """The app's font at this size, in points, with any of Tk's styles ("italic", "underline")."""
+    return (UI_FAMILY, size, *style)
+
+
+def ui_semibold(size: int, *style: str) -> tuple:
+    """The app's semibold font (bold on a Mac) at this size, in points, with any of Tk's styles."""
+    return (SEMIBOLD[0], size, *SEMIBOLD[1:], *style)
+
+
+F_UI = ui_font(10)
+F_SMALL = ui_font(9)
+F_SMALL_BOLD = ui_semibold(9)
+F_LABEL = ui_semibold(10)
+F_TITLE = ui_semibold(17)
+F_CARD = ui_semibold(15)
+F_BACK = ui_font(13)
+F_CHIP = ui_semibold(11)
 
 
 def hex_rgb(h: str) -> tuple[int, int, int]:
@@ -136,7 +156,7 @@ def text_box(parent, height: int) -> tk.Text:
     """A box for several lines of text, in the app's colours. Tab goes to the next field instead of putting a
     tab in."""
     t = tk.Text(parent, height=height, wrap="word", bg=SURFACE, fg=TEXT, insertbackground=TEXT,
-                relief="flat", font=("Segoe UI", 11), padx=10, pady=8, undo=True,
+                relief="flat", font=ui_font(11), padx=10, pady=8, undo=True,
                 highlightthickness=1, highlightbackground=LINE, highlightcolor=ACCENT,
                 selectbackground=ACCENT, selectforeground="#FFFFFF")
 
@@ -225,14 +245,14 @@ def check_images(master, scale: float) -> dict[str, tk.PhotoImage]:
     return imgs
 
 
-GREEK_FONTS = ["Gentium Plus", "Gentium Book Plus", "Brill", "Palatino Linotype", "Cambria",
-               "Times New Roman"]
+GREEK_FONTS = ["Gentium Plus", "Gentium Book Plus", "Brill", "Palatino Linotype", "Palatino", "Cambria",
+               "Times New Roman"]       # (Palatino: a Mac's)
 
 
 def greek_family(root) -> str:
-    """The first of GREEK_FONTS that this computer has, or Segoe UI."""
+    """The first of GREEK_FONTS that this computer has, or the app's own font."""
     fams = set(tkfont.families(root))
-    return next((f for f in GREEK_FONTS if f in fams), "Segoe UI")
+    return next((f for f in GREEK_FONTS if f in fams), UI_FAMILY)
 
 
 def menu(parent, active: str = ACCENT) -> tk.Menu:

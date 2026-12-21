@@ -20,7 +20,7 @@ from scriptorium.ui.library_details import TextDetails
 from scriptorium.ui.library_list import TextList
 from scriptorium.ui.library_quotes import QuotesTab
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, Chip, FlatButton)
+                                  TEXT_DIM, Chip, FlatButton, ui_semibold)
 
 ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words",
                 "latincy": "with LatinCy"}
@@ -96,7 +96,7 @@ class LibraryPage:
         wrap.columnconfigure(0, weight=1)
         self.list = TextList(self, wrap)
         self.empty = tk.Frame(wrap, bg=SURFACE, padx=int(24 * s), pady=int(20 * s))
-        tk.Label(self.empty, text="No texts yet.", bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 12)
+        tk.Label(self.empty, text="No texts yet.", bg=SURFACE, fg=TEXT, font=ui_semibold(12)
                  ).pack(anchor="w")
         self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
                                   wraplength=int(460 * s))

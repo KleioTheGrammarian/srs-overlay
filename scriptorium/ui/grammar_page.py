@@ -17,7 +17,7 @@ from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.ui.bookview import (History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card,
                                      write_section)
 from scriptorium.ui.theme import (BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry,
-                                  greek_family)
+                                  greek_family, ui_font, ui_semibold)
 
 SEARCH_HINT = "Search: a § number, or English, Greek or Latin words"
 
@@ -103,7 +103,7 @@ class GrammarPage:
             lang = info.get("lang", "grc")
             if len(langs) > 1 and lang != last_lang:
                 tk.Label(self.shelf, text=LANG_NAMES[lang], bg=BG, fg=TEXT_DIM,
-                         font=("Segoe UI Semibold", 12), anchor="w").pack(fill="x", pady=(int(4 * s), int(6 * s)))
+                         font=ui_semibold(12), anchor="w").pack(fill="x", pady=(int(4 * s), int(6 * s)))
             last_lang = lang
             have = books.get(bid)
             status = ""
@@ -190,11 +190,11 @@ class GrammarPage:
         bar = tk.Frame(v, bg=BG)
         bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         FlatButton(bar, "‹ All grammars", self.show_shelf, kind="ghost", padx=8, pady=4).pack(side="left")
-        self.back_btn = FlatButton(bar, "←", self.back, kind="ghost", padx=8, pady=2, font=("Segoe UI", 12))
+        self.back_btn = FlatButton(bar, "←", self.back, kind="ghost", padx=8, pady=2, font=ui_font(12))
         self.back_btn.pack(side="left", padx=(int(8 * s), 0))
-        self.fwd_btn = FlatButton(bar, "→", self.forward, kind="ghost", padx=8, pady=2, font=("Segoe UI", 12))
+        self.fwd_btn = FlatButton(bar, "→", self.forward, kind="ghost", padx=8, pady=2, font=ui_font(12))
         self.fwd_btn.pack(side="left")
-        self.title = tk.Label(bar, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 15))
+        self.title = tk.Label(bar, bg=BG, fg=TEXT, font=ui_semibold(15))
         self.title.pack(side="left", padx=(int(10 * s), 0))
         self.search = entry(bar, width=40)
         self.search.pack(side="right", ipady=4, ipadx=6)
@@ -210,7 +210,7 @@ class GrammarPage:
         left.rowconfigure(1, weight=1)
         lh = tk.Frame(left, bg=SURFACE, padx=int(12 * s), pady=int(8 * s))
         lh.grid(row=0, column=0, sticky="ew")
-        self.left_title = tk.Label(lh, text="Contents", bg=SURFACE, fg=MUTED, font=("Segoe UI Semibold", 9),
+        self.left_title = tk.Label(lh, text="Contents", bg=SURFACE, fg=MUTED, font=ui_semibold(9),
                                    anchor="w", justify="left")
         self.left_title.pack(side="left", fill="x", expand=True)
         self.clear_btn = FlatButton(lh, "Back to contents", self.clear_search, kind="ghost", font=F_SMALL,
@@ -229,7 +229,7 @@ class GrammarPage:
                                     selectmode="browse")
         t.column("#0", width=int(226 * s), stretch=True)
         t.column("range", width=int(82 * s), stretch=False, anchor="e")
-        t.tag_configure("top", foreground=TEXT, font=("Segoe UI Semibold", 10))
+        t.tag_configure("top", foreground=TEXT, font=ui_semibold(10))
         t.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(self.toc_box, orient="vertical", command=t.yview)
         sb.grid(row=0, column=1, sticky="ns")

@@ -130,7 +130,7 @@ class LatinImporter(Importer):
     def __init__(self, lib: LibraryWriter, data: str, args):
         super().__init__(lib, data, args)
         self.core = core_words(os.path.join(data, "latin.db"))
-        made = os.path.join(paths.latin_venv(), "Scripts", "python.exe")
+        made = paths.venv_python(paths.latin_venv())
         self.latincy = args.latincy or (made if args.engine != "lookup" and os.path.exists(made) else None)
         self._engine = None
 

@@ -16,7 +16,8 @@ from scriptorium.manuscripts import catalogue as manuscripts
 from scriptorium.texts.library import group_of, work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
-from scriptorium.ui.theme import BG, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton, entry
+from scriptorium.ui.theme import (BG, F_SMALL, F_UI, MONO_FAMILY, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton,
+                                  entry, ui_font, ui_semibold)
 
 WORDS_PER_BYTE = 1 / 16          # rough size of a TEI file per word, for catalog estimates
 
@@ -47,7 +48,7 @@ class ImportDialog:
 
         self.only_picked = bool(urns)          # re-reading: show just those texts
         heading = (f"Re-read {len(urns)} text{'s' if len(urns) != 1 else ''}" if urns else "Import texts")
-        self.heading = tk.Label(top, text=heading, bg=BG, fg=TEXT, font=("Segoe UI Semibold", 14), anchor="w")
+        self.heading = tk.Label(top, text=heading, bg=BG, fg=TEXT, font=ui_semibold(14), anchor="w")
         self.heading.grid(row=0, column=0, sticky="ew")
         tk.Label(top, text="; ".join(UI[l].sources for l in langs) + ". Each text is downloaded from GitHub and "
                            "every word is matched to its dictionary headword. Levels run from 1 (easiest) to "
@@ -67,7 +68,7 @@ class ImportDialog:
         bar = tk.Frame(top, bg=BG)
         bar.grid(row=3, column=0, sticky="ew", pady=(0, 8))
         self.search = entry(bar, width=30)
-        self.search.configure(font=("Segoe UI", 11))
+        self.search.configure(font=ui_font(11))
         self.search.pack(side="left", ipady=4, ipadx=6)
         self.search.bind("<KeyRelease>", lambda e: self._fill())
         tk.Label(bar, text="author, title or URN · " + ", ".join(LANG_NAMES[l] for l in langs) + " or English",
@@ -116,7 +117,7 @@ class ImportDialog:
                  wraplength=int(460 * s), justify="left").pack(anchor="w", pady=(0, 10))
         FlatButton(self.no_catalog, "Download the catalog", self.fetch_catalog, kind="primary").pack(anchor="w")
 
-        self.log = tk.Text(top, height=5, bg=SURFACE, fg=TEXT_DIM, relief="flat", font=("Consolas", 9),
+        self.log = tk.Text(top, height=5, bg=SURFACE, fg=TEXT_DIM, relief="flat", font=(MONO_FAMILY, 9),
                            padx=8, pady=6, highlightthickness=0, wrap="none", state="disabled")
         self.log.grid(row=5, column=0, sticky="ew", pady=(10, 0))
 

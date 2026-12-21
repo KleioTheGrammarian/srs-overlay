@@ -32,11 +32,12 @@ from scriptorium.texts.scansion import TextMetres
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
+from scriptorium.ui.platform import bind_right_click, bind_shortcut
 from scriptorium.ui.reader_dialogs import PreReadDialog
 from scriptorium.ui.scansion_strips import ScansionStrips
 from scriptorium.ui.text_words import SELECT_BG, TextWords, word_at
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton, menu)
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton,
+                                  menu, ui_font, ui_semibold)
 from scriptorium.ui.word_panel import WordPanel
 
 DRAG_BG = "#51459A"             # what's selected by dragging
@@ -91,11 +92,11 @@ class Reader(TextWords):
             top.bind(key, lambda e: self._nav_key(e, -1))
         for key in ("<Right>", "<Next>"):
             top.bind(key, lambda e: self._nav_key(e, 1))
-        top.bind("<Control-equal>", lambda e: self.zoom(1))
-        top.bind("<Control-plus>", lambda e: self.zoom(1))
-        top.bind("<Control-minus>", lambda e: self.zoom(-1))
-        top.bind("<Control-g>", lambda e: self.line_box.box.focus_set())
-        top.bind("<Control-w>", lambda e: self.close())
+        bind_shortcut(top, "<Control-equal>", lambda e: self.zoom(1))
+        bind_shortcut(top, "<Control-plus>", lambda e: self.zoom(1))
+        bind_shortcut(top, "<Control-minus>", lambda e: self.zoom(-1))
+        bind_shortcut(top, "<Control-g>", lambda e: self.line_box.box.focus_set())
+        bind_shortcut(top, "<Control-w>", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.clear_selection())
 
         w, h = int(1320 * s), int(860 * s)
@@ -259,7 +260,7 @@ class Reader(TextWords):
             self.case_frame, self.case_colors[case],
             f"{CASE_NAMES[case].capitalize()}, and how many of the words below are in it. Words that have no case, "
             "or whose case isn't certain, are plain.") for case in LANGUAGES[self.lang].text.CASES}
-        self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=("Segoe UI", 9, "underline"))
+        self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=ui_font(9, "underline"))
         self.unrec_lbl.pack(side="left")
         self.unrec_lbl.bind("<Enter>", lambda e: self.status.config(
             text="Underlined: no dictionary has the headword the lemmatizer gave, so the word isn't "
@@ -324,7 +325,7 @@ class Reader(TextWords):
         t.bind("<Motion>", self._motion)
         t.bind("<Leave>", lambda e: self._set_hover(None))
         t.bind("<Button-1>", self._click)
-        t.bind("<Button-3>", self._right_click)
+        bind_right_click(t, self._right_click)
         t.bind("<<Copy>>", self._copy_selected)
         self.strips = ScansionStrips(self, t)
         self._configure_text()
@@ -338,11 +339,11 @@ class Reader(TextWords):
         t.configure(tabs=(gutter, "right", gutter + int(16 * s), "left"))
         t.tag_configure("p", spacing3=int(size * 0.9 * s))
         t.tag_configure("l", lmargin2=gutter + int(16 * s), spacing3=0)
-        t.tag_configure("lnum", font=("Segoe UI", max(8, size - 7)), foreground=MUTED)
-        t.tag_configure("cite", font=("Segoe UI", max(8, size - 7)), foreground=MUTED, offset=int(size * 0.35 * s))
-        t.tag_configure("sp", font=("Segoe UI Semibold", max(9, size - 6)), foreground=ACCENT_HI,
+        t.tag_configure("lnum", font=ui_font(max(8, size - 7)), foreground=MUTED)
+        t.tag_configure("cite", font=ui_font(max(8, size - 7)), foreground=MUTED, offset=int(size * 0.35 * s))
+        t.tag_configure("sp", font=ui_semibold(max(9, size - 6)), foreground=ACCENT_HI,
                         spacing1=int(size * 0.8 * s))
-        t.tag_configure("spin", font=("Segoe UI Semibold", max(9, size - 6)), foreground=ACCENT_HI)
+        t.tag_configure("spin", font=ui_semibold(max(9, size - 6)), foreground=ACCENT_HI)
         t.tag_configure("head", font=(fam, size + 5, "bold"), spacing1=int(size * 0.6 * s),
                         spacing3=int(size * 0.9 * s))
         # every word has its level's tag and, if it's in a case, its case's; only one of the two kinds has
@@ -364,7 +365,7 @@ class Reader(TextWords):
         self.strips.measure(tkfont.Font(root=t, family=fam, size=size), gutter + int(16 * s))
         t.tag_configure("lscan", spacing1=0)
         # the newline ending a strip's row is set tiny, so the row is as tall as the strip
-        t.tag_configure("scanrow", font=("Segoe UI", 2), spacing1=int(size * 0.75 * s), spacing3=0)
+        t.tag_configure("scanrow", font=ui_font(2), spacing1=int(size * 0.75 * s), spacing3=0)
         t.tag_configure("glow", selectforeground="")        # the line gone to (line_box.py): under the next three
         t.tag_configure("hover", background=SURFACE_HI)
         t.tag_configure("selw", background=SELECT_BG)

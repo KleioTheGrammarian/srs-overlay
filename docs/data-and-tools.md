@@ -31,7 +31,8 @@ Python 3.12 (a python-build-standalone build), then uses **uv** (Astral's packag
 installer) to make OdyCy's environment and install spaCy and the OdyCy model there, at
 versions pinned to a set that works together. Python, uv and the model (from
 huggingface.co/chcaa/grc_odycy_joint_sm, at a fixed commit) are checked against their
-SHA-256; uv is deleted afterwards. Everything goes in `%LOCALAPPDATA%\Scriptorium`, and
+SHA-256; uv is deleted afterwards. Everything goes in `%LOCALAPPDATA%\Scriptorium` (on a Mac,
+`~/Library/Caches/Scriptorium`, with the Mac's own uv and Python), and
 nothing is added to PATH or the registry. It doesn't use `uv python install`, whose
 folder links (NTFS junctions) Windows refuses to follow in a program started by an
 installer ("untrusted mount point", os error 448).

@@ -16,10 +16,12 @@ from scriptorium.texts.quotes import Quote, found_words, narrow
 from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import DROP_BG, ShelfList
+from scriptorium.ui.platform import CTRL, bind_right_click
 from scriptorium.ui.quote_words import QuoteWords
 from scriptorium.ui.text_words import SELECT_BG, word_at
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, Chip, FlatButton, Flow, entry, greek_family, menu, placeholder, typed)
+                                  TEXT_DIM, Chip, FlatButton, Flow, entry, greek_family, menu, placeholder, typed,
+                                  ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -120,7 +122,7 @@ class QuoteDetails:
             lbl.grid(row=row, column=0, sticky="ew")
             return lbl
 
-        self.title = label(0, fg=TEXT, font=("Segoe UI Semibold", 13))
+        self.title = label(0, fg=TEXT, font=ui_semibold(13))
         self.place = label(1, fg=ACCENT_HI, font=F_SMALL_BOLD)
         self.about = label(2, fg=TEXT_DIM, font=F_SMALL)
         wrap = self.wrap = tk.Frame(d, bg=SURFACE)
@@ -140,7 +142,7 @@ class QuoteDetails:
         t.bind("<Motion>", lambda e: self._point(word_at(t, e.x, e.y, self.quote.words) if self.quote else None))
         t.bind("<Leave>", lambda e: self._point(None))
         t.bind("<ButtonRelease-1>", self._click)
-        t.bind("<Button-3>", self._right_click)
+        bind_right_click(t, self._right_click)
         t.bind("<Escape>", lambda e: self.close_word())
         sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
         sb.grid(row=0, column=1, sticky="ns")
@@ -368,7 +370,7 @@ class QuotesTab:
         wrap.columnconfigure(0, weight=1)
         self.list = QuoteList(self, wrap)
         self.empty = tk.Frame(wrap, bg=SURFACE, padx=int(24 * s), pady=int(20 * s))
-        self.empty_title = tk.Label(self.empty, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 12))
+        self.empty_title = tk.Label(self.empty, bg=SURFACE, fg=TEXT, font=ui_semibold(12))
         self.empty_title.pack(anchor="w")
         self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
                                   wraplength=int(420 * s))
@@ -381,7 +383,7 @@ class QuotesTab:
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         self.search = entry(bar, width=24)
         self.search.grid(row=0, column=0, sticky="ew", ipady=5, ipadx=6)
-        placeholder(self.search, "Search  (Ctrl+F)")
+        placeholder(self.search, f"Search  ({CTRL}+F)")
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
 

@@ -33,3 +33,10 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
 To get rid of the SmartScreen warning, sign `Scriptorium.exe` and the installer with a
 code-signing certificate (Microsoft's Trusted Signing is the cheapest) before
 publishing.
+
+## The Mac app
+
+On a Mac, `python3.14 packaging/build_mac.py` makes `Scriptorium-<version>-mac-<arch>.dmg` from the same
+spec, with the same self-test; docs/mac.md says how, and how to sign it. Without a Mac, GitHub's Macs can
+build it (`.github/workflows/mac.yml`: Actions → mac → Run workflow, or publishing a release). No Mac version
+has been built yet.

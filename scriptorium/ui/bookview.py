@@ -11,8 +11,9 @@ from tkinter import ttk
 from scriptorium.lang.greek import beta_to_unicode, nfc
 from scriptorium.lang.languages import bare, lang_of, match_key
 from scriptorium.lang.latin import LATIN_WORD
+from scriptorium.ui.platform import notches, shortcut_held
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, LINE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton)
+                                  FlatButton, ui_font, ui_semibold)
 
 GOLD = "#E9CF8C"             # translations
 HIT_BG = "#5A4A1C"           # search hits
@@ -118,7 +119,7 @@ class LinkText:
         wrap = self.frame = tk.Frame(parent, bg=bg)
         wrap.rowconfigure(0, weight=1)
         wrap.columnconfigure(0, weight=1)
-        base = styles.get("", {}).get("font", ("Segoe UI", 11))
+        base = styles.get("", {}).get("font", ui_font(11))
         t = self.t = tk.Text(wrap, wrap="word", bg=bg, fg=TEXT_DIM, relief="flat", bd=0,
                              padx=int(padx * s), pady=int(pady * s), highlightthickness=0, cursor="arrow",
                              insertwidth=0, selectbackground=ACCENT, selectforeground="#FFFFFF",
@@ -128,7 +129,7 @@ class LinkText:
         sb.grid(row=0, column=1, sticky="ns")
         self.xsb = ttk.Scrollbar(wrap, orient="horizontal", command=t.xview)   # only for wide tables
         t.configure(yscrollcommand=sb.set, xscrollcommand=self._xset)
-        t.bind("<Shift-MouseWheel>", lambda e: (t.xview_scroll(-int(e.delta / 120) * 4, "units"), "break")[1])
+        t.bind("<Shift-MouseWheel>", lambda e: (t.xview_scroll(-int(notches(e)) * 4, "units"), "break")[1])
         self.fonts: dict[str, tkfont.Font] = {}
         for name, cfg in styles.items():
             t.tag_configure("s_" + name, **cfg)
@@ -333,7 +334,7 @@ class LinkText:
 
     def _key(self, e):
         t = self.t
-        if e.state & 4 and e.keysym.lower() in ("c", "a"):
+        if shortcut_held(e) and e.keysym.lower() in ("c", "a"):
             if e.keysym.lower() == "a":
                 t.tag_add("sel", "1.0", "end")
                 return "break"
@@ -351,25 +352,24 @@ class LinkText:
 
 def grammar_styles(fam: str, s: float, less: int = 0) -> dict[str, dict]:
     """A grammar page's styles; less: that many points smaller, for a narrow panel."""
-    ui, semi = "Segoe UI", "Segoe UI Semibold"
     return {
-        "": {"font": (ui, 11 - less), "foreground": TEXT_DIM},
+        "": {"font": ui_font(11 - less), "foreground": TEXT_DIM},
         "g": {"font": (fam, 13 - less), "foreground": TEXT},
         "gb": {"font": (fam, 13 - less, "bold"), "foreground": TEXT},
         "la": {"font": (fam, 12 - less, "italic"), "foreground": TEXT},
         "lab": {"font": (fam, 12 - less, "bold"), "foreground": TEXT},
-        "b": {"font": (semi, 11 - less), "foreground": TEXT},
-        "i": {"font": (ui, 11 - less, "italic"), "foreground": TEXT_DIM},
-        "tr": {"font": (ui, 11 - less, "italic"), "foreground": GOLD},
-        "c": {"font": (ui, 9), "foreground": MUTED},
-        "num": {"font": (semi, 11 - less), "foreground": ACCENT_HI},
-        "r": {"font": (ui, 11 - less), "foreground": ACCENT_HI, "underline": True},
+        "b": {"font": ui_semibold(11 - less), "foreground": TEXT},
+        "i": {"font": ui_font(11 - less, "italic"), "foreground": TEXT_DIM},
+        "tr": {"font": ui_font(11 - less, "italic"), "foreground": GOLD},
+        "c": {"font": ui_font(9), "foreground": MUTED},
+        "num": {"font": ui_semibold(11 - less), "foreground": ACCENT_HI},
+        "r": {"font": ui_font(11 - less), "foreground": ACCENT_HI, "underline": True},
         "x": {"foreground": ACCENT_HI, "underline": True},
-        "crumb": {"font": (ui, 9), "foreground": MUTED, "spacing3": int(6 * s)},
-        "h0": {"font": (semi, 19 - 4 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(10 * s)},
-        "h1": {"font": (semi, 16 - 3 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(8 * s)},
-        "h2": {"font": (semi, 14 - 2 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(8 * s)},
-        "h3": {"font": (semi, 12 - less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(6 * s)},
+        "crumb": {"font": ui_font(9), "foreground": MUTED, "spacing3": int(6 * s)},
+        "h0": {"font": ui_semibold(19 - 4 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(10 * s)},
+        "h1": {"font": ui_semibold(16 - 3 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(8 * s)},
+        "h2": {"font": ui_semibold(14 - 2 * less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(8 * s)},
+        "h3": {"font": ui_semibold(12 - less), "foreground": TEXT, "spacing1": int(4 * s), "spacing3": int(6 * s)},
     }
 
 
@@ -465,7 +465,7 @@ class WordPopup:
             lbl.pack(anchor="w")
             lbl.bind("<ButtonRelease-1>", lambda e, w=lemma: (self.close(), open_dict(w, None)))
             if gloss:
-                tk.Label(row, text=gloss, bg=bg, fg=GOLD, font=("Segoe UI", 10), anchor="w",
+                tk.Label(row, text=gloss, bg=bg, fg=GOLD, font=ui_font(10), anchor="w",
                          justify="left", wraplength=wl).pack(anchor="w")
         if choices:
             btns = tk.Frame(inner, bg=bg)
@@ -566,7 +566,7 @@ class VirtualList:
             self._show(self.off + int(args[1]) * (self.rows if args[2] == "pages" else 1))
 
     def _wheel(self, e):
-        self._show(self.off - int(e.delta / 120) * 3)
+        self._show(self.off - int(notches(e)) * 3)
         return "break"
 
     def _clicked(self, e):
@@ -612,11 +612,11 @@ def shelf_card(parent, s: float, title: str, byline: str, about: str, details: s
     """One book on a bookshelf page. buttons: [(text, command, kind)]."""
     card = tk.Frame(parent, bg=SURFACE, padx=int(20 * s), pady=int(16 * s))
     card.columnconfigure(0, weight=1)
-    tk.Label(card, text=title, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 14), anchor="w"
+    tk.Label(card, text=title, bg=SURFACE, fg=TEXT, font=ui_semibold(14), anchor="w"
              ).grid(row=0, column=0, sticky="w")
-    tk.Label(card, text=byline, bg=SURFACE, fg=MUTED, font=("Segoe UI", 10), anchor="w"
+    tk.Label(card, text=byline, bg=SURFACE, fg=MUTED, font=ui_font(10), anchor="w"
              ).grid(row=1, column=0, sticky="w")
-    ab = tk.Label(card, text=about, bg=SURFACE, fg=TEXT_DIM, font=("Segoe UI", 10), anchor="w",
+    ab = tk.Label(card, text=about, bg=SURFACE, fg=TEXT_DIM, font=ui_font(10), anchor="w",
                   justify="left")
     ab.grid(row=2, column=0, sticky="ew", pady=(int(8 * s), 0))
     ab.bind("<Configure>", lambda e: ab.config(wraplength=max(200, e.width - 4)))
@@ -638,12 +638,12 @@ def book_styles(root, s: float):
     st.configure("Horizontal.TScrollbar", background=SURFACE_HI, troughcolor=SURFACE, bordercolor=SURFACE,
                  arrowcolor=MUTED, lightcolor=SURFACE_HI, darkcolor=SURFACE_HI, gripcount=0)
     st.configure("Book.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT_DIM,
-                 rowheight=int(26 * s), font=("Segoe UI", 10), indent=int(14 * s), borderwidth=0)
+                 rowheight=int(26 * s), font=ui_font(10), indent=int(14 * s), borderwidth=0)
     st.map("Book.Treeview", background=[("selected", SURFACE_HI)], foreground=[("selected", TEXT)])
     st.layout("Book.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
 
 
-def chip(parent, text: str, command, bg=SURFACE, font=("Segoe UI Semibold", 9), s: float = 1.0) -> tk.Label:
+def chip(parent, text: str, command, bg=SURFACE, font=ui_semibold(9), s: float = 1.0) -> tk.Label:
     """A small button that can be lit, such as the one for each dictionary. set_chip() lights it."""
     c = tk.Label(parent, text=text, bg=bg, fg=MUTED, font=font, cursor="hand2", padx=int(10 * s), pady=int(4 * s))
     c._bg = bg

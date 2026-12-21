@@ -7,6 +7,7 @@ import unicodedata
 from typing import TYPE_CHECKING
 
 from scriptorium.lang import meter
+from scriptorium.ui.platform import notches
 from scriptorium.ui.theme import ACCENT_HI, BG, WARN, mix
 
 if TYPE_CHECKING:
@@ -158,6 +159,6 @@ class ScansionStrips:
             c.create_line(cx - 2, 0, cx - 2, h, fill=WARN, width=max(1, round(s)))
             c.create_line(cx + 1, 0, cx + 1, h, fill=WARN, width=max(1, round(s)))
         # the strip mustn't stop the text scrolling under the mouse
-        c.bind("<MouseWheel>", lambda e: (t.yview_scroll(int(-e.delta / 120) * 4, "units"), "break")[1])
+        c.bind("<MouseWheel>", lambda e: (t.yview_scroll(int(-notches(e)) * 4, "units"), "break")[1])
         self._scan_canvases.append(c)
         return c

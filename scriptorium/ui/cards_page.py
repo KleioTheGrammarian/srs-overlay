@@ -10,9 +10,10 @@ from typing import TYPE_CHECKING
 from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap, recall_chance
 from scriptorium.core.store import pretty_deck, short_deck
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
+from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, OFF_FG, ON_COLOR, RATING_COLORS,
                                   SURFACE, SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, entry, placeholder, text_box,
-                                  typed)
+                                  typed, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -58,7 +59,7 @@ class CardsPage:
         bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(14 * s), int(10 * s)))
         self.search = entry(bar, width=28)
         self.search.pack(side="left", ipady=5, ipadx=6)
-        placeholder(self.search, "Search  (Ctrl+F)")
+        placeholder(self.search, f"Search  ({CTRL}+F)")
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
         chips = tk.Frame(bar, bg=BG)
@@ -96,7 +97,7 @@ class CardsPage:
         self.tree.bind("<Delete>", lambda e: self.delete())
         self.tree.bind("<Button-1>", self._click)
         self.tree.bind("<space>", lambda e: (self.toggle_selected(), "break")[1])
-        self.empty = tk.Label(table, bg=SURFACE, fg=MUTED, font=("Segoe UI", 10, "italic"))
+        self.empty = tk.Label(table, bg=SURFACE, fg=MUTED, font=ui_font(10, "italic"))
 
         self.editor = Editor(self, f)
         self.editor.frame.grid(row=2, column=1, sticky="nsew", padx=(int(14 * s), 0))
@@ -252,7 +253,7 @@ class Editor:
         f.rowconfigure(0, weight=1)
         self.loaded = None
 
-        self.empty = tk.Label(f, text="Select a card to edit it.\nShift- or Ctrl-click to "
+        self.empty = tk.Label(f, text=f"Select a card to edit it.\nShift- or {CTRL}-click to "
                               "select several.", bg=SURFACE, fg=MUTED, font=F_UI, justify="center")
 
         # single card
@@ -281,14 +282,14 @@ class Editor:
             box.grid(row=row + 3, column=0, sticky="ew", pady=(3, 8))
             self.images[side].paste_into(box)
         self.front, self.back = boxes["front"], boxes["back"]
-        self.front.configure(font=("Segoe UI", 12))
+        self.front.configure(font=ui_font(12))
         row = tk.Frame(one, bg=SURFACE)
         row.grid(row=11, column=0, sticky="ew")
         btns = tk.Frame(row, bg=SURFACE)
         btns.pack(fill="x")
         self.save_btn = FlatButton(btns, "Save", self.save, kind="primary", pady=4)
         self.save_btn.pack(side="left")
-        self.status = tk.Label(btns, text="Ctrl+S", bg=SURFACE, fg=MUTED, font=F_SMALL)
+        self.status = tk.Label(btns, text=f"{CTRL}+S", bg=SURFACE, fg=MUTED, font=F_SMALL)
         self.status.pack(side="left", padx=(10, 0))
         # every sentence in your texts with the card's word in it (places_window.py)
         self.find_btn = FlatButton(btns, "Find in texts", self.find_in_texts, pady=4)
@@ -299,9 +300,9 @@ class Editor:
                                   wraplength=int(290 * s))
         self.find_unit, self.find_why = "", ""
         for w in (self.front, self.back):
-            w.bind("<Control-s>", lambda e: (self.save(), "break")[1])
+            bind_shortcut(w, "<Control-s>", lambda e: (self.save(), "break")[1])
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
-        self.deck.bind("<Control-s>", lambda e: (self.save(), "break")[1])
+        bind_shortcut(self.deck, "<Control-s>", lambda e: (self.save(), "break")[1])
 
         self.info = tk.Frame(one, bg=SURFACE)
         self.info.grid(row=12, column=0, sticky="ew", pady=(14, 0))
@@ -319,7 +320,7 @@ class Editor:
         # several cards
         many = self.many = tk.Frame(f, bg=SURFACE)
         many.columnconfigure(0, weight=1)
-        self.many_lbl = tk.Label(many, bg=SURFACE, fg=TEXT, font=("Segoe UI Semibold", 12), anchor="w")
+        self.many_lbl = tk.Label(many, bg=SURFACE, fg=TEXT, font=ui_semibold(12), anchor="w")
         self.many_lbl.grid(row=0, column=0, sticky="ew")
         tk.Label(many, text="Move to deck", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(
             row=1, column=0, sticky="w", pady=(14, 0))
@@ -362,7 +363,7 @@ class Editor:
                 or self.deck.get().strip() != deck or self.pictures() != pics or self.own_images() != imgs)
 
     def _dirty_hint(self):
-        self.status.config(text="Unsaved changes" if self.is_dirty() else "Ctrl+S",
+        self.status.config(text="Unsaved changes" if self.is_dirty() else f"{CTRL}+S",
                            fg=TEXT if self.is_dirty() else MUTED)
 
     def load(self, ids: list[int], keep_dirty: bool = False):

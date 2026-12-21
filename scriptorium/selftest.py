@@ -5,19 +5,18 @@ LOCALAPPDATA pointing at empty folders, so it starts like a brand-new copy. It o
 the app with its windows invisible, checks the welcome window comes up, shows every
 page, a saved quote, the credits, the Find in texts window (for a card, and for a grammar's section) and
 the manuscript window (with no network: a text it has no manuscript of), checks Pillow
-shows pictures and the manuscript list and its marks files came along, makes sure every
+shows pictures, websites' certificates can be checked (on a Mac, with the ones the app carries) and the
+manuscript list and its marks files came along, makes sure every
 tool's code is in the build, runs three tools the way the app
 does (in the background, reading what they print), and writes report.json and a
 picture of each page into <folder>. Given folders that have the dictionaries and OdyCy or
 LatinCy, it has the Production page check a sentence too (the checks that expect a
 brand-new copy, such as the welcome window's, fail then). Nothing is written to the
-registry. Exit code 0
-means every check passed.
+registry, or on a Mac to the launch agents. Exit code 0
+means every check passed. (On a Mac it takes no pictures: they're taken with Windows' own functions.)
 """
 from __future__ import annotations
 
-import ctypes
-import ctypes.wintypes as wt
 import importlib
 import json
 import os
@@ -58,10 +57,15 @@ def run(out: str) -> int:
 
 def _run(out, report, check):
     import tkinter as tk
-    import winreg
-    # never the registry: record what would have been written
-    winreg.SetValueEx = lambda k, name, r, t, value: report["registry_writes"].append(["set", name, value])
-    winreg.DeleteValue = lambda k, name: report["registry_writes"].append(["delete", name])
+
+    from scriptorium import startup
+    # never the registry or a launch agent: record what would have been written
+    startup.write_entry = lambda command: report["registry_writes"].append(["set", startup.RUN_NAME, command])
+    startup.delete_entry = lambda name=startup.RUN_NAME: report["registry_writes"].append(["delete", name])
+    if sys.platform == "win32":             # (and if anything else wrote to the registry)
+        import winreg
+        winreg.SetValueEx = lambda k, name, r, t, value: report["registry_writes"].append(["set", name, value])
+        winreg.DeleteValue = lambda k, name: report["registry_writes"].append(["delete", name])
     orig_init = tk.Toplevel.__init__
 
     def invisible(self, *a, **k):
@@ -70,8 +74,8 @@ def _run(out, report, check):
 
     tk.Toplevel.__init__ = invisible
 
-    from scriptorium.ui import win32 as w32
-    w32.set_dpi_aware()
+    from scriptorium.ui.platform import system
+    system.set_dpi_aware()
     from scriptorium import app as appmod
     from scriptorium.ui import setup_window as firstrun
     from scriptorium import paths
@@ -181,16 +185,34 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"Pillow is in the build and shows pictures: {traceback.format_exc()}")
 
+    try:                                 # what downloads check websites against (no network here)
+        import ssl
+        loaded = ssl.create_default_context().cert_store_stats()["x509_ca"]
+        cafile = ssl.get_default_verify_paths().cafile          # (None if the file isn't there)
+        check(loaded > 0 or cafile, f"websites' certificates can be checked ({loaded} loaded"
+                                    + (f", from {os.path.basename(cafile)})" if cafile else ")"))
+    except Exception:  # noqa: BLE001
+        check(False, f"websites' certificates can be checked: {traceback.format_exc()}")
+
     try:                                 # the manuscript window, for a text the list doesn't have
         from scriptorium.ui import manuscript_window as manuscript
         win = manuscript.ManuscriptWindow.show(a, "urn:cts:greekLit:tlg9999.tlg999")
         win.top.geometry("700x800+40+40")
-        pump(0.8)
-        said = [c.cget("text") for c in (win._msg_box.winfo_children() if win._msg_box else ())]
-        _capture(win.top, os.path.join(out, "manuscript.png"), pump)
-        check(win.top.winfo_exists() and said == ["No manuscript of this text is listed."],
+
+        def message() -> list[str]:
+            box = win._msg_box
+            return [c.cget("text") for c in box.winfo_children()] if box is not None and box.winfo_exists() else []
+
+        said, t0 = [], time.time()
+        while said != ["No manuscript of this text is listed."] and time.time() - t0 < 5:   # (a slow computer)
+            pump(0.2)
+            said = message() if win.top.winfo_exists() else ["the window closed itself"]
+        if win.top.winfo_exists():
+            _capture(win.top, os.path.join(out, "manuscript.png"), pump)
+        check(said == ["No manuscript of this text is listed."],
               f"the manuscript window opens ({'; '.join(said) or 'nothing said'})")
-        win.close()
+        if win.top.winfo_exists():
+            win.close()
     except Exception:  # noqa: BLE001
         check(False, f"the manuscript window opens: {traceback.format_exc()}")
 
@@ -268,8 +290,13 @@ def _run(out, report, check):
 
 
 def _capture(win, path, pump):
-    """A picture of a window, even an invisible one (PrintWindow), as a PNG."""
-    from scriptorium.ui import win32 as w32
+    """A picture of a window, even an invisible one (PrintWindow), as a PNG. Only on Windows."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    import ctypes.wintypes as wt
+
+    from scriptorium.ui.platform import system
     user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
     for f, r, args in [(user32.GetWindowDC, ctypes.c_void_p, [wt.HWND]),
                        (user32.ReleaseDC, ctypes.c_int, [wt.HWND, ctypes.c_void_p]),
@@ -282,7 +309,7 @@ def _capture(win, path, pump):
                        (gdi32.DeleteObject, wt.BOOL, [ctypes.c_void_p]),
                        (gdi32.DeleteDC, wt.BOOL, [ctypes.c_void_p])]:
         f.restype, f.argtypes = r, args
-    hwnd = w32.top_hwnd(win)
+    hwnd = system.handle(win)
     pump(0.3)
     r = wt.RECT()
     user32.GetWindowRect(hwnd, ctypes.byref(r))
