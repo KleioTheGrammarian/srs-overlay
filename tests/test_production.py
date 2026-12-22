@@ -67,7 +67,7 @@ class RulesTest(Folder):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.readers = {lang: reading.SentenceBuilder(lang, cls.dir) for lang in ("grc", "la")}
+        cls.readers = {lang: reading.BUILDERS[lang](cls.dir) for lang in ("grc", "la")}
         cls.tokens = {(lang, t): toks for lang in ("grc", "la") for t, toks in DATA[lang]}
 
     @classmethod

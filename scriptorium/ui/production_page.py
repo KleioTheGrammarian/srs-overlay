@@ -20,8 +20,7 @@ from tkinter import messagebox
 from scriptorium.grammar import links as grammar_links
 from scriptorium.jobs.models import check_model, model_ok, nlp_python
 from scriptorium.lang.greek import GREEK_LETTER, WORD_RE, beta_to_unicode, nfc
-from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, match_key
-from scriptorium.lang.latin import LATIN_WORD
+from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, match_key, word_re
 from scriptorium.production import (accents as production_accents, gloss as production_gloss, model,
                                     words as production_words)
 from scriptorium.production.sentence_reader import SentenceReader
@@ -376,7 +375,7 @@ class ProductionPage:
         """Beta Code as the Greek it stands for, while it's typed."""
         self._beta_job = None
         text = self.text()
-        show = from_beta(text) if self.lang == "grc" and re.search("[A-Za-z]", text) else ""
+        show = from_beta(text) if LANGUAGES[self.lang].beta_code and re.search("[A-Za-z]", text) else ""
         self.beta.config(text=show)
         if show:
             self.beta.grid()
@@ -407,7 +406,7 @@ class ProductionPage:
         for w in self.accents.winfo_children():
             w.destroy()
         self.chips = []
-        if self.lang != "grc" or not self.options:
+        if not self.options:
             self.accents.config(height=1)
             return
         for m in WORD_RE.finditer(self.text()):
@@ -472,10 +471,9 @@ class ProductionPage:
         if self._built != f"{self.lang}:":
             return
         text = self.text()
-        if self.lang == "grc":
+        if LANGUAGES[self.lang].beta_code:
             text = from_beta(text)
-        words = WORD_RE if self.lang == "grc" else LATIN_WORD
-        if not words.search(text):
+        if not word_re(self.lang).search(text):
             self.status.config(text=f"Write something in {LANG_NAMES[self.lang]} first.", fg=TEXT_DIM)
             self.box.focus_set()
             return
@@ -516,8 +514,7 @@ class ProductionPage:
             return
         self.status.config(text="")
         if got.missing:
-            self._blank("The table of Greek word forms isn't there yet. It's made along with your first Greek text: "
-                        "import one on the Library page, then come back.")
+            self._blank(UI[self.lang].no_forms)
             return
         for c in got.choices:
             self.options[bare(c.form)] = c.options
@@ -649,7 +646,7 @@ class ProductionPage:
         """A word's meaning for the gloss, or nothing if no dictionary has one."""
         if w.pos == "PROPN" and not self.app.lexicon.known(w.lemma):
             return "(a name)"
-        if self.lang == "grc" and bare(w.lemma) == "τισ" and w.key not in production_words.INTERROGATIVE:
+        if bare(w.lemma) == "τισ" and w.key not in production_words.INTERROGATIVE:
             return "someone, something"             # the dictionary has τίς and τις together
         return self.app.lexicon.gloss(w.lemma) or ""
 
@@ -803,7 +800,7 @@ class ProductionPage:
     def save(self):
         """Save what's in the box, in place of the saved sentence it came from if it did."""
         text = self.text().strip()
-        if self.lang == "grc":
+        if LANGUAGES[self.lang].beta_code:
             text = from_beta(text)
         if not text:
             self.status.config(text="There's nothing to save yet.", fg=TEXT_DIM)

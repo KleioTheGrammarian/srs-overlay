@@ -40,32 +40,44 @@ class Language:
     file_code: str                  # in its texts' file names: tlg0059.tlg002.perseus-<code>2.xml
     grammar: str                    # the grammar its texts are linked to (grammar/books.py)
     model: Model
+    # a word with none of the other languages' letters in it counts as this one's: English and numbers too. For just
+    # one language, whose letters are English's
+    any_letters: bool
+    beta_code: bool                 # can it be typed in Beta Code? (greek.beta_to_unicode turns it into Greek)
+    # a headword with a capital is a name, whatever the model says. Not if the model gives other words one too
+    capital_is_name: bool
+    # a word in a text has every form its tables say it can be. Otherwise it has one: the model's, or, when the word
+    # can't be that, what the tables say
+    many_forms: bool
 
 
 GREEK = Language("grc", "Greek", "Ancient Greek", greek, "greekLit", "grc", "smyth",
-                 Model("OdyCy", "odycy", ("grc_odycy_joint_sm",), nlp_venv, 320))
+                 Model("OdyCy", "odycy", ("grc_odycy_joint_sm",), nlp_venv, 320),
+                 any_letters=False, beta_code=True, capital_is_name=True, many_forms=False)
 LATIN = Language("la", "Latin", "Latin", latin, "latinLit", "lat", "ag",
-                 Model("LatinCy", "latincy", ("la_core_web_md", "la_core_web_lg", "la_core_web_sm"), latin_venv, 280))
+                 Model("LatinCy", "latincy", ("la_core_web_md", "la_core_web_lg", "la_core_web_sm"), latin_venv, 280),
+                 any_letters=True, beta_code=False, capital_is_name=False, many_forms=True)      # LatinCy: Regina
 
 LANGUAGES = {l.code: l for l in (GREEK, LATIN)}             # in the order the app shows them
 LANG_NAMES = {l.code: l.name for l in LANGUAGES.values()}
-# a word in none of the others' letters counts as Latin: English and punctuation do too
-_LETTERS = [(l.code, l.text.LETTER.search) for l in LANGUAGES.values() if l is not LATIN]
+_LETTERS = [(l.code, l.text.LETTER.search) for l in LANGUAGES.values() if not l.any_letters]
+ANY_LETTERS = next(l.code for l in LANGUAGES.values() if l.any_letters)
+UNSAID = GREEK.code                 # the language of a text whose name doesn't say, as in the first versions
 
 
 def lang_of(word: str) -> str:
-    """'grc' for a word in Greek letters, 'la' for one in Latin letters."""
+    """'grc' for a word in Greek letters, 'la' for one in Latin letters, or in none: English and numbers too."""
     for code, found in _LETTERS:
         if found(word):
             return code
-    return LATIN.code
+    return ANY_LETTERS
 
 
 def lang_of_card(front: str, back: str) -> str:
     """The language a card is about: its front's, or, when that's in English, that of the word its back begins with
     (horse / ὁ ἵππος). A card in none of the others' letters counts as Latin, whatever it's about."""
     lang = lang_of(front)
-    return lang if lang != LATIN.code else lang_of(next((c for c in back if c.isalpha()), ""))
+    return lang if lang != ANY_LETTERS else lang_of(next((c for c in back if c.isalpha()), ""))
 
 
 def lang_of_urn(urn: str) -> str:
@@ -73,7 +85,7 @@ def lang_of_urn(urn: str) -> str:
     for l in LANGUAGES.values():
         if f":{l.namespace}:" in (urn or ""):
             return l.code
-    return GREEK.code
+    return UNSAID
 
 
 def word_re(lang: str):

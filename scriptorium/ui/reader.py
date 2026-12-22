@@ -29,7 +29,7 @@ from scriptorium.texts import old_copies, translations
 from scriptorium.texts.moves import moves, page_now
 from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
-from scriptorium.texts.scansion import TextMetres
+from scriptorium.texts.scansion import text_metres
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
@@ -115,7 +115,7 @@ class Reader(TextWords):
     def _set_out(self):
         """What follows from the whole text: whether it's verse, its metres, and what each page covers."""
         self.verse = is_verse(self.passages)
-        self.metres = TextMetres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page])
+        self.metres = text_metres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page])
         self._places = None                          # where each passage and section starts
         self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
 
@@ -428,7 +428,7 @@ class Reader(TextWords):
         of = str(len(self.pages))
         self.page_lbl.config(text=f"{n + 1} / {of}", width=2 * len(of) + 2)     # as wide as it gets: nothing moves
         self.render()
-        if self.metres and self.lang == "la":
+        if self.metres and self.metres.by_page:
             self.metre_lbl.config(text=self.metres.describe(self.pages[self.page]))      # the poems on this page
         if changed:
             if remember:

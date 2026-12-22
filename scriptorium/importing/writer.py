@@ -8,7 +8,7 @@ from collections import Counter
 from scriptorium.importing.lemmatizers import Lookup
 from scriptorium.importing.tei import PARSER
 from scriptorium.lang.greek import nfc
-from scriptorium.lang.languages import lang_of_urn, match_key, word_re
+from scriptorium.lang.languages import LANGUAGES, lang_of_urn, match_key, word_re
 from scriptorium.lang.tis import SOMEONE
 from scriptorium.texts import mend, schema
 from scriptorium.texts.moves import moves, page_now
@@ -112,7 +112,7 @@ class LibraryWriter:
                    (urn, meta["author"], meta["title"], edition, source, n_tokens, engine,
                     time.time(), meta.get("author_grc", ""), meta.get("title_grc", ""),
                     meta.get("grade_info"), PARSER))
-        if lang_of_urn(urn) == "grc":
+        if LANGUAGES[lang_of_urn(urn)].capital_is_name:
             mend.capitals(db, urn)
         db.commit()
         return n_tokens

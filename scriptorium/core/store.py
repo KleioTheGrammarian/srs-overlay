@@ -16,7 +16,7 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass, fields
 
-from scriptorium.core import scheduler
+from scriptorium.core import fitting, scheduler
 from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY, CardState, day_start_after
 from scriptorium.lang.languages import LANGUAGES, lang_of_card
 
@@ -178,6 +178,7 @@ DEFAULT_SETTINGS = {
     "auto_backup": "1",         # 1 = copy the cards once a day, if they've changed (backups.py)
     "retention": "90",          # % chance of recall a card's next gap is aimed at
     "scheduler": "",            # scheduler.VERSION the cards were last worked out with
+    "own_schedule": "",         # the schedule fitted to your answers (fitting.to_text; "" = the standard one)
 }
 
 STATE_FIELDS = [f.name for f in fields(CardState)]
@@ -272,6 +273,7 @@ class Store:
             # 1 = marked as forgotten (forget()), not answered: the statistics leave it out
             self.db.execute("ALTER TABLE reviews ADD COLUMN marked INTEGER NOT NULL DEFAULT 0")
         self.version = 0              # bumped on every change, so caches know to refresh
+        self._memory = ("", scheduler.STANDARD)     # the own_schedule setting, and the memory it stands for
         self._commit()
         if self.setting("scheduler") != scheduler.VERSION:
             self._move_to_fsrs()
@@ -311,24 +313,19 @@ class Store:
 
     def replay_all(self) -> None:
         """Work out every card's state again from its answers. Only the answers
-        since a card was last reset count (`reps` counts those); earlier ones are
-        replayed on their own, just to fill in the history columns."""
-        retention, retry = self.retention(), self.setting_int("popup_minutes")
-        cards = {r["id"]: r for r in self.q("SELECT id, state, reps, interval FROM cards")}
-        answers = defaultdict(list)
-        for r in self.q("SELECT id, card_id, ts, rating FROM reviews ORDER BY card_id, ts, id"):
-            answers[r["card_id"]].append(r)
-        for cid, card in cards.items():
-            rows = answers.get(cid, [])
-            keep = 0 if card["state"] == "new" else min(card["reps"], len(rows))
-            if card["state"] != "new" and not rows:     # answered, but no history: guess
+        since a card was last reset count; earlier ones are replayed on their own,
+        just to fill in the history columns."""
+        retention, retry, memory = self.retention(), self.setting_int("popup_minutes"), self.memory()
+        for card, before_reset, since in answers_by_card(self.db):
+            cid = card["id"]
+            if card["state"] != "new" and not before_reset and not since:       # answered, but no history: guess
                 self.q("UPDATE cards SET stability=?, difficulty=? WHERE id=?",
                        (max(card["interval"], 1.0), 5.0, cid))
                 continue
-            for seg, live in ((rows[:len(rows) - keep], False), (rows[len(rows) - keep:], True)):
+            for seg, live in ((before_reset, False), (since, True)):
                 if not seg:
                     continue
-                final, trail = scheduler.replay([(r["ts"], r["rating"]) for r in seg], retention, retry, cid)
+                final, trail = scheduler.replay([(r["ts"], r["rating"]) for r in seg], retention, retry, cid, memory)
                 self.db.executemany(
                     "UPDATE reviews SET prev_state=?, stability=?, difficulty=? WHERE id=?",
                     [(before, after.stability, after.difficulty, r["id"])
@@ -359,6 +356,47 @@ class Store:
     def retention(self) -> float:
         """The chance of recall the scheduler aims each gap at (Settings)."""
         return min(scheduler.MAX_RETENTION, max(scheduler.MIN_RETENTION, self.setting_int("retention") / 100))
+
+    # the schedule: standard, or fitted to you ----------------------------
+    def memory(self) -> scheduler.Memory:
+        """The memory model the gaps come from: the standard one, or the one fitted to your answers."""
+        text = self.setting("own_schedule")
+        if text != self._memory[0]:
+            self._memory = (text, fitting.from_text(text)[0])
+        return self._memory[1]
+
+    def after_answer(self, card: Card, rating: int, now: float) -> CardState:
+        """A card's schedule after this answer, going by your settings. It doesn't save it: save_review() does."""
+        return scheduler.schedule(card.sched, rating, now, None, self.retention(), self.setting_int("popup_minutes"),
+                                  card.id, self.memory())
+
+    def previews(self, card: Card, now: float) -> dict[int, str]:
+        """When the card would come back after each rating: {7: "3 days"}."""
+        return scheduler.preview(card.sched, now, self.retention(), self.setting_int("popup_minutes"), card.id,
+                                 self.memory())
+
+    def recall_chance(self, card: Card, now: float) -> float | None:
+        """Your chance of remembering a card right now, or None for a new one."""
+        return scheduler.recall_chance(card.sched, now, self.memory())
+
+    def use_schedule(self, own: str) -> None:
+        """Go by this schedule from now on (fitting.to_text(), or "" for the standard one), and work out every card
+        you've studied again with it, so they all move to their new dates."""
+        try:
+            self.q("INSERT OR REPLACE INTO settings VALUES ('own_schedule', ?)", (own,))
+            self.replay_all()
+        except BaseException:
+            self.db.rollback()
+            raise
+        self._commit()
+
+    def due_with(self, memory: scheduler.Memory, now: float) -> int:
+        """How many studied cards would be due now with that memory (seen_due_count() is how many are)."""
+        retention, retry = self.retention(), self.setting_int("popup_minutes")
+        active = {r[0] for r in self.q(f"SELECT id FROM cards WHERE state != 'new' AND {ACTIVE}")}
+        return sum(scheduler.replay([(r["ts"], r["rating"]) for r in since], retention, retry, card["id"], memory
+                                    )[0].due <= now
+                   for card, _, since in answers_by_card(self.db) if since and card["id"] in active)
 
     def setting_int(self, key: str) -> int:
         """A setting as a whole number, or its default if what's saved isn't one."""
@@ -538,11 +576,11 @@ class Store:
 
     def regap_all(self) -> None:
         """Give every review card the gap the current retention aim asks for."""
-        retention = self.retention()
+        retention, memory = self.retention(), self.memory()
         sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
         rows = self.q("SELECT * FROM cards WHERE state = 'review'").fetchall()
         for r in rows:
-            new = scheduler.regap(CardState(**{k: r[k] for k in STATE_FIELDS}), retention, r["id"])
+            new = scheduler.regap(CardState(**{k: r[k] for k in STATE_FIELDS}), retention, r["id"], memory)
             self.q(f"UPDATE cards SET {sets} WHERE id=?", [getattr(new, k) for k in STATE_FIELDS] + [r["id"]])
         self._commit()
 
@@ -579,13 +617,12 @@ class Store:
         history marked, so the statistics, which count what you answered, leave it out. Returns what
         undo_forget() needs to put them back: (card id, its schedule before, the line added to its history)."""
         now = time.time() if now is None else now
-        retention, retry = self.retention(), self.setting_int("popup_minutes")
         undo = []
         for cid in card_ids:
             card = self.get(cid)
             if card is None or card.sched.state == "new":
                 continue
-            new = scheduler.schedule(card.sched, scheduler.FORGOT, now, None, retention, retry, cid)
+            new = self.after_answer(card, scheduler.FORGOT, now)
             undo.append((cid, card.sched, self._add_review(card, new, scheduler.FORGOT, marked=True)))
         self._commit()
         return undo
@@ -994,15 +1031,29 @@ class Store:
             w.writerows([tuple(r) for r in rows])
         return len(rows)
 
-    def backup(self, folder: str) -> str:
+    def backup(self, folder: str, name: str = "cards") -> str:
         """Copy cards.db into a folder, named by the date and time, and return the copy's path. It's safe
         while the app is running."""
         os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, time.strftime("cards-%Y%m%d-%H%M%S.db"))
+        path = os.path.join(folder, name + time.strftime("-%Y%m%d-%H%M%S.db"))
         dst = sqlite3.connect(path)
         self.db.backup(dst)
         dst.close()
         return path
+
+
+def answers_by_card(db: sqlite3.Connection):
+    """Each card (its id, state, reps and interval) with its answers, the oldest first: the ones before it was last
+    reset, if it was, and the ones since (`reps` counts those)."""
+    db.row_factory = sqlite3.Row
+    answers = defaultdict(list)
+    marked = "marked" if "marked" in {r[1] for r in db.execute("PRAGMA table_info(reviews)")} else "0 AS marked"
+    for r in db.execute(f"SELECT id, card_id, ts, rating, {marked} FROM reviews ORDER BY card_id, ts, id"):
+        answers[r["card_id"]].append(r)
+    for card in db.execute("SELECT id, state, reps, interval FROM cards").fetchall():
+        rows = answers.get(card["id"], [])
+        since = len(rows) - (0 if card["state"] == "new" else min(card["reps"], len(rows)))
+        yield card, rows[:since], rows[since:]
 
 
 def clean_deck(name: str) -> str:

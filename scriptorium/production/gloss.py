@@ -14,7 +14,9 @@ SHORT = {"nominative": "nom.", "genitive": "gen.", "dative": "dat.", "accusative
          "imperative": "imper.", "infinitive": "inf.", "participle": "ptcp.", "active": "act.", "middle": "mid.",
          "passive": "pass.", "middle/passive": "mid./pass.", "comparative": "comp.", "superlative": "superl.",
          "gerundive": "gerundive", "gerund": "gerund", "supine": "supine"}
-KIND = {"DET": "pronoun", "PRON": "pronoun", "PART": "particle", "ADP": "preposition"}
+KIND = {"PRON": "pronoun", "PART": "particle", "ADP": "preposition"}
+# what the models call a determiner: a word of its own if it's here, "" for all the others
+DETERMINER = {"grc": {match_key("ὁ"): "article", "": "pronoun"}, "la": {"": "adjective"}}
 
 
 def parse_names(w: Word, lang: str) -> tuple[str, str]:
@@ -27,9 +29,9 @@ def parse_names(w: Word, lang: str) -> tuple[str, str]:
     if "," in d.get("Gender", ""):
         d.pop("Gender")
     text = describe_morph("", feats_string(d), lang)
-    kind = "article" if lang == "grc" and w.lkey == match_key("ὁ") and w.pos == "DET" else \
-        "adjective" if lang == "la" and w.pos == "DET" else KIND.get(w.pos) or describe_morph(w.pos, "", lang)
-    return kind, text
+    if w.pos == "DET":
+        return DETERMINER[lang].get(w.lkey) or DETERMINER[lang][""], text
+    return KIND.get(w.pos) or describe_morph(w.pos, "", lang), text
 
 
 def parse_short(w: Word, lang: str) -> str:
@@ -54,10 +56,10 @@ def can_be(w: Word, lang: str) -> list[tuple[str, list[str]]]:
     """[(headword, [forms])]: everything the tables say a form can be, its own headword first."""
     by: dict[str, list[str]] = {}
     names: dict[str, str] = {}
-    if lang == "grc" and w.key in ARTICLE:
+    if w.key in ARTICLE:
         rows = [("ὁ", f"{CASE_NAMES[c]} {GENDER_NAMES[g]} {NUMBER_NAMES[n]}") for c, n, g in
                 sorted(ARTICLE[w.key], key=lambda x: (x[1] != "s", list(CASE_NAMES).index(x[0]), "mfn".index(x[2])))]
-    elif lang == "grc" and w.key in PERSONAL:
+    elif w.key in PERSONAL:
         h, c, n = PERSONAL[w.key]
         rows = [(h, f"{CASE_NAMES[c]} {NUMBER_NAMES[n]}")]
     else:

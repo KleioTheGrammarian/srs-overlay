@@ -73,9 +73,12 @@ def work_metadata(cts_work: bytes, cts_group: bytes | None, lang: str = "grc") -
                   if t.get(XML_LANG) == "eng" and t.text), None) or \
         next((t.text for t in w.findall(f"{CTS}title") if t.text), "")
     editions = [e for e in w.findall(f"{CTS}edition") if e.get(XML_LANG, w.get(XML_LANG)) == LANGUAGES[lang].file_code]
-    if lang == "la":
-        return latin_metadata(w, cts_group, title, editions)
-    # a Greek title: the work's own, else the label of a Greek edition (Ἀνάβασις)
+    return METADATA[lang](w, cts_group, title, editions)
+
+
+def greek_metadata(w, cts_group: bytes | None, title: str, editions) -> dict:
+    """A Greek work: the English title and author, and a Greek title, its own or else the label of a Greek edition
+    (Ἀνάβασις). Its author's Greek name comes from elsewhere (ensure_names)."""
     greek = [t.text for t in w.findall(f"{CTS}title") if t.get(XML_LANG) == "grc" and t.text]
     for e in editions:
         greek += [t.text for t in e.findall(f"{CTS}label") if t.get(XML_LANG) == "grc" and t.text]
@@ -105,6 +108,9 @@ def latin_metadata(w, cts_group: bytes | None, title: str, editions) -> dict:
     return {"title": tidy_latin(title or latin), "author": (author or "").strip(),
             "author_grc": author_la, "title_grc": tidy_latin(latin),
             "editions": [e.get("urn") for e in editions]}
+
+
+METADATA = {"grc": greek_metadata, "la": latin_metadata}
 
 
 def tidy_latin(t: str | None) -> str:

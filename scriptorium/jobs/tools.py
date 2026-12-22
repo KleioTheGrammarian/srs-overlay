@@ -70,13 +70,27 @@ class ToolJob:
             self.proc.terminate()
 
 
+def _odycy(app) -> tuple[list[str], str | None]:
+    """The tool runs in OdyCy's own Python, when OdyCy is known to work."""
+    works = bool(model_ok(app, "grc"))
+    return ["--engine", "odycy" if works else "lookup"], nlp_python("grc") if works else None
+
+
+def _latincy(app) -> tuple[list[str], str | None]:
+    """The tool is told where LatinCy's Python is, unless LatinCy is known not to work, and asks it."""
+    python = nlp_python("la") if model_ok(app, "la") is not False else None
+    return ["--latincy", python] if python else [], None
+
+
+# How the import tool gets each language's model: (what to tell it, the Python it has to run in). Only one model can
+# have the tool run in its Python
+GIVE_MODEL = {"grc": _odycy, "la": _latincy}
+
+
 class ImportJob(ToolJob):
-    """Runs build_library.py (importing texts), with OdyCy when it's installed (the
-    tool runs in its Python), and LatinCy (the tool asks it, in another)."""
+    """Runs build_library.py (importing texts), with the models that are installed (GIVE_MODEL)."""
 
     def __init__(self, app, args: list[str], on_line, on_done):
-        odycy = bool(model_ok(app, "grc"))
-        latincy = nlp_python("la") if model_ok(app, "la") is not False else None
-        super().__init__(app, "build_library.py", ["--engine", "odycy" if odycy else "lookup",
-                                                   *(["--latincy", latincy] if latincy else []), *args],
-                         on_line, on_done, nlp_python() if odycy else None)
+        given = [give(app) for give in GIVE_MODEL.values()]
+        super().__init__(app, "build_library.py", [*(a for its, _ in given for a in its), *args], on_line, on_done,
+                         next((python for _, python in given if python), None))

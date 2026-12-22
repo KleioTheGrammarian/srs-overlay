@@ -20,7 +20,8 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
    list of manuscripts go in `_internal\resources`; Scriptorium's license (`LICENSE.txt`), `CREDITS.md` and Python's
    license (`licenses\Python.txt`, which covers the libraries Python carries too) and
    Pillow's (`licenses\Pillow.txt`) go next to `Scriptorium.exe`.
-2. The build **tests itself** as a brand-new copy (`Scriptorium.exe --selftest <folder>`,
+2. If a certificate is set up, `Scriptorium.exe` is **signed** ([below](#signing)).
+3. The build **tests itself** as a brand-new copy (`Scriptorium.exe --selftest <folder>`,
    on empty folders, without touching the registry): the welcome window, the shipped
    decks in the deck list, the manuscript list and its marks files, every page, the
    credits window, Pillow and the manuscript window (with no network), the offer of a newer
@@ -28,12 +29,49 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
    and tools run in the background the way the app runs them. Its
    report and a picture of each page go in `packaging\build\selftest`. If anything fails,
    no installer is made.
-3. **Inno Setup** (`packaging\scriptorium.iss`) wraps the folder into the installer. Its
-   first page is the license in brief (`packaging\installer-notice.txt`).
+4. **Inno Setup** (`packaging\scriptorium.iss`) wraps the folder into the installer. Its
+   first page is the license in brief (`packaging\installer-notice.txt`). It signs the installer,
+   and the uninstaller in it, with the same certificate.
 
-To get rid of the SmartScreen warning, sign `Scriptorium.exe` and the installer with a
-code-signing certificate (Microsoft's Trusted Signing is the cheapest) before
-publishing.
+## Signing
+
+Unsigned, the installer makes Windows say "Windows protected your PC", with *Unknown publisher*. Signed, it names the
+publisher. **The warning doesn't stop at once:** Microsoft lets it go when enough people have installed the program
+without trouble ("several weeks and hundreds of clean installs"). What signing changes is that the good name is the
+publisher's, and passes to the next version if that's signed as the same publisher. Unsigned, every version starts from nothing.
+The dear kind of certificate (EV) has done no better at this since 2024.
+
+A certificate says who you are, so only you can get one. As of December 2026:
+
+| | Who can | What it costs | Whose name is shown |
+|---|---|---|---|
+| **Azure Artifact Signing** (Microsoft; Trusted Signing till lately) | a person in the USA or Canada, or an organization there or in some other countries, the EU's and the UK among them; they check your ID (1 to 30 working days) | about $10 a month | yours |
+| **A certificate from a company that sells them**, on a USB key or in their cloud | people and organizations, as each seller says; they check your ID | it varies: ask the seller | yours |
+| **SignPath Foundation** | open-source projects it accepts; an automatic build has to make the installer from the public source, and each release is approved by hand | free | SignPath Foundation's |
+
+Then, once:
+
+1. Install the **Windows SDK's signing tools** (`signtool.exe`, in Visual Studio's installer or by itself).
+2. **For Azure**, make the account, the identity check and a *Public Trust* certificate profile in the Azure portal, install
+   Microsoft's **Artifact Signing Client Tools** (`winget install -e --id Microsoft.Azure.ArtifactSigningClientTools`)
+   and sign in with `az login`. Write a `metadata.json`, outside this folder, with the account's address (the one for
+   its region) and names:
+
+       {"Endpoint": "https://eus.codesigning.azure.net", "CodeSigningAccountName": "…", "CertificateProfileName": "…"}
+
+   and put where it is in the environment variable `SCRIPTORIUM_SIGN_METADATA`. If the build can't find the tools'
+   `Azure.CodeSigning.Dlib.dll`, say where it is in `SCRIPTORIUM_SIGN_DLIB`.
+3. **For any other certificate** that Windows lists (`certmgr.msc` → Personal → Certificates; a USB key's is there while it's
+   plugged in), put its thumbprint (Details → Thumbprint) in `SCRIPTORIUM_SIGN_ID`.
+
+From then on `py packaging\build.py` signs, and checks that Windows accepts each signature. If something it needs is
+missing, it stops at the start, and if signing fails it makes no installer. With neither variable set it makes an unsigned one,
+and says so. The build is never given a password or a key: Azure's sign-in, or the USB key's own window, asks for it.
+Don't put any of it in the repository. SignPath signs on its own servers, so it would need a GitHub workflow that builds the Windows
+installer, which there isn't yet.
+
+What's been tried: the whole build, with a throwaway certificate that Windows doesn't trust. Neither Azure nor a bought
+certificate has been.
 
 ## Publishing a release
 

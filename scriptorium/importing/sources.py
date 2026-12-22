@@ -54,6 +54,38 @@ LATIN_STARTER = [
 STARTERS = {"grc": STARTER, "la": LATIN_STARTER}
 
 
+class GreekListing:
+    """What to make of what the repositories say of a Greek work. Their catalogue files have its title; its author's
+    Greek name comes from elsewhere (names.ensure_names, by the number of the author)."""
+    title_in_text = False               # is a missing title worth looking for in the text's own header?
+
+    def edition(self, files: list[tuple[str, int]]) -> tuple[str, int]:
+        """The file to take of a work's (name, size), in order: the last, which is the newest edition."""
+        return files[-1]
+
+    def author(self, meta: dict, group: str, names: dict[str, str]) -> None:
+        """Fill in the author's names as far as the catalogue file didn't say. names: Greek names by group."""
+        meta["author_grc"] = names.get(group, "")
+
+
+class LatinListing(GreekListing):
+    """The same for a Latin work. The names of authors are in a table here (names.LATIN_AUTHORS)."""
+    title_in_text = True
+
+    def edition(self, files):
+        """Several files are other editions of it (Livy's four): the fullest."""
+        return max(files, key=lambda e: e[1])
+
+    def author(self, meta, group, names):
+        """The author's English and Latin names."""
+        english, latin = LATIN_AUTHORS.get(group, ("", ""))
+        meta["author"] = meta["author"] or english
+        meta["author_grc"] = meta.get("author_grc") or latin
+
+
+LISTINGS = {"grc": GreekListing(), "la": LatinListing()}
+
+
 def from_github(urn: str, catalog: dict | None = None):
     """Download one work from the repositories, as (metadata, edition, source, XML). The catalog, if it has
     the work, says where it is; otherwise each repository of its language is tried. Raises LookupError if
@@ -91,7 +123,7 @@ def from_github(urn: str, catalog: dict | None = None):
         edition = meta["editions"][-1]
         fname = edition.split(":")[-1] + ".xml"
         xml = fetch(f"{base}/{group}/{work}/{fname}")
-        if lang == "la" and not meta["title_grc"]:
+        if LISTINGS[lang].title_in_text and not meta["title_grc"]:
             meta["title_grc"] = meta["title"] = meta["title"] or tei_title(xml)
         return meta, edition, source, xml
     if unreachable is not None:
@@ -104,7 +136,7 @@ def from_repo(repo: str):
     """Every work in a local clone of one of the repositories, as (urn, metadata, edition, source, XML), each
     in its last edition. Which repository it is is told by the folder's name."""
     low = repo.lower()
-    source = "first1k" if "first1k" in low else "latinLit" if "latinlit" in low else "greekLit"
+    source = next((s for s in list(SOURCES)[1:] if s.lower() in low), "greekLit")
     lang = SOURCE_LANG[source]
     for work_cts in sorted(glob.glob(os.path.join(repo, "data", "*", "*", "__cts__.xml"))):
         wdir = os.path.dirname(work_cts)
@@ -125,9 +157,9 @@ def from_repo(repo: str):
 
 
 def build_catalog(lib: "LibraryWriter"):
-    """List every Greek work in canonical-greekLit and First1KGreek, and every
-    Latin work in canonical-latinLit, with its author, title and size, so the
-    app can offer them for import."""
+    """List every work in the repositories (every Greek one in canonical-greekLit
+    and First1KGreek, every Latin one in canonical-latinLit), with its author,
+    title and size, so the app can offer them for import."""
     from concurrent.futures import ThreadPoolExecutor
     rows: dict[str, tuple] = {}
     names = lib.names()
@@ -135,6 +167,7 @@ def build_catalog(lib: "LibraryWriter"):
     for source, tree_url in TREES.items():
         base = SOURCES[source]
         lang = SOURCE_LANG[source]
+        listing = LISTINGS[lang]
         tree = json.loads(fetch(tree_url))["tree"]
         works: dict[tuple[str, str], list[tuple[str, int]]] = {}
         for x in tree:
@@ -162,9 +195,7 @@ def build_catalog(lib: "LibraryWriter"):
             work_cts = list(ex.map(lambda k: get(f"{base}/{k[0]}/{k[1]}/__cts__.xml"), keys))
         untitled = []
         for (group, work), cw in zip(keys, work_cts):
-            eds = sorted(works[(group, work)])
-            # Latin: several files are other editions (Livy's four); take the fullest
-            edition, size = max(eds, key=lambda e: e[1]) if lang == "la" else eds[-1]
+            edition, size = listing.edition(sorted(works[(group, work)]))
             urn = f"urn:cts:{LANGUAGES[lang].namespace}:{group}.{work}"
             meta = {"title": "", "author": "", "title_grc": "", "author_grc": ""}
             if cw:
@@ -172,16 +203,13 @@ def build_catalog(lib: "LibraryWriter"):
                     meta = work_metadata(cw, group_cts.get(group), lang)
                 except ET.ParseError:
                     pass
-            if lang == "la":
-                meta["author"] = meta["author"] or LATIN_AUTHORS.get(group, ("", ""))[0]
-                meta["author_grc"] = meta.get("author_grc") or LATIN_AUTHORS.get(group, ("", ""))[1]
-                if not meta["title"]:
-                    untitled.append((urn, group, work, edition))
+            listing.author(meta, group, names)
+            if listing.title_in_text and not meta["title"]:
+                untitled.append((urn, group, work, edition))
             if urn in rows and rows[urn][3] == "greekLit":
                 continue                       # Perseus first when both have it
-            native_author = meta.get("author_grc", "") if lang == "la" else names.get(group, "")
             rows[urn] = (urn, meta["author"] or group, meta["title"] or work, source, edition, size,
-                         native_author, KNOWN_TITLES.get(urn) or meta["title_grc"],
+                         meta["author_grc"], KNOWN_TITLES.get(urn) or meta["title_grc"],
                          graded.get((urn, edition)))       # same file as before: same level
         if untitled:                           # no title in the catalogue file: read the text's header
             with ThreadPoolExecutor(8) as ex:

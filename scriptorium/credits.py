@@ -38,6 +38,10 @@ CREDITS = [
          "Built into the installed program; draws its windows. The Linux version carries Ubuntu's build of it, "
          "with the libraries it needs that a desktop may not have (Xft, Xss, and what Python was built with): "
          "their licenses, as Ubuntu gives them, are in the program folder's licenses/ubuntu."),
+        ("FSRS-6", "Open Spaced Repetition (Jarrett Ye and contributors)", "MIT (py-fsrs); BSD 3-Clause (fsrs-optimizer)",
+         "https://github.com/open-spaced-repetition",
+         "The memory model that says when a card comes back, its standard numbers, and how to fit them to someone's "
+         "answers; written anew for Scriptorium (core\\scheduler.py, core\\fitting.py)."),
         ("Pillow", "Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB",
          "MIT-CMU (HPND)", "https://python-pillow.github.io",
          "Built into the installed program; shows the manuscripts' pictures. Its license is in the "

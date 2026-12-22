@@ -395,9 +395,16 @@ class App:
         if card.practice:                   # practice: when it's due stays as it was
             self.answers.append(store.save_practice(card, rating, time.time()))
         else:
-            new = scheduler.schedule(card.sched, rating, time.time(), None,
-                                     store.retention(), store.setting_int("popup_minutes"), card.id)
-            self.answers.append(store.save_review(card, new, rating))
+            self.answers.append(store.save_review(card, store.after_answer(card, rating, time.time()), rating))
+        self.changed()
+
+    def use_schedule(self, own: str):
+        """Go by a schedule fitted to your answers (fitting.to_text), or by the standard one again (""). The cards
+        are copied first, under a name of its own: that copy is never deleted."""
+        if own:
+            self.store.backup(os.path.join(self.dir, "backups"), "cards-before-fitting")
+        self.store.use_schedule(own)
+        self.overlay.new_schedule()
         self.changed()
 
     def last_answer(self) -> Answered | None:
@@ -512,6 +519,11 @@ class App:
         self.shell.stop()
         self.shell.join(2)
         self.root.destroy()
+
+    def log_text(self, text: str):
+        """Add something to error.log that didn't come as an exception."""
+        with open(self.log_path, "a", encoding="utf-8") as f:
+            f.write(time.strftime("\n[%Y-%m-%d %H:%M:%S]\n") + text.rstrip() + "\n")
 
     def _log_exception(self, exc, val, tb):
         with open(self.log_path, "a", encoding="utf-8") as f:

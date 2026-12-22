@@ -1,5 +1,6 @@
 ; Inno Setup script for Scriptorium-Setup-<version>.exe; packaging/build.py runs it with
-; /DAppVersion=… /DSourceDir=<the PyInstaller folder> /DIconFile=….
+; /DAppVersion=… /DSourceDir=<the PyInstaller folder> /DIconFile=…, and, if there's a certificate
+; to sign with, /DSign /Ssign=<the command>.
 ;
 ; It installs for the current user only (%LOCALAPPDATA%\Programs\Scriptorium): no admin
 ; prompt. Cards and texts live in %APPDATA%\Scriptorium, which updating and uninstalling
@@ -36,6 +37,10 @@ SolidCompression=yes
 WizardStyle=modern
 ; the first page: Scriptorium's license (GPL 3 or later) in brief; nothing to accept
 InfoBeforeFile=installer-notice.txt
+#ifdef Sign
+; the installer and the uninstaller
+SignTool=sign
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Put a shortcut on the desktop"; Flags: unchecked

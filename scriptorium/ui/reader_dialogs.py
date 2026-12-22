@@ -199,7 +199,7 @@ class FixHeadwordDialog:
                              f"No headword starts with {q}.")
         else:
             self.rows = list(self.cands)
-            who = "Whitaker's Words" if lang_of(self.info["form"]) == "la" else "Morpheus"
+            who = self.lex.of(self.info["form"]).MORPH_NAME
             self.hint.config(text=f"{who} says it can come from:" if self.rows else
                              f"{who} doesn't know this form. Type the headword above to find it.")
         for lemma, pos, gloss in self.rows:

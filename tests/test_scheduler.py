@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from datetime import datetime
 
-from scriptorium.core.scheduler import (DAY, FUZZ_RANGES, MIN_GAP_HOURS, VERSION, W, CardState, band_name, due_after,
-                                        fuzz_draw, grade, interval_for, preview, recall_chance, regap, replay,
-                                        retrievability, schedule, study_day)
+from scriptorium.core.scheduler import (DAY, FUZZ_RANGES, MIN_GAP_HOURS, STANDARD, VERSION, W, CardState, band_name,
+                                        due_after, fuzz_draw, grade, preview, recall_chance, regap, replay, schedule,
+                                        study_day)
 
 NOW = datetime(2027, 3, 10, 9, 0).timestamp()      # a Wednesday morning, fixed clock
 HOUR = 3600.0
@@ -61,10 +61,10 @@ class BandTests(unittest.TestCase):
 class ModelTests(unittest.TestCase):
     def test_stability_is_the_90_percent_point(self):
         for s in (0.5, 3, 40, 900):
-            self.assertAlmostEqual(retrievability(s, s), 0.9, places=9)
-            self.assertAlmostEqual(interval_for(s, 0.9), s, places=9)
-        self.assertGreater(interval_for(10, 0.85), interval_for(10, 0.9))
-        self.assertLess(interval_for(10, 0.95), interval_for(10, 0.9))
+            self.assertAlmostEqual(STANDARD.recall(s, s), 0.9, places=9)
+            self.assertAlmostEqual(STANDARD.days_until(s, 0.9), s, places=9)
+        self.assertGreater(STANDARD.days_until(10, 0.85), STANDARD.days_until(10, 0.9))
+        self.assertLess(STANDARD.days_until(10, 0.95), STANDARD.days_until(10, 0.9))
 
     def test_first_sight(self):
         for r, (state, days) in {1: ("learning", 0), 4: ("review", 1), 7: ("review", 2),

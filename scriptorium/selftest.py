@@ -261,12 +261,10 @@ def _run(out, report, check):
         check(False, f"the keyboard cheatsheet opens: {traceback.format_exc()}")
 
     try:                                 # Cards → Mark as forgotten, on a card studied three days ago, then Undo
-        from scriptorium.core import scheduler
         st = a.store
         cid = st.add("λόγος", "word, reason", "Self-test")
         card = st.get(cid)
-        st.save_review(card, scheduler.schedule(card.sched, 7, time.time() - 3 * 86400, None, st.retention(),
-                                                st.setting_int("popup_minutes"), cid), 7)
+        st.save_review(card, st.after_answer(card, 7, time.time() - 3 * 86400), 7)
         answered = st.stats(time.time())["ratings"]
         m.show_page("cards")
         page = m.pages["cards"]

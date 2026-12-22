@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY
 from scriptorium.lang import latin
 from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
-from scriptorium.lang.languages import bare, lang_of, lang_of_urn, match_key
+from scriptorium.lang.languages import LANGUAGES, bare, lang_of, lang_of_urn, match_key
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import NOT_WORDS, Library
 
@@ -253,8 +253,10 @@ class Vocab:
         manuscript) teaches how something is written, not a word."""
         if not front.strip() or not back.strip():
             return ""
-        if not _GREEK.search(front) and not _GREEK.search(back):
-            return self.latin_card_word(front, back)
+        return self.CARD_WORD[lang_of(f"{front} {back}")](self, front, back)
+
+    def greek_card_word(self, front: str, back: str) -> str:
+        """The Greek word a card teaches: the headword on its front, or on its back when the front is English."""
         head, _ = headword_from_card(front)
         if head is None and not _GREEK.search(front):
             head, _ = headword_from_card(back)        # a reversed card: English on the front
@@ -276,7 +278,7 @@ class Vocab:
             return lemma_unit(lk)
         return lemma_unit(hk)
 
-    def latin_card_word(self, front: str, back: str = "") -> str:
+    def latin_card_word(self, front: str, back: str) -> str:
         """The Latin word a card teaches: the headword on its front, or on its back
         when the front is English ('king' / 'rēx, rēgis, m.')."""
         part = getattr(self.lexicon, "la", None)
@@ -296,6 +298,8 @@ class Vocab:
                     return form_unit(lk, norm_form(head))       # tulit on its own, not ferō
                 return lemma_unit(lk)
         return ""
+
+    CARD_WORD = {"grc": greek_card_word, "la": latin_card_word}         # by the language a card is about
 
     def refresh(self, force: bool = False):
         """Work everything out again from the cards, if the cards or the library have changed since last time.
@@ -378,7 +382,7 @@ class Vocab:
             return "skip"
         if pos == "PROPN":
             return "name"
-        if pos == "NOUN" and not chosen and lemma[:1].istitle() and lang_of(lemma) == "grc":
+        if pos == "NOUN" and not chosen and lemma[:1].istitle() and LANGUAGES[lang_of(lemma)].capital_is_name:
             # OdyCy takes many names for nouns, but Greek texts write them with a capital, and so their headwords
             # have one (texts/mend.capitals): Hector isn't ἕκτωρ, holding fast. LatinCy gives regina one too.
             return "name"
@@ -529,9 +533,15 @@ class Vocab:
 def dictionary_form(lemma: str, pos: str, feats: str = "", gender: str = "",
                     lexicon: Lexicon | None = None) -> str:
     """'ὁ ἀγρός', 'ἀγαθός, -ή, -όν', 'rēx, rēgis, m.', or just the headword."""
-    if lang_of(lemma) == "la":
-        part = getattr(lexicon, "la", None) if lexicon is not None else None
-        return part.card_front(lemma) if part is not None and part.available else lemma
+    return DICTIONARY_FORM[lang_of(lemma)](lemma, pos, feats, gender, lexicon)
+
+
+def _latin_form(lemma: str, pos: str, feats: str, gender: str, lexicon: Lexicon | None) -> str:
+    part = getattr(lexicon, "la", None) if lexicon is not None else None
+    return part.card_front(lemma) if part is not None and part.available else lemma
+
+
+def _greek_form(lemma: str, pos: str, feats: str, gender: str, lexicon: Lexicon | None) -> str:
     ends, art = lexicon.lsj_forms(lemma) if lexicon and lexicon.available else ([], "")
     if pos in ("NOUN",):
         g = gender or dict(p.split("=", 1) for p in feats.split("|") if "=" in p).get("Gender", "")
@@ -542,3 +552,6 @@ def dictionary_form(lemma: str, pos: str, feats: str = "", gender: str = "",
     if pos == "ADJ" and len(ends) == 1:
         return f"{lemma}, -{ends[0]}"
     return lemma
+
+
+DICTIONARY_FORM = {"grc": _greek_form, "la": _latin_form}

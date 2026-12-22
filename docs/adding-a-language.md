@@ -1,7 +1,8 @@
 # Adding a language
 
-The app knows Ancient Greek and Latin. This is what a third one takes. Nobody has added one yet, so expect
-to find something this page misses; please add it.
+The app knows Ancient Greek and Latin. This is what a third one takes. Nobody has added a real one yet, but the tests
+add a made-up one, Runic, in `tests/third_language.py`: it's an example of every step below, each as small as it can
+be. If you find something this page misses, please add it, there too.
 
 Each language has a short code, `grc` or `la`, used in the databases, in settings and in every table by
 language.
@@ -22,8 +23,15 @@ Write a module for its alphabet, next to `greek.py` and `latin.py`, with the sam
 | `TENSES`, `POS_NAMES` | what a parse calls things |
 | `CASES` | its cases, in order; a new one also needs a name in `lang/parses.py` and a colour in `core/vocab.py` |
 
-Then add a `Language` to `lang/languages.py`. That's where its code, its names, its texts' namespace, its
-grammar and its model are.
+Then add a `Language` to `lang/languages.py`. That's where every plain fact about it is: its code, its names, its texts'
+namespace, its grammar, its model, and the answers to four questions:
+
+| Field | The question |
+|---|---|
+| `any_letters` | Does a word in no other language's letters count as this one's? Only Latin's does, as its letters are also English's. A second language in those letters needs another way to be told from Latin (`lang_of` and `lang_of_card`, in the same file) |
+| `beta_code` | Can it be typed in Beta Code? (Greek) |
+| `capital_is_name` | Is a headword with a capital a name, whatever the model says? (Greek; LatinCy gives other words one too) |
+| `many_forms` | Does a word in a text have every form its tables say it can be, or just the one the model chose? (Latin: every form) |
 
 ## 2. What the tests ask for
 
@@ -32,43 +40,42 @@ yet, and names the file:
 
 | Where | What it needs |
 |---|---|
-| `importing/importers.py` | an `Importer`: how its texts are read, named and graded |
-| `importing/sources.py` | where its texts come from, and ten to start with |
-| `texts/dictionaries.py` | a `Dictionaries` class: its books, and the numbers its entries start at |
-| `jobs/setup.py` | the steps that set it up |
-| `grammar/books.py`, `grammar/links.py`, `grammar/rules.py` | its grammar, and which word leads to which section |
-| `production/reading.py`, `production/checker.py` | where a sentence ends, and the rules that check one |
+| `lang/grade.py` | what makes a text hard (`GRADING`): what to count, the level that comes to, and how to say it |
+| `importing/importers.py`, `importing/names.py` | an `Importer`: how its texts are read, named and graded |
+| `importing/sources.py` | where its texts come from, which edition to take, and ten to start with |
+| `texts/dictionaries.py` | a `Dictionaries` class: its books, its file, and the numbers its entries start at |
+| `texts/scansion.py` | how to find the metre of its verse (`TextMetres`, if it can't be) |
+| `texts/citations.py` | how its grammar cites its authors, and which style its quotations are in |
+| `core/vocab.py` | which word a card teaches, and the dictionary form that goes on a new card |
+| `jobs/setup.py`, `jobs/tools.py` | the steps that set it up, and how the import tool is given its model |
+| `grammar/books.py`, `grammar/links.py`, `grammar/rules.py` | its grammar, and which word or form leads to which section |
+| `production/reading.py`, `production/checker.py`, `production/gloss.py` | where a sentence ends, what each word of it can be, the rules that check it (none: nothing is checked), and what its determiners are called |
 | `core/mnemotype.py`, `ui/mnemotype_page.py` | a sample to type, the mistakes it can have, and the keyboards its cheatsheet shows (none: no button) |
 | `ui/language_ui.py` | all the windows say about it |
 | `ui/dictionary_page.py`, `ui/import_dialog.py` | its dictionaries on the shelf, its repositories in the list |
+
+A table takes either a value or a class, with Greek's and Latin's next to it to go by.
 
 It also needs a tool that builds its dictionaries, like `tools/build_lexicon.py`, listed in
 `tools/__init__.py`. Say who made everything, and under which license, in `credits.py`.
 
 ## 3. What the tests can't tell you
 
-Some code still asks "is it Latin?" and treats everything else as Greek, or the other way round. A third
-language needs an answer of its own in each of these:
+No code may ask "is it Latin?" and take everything else for Greek: `tests/test_languages.py` fails if any does, with a
+short list of exceptions. These are the places where a third language may still find something decided for it:
 
 | Where | What it decides |
 |---|---|
-| `lang/grade.py` | what makes a text hard: the weights, and the words for each level |
-| `lang/languages.py: lang_of` | a word in no other alphabet counts as Latin, English included |
-| `lang/languages.py: lang_of_card` | which language's limit a new card counts against: likewise, Latin if in no other alphabet |
-| `lang/languages.py: lang_of_urn` | a text with an unknown namespace counts as Greek |
-| `texts/dictionaries.py: Lexicon` | which file a language's dictionaries are in |
-| `texts/scansion.py` | whether the metre is found for a whole text or for each poem |
-| `texts/citations.py` | how a grammar cites its authors, and what a word is when finding a quotation |
-| `importing/names.py`, `importing/sources.py`, `importing/tei.py` | which title and which edition to take |
-| `production/reading.py`, `production/gloss.py` | where the forms a word can have come from |
-| `grammar/links.py` | which forms a section is about |
-| `core/vocab.py` | the dictionary form that goes on a new card, and whether a capital makes a noun a name |
-| `jobs/tools.py` | how the import tool is given each model |
-| `ui/reader.py`, `ui/dictionary_page.py`, `ui/production_page.py` | Beta Code, accents, which parse is shown |
+| `lang/languages.py: UNSAID` | a text whose name has no namespace the app knows counts as Greek, as in the first versions |
+| `lang/grade.py: core_keys` | the most common words, which a level goes by, are in a table of its dictionaries' file: `shortdefs`, or `core` |
+| `production/rules/shared.py` | rules that Greek and Latin have in common, and ask which it is. A third language's rules are a file of their own |
+| `ui/bookview.py` | how the styles in its grammar and dictionaries look (`g`, `la`…), and which of them are its words, to click on |
+| `lang/parses.py` | what each part of a parse is called: a new tense, mood or case needs a name there |
 
-To find them all:
+`texts/mend.py` and `texts/old_copies.py` put right what older versions did to Greek texts, and need nothing.
 
-    git grep -nE "\"(la|grc)\"" -- scriptorium
+Then look at every window with it. Runic opens them all in the tests, but nobody has looked at whether what
+they say makes sense for a real language.
 
 ## Right to left
 

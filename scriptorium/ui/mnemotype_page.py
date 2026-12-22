@@ -18,6 +18,7 @@ from scriptorium.lang import greek_keyboards
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts.library import work_names
 from scriptorium.ui.platform import bind_shortcut
+from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, greek_family, ui_semibold)
 
@@ -264,8 +265,8 @@ class MnemoTypePage:
         for kind in (mt.OK, "gold") + LEGEND[self.lang()]:
             color = GOLD if kind == "gold" else COLORS[kind]
             name = "whole word right" if kind == "gold" else NAMES[kind]
-            if kind == mt.CAPITAL and self.lang() == "grc":
-                name = "capital or ς/σ"
+            if kind == mt.CAPITAL and (like := UI[self.lang()].like_capitals):
+                name = f"capital or {like}"
             tk.Label(self.legend, text="■", bg=BG, fg=color, font=F_SMALL).pack(side="left")
             tk.Label(self.legend, text=name, bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(2, 12))
         self._show_rules()
@@ -280,7 +281,8 @@ class MnemoTypePage:
             return
         costs: dict[float, list[str]] = {}
         for kind in LEGEND[self.lang()]:
-            name = NAMES[kind] if kind != mt.CAPITAL or self.lang() == "la" else "capital (or ς/σ)"
+            like = UI[self.lang()].like_capitals if kind == mt.CAPITAL else ""
+            name = f"{NAMES[kind]} (or {like})" if like else NAMES[kind]
             costs.setdefault(mt.CHALLENGE_COST[kind], []).append(name)
         lost = "  ·  ".join(f"{' or '.join(names)} −{cost:g} s" for cost, names in
                             sorted(costs.items(), reverse=True))

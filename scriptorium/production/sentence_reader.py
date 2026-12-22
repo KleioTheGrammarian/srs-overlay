@@ -210,10 +210,10 @@ class _Run:
                 n, text = job
                 try:
                     if tables is None or not tables.available:      # a first text imported since may have built them
-                        from scriptorium.production.reading import SentenceBuilder
+                        from scriptorium.production.reading import BUILDERS
                         if tables is not None:
                             tables.close()
-                        tables = SentenceBuilder(self.lang, self.owner.data_dir)
+                        tables = BUILDERS[self.lang](self.owner.data_dir)
                     got = self.read(tables, n, text)
                 except WorkerError as e:
                     self.stop()

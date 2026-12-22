@@ -6,7 +6,7 @@ format). Every word is lemmatized (mapped to its dictionary headword) and
 stored in library.db, which the app reads.
 
     python -m scriptorium.tools.build_library --starter                 the 10 Greek starter works
-    python -m scriptorium.tools.build_library --starter-latin           the 10 Latin starter works
+    python -m scriptorium.tools.build_library --starter la              the 10 Latin ones (or --starter-latin)
     python -m scriptorium.tools.build_library --works urn:cts:greekLit:tlg0032.tlg006 urn:cts:latinLit:phi0448.phi001 ...
     python -m scriptorium.tools.build_library --repo C:/path/to/canonical-greekLit   every work in a local clone
     python -m scriptorium.tools.build_library --catalog                 list every work in the three repositories
@@ -51,15 +51,17 @@ from scriptorium.importing.sources import STARTERS, build_catalog, from_github, 
 from scriptorium.importing.tei import parse_tei
 from scriptorium.importing.writer import LibraryWriter
 from scriptorium.lang import grade
-from scriptorium.lang.languages import LANG_NAMES, lang_of_urn, word_re
+from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn, word_re
 from scriptorium.texts import own
 
 
 def main():
     """Do what the command line asks: list the repositories' works, give them levels, import texts."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--starter", action="store_true", help="import the 10 Greek starter works")
-    ap.add_argument("--starter-latin", action="store_true", help="import the 10 Latin starter works")
+    ap.add_argument("--starter", action="append", nargs="?", const="grc", default=[], choices=list(STARTERS),
+                    help="import the 10 starter works of a language: Greek, if none is named")
+    ap.add_argument("--starter-latin", action="append_const", dest="starter", const="la",
+                    help="the same as --starter la")
     ap.add_argument("--works", nargs="*", default=[], help="work URNs to download and import")
     ap.add_argument("--works-file", help="file with one work URN per line")
     ap.add_argument("--own", metavar="FILE", help="import texts of your own: the app writes them down in this file")
@@ -73,8 +75,8 @@ def main():
                                                         "(default: the one install_latincy.py made, if it's there)")
     ap.add_argument("--db", help="library database (default: the app's data folder)")
     ap.add_argument("--skip-existing", action="store_true")
-    ap.add_argument("--langs", default="grc,la",
-                    help="with --grade-catalog: the languages to grade (grc, la or both, comma-separated)")
+    ap.add_argument("--langs", default=",".join(LANGUAGES),
+                    help="with --grade-catalog: the languages to grade, comma-separated (all of them)")
     args = ap.parse_args()
 
     data = paths.data_dir()
@@ -85,10 +87,10 @@ def main():
     if args.grade_catalog:
         langs = {x.strip() for x in args.langs.split(",")}
         grade_catalog(lib, {lang: i for lang, i in importers.items() if lang in langs}, redo=args.regrade)
-    if (args.catalog or args.grade_catalog) and not (args.starter or args.starter_latin or args.works
-                                                      or args.works_file or args.repo or args.own):
+    if (args.catalog or args.grade_catalog) and not (args.starter or args.works or args.works_file or args.repo
+                                                      or args.own):
         return
-    urns = (STARTERS["grc"] if args.starter else []) + (STARTERS["la"] if args.starter_latin else []) + args.works
+    urns = [urn for lang in STARTERS if lang in args.starter for urn in STARTERS[lang]] + args.works
     if args.works_file:
         with open(args.works_file, encoding="utf-8") as f:
             urns += [line.strip() for line in f if line.strip().startswith("urn:")]

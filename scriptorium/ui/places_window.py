@@ -17,6 +17,7 @@ from tkinter import ttk
 
 from scriptorium.core.vocab import parse_unit
 from scriptorium.grammar import links as grammar_links
+from scriptorium.lang.languages import LANGUAGES
 from scriptorium.texts import concordance
 from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
@@ -71,7 +72,7 @@ class TopicWords:
         self.title = f"{self.heading} in your texts"
         lang = grammar_links.grammar_rules.LANG[search.book]
         self.note = f"{grammar_links.BOOK_NAME[search.book]} {search.number}"
-        if lang == "la" and not search.topic.by_word and not search.entry.loose:
+        if LANGUAGES[lang].many_forms and not search.topic.by_word and not search.entry.loose:
             self.note += "  ·  without words that could also be another form"
         self.none = "None of your texts has any."
 

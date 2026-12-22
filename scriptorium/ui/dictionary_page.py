@@ -102,7 +102,7 @@ class DictionaryPage:
 
     def query(self, text: str) -> str:
         """What's typed, as a headword: Beta Code becomes Greek in a Greek dictionary."""
-        return to_greek(text) if self.lang() == "grc" else text.strip()
+        return to_greek(text) if LANGUAGES[self.lang()].beta_code else text.strip()
 
     def refresh(self):
         """Called when the page is shown: fill the shelf if it hasn't been yet."""
@@ -312,18 +312,7 @@ class DictionaryPage:
         lt.clear()
         lt.write(DICT_INFO[self.dict]["title"] + "\n", "s_h", "intro")
         lt.write(DICT_INFO[self.dict]["by"] + "\n\n", "s_note")
-        if self.lang() == "la":
-            lt.write("Pick a headword on the left, or type a word above it (u or v, i or j, with or without "
-                     "macrons). Press Enter to look up an inflected form such as tulit or virumque. Switch to "
-                     "“English meaning” to find the Latin for an English word.\n\n"
-                     "In an entry every word of a Latin quotation, and every Greek word, is a link: click it to "
-                     "go to its entry, and use ← and → (or Alt+Left and Alt+Right) to go back and forward.", "s_")
-        else:
-            lt.write("Pick a headword on the left, or type a word above it: Greek, or Beta Code if you have no "
-                     "Greek keyboard (lu/w for λύω, qeo/s for θεός). Press Enter to look up an inflected form "
-                     "such as ἔλυσε. Switch to “English meaning” to find the Greek for an English word.\n\n"
-                     "In an entry every Greek word is a link: click it to go to its entry, and use ← and → "
-                     "(or Alt+Left and Alt+Right) to go back and forward.", "s_")
+        lt.write(UI[self.lang()].dictionary_intro, "s_")
         lt.done()
 
     def switch(self, d: str):
@@ -458,9 +447,11 @@ class DictionaryPage:
         it's of the word's language, else that language's first."""
         lang = lang_of(clean_word(word) or "x")
         if not d or DICT_INFO.get(d, {}).get("lang") != lang:
-            d = self.dict if self.dict and DICT_INFO[self.dict]["lang"] == lang else self.lex.part(lang).SMALL
-            if lang == "grc" and not self.dict:
-                d = "lsj"
+            part = self.lex.part(lang)
+            if not self.dict:
+                d = part.LOOKED_UP_IN
+            else:
+                d = self.dict if DICT_INFO[self.dict]["lang"] == lang else part.SMALL
         if self.showing != "view" or self.dict != d:
             self.open_dict(d, show_intro=False)
         word = clean_word(word)

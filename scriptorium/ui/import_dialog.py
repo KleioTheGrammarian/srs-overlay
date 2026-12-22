@@ -146,8 +146,9 @@ class ImportDialog:
             for l in (langs if starter is True else [starter]):
                 self.pick_starter(l, fill=False)
         self._fill()
-        if self.n_catalog and "la" in langs and not any(lang_of_urn(c["urn"]) == "la" for c in self.catalog):
-            self._say("The catalog was downloaded before Latin texts were listed: click Refresh catalog "
+        listed = {lang_of_urn(c["urn"]) for c in self.catalog}
+        if self.n_catalog and (new := [LANG_NAMES[l] for l in langs if l not in listed]):
+            self._say(f"The catalog was downloaded before {' and '.join(new)} texts were listed: click Refresh catalog "
                       "to add them.")
         place_center(top, int(1140 * s), int(700 * s), parent)
         style_window(top)
@@ -351,7 +352,6 @@ class ImportDialog:
 
     def pick_starter(self, lang: str = "grc", fill: bool = True):
         """Tick a language's starter texts, but for those you have."""
-        from scriptorium.importing.sources import LATIN_STARTER, STARTER
         self.picked |= set(STARTERS[lang]) - self.have
         if fill:
             self._fill()

@@ -17,6 +17,7 @@ from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
 from scriptorium.startup import set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui.dialogs import CreditsWindow
 from scriptorium.ui.language_ui import UI
+from scriptorium.ui.own_schedule import OwnSchedule
 from scriptorium.ui.platform import CTRL, notches, system
 from scriptorium.ui.theme import BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, FlatButton
 from scriptorium.version import VERSION
@@ -120,6 +121,9 @@ class SettingsPage:
                             "you've already studied to their new dates.",
                  bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        self.own_schedule = OwnSchedule(body, self.app, s, self.show_pace)
+        self.own_schedule.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(int(10 * s), 0))
         self.row += 1
 
         self._section(body, "New cards")
@@ -360,6 +364,7 @@ class SettingsPage:
 
     def _retention_changed(self):
         self.app.store.regap_all()
+        self.own_schedule.show()
         self.show_pace()
 
     # ------------------------------------------------------------ new cards
@@ -380,7 +385,7 @@ class SettingsPage:
         else:
             self.by_language_box.grid_remove()
         self.pace_note.config(text=pace.describe(store.new_pace(), store.retention(),
-                                                 store.setting_int("popup_minutes")))
+                                                 store.setting_int("popup_minutes"), store.memory()))
 
     def toggle_by_language(self):
         """A limit for each language, or one for them all again. The limits are remembered."""
@@ -669,7 +674,9 @@ class SettingsPage:
         self.data_status.config(text=f"Saved {os.path.basename(path)} in the backups folder.")
 
     def refresh(self):
-        """Called when the page is shown: which keys the shortcuts got, and the manuscript pages' size."""
+        """Called when the page is shown: which keys the shortcuts got, the manuscript pages' size, and what else
+        may have changed since."""
+        self.own_schedule.show()
         review = self.app.hotkey(system.HOTKEY_REVIEW) or system.hotkey_fallback(system.HOTKEY_REVIEW)
         add = self.app.hotkey(system.HOTKEY_ADD) or system.hotkey_fallback(system.HOTKEY_ADD)
         if self.app.shell.has_icon:

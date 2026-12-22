@@ -34,7 +34,7 @@ class GrammarTab:
         self.r = reader
         self.book_id = grammar_links.BOOK_FOR[reader.lang]
         self.name = grammar_links.BOOK_NAME[self.book_id]
-        self.short = {"smyth": "Smyth", "ag": "A&G"}[self.book_id]
+        self.short = grammar_links.BOOK_SHORT[self.book_id]
         self.info: dict | None = None               # the word shown
         self.found: list = []                       # its topics
         self.open_topics: set[int] = set()          # those listed in full
@@ -133,7 +133,7 @@ class GrammarTab:
             self._words = grammar_links.Words(
                 r.lang, r.passages, r.lemmas, r.morphs, r.lex.part(r.lang).morph,
                 grammar_links.fixed_keys(r.urn, r.passages, r.vocab.fixes, r.vocab.fixes_here),
-                engine == grammar_links.IN_CONTEXT)
+                grammar_links.read_in_context(r.lang, engine))
         return self._words
 
     def topics(self, info: dict) -> list:

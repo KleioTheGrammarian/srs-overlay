@@ -17,10 +17,15 @@ LATIN_ID_BASE = 10_000_000      # Latin dictionary entries are numbered from her
 
 
 class Dictionaries:
-    """One language's dictionaries: for Greek Middle Liddell, LSJ and short definitions."""
+    """One language's dictionaries: for Greek Middle Liddell, LSJ and short definitions. Another language's are a
+    class like this one that says what's different."""
     LANG = "grc"
+    FILE = "lexicon.db"
     DICTS = {"ml": "Middle Liddell", "lsj": "LSJ"}
     SMALL, BIG = "ml", "lsj"            # the one opened first, and the full one
+    LOOKED_UP_IN = "lsj"                # the one a word clicked elsewhere is looked up in, if none is open
+    FORMS_FROM = "lsj"                  # the one a headword's endings and article are taken from (lsj_forms)
+    MORPH_NAME = "Morpheus"             # who says what a form can come from
     FIRST_ID = 0                        # its entries are numbered from here, so a number says which language it's in
 
     def __init__(self, path: str, morph_path: str | None = None):
@@ -32,6 +37,10 @@ class Dictionaries:
         self.morph_path = morph_path or os.path.join(os.path.dirname(path), "morph.db")
         self._morph: Morph | None = None
         self._core: set[str] | None = None
+
+    def reopened(self) -> "Dictionaries":
+        """The same dictionaries, opened again: they've been built since."""
+        return type(self)(self.path, self.morph_path)
 
     @property
     def available(self) -> bool:
@@ -129,7 +138,7 @@ class Dictionaries:
     def lsj_forms(self, lemma: str) -> tuple[list[str], str]:
         """(endings, article) from LSJ: (['οῦ'], 'ὁ') for ἀγρός, (['ή', 'όν'], '') for ἀγαθός.
         For Latin, from Lewis: (['rēgis'], 'm') for rēx."""
-        for e in self.entries(lemma, self.BIG if self.LANG == "grc" else self.SMALL):
+        for e in self.entries(lemma, self.FORMS_FROM):
             if e["forms"]:
                 ends, _, art = e["forms"].partition("|")
                 return [x.strip() for x in ends.split(",") if x.strip()], art.strip()
@@ -148,12 +157,15 @@ class Dictionaries:
 class LatinDictionaries(Dictionaries):
     """Lewis, Lewis & Short, short definitions and Whitaker's word forms (latin.db)."""
     LANG = "la"
+    FILE = "latin.db"
     DICTS = {"lewis": "Lewis", "ls": "Lewis & Short"}
     SMALL, BIG = "lewis", "ls"
+    LOOKED_UP_IN = FORMS_FROM = "lewis"
+    MORPH_NAME = "Whitaker's Words"
     FIRST_ID = LATIN_ID_BASE
 
-    def __init__(self, path: str):
-        super().__init__(path, morph_path=path)
+    def __init__(self, path: str, morph_path: str | None = None):
+        super().__init__(path, morph_path=path)         # the forms are in the same file
 
     def _new_morph(self):
         from scriptorium.lang.latin_morph import LatinMorph
@@ -186,7 +198,7 @@ KINDS = {d.LANG: d for d in (Dictionaries, LatinDictionaries)}
 
 
 class _Morphs:
-    """Greek words to Morpheus, Latin words to Whitaker's Words."""
+    """Each word to its own language's table of forms: Greek ones to Morpheus, Latin ones to Whitaker's Words."""
 
     def __init__(self, lex: "Lexicon"):
         self.lex = lex
@@ -207,12 +219,11 @@ class Lexicon:
     word it's given (Greek letters: Middle Liddell and LSJ; Latin letters: Lewis
     and Lewis & Short); calls that name a dictionary go to that one's language."""
 
-    def __init__(self, path: str, latin_path: str | None = None, morph_path: str | None = None):
+    def __init__(self, path: str):
+        """path: lexicon.db, the Greek one. The others are looked for next to it."""
         self.path = path
         self.parts: dict[str, Dictionaries] = {
-            "grc": Dictionaries(path, morph_path),
-            "la": LatinDictionaries(latin_path or os.path.join(os.path.dirname(path), "latin.db")),
-        }
+            lang: kind(os.path.join(os.path.dirname(path), kind.FILE)) for lang, kind in KINDS.items()}
         self._morphs = _Morphs(self)
 
     # which dictionaries -------------------------------------------------
@@ -263,8 +274,7 @@ class Lexicon:
 
     def reload(self, lang: str):
         """A language's dictionaries were just built: open them."""
-        self.parts[lang] = LatinDictionaries(self.la.path) if lang == "la" else \
-            Dictionaries(self.path, self.grc.morph_path)
+        self.parts[lang] = self.part(lang).reopened()
 
     # words ------------------------------------------------------------------
     def core(self, lang: str = "grc") -> set[str]:

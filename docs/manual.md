@@ -128,7 +128,7 @@ that are turned off.
 ## The 1–10 scale and how cards are scheduled
 
 Cards are scheduled with **FSRS-6**, the memory model Anki uses, with its default
-settings. Each card has a *stability*: how many days it takes for your chance of
+settings, until you have it [fitted to you](#a-schedule-fitted-to-you). Each card has a *stability*: how many days it takes for your chance of
 remembering it to fall to 90%. It also has a *difficulty* from 1 to 10. Every answer
 updates both, using how long it has really been since you last saw the card. A card comes
 back when your chance of remembering it has fallen to the level you aim for (**Settings →
@@ -171,6 +171,33 @@ was, until another card or word is shown. A card that's turned off is marked all
 same, but it won't come up until you turn it on again.
 When you first start this version, your cards are moved to FSRS by replaying every answer
 you've given, after a backup of your card file (`backups\cards.db.before-fsrs.bak`).
+
+### A schedule fitted to you
+
+The standard schedule goes by how long most people remember a card. You may forget sooner than they do, or need
+fewer reviews. After 1,000 answers to cards you'd seen on an earlier day, Scriptorium can work it out from your own:
+**Settings → Reviews → Fit the schedule to my answers**. Until then, the line there says how many you have. It takes a few
+seconds, in the background, and changes nothing by itself.
+
+It keeps your latest answers aside, works out a schedule from the ones before them, and looks which of the two, yours or
+the standard one, was better at guessing which of those cards you'd remember. Yours is offered only if it was clearly
+better. If it wasn't, the line says so, and nothing changes: that's the usual outcome for someone who remembers
+about as well as most people do, and it can come out differently when you have a good many more answers. A difference can take a few thousand to show,
+above all if you remember better than most.
+
+If it was better, you're told what would change: how many days a card that's always Good would wait each time, and how many
+of your cards would be due now. More of them due now isn't a fault of the schedule: those are the words it thinks you're
+about to forget, or already have. Then:
+
+- **Use it** moves every card you've studied to its new date, by going through all your answers again. Your cards are
+  copied first (`cards-before-fitting-….db` in the `backups` folder, which is never deleted). Your answers, decks and
+  statistics stay as they are.
+- **Not now** leaves things alone.
+- **Back to standard**, there whenever you're using a schedule of your own, moves every card back to the dates the standard
+  one gives.
+- **Fit it again** does the same with the answers you've given since. Once every few months is plenty.
+
+**Aim to remember** still says how likely you want to be to remember a card when it comes back, whichever schedule you use.
 
 ## The manager window
 
@@ -649,7 +676,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.3.2`).
+only its name and version (`Scriptorium/1.4.0`).
 
 ### Cutouts: manuscript writing on your cards
 
@@ -1019,7 +1046,8 @@ On every day that your cards have changed, Scriptorium copies `cards.db` into th
 a minute or so after it starts (or after midnight, if it's running then). The copy is called
 `cards-auto-20261221-093000.db`, after the day and the time, and the newest 10 are kept. **Settings → Your data → Back up
 my cards once a day** turns it off; under it is when the last copy was made. **Back up now** makes one whenever you like,
-and those are never deleted. They're on the same disk as your cards, so copy one somewhere else now and then.
+and those are never deleted, nor is the one made before a [schedule fitted to you](#a-schedule-fitted-to-you) is first
+used. They're on the same disk as your cards, so copy one somewhere else now and then.
 
 To go back to a copy:
 

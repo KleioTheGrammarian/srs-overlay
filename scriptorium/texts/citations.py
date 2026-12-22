@@ -16,11 +16,9 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from functools import cached_property
 
-from scriptorium.lang import latin
-from scriptorium.lang.greek import WORD_RE
-from scriptorium.lang.languages import bare
+from scriptorium.lang.languages import LANGUAGES, bare, word_re
 
-GREEK, LATIN = "urn:cts:greekLit:", "urn:cts:latinLit:"
+LANG = {l.grammar: l.code for l in LANGUAGES.values()}          # the language of the texts each grammar quotes
 
 # ------------------------------------------------------------------ abbreviations
 # printed -> work. {} takes the first number as the speech's; a dict names it.
@@ -92,7 +90,8 @@ AG = {
              "Truc.=phi020"),
     **_works("Suet.", "phi1348", "Iul.=abo011; Aug.=abo012; Dom.=abo022"),
 }
-_SALLUST = "phi0631.phi001"         # "Cat. 5" is Sallust's Catiline; "Cat. 1.5" a speech of Cicero's
+# names that are another work's with a chapter alone: "Cat. 5" is Sallust's Catiline, "Cat. 1.5" a speech of Cicero's
+_WITHOUT_BOOK = {"ag": {"Cat.": "phi0631.phi001"}}
 
 _LOC = r"(\d+(?:\s?\.\s?\d+)*(?:\s?[a-e](?![a-z]))?)"
 _OTHER = re.compile(r"(?<![\w.])(?:[A-Z][a-z]*\.\s?)+(?=\d)")         # some other author's
@@ -125,12 +124,17 @@ class Cite:
     ord: int = 0                # the section (set by whoever asked)
 
 
+def _texts_of(book: str) -> str:
+    """How the names of the texts a grammar quotes begin: urn:cts:greekLit:"""
+    return f"urn:cts:{LANGUAGES[LANG[book]].namespace}:"
+
+
 def _urn(book: str, name: str, loc: str) -> tuple[str, str] | None:
     """(work, place in it) for a printed name and number."""
     loc = re.sub(r"\s", "", loc)
-    base = LATIN if book == "ag" else GREEK
-    if book == "ag" and name == "Cat." and "." not in loc:
-        return base + _SALLUST, loc
+    base = _texts_of(book)
+    if "." not in loc and name in _WITHOUT_BOOK.get(book, ()):
+        return base + _WITHOUT_BOOK[book][name], loc
     work = _SQUEEZED[book].get(re.sub(r"\s", "", name))
     if work is None:
         return None
@@ -148,12 +152,12 @@ def _urn(book: str, name: str, loc: str) -> tuple[str, str] | None:
 def words(text: str, lang: str) -> list[tuple[str, int, int]]:
     """[(bare word, start, end)] of a text, without the ν or ς a Greek word may have or not
     (ἐστίν, οὕτως): a quotation often has the other."""
-    if lang == "la":
-        return [(bare(m.group()), m.start(), m.end()) for m in latin.WORD_RE.finditer(text)]
-    return [(_MOVABLE.sub("", bare(m.group())), m.start(), m.end()) for m in WORD_RE.finditer(text)]
+    maybe = _MOVABLE.get(lang)
+    return [(maybe.sub("", bare(m.group())) if maybe else bare(m.group()), m.start(), m.end())
+            for m in word_re(lang).finditer(text)]
 
 
-_MOVABLE = re.compile(r"(?<=\w\w[ιε])ν$|(?<=^ουτω)σ$")
+_MOVABLE = {"grc": re.compile(r"(?<=\w\w[ιε])ν$|(?<=^ουτω)σ$")}      # letters a (bare) word may end in or not
 
 
 def printed(runs, cite: Cite, lang: str) -> tuple[int, int]:
@@ -201,7 +205,7 @@ def _quotes(runs, styles, stop: int, upto: int, lang: str) -> list[list[str]]:
 
 def find(book: str, blocks: list) -> list[Cite]:
     """Every citation in a section that names a work this module knows."""
-    lang = "la" if book == "ag" else "grc"
+    lang = LANG[book]
     rx, styles = _PATTERNS[book], QUOTED[book]
     out: list[Cite] = []
     last: str | None = None             # the name the citation before this one had
@@ -247,7 +251,7 @@ def find(book: str, blocks: list) -> list[Cite]:
                 continue
             if how == "homer":
                 work, n = _BOOK[name]
-                found, last = (GREEK + "tlg0012." + work, f"{n}.{loc}"), None
+                found, last = (_texts_of(book) + "tlg0012." + work, f"{n}.{loc}"), None
             elif how == "named":
                 found, last = _urn(book, name, loc), name
             elif last:

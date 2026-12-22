@@ -138,7 +138,7 @@ def adjective(w: Word) -> bool:
 
 def phrase(s: "Sentence", w: Word) -> set:
     """What a noun can be, with the article just before it: τὰ δῶρα isn't a dative."""
-    if s.lang == "grc" and w.i and is_article(s.words[w.i - 1]) and not s.stop(w.i - 1):
+    if w.i and is_article(s.words[w.i - 1]) and not s.stop(w.i - 1):
         return s.words[w.i - 1].cng & w.cng or w.cng
     return w.cng
 

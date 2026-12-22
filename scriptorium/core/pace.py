@@ -4,7 +4,7 @@ New cards are quick to add and slow to pay for: each comes back several times in
 easy in the first week can be a lot of work in the second month. busiest() follows a made-up learner day by day
 through the app's own scheduler, so it goes by your settings, and stays right when the scheduler changes.
 
-The learner remembers a card as often as the scheduler expects anyone to. What the scheduler can't know is how a
+The learner remembers a card as often as the scheduler expects you to. What the scheduler can't know is how a
 new word goes, so that's a guess: nearly half are missed the first time they're seen, as they were never learned
 anywhere else."""
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections import defaultdict
 from functools import lru_cache
 
 from scriptorium.core import scheduler
-from scriptorium.core.scheduler import DAY, CardState
+from scriptorium.core.scheduler import DAY, STANDARD, CardState, Memory
 
 WORDS = 1000                                    # how many new words it's worked out for: a Top 1000 deck
 FIRST = ((2, 0.45), (7, 0.45), (10, 0.10))      # how a new word goes: the rating, and how often
@@ -24,7 +24,7 @@ START = 1_800_000_000                           # some day or other
 
 
 @lru_cache(maxsize=64)
-def busiest(per_day: int, retention: float, retry_minutes: int, words: int = WORDS) -> int:
+def busiest(per_day: int, retention: float, retry_minutes: int, words: int = WORDS, memory: Memory = STANDARD) -> int:
     """About how many answers a day it takes in the busiest week, learning this many words at `per_day` new ones a
     day. Every answer counts, those to a card you missed too. It takes a moment (up to about 0.3 s), so it's
     remembered."""
@@ -50,8 +50,8 @@ def busiest(per_day: int, retention: float, retry_minutes: int, words: int = WOR
                 elif card.state == "new":
                     rating = pick(FIRST)
                 else:
-                    rating = pick(LATER) if rng.random() < scheduler.recall_chance(card, now) else 2
-                card = scheduler.schedule(card, rating, now, None, retention, retry_minutes, key)
+                    rating = pick(LATER) if rng.random() < scheduler.recall_chance(card, now, memory) else 2
+                card = scheduler.schedule(card, rating, now, None, retention, retry_minutes, key, memory)
                 now += retry_minutes * 60
                 n += 1
             due[max(day + 1, round((card.due - today) / DAY))].append((key, card))
@@ -60,11 +60,11 @@ def busiest(per_day: int, retention: float, retry_minutes: int, words: int = WOR
     return round(max(sum(answers[i:i + 7]) / 7 for i in range(len(answers) - 6)))
 
 
-def describe(per_day: int, retention: float, retry_minutes: int) -> str:
+def describe(per_day: int, retention: float, retry_minutes: int, memory: Memory = STANDARD) -> str:
     """What Settings says under New cards per day."""
     if per_day <= 0:
         return "No new cards: only the ones you've studied come up."
-    n = busiest(per_day, retention, retry_minutes)
+    n = busiest(per_day, retention, retry_minutes, memory=memory)
     n = round(n / 10) * 10 if n >= 95 else max(5, round(n / 5) * 5)       # it's rough: no odd figures
     days = -(-WORDS // per_day)
     return (f"{WORDS:,} new words take about {days:,} days at this pace. Each comes back several times, so expect "

@@ -7,7 +7,7 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap, recall_chance
+from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap
 from scriptorium.core.store import pretty_deck, short_deck
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.forget_button import ForgetButton
@@ -462,6 +462,7 @@ class Editor:
 
     def _info(self, card):
         sc, now = card.sched, time.time()
+        chance = self.app.store.recall_chance(card, now)
         state = {"new": "NEW", "learning": "LEARNING", "relearning": "RELEARNING",
                  "review": "REVIEW"}[sc.state]
         off = " · TURNED OFF" if card.off or card.deck in self.app.store.paused() else ""
@@ -472,8 +473,7 @@ class Editor:
                  ("now" if sc.due <= now else f"in {format_gap(sc.due - now)}")),
                 ("Gap", format_gap(sc.interval * DAY) if sc.state == "review" else "—"),
                 ("Difficulty", "—" if sc.state == "new" else f"{sc.difficulty:.1f} of 10"),
-                ("Recall now", "—" if recall_chance(sc, now) is None
-                 else f"{recall_chance(sc, now) * 100:.0f}%"),
+                ("Recall now", "—" if chance is None else f"{chance * 100:.0f}%"),
                 ("Reviews", str(sc.reps)), ("Lapses", str(sc.lapses))]
         for i, (k, v) in enumerate(rows):
             tk.Label(self.info, text=k, bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=i // 2, column=(i % 2) * 2,

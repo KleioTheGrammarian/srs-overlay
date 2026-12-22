@@ -4,20 +4,27 @@ the list of what adding one takes (docs/adding-a-language.md).
 
 Run with:  python -m unittest tests.test_languages -v
 """
+import pathlib
+import re
 import unittest
 
-from scriptorium.core import mnemotype
+from scriptorium.core import mnemotype, vocab
 from scriptorium.core.store import DEFAULT_SETTINGS
 from scriptorium.core.vocab import CASE_COLORS
 from scriptorium.grammar import books, links
 from scriptorium.importing.importers import IMPORTERS
-from scriptorium.importing.sources import SOURCE_LANG, SOURCE_NAMES, SOURCES, STARTERS, TREES
+from scriptorium.importing.names import METADATA
+from scriptorium.importing.sources import (LISTINGS, REPOSITORIES, SOURCE_LANG, SOURCE_NAMES, SOURCES, STARTERS,
+                                           TREES)
 from scriptorium.jobs.setup import MODEL_STEPS, STEPS
+from scriptorium.jobs.tools import GIVE_MODEL
+from scriptorium.lang.grade import GRADING
 from scriptorium.lang.languages import (LANGUAGES, bare, lang_of, lang_of_urn, match_key, sort_key, word_re)
 from scriptorium.lang.parses import CASE_NAMES, case_of, describe_morph
-from scriptorium.production import checker, reading
-from scriptorium.texts import own
+from scriptorium.production import checker, gloss, reading
+from scriptorium.texts import citations, own
 from scriptorium.texts.dictionaries import KINDS
+from scriptorium.texts.scansion import METRES
 from scriptorium.ui import dictionary_page, import_dialog, mnemotype_page
 from scriptorium.ui.language_ui import UI
 
@@ -27,10 +34,21 @@ class TablesTest(unittest.TestCase):
         self.assertEqual(set(table), set(LANGUAGES), what)
 
     def test_every_table_has_every_language(self):
-        for what, table in (("importing/importers.py", IMPORTERS), ("importing/sources.py: STARTERS", STARTERS),
+        for what, table in (("importing/importers.py", IMPORTERS), ("importing/names.py: METADATA", METADATA),
+                            ("importing/sources.py: STARTERS", STARTERS), ("importing/sources.py: LISTINGS", LISTINGS),
+                            ("jobs/tools.py: GIVE_MODEL", GIVE_MODEL), ("lang/grade.py: GRADING", GRADING),
+                            ("texts/scansion.py: METRES", METRES),
+                            ("core/vocab.py: Vocab.CARD_WORD", vocab.Vocab.CARD_WORD),
+                            ("core/vocab.py: DICTIONARY_FORM", vocab.DICTIONARY_FORM),
                             ("importing/sources.py: SOURCE_LANG", SOURCE_LANG.values()),
                             ("texts/dictionaries.py: KINDS", KINDS), ("ui/language_ui.py", UI),
                             ("grammar/links.py: SMALL", links.SMALL), ("grammar/links.py: CASES_OF", links.CASES_OF),
+                            ("grammar/links.py: OPENS_CLAUSE", links.OPENS_CLAUSE),
+                            ("grammar/links.py: DEPONENT", links.DEPONENT), ("grammar/links.py: PREFIXES", links.PREFIXES),
+                            ("grammar/links.py: MORPHS", links.MORPHS),
+                            ("production/reading.py: BUILDERS", reading.BUILDERS),
+                            ("production/reading.py: AS_READ", reading.AS_READ),
+                            ("production/gloss.py: DETERMINER", gloss.DETERMINER),
                             ("production/reading.py: SENTENCE", reading.SENTENCE),
                             ("production/checker.py: RULES", checker.RULES), ("core/mnemotype.py: SAMPLES", mnemotype.SAMPLES),
                             ("ui/mnemotype_page.py: LEGEND", mnemotype_page.LEGEND),
@@ -38,6 +56,15 @@ class TablesTest(unittest.TestCase):
                             ("ui/dictionary_page.py: DICT_INFO",
                              {d["lang"] for d in dictionary_page.DICT_INFO.values()})):
             self.every_language(table, what)
+
+    def test_every_grammar_is_in_every_table(self):
+        for what, table in (("grammar/books.py: SOURCES", books.SOURCES), ("grammar/rules.py: BOOKS", links.grammar_rules.BOOKS),
+                            ("grammar/rules.py: LANG", links.grammar_rules.LANG),
+                            ("grammar/links.py: BOOK_NAME", links.BOOK_NAME),
+                            ("grammar/links.py: BOOK_SHORT", links.BOOK_SHORT),
+                            ("texts/citations.py: TABLES", citations.TABLES),
+                            ("texts/citations.py: QUOTED", citations.QUOTED)):
+            self.assertEqual(set(table), {l.grammar for l in LANGUAGES.values()}, what)
 
     def test_setup_has_the_steps_of_every_language(self):
         for lang, l in LANGUAGES.items():
@@ -68,13 +95,48 @@ class TablesTest(unittest.TestCase):
                 self.assertEqual(dictionary_page.DICT_INFO[d]["lang"], l.code)
 
     def test_every_repository_is_in_every_table(self):
-        for table in (TREES, SOURCE_LANG, import_dialog.CHOICES):
+        for table in (TREES, SOURCE_LANG, REPOSITORIES, import_dialog.CHOICES):
             self.assertEqual(set(table), set(SOURCES))
         self.assertEqual(set(SOURCE_NAMES), {*SOURCES, own.SOURCE})         # the texts you add yourself have a name too
 
     def test_dictionary_entries_are_numbered_apart(self):
         firsts = [k.FIRST_ID for k in KINDS.values()]
         self.assertEqual(len(set(firsts)), len(firsts))
+
+    def test_just_one_language_has_the_letters_of_english(self):
+        self.assertEqual(sum(l.any_letters for l in LANGUAGES.values()), 1)
+
+
+class QuestionsTest(unittest.TestCase):
+    """No code asks "is it Latin?": a third language would get the answer of one of the other two. What differs from
+    language to language is a field of Language, or in a table with one entry each."""
+    ASKS = re.compile(r"""[!=]=\s*["'](?:grc|la)["']|["'](?:grc|la)["']\s*[!=]=|\b(?:not\s+)?in\s*[(\[{]\s*["'](?:grc|la)["']|"""
+                      r"""\bis\s+(?:not\s+)?(?:LATIN|GREEK)\b|\b(?:LATIN|GREEK)\.code\b""")
+    # {file: (how many times, why it may)}
+    MAY = {
+        "production/rules/shared.py": (None, "the rules of Greek and Latin sentences; another language brings its own"),
+        "texts/mend.py": (1, "repairs Greek texts that older versions imported"),
+        "texts/old_copies.py": (1, "finds what older versions left out of Greek plays"),
+        "lang/languages.py": (1, "UNSAID: a text whose name doesn't say is Greek, as in the first versions"),
+        "importing/names.py": (2, "the language a Greek work's own files say a title is in"),
+        "grammar/books.py": (1, "a style of the text, not a language"),
+        "tools/build_latin.py": (3, "builds the Latin dictionaries, from files that say what's in Latin"),
+        "tools/build_lexicon.py": (1, "builds the Greek dictionaries, from files that say what's in Greek"),
+    }
+
+    def test_nothing_asks_which_language_it_is(self):
+        root = pathlib.Path(checker.__file__).parents[1]
+        found = {}
+        for path in sorted(root.rglob("*.py")):
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if self.ASKS.search(line):
+                    found.setdefault(path.relative_to(root).as_posix(), []).append(f"{n}: {line.strip()}")
+        for name, lines in found.items():
+            allowed = self.MAY.get(name, (0, ""))[0]
+            if allowed is not None:
+                self.assertLessEqual(len(lines), allowed, f"{name} asks which language it is. Make it a field of Language, "
+                                                          "or a table (docs/adding-a-language.md):\n" + "\n".join(lines))
+        self.assertEqual(set(self.MAY) - set(found), set(), "these don't ask any more")
 
 
 class WordsTest(unittest.TestCase):

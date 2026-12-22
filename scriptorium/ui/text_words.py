@@ -9,7 +9,7 @@ import bisect
 from typing import TYPE_CHECKING
 
 from scriptorium.core.vocab import level_colors
-from scriptorium.lang.languages import lang_of, lang_of_urn, match_key
+from scriptorium.lang.languages import LANGUAGES, lang_of, lang_of_urn, match_key
 from scriptorium.lang.lemmafix import possible_parse, shared_feats
 from scriptorium.lang.parses import case_of, word_class
 from scriptorium.texts.library import work_names
@@ -84,8 +84,8 @@ class TextWords:
         if fixed:
             tags = [t for l, t in self.lex.morph.analyses(form, loose=True) if match_key(l) == lk]
             feats = shared_feats(tags) if tags else (feats if new_pos == pos else "")
-        elif self.lang == "grc":            # the lemmatizer's parse, unless the form can't be that
-            new_pos, feats = possible_parse(self.lex.part("grc").morph, form, lk, pos, feats)
+        elif not LANGUAGES[self.lang].many_forms:       # the lemmatizer's parse, unless the form can't be that
+            new_pos, feats = possible_parse(self.lex.part(self.lang).morph, form, lk, pos, feats)
         pos = new_pos
         kind = self.vocab.kind(lemma, pos, bool(fixed))
         # wclass: its part of speech (a name, whatever the parse says, when it's counted as one)

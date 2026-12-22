@@ -28,7 +28,7 @@ Inside `scriptorium/`:
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
 | `importing/` | A text from download, or from what you pasted, to `library.db`; reading a translation's file | `lang`, `texts`, `production` |
-| `tools/` | The programs run in the background: each has a `main()` | `lang`, `texts`, `grammar`, `importing` |
+| `tools/` | The programs run in the background: each has a `main()` | `lang`, `core`, `texts`, `grammar`, `importing` |
 | `jobs/` | Starting those programs from the app, setting a language up, and asking GitHub for a newer version | `lang` |
 | `ui/` | Every window and page | all of the above but `tools` |
 

@@ -39,7 +39,7 @@ from __future__ import annotations
 import json
 import re
 
-from scriptorium.lang.languages import match_key
+from scriptorium.lang.languages import UNSAID, match_key
 
 # which version of all this measured a text (its "v"). Before 2 a grade didn't say, and some are from when the importer
 # or the lemmatizer got more wrong: Lucan was a 3 and is a 6. Raise it when texts would get another level
@@ -47,11 +47,6 @@ VERSION = 2
 WINDOW = 1000           # words per stretch
 MIN_WORDS = 150         # shorter than this: no grade
 HEAPS = 0.8             # different words grow as length ** HEAPS (for texts under WINDOW)
-SENT_END = re.compile("[.;·;·?!]")
-SENT_END_LA = re.compile("[.?!]+")           # in Latin a semicolon only joins clauses
-PARTICLES = {match_key(w) for w in "μέν δή γε ἄν που τοι περ ἄρα μήν τοίνυν γοῦν δῆτα ἀτάρ αὖ ἦ δήπου "
-                                   "μέντοι".split()}
-
 LABELS = {1: "Beginner", 2: "Beginner", 3: "Elementary", 4: "Elementary", 5: "Intermediate",
           6: "Intermediate", 7: "Advanced", 8: "Advanced", 9: "Very hard", 10: "Very hard"}
 BANDS = [("1–2", "Beginner", 1, 3), ("3–4", "Elementary", 3, 5), ("5–6", "Intermediate", 5, 7),
@@ -99,17 +94,78 @@ def _new_per_100(seq: list[str], known) -> float:
     return len({k for k in seq if k not in known}) / n * 100 * (WINDOW / n) ** (HEAPS - 1)
 
 
+class GreekGrading:
+    """What makes a Greek text hard: new words, long sentences, verse; and easy, a plain style."""
+    SENTENCE_END = re.compile("[.;\u00b7\u037e\u0387?!]")      # the Greek question mark and raised point too
+    PARTICLES = {match_key(w) for w in "μέν δή γε ἄν που τοι περ ἄρα μήν τοίνυν γοῦν δῆτα ἀτάρ αὖ ἦ δήπου "
+                                       "μέντοι".split()}
+
+    def also(self, words: list[str], core: set[str]) -> dict:
+        """prt: particles per 100 words."""
+        return {"prt": round(100 * sum(k in self.PARTICLES for k in words) / len(words), 2)}
+
+    def level(self, m: dict) -> float:
+        plain = min(1.0, max(0.0, 1.5 - m.get("prt", 2.0)))
+        plain *= min(1.0, max(0.0, (30 - m["new"]) / 15))   # but not when the vocabulary is hard anyway
+        return 1.25 + 0.12 * m["new"] + 0.13 * min(m["sent"], 40) + 2.5 * m["verse"] - 2.4 * plain
+
+    def plain(self, m: dict) -> bool:
+        return m.get("prt", 2.0) < 1.0
+
+    def explain(self, m: dict, kind: str) -> str:
+        return (f"About {m['new']:.0f} new words in every 100 for a reader who knows the 1,100 core words "
+                f"({m['core']:.0f}% of the running text is core vocabulary); sentences average "
+                f"{m['sent']:.0f} words; {kind}.")
+
+
+class LatinGrading:
+    """What makes a Latin text hard: uncommon words, long sentences, verse."""
+    SENTENCE_END = re.compile("[.?!]+")          # a semicolon only joins clauses
+
+    def also(self, words: list[str], core: set[str]) -> dict:
+        """rare: different words that aren't common ones either, per 100."""
+        common = getattr(core, "common", None)
+        return {"rare": round(_new_per_100(words, common), 2)} if common else {}
+
+    def level(self, m: dict) -> float:
+        sent, verse = min(m["sent"], 40), m["verse"]
+        if "rare" in m:
+            return -1.24 + 0.82 * m["rare"] + 0.12 * sent + 1.12 * verse
+        return -1.65 + 0.28 * m["new"] + 0.08 * sent + 1.34 * verse         # graded before uncommon words were counted
+
+    def plain(self, m: dict) -> bool:
+        return False
+
+    def explain(self, m: dict, kind: str) -> str:
+        rare = (f", {m['rare']:.0f} of them uncommon (outside the words Whitaker's Words rates common)"
+                if "rare" in m else "")
+        return (f"About {m['new']:.0f} new words in every 100 for a reader who knows the 1,000 core "
+                f"words{rare}; {m['core']:.0f}% of the running text is core vocabulary; sentences "
+                f"average {m['sent']:.0f} words; {kind}.")
+
+
+# How each language's texts are graded. SENTENCE_END: where a sentence stops. also(): what's counted besides what every
+# text has (measure). level(): those numbers as a level. plain(): is its style plain, which makes it easier? explain():
+# why it has its level, given "verse", "prose" and so on
+GRADING = {"grc": GreekGrading(), "la": LatinGrading()}
+
+
+def _grading(m: dict):
+    """The language of a grade that's been kept. Greek ones don't say."""
+    return GRADING[m.get("lang", UNSAID)]
+
+
 def measure(passages, core: set[str], lang: str = "grc") -> dict | None:
     """passages: iterable of (kind, text, keys), keys being the headword key of
     every word that counts (names already left out). Returns the numbers the
     level comes from, or None for a text too short to grade."""
     seq: list[str] = []
     sents = verse = 0
-    ends = SENT_END_LA if lang == "la" else SENT_END
+    how = GRADING[lang]
     for kind, text, keys in passages:
         if kind not in ("p", "l"):
             continue
-        sents += len(ends.findall(text))
+        sents += len(how.SENTENCE_END.findall(text))
         seq.extend(keys)
         if kind == "l":
             verse += len(keys)
@@ -119,14 +175,9 @@ def measure(passages, core: set[str], lang: str = "grc") -> dict | None:
     new = _new_per_100(seq, core)
     out = {"new": round(new, 2), "core": round(100 * sum(k in core for k in seq) / n, 1),
            "sent": round(n / max(1, sents), 1), "verse": round(verse / n, 2), "words": n}
-    if lang == "la":
-        out["lang"] = "la"
-        common = getattr(core, "common", None)
-        if common:
-            out["rare"] = round(_new_per_100(seq, common), 2)
-    else:
-        out["prt"] = round(100 * sum(k in PARTICLES for k in seq) / n, 2)
-    return out
+    if lang != UNSAID:
+        out["lang"] = lang
+    return {**out, **how.also(seq, core)}
 
 
 def level(m: dict | None) -> float | None:
@@ -134,17 +185,7 @@ def level(m: dict | None) -> float | None:
     none, or was too short to grade."""
     if not m or "new" not in m:
         return None
-    if m.get("lang") == "la":
-        sent, verse = min(m["sent"], 40), m["verse"]
-        if "rare" in m:
-            x = -1.24 + 0.82 * m["rare"] + 0.12 * sent + 1.12 * verse
-        else:                                   # graded before uncommon words were counted
-            x = -1.65 + 0.28 * m["new"] + 0.08 * sent + 1.34 * verse
-        return round(min(10.99, max(1.0, x)), 2)
-    plain = min(1.0, max(0.0, 1.5 - m.get("prt", 2.0)))
-    plain *= min(1.0, max(0.0, (30 - m["new"]) / 15))   # but not when the vocabulary is hard anyway
-    x = 1.25 + 0.12 * m["new"] + 0.13 * min(m["sent"], 40) + 2.5 * m["verse"] - 2.4 * plain
-    return round(min(10.99, max(1.0, x)), 2)
+    return round(min(10.99, max(1.0, _grading(m).level(m))), 2)
 
 
 def stale(m: dict | None) -> bool:
@@ -166,21 +207,13 @@ def explain(m: dict) -> str:
     """Why a text has its level, in a sentence."""
     if m["verse"] > 0.6:
         kind = "verse"
-    elif m.get("lang") != "la" and m.get("prt", 2.0) < 1.0:
+    elif _grading(m).plain(m):
         kind = "plain style (few particles, like the New Testament)"
     elif m["verse"] < 0.2:
         kind = "prose"
     else:
         kind = "prose and verse"
-    if m.get("lang") == "la":
-        rare = (f", {m['rare']:.0f} of them uncommon (outside the words Whitaker's Words rates common)"
-                if "rare" in m else "")
-        return (f"About {m['new']:.0f} new words in every 100 for a reader who knows the 1,000 core "
-                f"words{rare}; {m['core']:.0f}% of the running text is core vocabulary; sentences "
-                f"average {m['sent']:.0f} words; {kind}.")
-    return (f"About {m['new']:.0f} new words in every 100 for a reader who knows the 1,100 core words "
-            f"({m['core']:.0f}% of the running text is core vocabulary); sentences average "
-            f"{m['sent']:.0f} words; {kind}.")
+    return _grading(m).explain(m, kind)
 
 
 def load(info: str | None) -> dict | None:

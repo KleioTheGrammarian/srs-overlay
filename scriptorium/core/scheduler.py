@@ -1,13 +1,15 @@
 """Spaced-repetition scheduler: the FSRS-6 memory model, answered on a 1-10 scale.
 
-Pure functions, no I/O, so it can be tested and tuned on its own.
+Pure functions, no I/O, so it can be tested and tuned on its own. The app asks the store, which knows your settings and
+which numbers the model has (Store.after_answer, Store.previews, Store.recall_chance).
 
 How it works
 ------------
 Every card has a *stability*: how many days it takes for your chance of
 recalling it to fall to 90%. It also has a *difficulty*, from 1 (easy) to 10
-(hard). Each answer updates both with the FSRS-6 model (open-spaced-repetition,
-default parameters, as in py-fsrs 6.3). The update uses how long it has really
+(hard). Each answer updates both with the FSRS-6 model (open-spaced-repetition).
+Its 21 numbers are the default ones, as in py-fsrs 6.3, unless you've had them
+fitted to your own answers (fitting.py). The update uses how long it has really
 been since you last saw the card, so a word you still know after a long gap
 counts for more. The next gap is the time until your chance of recalling the
 card falls to the retention you aim for (Settings, 90% unless you change it).
@@ -80,8 +82,6 @@ RATING_LABELS = {
 W = (0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666,
      0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658,
      0.1542)
-DECAY = -W[20]
-FACTOR = 0.9 ** (1 / DECAY) - 1
 STABILITY_MIN = 0.001
 # Fuzz spreads cards that would otherwise stay bunched on the same days:
 # (from, to, share) of the gap in days, as in py-fsrs.
@@ -123,52 +123,75 @@ def _clamp(x: float, lo: float, hi: float) -> float:
 
 
 # ---------------------------------------------------------------- the FSRS-6 model
-def retrievability(elapsed_days: float, stability: float) -> float:
-    """Chance of recalling a card `elapsed_days` after its last review."""
-    if stability <= 0:
-        return 0.0
-    return (1 + FACTOR * max(0.0, elapsed_days) / stability) ** DECAY
+class Memory:
+    """The FSRS-6 model with one set of its 21 numbers (w0..w20): how a memory lasts, and what an answer does to it."""
+
+    def __init__(self, w=W):
+        self.w = tuple(w)
+        self.decay = -self.w[20]
+        self.factor = 0.9 ** (1 / self.decay) - 1
+
+    def __eq__(self, other):
+        return isinstance(other, Memory) and self.w == other.w
+
+    def __hash__(self):
+        return hash(self.w)
+
+    def recall(self, elapsed_days: float, stability: float) -> float:
+        """Chance of recalling a card `elapsed_days` after its last review."""
+        if stability <= 0:
+            return 0.0
+        return (1 + self.factor * max(0.0, elapsed_days) / stability) ** self.decay
+
+    def days_until(self, stability: float, retention: float = DEFAULT_RETENTION) -> float:
+        """Days until the chance of recall falls to `retention` (not rounded)."""
+        return stability / self.factor * (retention ** (1 / self.decay) - 1)
+
+    def after(self, c: CardState, g: int, now: float) -> tuple[float, float]:
+        """(stability, difficulty) after answering card `c` with grade `g` at `now`."""
+        if c.state == "new" or c.stability <= 0:
+            return max(self.w[g - 1], STABILITY_MIN), self._first_difficulty(g)
+        d = c.difficulty if c.difficulty > 0 else self._first_difficulty(GOOD)
+        last = c.last_review if c.last_review is not None else now
+        if study_day(last) == study_day(now):           # a retry, or seen again the same day
+            s = self._same_day(c.stability, g)
+        else:
+            r = self.recall((now - last) / DAY, c.stability)
+            s = self._forgotten(d, c.stability, r) if g == AGAIN else self._recalled(d, c.stability, r, g)
+        return max(s, STABILITY_MIN), self._next_difficulty(d, g)
+
+    def _first_difficulty(self, g: int, clamp: bool = True) -> float:
+        d = self.w[4] - math.exp(self.w[5] * (g - 1)) + 1
+        return _clamp(d, 1.0, 10.0) if clamp else d
+
+    def _next_difficulty(self, d: float, g: int) -> float:
+        delta = -self.w[6] * (g - 3)
+        damped = d + (10.0 - d) * delta / 9.0
+        target = self._first_difficulty(EASY, clamp=False)
+        return _clamp(self.w[7] * target + (1 - self.w[7]) * damped, 1.0, 10.0)
+
+    def _recalled(self, d: float, s: float, r: float, g: int) -> float:
+        w = self.w
+        hard = w[15] if g == HARD else 1.0
+        easy = w[16] if g == EASY else 1.0
+        return s * (1 + math.exp(w[8]) * (11 - d) * s ** -w[9]
+                    * (math.exp((1 - r) * w[10]) - 1) * hard * easy)
+
+    def _forgotten(self, d: float, s: float, r: float) -> float:
+        w = self.w
+        long_term = (w[11] * d ** -w[12] * ((s + 1) ** w[13] - 1)
+                     * math.exp((1 - r) * w[14]))
+        return min(long_term, s / math.exp(w[17] * w[18]))
+
+    def _same_day(self, s: float, g: int) -> float:
+        w = self.w
+        inc = math.exp(w[17] * (g - 3 + w[18])) * s ** -w[19]
+        if g >= HARD:
+            inc = max(inc, 1.0)
+        return s * inc
 
 
-def interval_for(stability: float, retention: float = DEFAULT_RETENTION) -> float:
-    """Days until the chance of recall falls to `retention` (not rounded)."""
-    return stability / FACTOR * (retention ** (1 / DECAY) - 1)
-
-
-def _initial_stability(g: int) -> float:
-    return max(W[g - 1], STABILITY_MIN)
-
-
-def _initial_difficulty(g: int, clamp: bool = True) -> float:
-    d = W[4] - math.exp(W[5] * (g - 1)) + 1
-    return _clamp(d, 1.0, 10.0) if clamp else d
-
-
-def _next_difficulty(d: float, g: int) -> float:
-    delta = -W[6] * (g - 3)
-    damped = d + (10.0 - d) * delta / 9.0
-    target = _initial_difficulty(EASY, clamp=False)
-    return _clamp(W[7] * target + (1 - W[7]) * damped, 1.0, 10.0)
-
-
-def _recall_stability(d: float, s: float, r: float, g: int) -> float:
-    hard = W[15] if g == HARD else 1.0
-    easy = W[16] if g == EASY else 1.0
-    return s * (1 + math.exp(W[8]) * (11 - d) * s ** -W[9]
-                * (math.exp((1 - r) * W[10]) - 1) * hard * easy)
-
-
-def _forget_stability(d: float, s: float, r: float) -> float:
-    long_term = (W[11] * d ** -W[12] * ((s + 1) ** W[13] - 1)
-                 * math.exp((1 - r) * W[14]))
-    return min(long_term, s / math.exp(W[17] * W[18]))
-
-
-def _short_term_stability(s: float, g: int) -> float:
-    inc = math.exp(W[17] * (g - 3 + W[18])) * s ** -W[19]
-    if g >= HARD:
-        inc = max(inc, 1.0)
-    return s * inc
+STANDARD = Memory()             # how it is for most people: FSRS's default numbers
 
 
 # ---------------------------------------------------------------- days
@@ -213,26 +236,11 @@ def _fuzz(days: int, rng: random.Random | None = None, draw: float | None = None
 
 
 # ---------------------------------------------------------------- answering
-def memory_after(c: CardState, g: int, now: float) -> tuple[float, float]:
-    """(stability, difficulty) after answering card `c` with grade `g` at `now`."""
-    if c.state == "new" or c.stability <= 0:
-        return _initial_stability(g), _initial_difficulty(g)
-    d = c.difficulty if c.difficulty > 0 else _initial_difficulty(GOOD)
-    last = c.last_review if c.last_review is not None else now
-    if study_day(last) == study_day(now):           # a retry, or seen again the same day
-        s = _short_term_stability(c.stability, g)
-    else:
-        r = retrievability((now - last) / DAY, c.stability)
-        s = (_forget_stability(d, c.stability, r) if g == AGAIN
-             else _recall_stability(d, c.stability, r, g))
-    return max(s, STABILITY_MIN), _next_difficulty(d, g)
-
-
 def schedule(c: CardState, rating: int, now: float,
              rng: random.Random | None = None,
              retention: float = DEFAULT_RETENTION,
              retry_minutes: float = RETRY_MINUTES,
-             key: int | None = None) -> CardState:
+             key: int | None = None, memory: Memory = STANDARD) -> CardState:
     """Return the card's new state after it is answered with `rating` (1-10).
 
     Gaps of 3 days or more are spread a little, so cards added together don't
@@ -241,7 +249,7 @@ def schedule(c: CardState, rating: int, now: float,
     """
     g = grade(rating)
     retention = _clamp(retention, MIN_RETENTION, MAX_RETENTION)
-    s, d = memory_after(c, g, now)
+    s, d = memory.after(c, g, now)
     if g == AGAIN:
         if c.state in ("review", "relearning"):
             state = "relearning"
@@ -250,40 +258,40 @@ def schedule(c: CardState, rating: int, now: float,
         return replace(c, state=state, interval=0.0, stability=s, difficulty=d,
                        reps=c.reps + 1, lapses=c.lapses + (c.state == "review"),
                        due=now + retry_minutes * 60, last_review=now)
-    days = int(_clamp(_round(interval_for(s, retention)), 1, MAX_INTERVAL_DAYS))
+    days = int(_clamp(_round(memory.days_until(s, retention)), 1, MAX_INTERVAL_DAYS))
     days = _fuzz(days, rng, None if key is None else fuzz_draw(key, c.reps + 1))
     return replace(c, state="review", interval=float(days), stability=s, difficulty=d,
                    reps=c.reps + 1, due=due_after(now, days), last_review=now)
 
 
-def regap(c: CardState, retention: float, key: int | None = None) -> CardState:
+def regap(c: CardState, retention: float, key: int | None = None, memory: Memory = STANDARD) -> CardState:
     """A review card's gap worked out again for a new retention aim, counted
     from its last review (Settings: Aim to remember)."""
     if c.state != "review" or c.stability <= 0 or c.last_review is None:
         return c
     retention = _clamp(retention, MIN_RETENTION, MAX_RETENTION)
-    days = int(_clamp(_round(interval_for(c.stability, retention)), 1, MAX_INTERVAL_DAYS))
+    days = int(_clamp(_round(memory.days_until(c.stability, retention)), 1, MAX_INTERVAL_DAYS))
     days = _fuzz(days, None, None if key is None else fuzz_draw(key, c.reps))
     return replace(c, interval=float(days), due=due_after(c.last_review, days))
 
 
 def replay(answers, retention: float = DEFAULT_RETENTION, retry_minutes: float = RETRY_MINUTES,
-           key: int | None = None) -> tuple[CardState, list[tuple[str, CardState]]]:
+           key: int | None = None, memory: Memory = STANDARD) -> tuple[CardState, list[tuple[str, CardState]]]:
     """Answer a new card again with [(time, rating)], oldest first. Returns its
     final state and, for each answer, (state before it, state after it)."""
     c, trail = CardState(), []
     for ts, rating in answers:
         before = c.state
-        c = schedule(c, rating, ts, None, retention, retry_minutes, key)
+        c = schedule(c, rating, ts, None, retention, retry_minutes, key, memory)
         trail.append((before, c))
     return c, trail
 
 
-def recall_chance(c: CardState, now: float) -> float | None:
+def recall_chance(c: CardState, now: float, memory: Memory = STANDARD) -> float | None:
     """Your chance of recalling the card right now, or None for a new card."""
     if c.state == "new" or c.stability <= 0 or c.last_review is None:
         return None
-    return retrievability((now - c.last_review) / DAY, c.stability)
+    return memory.recall((now - c.last_review) / DAY, c.stability)
 
 
 def format_gap(seconds: float) -> str:
@@ -305,11 +313,12 @@ def format_gap(seconds: float) -> str:
 
 
 def preview(c: CardState, now: float, retention: float = DEFAULT_RETENTION,
-            retry_minutes: float = RETRY_MINUTES, key: int | None = None) -> dict[int, str]:
+            retry_minutes: float = RETRY_MINUTES, key: int | None = None,
+            memory: Memory = STANDARD) -> dict[int, str]:
     """Label for when the card would come back, for every rating. With the card's
     id as `key`, the labels match what answering will give."""
     out = {}
     for r in range(1, 11):
-        nxt = schedule(c, r, now, None, retention, retry_minutes, key)
+        nxt = schedule(c, r, now, None, retention, retry_minutes, key, memory)
         out[r] = format_gap(retry_minutes * 60) if r < PASS else format_gap(nxt.interval * DAY)
     return out

@@ -27,7 +27,7 @@ MAY_IMPORT = {
     "manuscripts": set(),
     "production": {"lang", "grammar"},
     "importing": {"lang", "texts", "production", "toolrun"},
-    "tools": {"lang", "texts", "grammar", "importing"},
+    "tools": {"lang", "core", "texts", "grammar", "importing"},     # (core: for fit_schedule, which reads your cards)
     "jobs": {"lang", "toolrun"},
     "ui": {"lang", "core", "texts", "grammar", "manuscripts", "production", "importing", "jobs", "toolrun",
            "credits", "startup", "version"},

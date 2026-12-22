@@ -165,9 +165,7 @@ class Overlay:
         if self.revealed or not self.card:
             return
         self.revealed = True
-        store = self.app.store
-        self.previews = {} if self.card.practice else scheduler.preview(
-            self.card.sched, time.time(), store.retention(), store.setting_int("popup_minutes"), key=self.card.id)
+        self.previews = {} if self.card.practice else self.app.store.previews(self.card, time.time())
         self.reveal_btn.pack_forget()
         self.divider.pack(fill="x", before=self.actions, pady=(0, int(12 * self.s)))
         self.back_side.frame.pack(fill="x", before=self.actions, pady=(0, int(14 * self.s)))
@@ -269,6 +267,15 @@ class Overlay:
     def _edit(self):
         if self.card:
             self.app.open_card_dialog(self.card, on_saved=self._reload_card)
+
+    def new_schedule(self):
+        """The cards' schedules were worked out again (Settings): the ones still to be answered get their new ones."""
+        for card in self.cards[self.index:]:
+            fresh = self.app.store.get(card.id)
+            if fresh:
+                card.sched = fresh.sched
+        if self.revealed and self.card and not self.card.practice:
+            self.previews = self.app.store.previews(self.card, time.time())
 
     def _reload_card(self):
         if not self.card:

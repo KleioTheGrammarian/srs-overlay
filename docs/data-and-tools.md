@@ -9,11 +9,12 @@ The app runs its tools itself, in the background. From a terminal, in the projec
 can be run by hand, for scripting:
 
     python -m scriptorium.tools.build_library --starter                 the 10 Greek starter texts
-    python -m scriptorium.tools.build_library --starter-latin           the 10 Latin starter texts
+    python -m scriptorium.tools.build_library --starter la              the 10 Latin starter texts
     python -m scriptorium.tools.build_library --catalog                 refresh the catalog
     python -m scriptorium.tools.build_library --grade-catalog           give every work in the catalog a level (or a newer one)
     python -m scriptorium.tools.build_library --grade-catalog --langs la      only the Latin works
     python -m scriptorium.tools.build_library --works urn:cts:greekLit:tlg0012.tlg002 urn:cts:latinLit:phi0690.phi003
+    python -m scriptorium.tools.fit_schedule                            a schedule fitted to your answers: prints it, changes nothing
     python -m scriptorium.tools.build_library --repo C:\path\to\canonical-greekLit --skip-existing
 
 Latin texts need the Latin dictionaries first (set up from the welcome window or the

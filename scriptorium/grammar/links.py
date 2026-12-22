@@ -37,6 +37,7 @@ from scriptorium.texts.passages import paginate, sentence_around, shorten
 
 BOOK_FOR = {l.code: l.grammar for l in LANGUAGES.values()}
 BOOK_NAME = {"smyth": "Smyth", "ag": "Allen and Greenough"}
+BOOK_SHORT = {"smyth": "Smyth", "ag": "A&G"}
 STOP = re.compile(r"[.;·:!?;·]")              # where a word's sentence ends, for what's around it
 CASE_NAMES = {"Gen": "genitive", "Dat": "dative", "Acc": "accusative", "Abl": "ablative"}
 
@@ -179,7 +180,9 @@ def holds(reading: dict, want: dict) -> bool:
 
 # ------------------------------------------------------------------ words in a text
 
-IN_CONTEXT = LANGUAGES["la"].model.engine       # the works.engine of a Latin text that was read sentence by sentence
+def read_in_context(lang: str, engine: str | None) -> bool:
+    """Whether a text was read sentence by sentence, told by what the library says read it (works.engine)."""
+    return engine == LANGUAGES[lang].model.engine
 
 
 @dataclass
@@ -196,8 +199,9 @@ class Word:
 
 
 class Words:
-    """The words of one text, with their forms put right. in_context: it's a Latin text that was read sentence
-    by sentence (engine IN_CONTEXT), so a word's parse says which of its forms it has there."""
+    """The words of one text, with their forms put right. in_context: it was read sentence by sentence
+    (read_in_context), so in a language whose words have every form they can (Language.many_forms) a word's parse says
+    which of them it has there."""
 
     def __init__(self, lang: str, passages: list, lemmas: dict, morphs: dict, morph, key_of=None, in_context=False):
         self.lang, self.passages, self.lemmas, self.morphs, self.morph = lang, passages, lemmas, morphs, morph
@@ -228,27 +232,25 @@ class Words:
 
     def _readings(self, form: str, key: str, pos: str, feats: str) -> tuple[str, list, list]:
         """(part of speech, the forms it can be here, those it could be elsewhere)"""
-        others = []
-        if self.lang == "la":
-            found = []
+        found, others = [], []
+        if LANGUAGES[self.lang].many_forms:
             if self.morph is not None and self.morph.available and pos not in ("PROPN", "X"):
                 for lemma, tag in self.morph.analyses(form):
                     if match_key(lemma) == key:
                         d = tag_feats(tag)
                         if d and d not in found:
                             found.append(d)
-                found = self._usual(form, key, found)
+                found = USUAL.get(self.lang, lambda form, key, its: its)(form, key, found)
             said = feats_dict(feats)
             if self.in_context and said and len(found) > 1:
                 here = [d for d in found if not clashes(said, d)]
                 if here:
                     found, others = here, [d for d in found if d not in here]
             found = found or [said]
-            deponent = pos in ("VERB", "AUX") and key.endswith("or")
         else:
             pos, feats = possible_parse(self.morph, form, key, pos, feats)
             found = [feats_dict(feats)]
-            deponent = pos in ("VERB", "AUX") and bare(key).endswith("μαι")
+        deponent = pos in ("VERB", "AUX") and bare(key).endswith(DEPONENT[self.lang])
         for d in found + others:
             if d.get("Tense") == "Pres" and d.get("Aspect") == "Imp":
                 del d["Aspect"]
@@ -269,20 +271,6 @@ class Words:
                     if (text[s:e], key, *self.morphs.get(mid, (lpos, "")), self.in_context) not in self._seen:
                         forms.add(text[s:e])
         self.morph.load(forms)
-
-    LOCATIVES = {"domus", "rus", "humus", "bellum", "militia", "animus", "uesper"}
-
-    def _usual(self, form: str, key: str, found: list[dict]) -> list[dict]:
-        """Without the forms the tables allow but texts hardly have: a locative of any noun
-        (regni), a vocative like its nominative, a nominative plural in -is (urbis), a dative in -e (urbe)."""
-        cases = {(d.get("Case"), d.get("Number")) for d in found}
-        keep = [d for d in found if not (
-            d.get("Case") == "Loc" and key not in self.LOCATIVES
-            or d.get("Case") == "Dat" and bare(form).endswith("e") and ("Abl", "Sing") in cases
-            or d.get("Case") == "Voc" and ("Nom", d.get("Number")) in cases
-            or d.get("Case") == "Nom" and d.get("Number") == "Plur" and bare(form).endswith("is")
-            and ("Gen", "Sing") in cases)]
-        return keep or found
 
     def sentence(self, pidx: int, k: int, limit: int = 40) -> tuple[list[Word], int]:
         """(the words of its sentence, or of as much as is between two stops; which is it).
@@ -312,22 +300,56 @@ class Words:
                 if w is not None:
                     out.append(w)
         out = before[::-1] + [self.word(pidx, k)] + after
-        if self.lang == "la" and not self.in_context:
+        two = TWO_WORDS.get(self.lang)
+        if two and not self.in_context:
             for i, w in enumerate(out):
-                if w is not None and w.key == "cum":
-                    out[i] = replace(w, pos="ADP" if self._with(out, i) else "SCONJ")
+                if w is not None and w.key in two:
+                    out[i] = replace(w, pos=two[w.key](out, i))
         return out, len(before)
 
-    @staticmethod
-    def _with(sent: list[Word], i: int) -> bool:
-        """Whether cum is the preposition: what follows can be an ablative, and can't be
-        the subject or object of a clause. (In a text read a word at a time, both are the
-        same word.)"""
-        for w in sent[i + 1:i + 3]:
-            cases = {r.get("Case") for r in w.readings} - {None}
-            if cases and w.pos not in ("VERB", "AUX"):
-                return "Abl" in cases and not cases & {"Nom", "Acc"}
-        return False
+
+# ------------------------------------------------------------------ what differs from language to language
+
+LOCATIVES = {"domus", "rus", "humus", "bellum", "militia", "animus", "uesper"}
+
+
+def _usual_latin(form: str, key: str, found: list[dict]) -> list[dict]:
+    """Without the forms the tables allow but texts hardly have: a locative of any noun
+    (regni), a vocative like its nominative, a nominative plural in -is (urbis), a dative in -e (urbe)."""
+    cases = {(d.get("Case"), d.get("Number")) for d in found}
+    keep = [d for d in found if not (
+        d.get("Case") == "Loc" and key not in LOCATIVES
+        or d.get("Case") == "Dat" and bare(form).endswith("e") and ("Abl", "Sing") in cases
+        or d.get("Case") == "Voc" and ("Nom", d.get("Number")) in cases
+        or d.get("Case") == "Nom" and d.get("Number") == "Plur" and bare(form).endswith("is")
+        and ("Gen", "Sing") in cases)]
+    return keep or found
+
+
+def _cum(sent: list[Word], i: int) -> str:
+    """The part of speech of a cum. It's the preposition when what follows can be an ablative, and can't be
+    the subject or object of a clause."""
+    for w in sent[i + 1:i + 3]:
+        cases = {r.get("Case") for r in w.readings} - {None}
+        if cases and w.pos not in ("VERB", "AUX"):
+            return "ADP" if "Abl" in cases and not cases & {"Nom", "Acc"} else "SCONJ"
+    return "SCONJ"
+
+
+DEPONENT = {"grc": "μαι", "la": "or"}           # how the headword of a deponent verb ends (bare)
+USUAL = {"la": _usual_latin}                    # the forms to keep of all the tables allow, where they allow too many
+# two words that are one in a text read a word at a time, and what tells which it is there: its part of speech
+TWO_WORDS = {"la": {"cum": _cum}}
+# cases so often alike that a word sure to be one of the two will do: rebus adductis
+ALIKE = {"la": {"Abl": "Abl|Dat"}}
+# what a verb can be made up with, to find it in a grammar's list under the verb it's made of
+PREFIXES = {
+    "grc": "αμφι αμφ ανα αν αντι αντ ανθ απο απ αφ δια δι εισ εσ εν εμ εγ ελ εκ εξ επι επ εφ κατα κατ καθ μετα μετ μεθ "
+           "παρα παρ περι προ προσ συν συμ συγ συλ συρ συσ συ ξυν ξυμ ξυγ υπερ υπο υπ υφ".split(),
+    "la": "ab abs a ad ac af ag al ap ar as at com con co col cor de dis di ex e ef in im il ir ob oc of op per prae pro "
+          "prod re red sub suc suf sug sup sus trans tra inter intro circum super ante post satis".split()}
+# bare headwords that only look like a compound of a verb in the lists
+NOT_COMPOUND = {"απειλεω", "απαταω", "επισταμαι", "αντλεω", "ανυω", "ερωταω", "appello", "deleo", "impero", "persono"}
 
 
 # ------------------------------------------------------------------ matching
@@ -478,8 +500,8 @@ def _there(cue: Cue, sent: list[Word], k: int, lang: str, reading_of: Topic | No
         for f in cue.feats:
             same = [key for key, v in f.items() if v == "="]
             f = {key: v for key, v in f.items() if v != "="}
-            if lang == "la" and f.get("Case") == "Abl" and strict:
-                f["Case"] = "Abl|Dat"           # rebus adductis: the two are alike so often
+            if strict and f.get("Case") in ALIKE.get(lang, ()):
+                f["Case"] = ALIKE[lang][f["Case"]]
             if readings and (all if strict else any)(
                     holds(r, f) and (not same or any(all(m.get(x) == r.get(x) for x in same) for m in mine))
                     for r in readings):
@@ -716,18 +738,12 @@ class Book:
                                 out.setdefault(bare(name), (o, name))
         return out
 
-    PREFIXES = ("αμφι αμφ ανα αν αντι αντ ανθ απο απ αφ δια δι εισ εσ εν εμ εγ ελ εκ εξ επι επ εφ κατα κατ καθ μετα "
-                "μετ μεθ παρα παρ περι προ προσ συν συμ συγ συλ συρ συσ συ ξυν ξυμ ξυγ υπερ υπο υπ υφ").split()
-    LA_PREFIXES = ("ab abs a ad ac af ag al ap ar as at com con co col cor de dis di ex e ef in im il ir ob oc of op per "
-                   "prae pro prod re red sub suc suf sug sup sus trans tra inter intro circum super ante post satis").split()
-
     def verb(self, key: str) -> tuple[int, str, bool] | None:
         """(section, name there, whether it's the verb itself and not the one it's made of)"""
         verbs, b = self.verbs(), bare(key)
         if b in verbs:
             return (*verbs[b], True)
-        prefixes = self.PREFIXES if self.lang == "grc" else self.LA_PREFIXES
-        for p in sorted(prefixes, key=len, reverse=True):
+        for p in sorted(PREFIXES[self.lang], key=len, reverse=True):
             if b.startswith(p) and len(b) - len(p) >= 3 and b[len(p):] in verbs and b not in NOT_COMPOUND:
                 return (*verbs[b[len(p):]], False)
         return None
@@ -755,10 +771,6 @@ class Book:
                 seen.add(s.title)
                 out.append(s)
         return out
-
-
-# bare headwords that only look like a compound of a verb in the lists
-NOT_COMPOUND = {"απειλεω", "απαταω", "επισταμαι", "αντλεω", "ανυω", "ερωταω", "appello", "deleo", "impero", "persono"}
 
 
 def paragraph(blocks: list, word: str) -> int | None:
@@ -873,7 +885,7 @@ def find(path: str, search: Search, morph, lemmas: dict, morphs: dict, urns=None
                 return
             found.text(urn, passages, sections)
             key_of = fixed_keys(urn, passages, fixes, fixes_here)
-            words = Words(lang, passages, lemmas, morphs, morph, key_of, engines[urn] == IN_CONTEXT)
+            words = Words(lang, passages, lemmas, morphs, morph, key_of, read_in_context(lang, engines[urn]))
             no: set[tuple] = set()              # (form, lemma, parse) that isn't what's looked for
             if not topic.by_word:
                 words.prepare(lambda lid, mid: (morphs.get(mid) or ("",))[0] in can_be)
@@ -896,7 +908,7 @@ def find(path: str, search: Search, morph, lemmas: dict, morphs: dict, urns=None
                         if key_of is None:
                             no.add(same)
                         continue
-                    if w.key == "cum" and topic.by_word:
+                    if topic.by_word and w.key in TWO_WORDS.get(lang, ()):
                         w = (lambda sent, me: sent[me])(*words.sentence(pidx, k))
                     if matches(topic, w) != "sure":
                         continue
@@ -947,9 +959,12 @@ def morph_for(lang: str, data_dir: str):
     """Every form a word can be, for searches: kept, as working out a Latin text's forms
     takes some seconds the first time."""
     if lang not in _morphs or not _morphs[lang].available:
-        _morphs[lang] = LatinMorph(os.path.join(data_dir, "latin.db"), preload=True) if lang == "la" else \
-            Morph(os.path.join(data_dir, "morph.db"))
+        _morphs[lang] = MORPHS[lang](data_dir)
     return _morphs[lang]
+
+
+MORPHS = {"grc": lambda data_dir: Morph(os.path.join(data_dir, "morph.db")),
+          "la": lambda data_dir: LatinMorph(os.path.join(data_dir, "latin.db"), preload=True)}
 
 
 def fixed_keys(urn: str, passages: list, fixes: dict | None, fixes_here: dict | None):
