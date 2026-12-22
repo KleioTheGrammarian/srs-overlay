@@ -12,13 +12,21 @@ import time
 import tkinter as tk
 
 from scriptorium.core import scheduler
+from scriptorium.core.store import short_deck
 from scriptorium.ui.card_pictures import SideView
-from scriptorium.ui.platform import system
+from scriptorium.ui.platform import CTRL, shortcut_held, system
 from scriptorium.ui.theme import (BG, F_BACK, F_CARD, F_CHIP, F_SMALL, F_SMALL_BOLD, LINE, MUTED, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, hex_rgb, ui_font,
                                   ui_semibold)
 
 LEGEND = [("Forgot", 0, 3), ("Hard", 3, 2), ("Good", 5, 4), ("Easy", 9, 1)]   # scheduler.BANDS
+
+
+def deck_label(deck: str, room: int = 26) -> str:
+    """A deck's name for the top of the card: its last part only, or the start of that, if there isn't room for all
+    of it beside the buttons."""
+    name = deck if len(deck) <= room else short_deck(deck)
+    return (name if len(name) <= room else name[:room - 1].rstrip() + "…").upper()
 
 
 class Overlay:
@@ -47,9 +55,19 @@ class Overlay:
         body = self.body = tk.Frame(win, bg=BG, padx=pad, pady=int(14 * s))
         body.pack(fill="both", expand=True)
 
-        # header: deck · progress · keyboard badge ............ edit  close
+        # header: deck · progress · keyboard badge ...... undo  edit  close (first, so a long deck name can't push
+        # them out)
         head = tk.Frame(body, bg=BG)
         head.pack(fill="x")
+        close = FlatButton(head, "✕", self.dismiss, kind="ghost", padx=8, pady=2)
+        close.pack(side="right")
+        edit = self.edit_btn = FlatButton(head, "Edit", self._edit, kind="ghost", font=F_SMALL, padx=8, pady=2)
+        edit.pack(side="right")
+        # the last answer taken back; there while it can be
+        self.undo_btn = FlatButton(head, "Undo", self.undo, kind="ghost", font=F_SMALL, padx=8, pady=2)
+        self.undo_btn.bind("<Enter>", lambda e: self._undo_hint(True), add="+")
+        self.undo_btn.bind("<Leave>", lambda e: self._undo_hint(False), add="+")
+        self.head_buttons = (self.undo_btn, edit, close)
         self.deck_lbl = tk.Label(head, bg=BG, fg=MUTED, font=F_SMALL_BOLD)
         self.deck_lbl.pack(side="left")
         self.progress_lbl = tk.Label(head, bg=BG, fg=MUTED, font=F_SMALL)
@@ -59,10 +77,6 @@ class Overlay:
         # a card that isn't due, shown for practice: answering it changes nothing
         self.practice_lbl = tk.Label(head, text="PRACTICE", bg=SURFACE_HI, fg=TEXT_DIM,
                                      font=ui_semibold(7), padx=6, pady=1)
-        close = FlatButton(head, "✕", self.dismiss, kind="ghost", padx=8, pady=2)
-        close.pack(side="right")
-        edit = FlatButton(head, "Edit", self._edit, kind="ghost", font=F_SMALL, padx=8, pady=2)
-        edit.pack(side="right")
 
         room = (self.width - 2 * pad, int(self.PICTURE_HEIGHT * s))
         self.front_lbl = tk.Label(body, bg=BG, fg=TEXT, font=F_CARD, justify="left",
@@ -131,13 +145,14 @@ class Overlay:
     def _show_card(self):
         c = self.card = self.cards[self.index]
         self.revealed = False
-        self.deck_lbl.config(text=c.deck.upper())
+        self.deck_lbl.config(text=deck_label(c.deck))
         self.progress_lbl.config(text=f"{self.index + 1} of {len(self.cards)}"
                                  if len(self.cards) > 1 else "")
         if c.practice:
             self.practice_lbl.pack(side="left", padx=(10, 0), after=self.progress_lbl)
         else:
             self.practice_lbl.pack_forget()
+        self._show_undo()
         self._show_sides(c)
         for w in (self.divider, self.back_side.frame, self.rating):
             w.pack_forget()
@@ -171,6 +186,25 @@ class Overlay:
             self._show_card()
         else:
             self.close()
+
+    def undo(self):
+        """Take back the last answer: its card comes back with the ratings showing (App.undo_answer)."""
+        if not self.app.undo_answer():
+            self._show_undo()               # its card has changed since the button was put there
+
+    def take_back(self, card):
+        """Show a card whose answer was taken back, with its ratings, ready for the right one. The card that was
+        showing comes after it. If the pop-up has gone, it comes back with only this card."""
+        if not self.visible:
+            self.present([card])
+        else:
+            if self.index and self.cards[self.index - 1].id == card.id:
+                self.index -= 1
+                self.cards[self.index] = card
+            else:                           # answered in an earlier pop-up
+                self.cards.insert(self.index, card)
+            self._show_card()
+        self.reveal()
 
     def dismiss(self):
         """Close it without answering. The cards left stay due."""
@@ -220,7 +254,9 @@ class Overlay:
         k = e.keysym
         if k.startswith("KP_"):
             k = k[3:]
-        if k in ("space", "Return", "Enter"):
+        if shortcut_held(e) and k.lower() in ("z", "greek_zeta"):       # (Z's place with a Greek layout)
+            self.undo()
+        elif k in ("space", "Return", "Enter"):
             self.reveal()
         elif k == "Escape":
             self.dismiss()
@@ -241,7 +277,7 @@ class Overlay:
         if fresh:
             fresh.practice = self.card.practice
             self.cards[self.index] = self.card = fresh
-            self.deck_lbl.config(text=fresh.deck.upper())
+            self.deck_lbl.config(text=deck_label(fresh.deck))
             self._show_sides(fresh)
             self._layout()
 
@@ -264,9 +300,28 @@ class Overlay:
         else:
             self._default_hint()
 
+    def _show_undo(self):
+        """Show Undo while there's an answer to take back."""
+        if self.app.last_answer():
+            self.undo_btn.pack(side="right", after=self.edit_btn)
+        else:
+            self.undo_btn.pack_forget()
+
+    def _undo_hint(self, on: bool):
+        """Say which answer Undo would take back, while the mouse is on it."""
+        last = self.app.last_answer() if on else None
+        card = self.app.store.get(last.card_id) if last else None
+        if card is None:
+            self._default_hint()
+            return
+        front = " ".join(card.front.split()) or "the card"
+        front = front if len(front) <= 24 else front[:23].rstrip() + "…"
+        self.hint_lbl.config(fg=TEXT, text=f"Take back your {last.rating} for {front}  ·  {CTRL}+Z")
+
     def _default_hint(self):
         if self.engaged:
-            text = ("1–9, 0 = 10  ·  Esc closes" if self.revealed
+            undo = f"{CTRL}+Z undoes the last one  ·  " if self.app.last_answer() else ""
+            text = (f"1–9, 0 = 10  ·  {undo}Esc closes" if self.revealed
                     else "Space shows the answer  ·  Esc closes")
         elif self.revealed and self.card and self.card.practice:
             text = f"Practice: your answer won't change when it's due ({self._due_text()})"

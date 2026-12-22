@@ -4,8 +4,9 @@ from __future__ import annotations
 import time
 import tkinter as tk
 from tkinter import ttk
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
+from scriptorium.core.vocab import TARGETS, ToLearn
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import lang_of, match_key
 from scriptorium.lang.lemmafix import MORPH_POS
@@ -13,7 +14,7 @@ from scriptorium.lang.parses import describe_morph
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton,
-                                  entry, text_box, ui_font, ui_semibold)
+                                  Flow, entry, text_box, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
@@ -285,39 +286,66 @@ POS_WORDS = {"NOUN": "noun", "VERB": "verb", "ADJ": "adjective", "ADV": "adverb"
              "PART": "particle", "NUM": "numeral", "INTJ": "interjection"}
 
 
-class PreReadDialog:
-    """Make cards for a list of words before reading. Every row starts ticked;
-    click a row to untick it."""
+class Offer(NamedTuple):
+    """What the pre-read window offers to make cards of."""
+    title: str
+    what: str               # where the words are from: "the text", "this part", "this page"
+    words: ToLearn
+    deck: str               # the deck they'd go to
 
-    def __init__(self, app, parent, title: str, rows: list[dict], deck: str, on_done=None,
-                 preselect: int | None = None):
-        self.app, self.rows, self.on_done = app, rows, on_done
+
+class PreReadDialog:
+    """Make cards for the words of a text, one of its parts or a page before reading it. Click a row to tick or
+    untick it: a line under the list says how much of the text is in your cards, and how much would be with the
+    ticked words. For a text there are buttons that tick enough for 90, 95 or 98% of it (vocab.TARGETS)."""
+    TICKED = 40             # to begin with, in a text; on a page, all of them
+    ROWS = 250              # put in the list at a time, as a long text has thousands
+    WHOLE = "The whole text"
+
+    def __init__(self, app, parent, offer, parts=(), on_done=None, page: bool = False):
+        """`offer` gives the Offer for one of `parts`, or for the whole text with None. For a `page`, there are no
+        targets."""
+        self.app, self.offer, self.on_done, self.page = app, offer, on_done, page
+        self.on: set[int] = set()
+        self.cards: dict[int, tuple[str, str]] = {}     # row -> (front, back), once it's been worked out
+        self.filling = None             # the job that puts the rest of the rows in the list, while it's at it
+        self.usual_deck = ""            # the deck it suggests
         s = app.scale
         top = self.top = tk.Toplevel(parent, bg=BG, padx=int(22 * s), pady=int(18 * s))
         top.title("Pre-read")
         top.transient(parent)
         top.columnconfigure(0, weight=1)
-        top.rowconfigure(3, weight=1)
-        tk.Label(top, text=title, bg=BG, fg=TEXT, font=ui_semibold(13), anchor="w"
-                 ).grid(row=0, column=0, sticky="ew")
-        tk.Label(top, text="Words you don't have cards for yet, most useful first. Click a row to tick or "
-                           "untick it, then add the ticked ones as new cards.", bg=BG, fg=MUTED, font=F_UI, anchor="w",
-                 justify="left", wraplength=int(600 * s)).grid(row=1, column=0, sticky="ew", pady=(2, 10))
-        deckrow = tk.Frame(top, bg=BG)
-        deckrow.grid(row=2, column=0, sticky="ew", pady=(0, 10))
-        tk.Label(deckrow, text="Deck", bg=BG, fg=MUTED, font=F_LABEL).pack(side="left")
-        decks = app.store.decks()
-        self.deck = ttk.Combobox(deckrow, values=([deck] if deck not in decks else []) + decks,
-                                 font=ui_font(11), width=40)
-        self.deck.set(deck)
+        top.rowconfigure(4, weight=1)
+        self.title = tk.Label(top, bg=BG, fg=TEXT, font=ui_semibold(13), anchor="w")
+        self.title.grid(row=0, column=0, sticky="ew")
+        order = "in the order they come" if page else "the most common first"
+        intro = tk.Label(top, text=f"Words you don't have cards for yet, {order}. Click a row to tick or untick it, "
+                                   "then add the ticked ones as new cards. The percentages count every word as you'd "
+                                   "read it, repeats too, but not names.", bg=BG, fg=MUTED, font=F_UI, anchor="w",
+                         justify="left", wraplength=int(670 * s))
+        intro.grid(row=1, column=0, sticky="ew", pady=(2, 10))
+        intro.bind("<Configure>", lambda e: intro.config(wraplength=e.width))
+        row = tk.Frame(top, bg=BG)
+        row.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        self.part = ttk.Combobox(row, values=[self.WHOLE, *parts], font=ui_font(11), width=14, state="readonly")
+        self.part.set(self.WHOLE)
+        self.part.bind("<<ComboboxSelected>>", lambda e: self.choose_part(self.part.get()))
+        if parts:
+            tk.Label(row, text="Part", bg=BG, fg=MUTED, font=F_LABEL).pack(side="left")
+            self.part.pack(side="left", padx=(10, 18))
+        tk.Label(row, text="Deck", bg=BG, fg=MUTED, font=F_LABEL).pack(side="left")
+        self.deck = ttk.Combobox(row, font=ui_font(11), width=30)
         self.deck.pack(side="left", padx=(10, 0), fill="x", expand=True)
+        self.targets = Flow(top)
+        self.targets.grid(row=3, column=0, sticky="ew", pady=(0, 10))
+        self.targets_lbl = tk.Label(self.targets, text="Tick enough for", bg=BG, fg=MUTED, font=F_LABEL, pady=4)
 
         wrap = tk.Frame(top, bg=BG)
-        wrap.grid(row=3, column=0, sticky="nsew")
+        wrap.grid(row=4, column=0, sticky="nsew")
         wrap.rowconfigure(0, weight=1)
         wrap.columnconfigure(0, weight=1)
         cols = ("front", "back", "count")
-        t = self.tree = ttk.Treeview(wrap, columns=cols, show="headings", selectmode="none")
+        t = self.tree = ttk.Treeview(wrap, columns=cols, show="headings", selectmode="none", height=6)
         t.heading("front", text="Front", anchor="w")
         t.heading("back", text="Back", anchor="w")
         t.heading("count", text="Times", anchor="e")
@@ -329,31 +357,84 @@ class PreReadDialog:
         sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
         sb.grid(row=0, column=1, sticky="ns")
         t.configure(yscrollcommand=sb.set)
-        self.on = set()
-        for i, r in enumerate(rows):
-            t.insert("", "end", iid=str(i))
-            self._set(i, preselect is None or i < preselect)
         t.bind("<ButtonRelease-1>", self._toggle)
 
+        self.gain = tk.Label(top, bg=BG, fg=TEXT, font=F_UI, anchor="w")
+        self.gain.grid(row=5, column=0, sticky="ew", pady=(10, 0))
+        self.pace = tk.Label(top, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left", wraplength=int(670 * s))
+        self.pace.bind("<Configure>", lambda e: self.pace.config(wraplength=e.width))
+        self.pace.grid(row=6, column=0, sticky="ew", pady=(2, 0))
         bar = tk.Frame(top, bg=BG)
-        bar.grid(row=4, column=0, sticky="ew", pady=(12, 0))
+        bar.grid(row=7, column=0, sticky="ew", pady=(12, 0))
         FlatButton(bar, "All", lambda: self._all(True), kind="ghost", font=F_SMALL).pack(side="left")
         FlatButton(bar, "None", lambda: self._all(False), kind="ghost", font=F_SMALL).pack(side="left")
         self.add_btn = FlatButton(bar, "", self.save, kind="primary")
         self.add_btn.pack(side="right")
         FlatButton(bar, "Cancel", top.destroy, kind="ghost").pack(side="right", padx=(0, 8))
-        self._count()
+        self.show(None)
         top.bind("<Escape>", lambda e: top.destroy())
-        place_center(top, int(680 * s), int(620 * s), parent)
+        top.bind("<Destroy>", lambda e: self._stop_filling() if e.widget is top else None)
+        place_center(top, int(720 * s), int(680 * s), parent)
         style_window(top)
         bring_forward(top)
 
+    # ------------------------------------------------------------ what's offered
+    def choose_part(self, name: str):
+        """Offer the words of one of the text's parts, by its name in the drop-down, or of the whole text."""
+        self.part.set(name)
+        self.show(None if name == self.WHOLE else name)
+
+    def show(self, part: str | None):
+        """Offer the words of a part, or of the whole text. The deck goes with it, unless you've chosen your own."""
+        own = self.deck.get().strip() if self.deck.get() != self.usual_deck else ""
+        title, self.what, self.words, self.usual_deck = self.offer(part)
+        self.title.config(text=title)
+        decks = self.app.store.decks()
+        self.deck.config(values=([self.usual_deck] if self.usual_deck not in decks else []) + decks)
+        self.deck.set(own or self.usual_deck)
+        n = len(self.words.words)
+        self.on = set(range(n if self.page else min(n, self.TICKED)))
+        self.cards.clear()
+        self._stop_filling()
+        self.tree.delete(*self.tree.get_children())
+        self._fill(0)
+        self.tree.yview_moveto(0)
+        self._show_targets()
+        self._count()
+
+    def _fill(self, start: int):
+        """Put the rows in the list, some at a time, so a long text's thousands don't hold the window up."""
+        self.filling = None
+        end = min(len(self.words.words), start + self.ROWS)
+        for i in range(start, end):
+            self.tree.insert("", "end", iid=str(i), **self._row(i))
+        if end < len(self.words.words):
+            self.filling = self.top.after(5, lambda: self._fill(end))
+
+    def _stop_filling(self):
+        if self.filling:
+            self.top.after_cancel(self.filling)
+            self.filling = None
+
+    def _card(self, i: int) -> tuple[str, str]:
+        """The front and back of a row's card."""
+        if i not in self.cards:
+            unit = self.words.words[i][0]
+            self.cards[i] = self.app.vocab.card_text(unit, *self.words.sample[unit])
+        return self.cards[i]
+
+    def _row(self, i: int) -> dict:
+        on, (front, back) = i in self.on, self._card(i)
+        return {"values": (("☑ " if on else "☐ ") + front, back or "—", self.words.words[i][1]),
+                "tags": () if on else ("off",)}
+
+    # ------------------------------------------------------------ ticking
     def _set(self, i, on):
-        r = self.rows[i]
+        if on == (i in self.on):
+            return
         (self.on.add if on else self.on.discard)(i)
-        self.tree.item(str(i), values=(("☑ " if on else "☐ ") + r["front"], r["back"] or "—",
-                                       "" if r["count"] is None else r["count"]),
-                       tags=() if on else ("off",))
+        if self.tree.exists(str(i)):
+            self.tree.item(str(i), **self._row(i))
 
     def _toggle(self, e):
         iid = self.tree.identify_row(e.y)
@@ -363,27 +444,79 @@ class PreReadDialog:
             self._count()
 
     def _all(self, on):
-        for i in range(len(self.rows)):
-            self._set(i, on)
+        self.tick(len(self.words.words) if on else 0)
+
+    def tick(self, n: int):
+        """Tick this many rows from the top, and none of the others."""
+        for i in range(len(self.words.words)):
+            self._set(i, i < n)
         self._count()
 
+    # ------------------------------------------------------------ what it comes to
+    def _new_pace(self) -> int:
+        return self.app.store.new_pace(self.words.lang)
+
+    def _days(self, n: int) -> str:
+        days = -(-n // self._new_pace())
+        return f"{days:,} day{'s' if days != 1 else ''}"
+
+    def _show_targets(self):
+        """A button for each target that isn't reached yet, with how many words it takes and how many days that is."""
+        before, buttons = self.targets.shown[1:], []
+        for pct in () if self.page else TARGETS:
+            if n := self.words.enough(pct):
+                days = f"  ·  {self._days(n)}" if self._new_pace() else ""
+                buttons.append(FlatButton(self.targets, f"{pct}%  ·  {n:,} word{'s' if n != 1 else ''}{days}",
+                                          lambda n=n: self.tick(n), font=F_SMALL, padx=10, pady=4))
+        self.targets.show(*([self.targets_lbl, *buttons] if buttons else []))
+        for b in before:
+            b.destroy()
+        self.targets.grid() if buttons else self.targets.grid_remove()
+
     def _count(self):
+        """Say what the ticked words come to: how much of the text they add, and how long they take."""
         n = len(self.on)
-        self.add_btn.config(text=f"Add {n} card{'s' if n != 1 else ''}")
+        self.add_btn.config(text=f"Add {n:,} card{'s' if n != 1 else ''}")
+        now, then = self.words.pct(), self.words.pct(self.on)
+        text = f"In your cards: {percent(now, then)} of {self.what}"
+        if n:
+            text += f" → {percent(then, now)} with {f'these {n:,}' if n > 1 else 'this one'}"
+        self.gain.config(text=text)
+        self.pace.config(text=self._pace_text(n))
+
+    def _pace_text(self, n: int) -> str:
+        if not n:
+            return ""
+        store, each = self.app.store, self._new_pace()
+        if not each:
+            return "New cards are set to 0 a day in Settings, so these won't come up until you change that."
+        waiting = store.new_waiting(self.words.lang if store.new_limits() else None)
+        text = f"At {each:,} new card{'s' if each != 1 else ''} a day that's {self._days(n)}."
+        if waiting:
+            text += (" Another new card is waiting too." if waiting == 1 else
+                     f" {waiting:,} other new cards are waiting too.")
+        return text
 
     def save(self):
         """Add a card for every row that's ticked, in order, and close."""
         deck = self.deck.get().strip() or "Default"
         now = time.time()
-        added = 0
-        for i in sorted(self.on):
-            r = self.rows[i]
-            back = r["back"] or "(see the dictionary)"
-            self.app.store.add(r["front"], back, deck, now=now + added * 1e-3, commit=False,
-                               word=r["unit"])
-            added += 1
+        for added, i in enumerate(sorted(self.on)):
+            front, back = self._card(i)
+            self.app.store.add(front, back or "(see the dictionary)", deck, now=now + added * 1e-3, commit=False,
+                               word=self.words.words[i][0])
         self.app.store._commit()
         self.top.destroy()
         self.app.changed()
         if self.on_done:
             self.on_done()
+
+
+def percent(pct: float, other: float | None = None) -> str:
+    """A percentage as the Library shows it: 77%. Not 100% until it's all of it; and with a decimal when the
+    `other` one it's shown beside would look the same but isn't."""
+    if 99.5 <= pct < 100:
+        return "over 99%"
+    if other is not None and pct != other and f"{pct:.0f}" == f"{other:.0f}":
+        return f"{pct:.1f}%"
+    return f"{pct:.0f}%"

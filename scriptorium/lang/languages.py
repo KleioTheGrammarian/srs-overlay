@@ -61,6 +61,13 @@ def lang_of(word: str) -> str:
     return LATIN.code
 
 
+def lang_of_card(front: str, back: str) -> str:
+    """The language a card is about: its front's, or, when that's in English, that of the word its back begins with
+    (horse / ὁ ἵππος). A card in none of the others' letters counts as Latin, whatever it's about."""
+    lang = lang_of(front)
+    return lang if lang != LATIN.code else lang_of(next((c for c in back if c.isalpha()), ""))
+
+
 def lang_of_urn(urn: str) -> str:
     """'urn:cts:latinLit:phi0690.phi003' → 'la'; Greek when it doesn't say."""
     for l in LANGUAGES.values():

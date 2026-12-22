@@ -19,6 +19,7 @@ import zlib
 MAC = sys.platform == "darwin"
 WINDOWS = sys.platform == "win32"
 LINUX = not (MAC or WINDOWS)            # Linux, and the other systems with X11's desktops
+RELEASE_FILE = ".dmg" if MAC else ".exe" if WINDOWS else ".tar.gz"     # this system's file in a release on GitHub
 
 if MAC:
     from scriptorium.ui.platform import mac as system

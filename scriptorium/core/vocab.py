@@ -23,11 +23,11 @@ from dataclasses import dataclass, field
 from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY
 from scriptorium.lang import latin
 from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
-from scriptorium.lang.languages import bare, lang_of, match_key
+from scriptorium.lang.languages import bare, lang_of, lang_of_urn, match_key
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import NOT_WORDS, Library
 
-WORDS_VERSION = "3"     # bump when card_word changes, so the cards' words are worked out again
+WORDS_VERSION = "4"     # bump when card_word changes, so the cards' words are worked out again
 LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
 LEVEL_HINTS = ["", "new, still in learning steps, or keeps slipping", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
@@ -88,6 +88,7 @@ def pos_colors(store) -> dict[str, str]:
 
 
 KNOWN_FROM = 2      # levels counted as "known" in the library percentages
+TARGETS = (90, 95, 98)      # how much of a text the pre-read window offers to have in your cards, in %
 
 DEFAULT_SPLITS = {(match_key("εἰμί"), f) for f in ("εστι", "εισι", "ην")}
 # Preverbs (accents and breathings off): πάρεστι is compared with πάρειμι
@@ -200,6 +201,30 @@ class Coverage:
         running words."""
         by, total = (self.tokens_by_level, self.tokens) if tokens else (self.unique_by_level, self.unique)
         return 100.0 * sum(by[lo:]) / total if total else 0.0
+
+
+@dataclass
+class ToLearn:
+    """The words of a text, a part of it or a page that you have no card for, and how much of it learning them
+    adds. Every running word counts, repeats too, but not names, or words no dictionary has."""
+    lang: str
+    words: list[tuple[str, int]]            # (word, how often it comes), in the order they're offered
+    sample: dict                            # word -> what card_text() makes a card of: (lemma, pos, form, …)
+    have: int                               # how many running words are in your cards already
+    total: int                              # out of how many
+
+    def pct(self, chosen=()) -> float:
+        """How much of it is in your cards, in %, once there are cards for these too (places in `words`)."""
+        return 100 * (self.have + sum(self.words[i][1] for i in chosen)) / self.total if self.total else 100.0
+
+    def enough(self, pct: int) -> int:
+        """How many words from the top it takes to have `pct` % of it in your cards; 0 when it's there already."""
+        have = self.have
+        for n, (_, times) in enumerate(self.words):
+            if have * 100 >= pct * self.total:
+                return n
+            have += times
+        return len(self.words)
 
 
 class Vocab:
@@ -346,11 +371,16 @@ class Vocab:
             return f[0], match_key(f[0]), f[1], "everywhere"
         return lemma, lemma_key, pos, ""
 
-    def kind(self, lemma: str, pos: str) -> str:
-        """'word' (counted), 'name', 'unrec' (no dictionary has the headword) or 'skip'."""
+    def kind(self, lemma: str, pos: str, chosen: bool = False) -> str:
+        """'word' (counted), 'name', 'unrec' (no dictionary has the headword) or 'skip'. `chosen`: you gave it this
+        headword yourself."""
         if pos in NOT_WORDS:
             return "skip"
         if pos == "PROPN":
+            return "name"
+        if pos == "NOUN" and not chosen and lemma[:1].istitle() and lang_of(lemma) == "grc":
+            # OdyCy takes many names for nouns, but Greek texts write them with a capital, and so their headwords
+            # have one (texts/mend.capitals): Hector isn't ἕκτωρ, holding fast. LatinCy gives regina one too.
             return "name"
         if pos == "X" or not lemma or not self.lexicon.known(lemma):
             # a capitalised headword no dictionary has is almost always a name
@@ -404,24 +434,42 @@ class Vocab:
             return self._cov[urn]
         base = self._base.get(urn)
         if base is None:
-            base = self._base[urn] = self._count_words(urn)
+            base = self._base[urn] = self._count_words(urn, self.library.work_forms(urn))
+        cov = self._cov[urn] = self._with_levels(base)
+        return cov
+
+    def part_coverage(self, urn: str, part: str) -> Coverage:
+        """coverage(), for one part of a text (Library.parts). It isn't kept."""
+        self.refresh()
+        rows, seqs = self.library.part_forms(urn, part)
+        return self._with_levels(self._count_words(urn, rows, seqs))
+
+    def to_learn(self, urn: str, part: str | None = None) -> ToLearn:
+        """The words of a text, or of a part of it, that aren't in your cards, the commonest first."""
+        cov = self.part_coverage(urn, part) if part else self.coverage(urn)
+        sample = {u: (lemma, pos, form) for u, (lemma, form, pos) in cov.sample.items()}
+        return ToLearn(lang_of_urn(urn), self.unknown(cov, limit=None), sample, sum(cov.tokens_by_level[1:]),
+                       cov.tokens)
+
+    def _with_levels(self, base: Coverage) -> Coverage:
+        """A text's words, counted, with how well you know them."""
         cov = Coverage(unique=base.unique, tokens=base.tokens, counts=base.counts, sample=base.sample,
                        unrec=base.unrec, unrec_sample=base.unrec_sample)
         for u, n in cov.counts.items():
             lvl = self.level(u)
             cov.unique_by_level[lvl] += 1
             cov.tokens_by_level[lvl] += n
-        self._cov[urn] = cov
         return cov
 
-    def _count_words(self, urn: str) -> Coverage:
-        """A text's words and how often each occurs (the slow part, without levels)."""
+    def _count_words(self, urn: str, rows, seqs: set[int] | None = None) -> Coverage:
+        """The words of a text (the slow part, without levels), from how often each of its forms comes: `rows`, as
+        Library.work_forms() has them. With `seqs`, they're only those passages' words."""
         lemmas = self.library.lemmas()
         cov = Coverage()
         forms: dict[str, Counter] = {}
 
-        def count(lemma, lk, pos, fk, n):
-            kind = self.kind(lemma, pos)
+        def count(lemma, lk, pos, how, fk, n):
+            kind = self.kind(lemma, pos, bool(how))
             if kind == "unrec":
                 k = lk or fk
                 cov.unrec[k] += n
@@ -435,20 +483,19 @@ class Vocab:
             if u not in cov.sample:
                 cov.sample[u] = (lemma, fk, pos)
 
-        rows = self.library.work_forms(urn)
         for lid, fk, pos, n in rows:
             lemma, lk, _ = lemmas.get(lid, ("", "", ""))
-            count(*self.resolve(lemma, lk, pos, fk)[:3], fk, n)
+            count(*self.resolve(lemma, lk, pos, fk), fk, n)
         # single words you fixed: take them off what they were, put them on what they are
-        for (u, _seq, _start), (lemma, pos, fk, ok) in self.fixes_here.items():
-            if u != urn:
+        for (u, seq, _start), (lemma, pos, fk, ok) in self.fixes_here.items():
+            if u != urn or (seqs is not None and seq not in seqs):
                 continue
             was = next(((lemmas[lid][0], lemmas[lid][1], p) for lid, f, p, _ in rows
                         if f == fk and lid in lemmas and lemmas[lid][1] == ok), None)
             if was is None:
                 continue
-            count(*self.resolve(was[0], was[1], was[2], fk)[:3], fk, -1)
-            count(lemma, match_key(lemma), pos, fk, 1)
+            count(*self.resolve(was[0], was[1], was[2], fk), fk, -1)
+            count(lemma, match_key(lemma), pos, "here", fk, 1)
         for c in (cov.counts, cov.unrec):
             for k in [k for k, n in c.items() if n <= 0]:
                 del c[k]
@@ -459,8 +506,8 @@ class Vocab:
         cov.tokens = sum(cov.counts.values())
         return cov
 
-    def unknown(self, cov: Coverage, below: int = 1, limit: int = 200) -> list[tuple[str, int]]:
-        """Most frequent words at a level below `below` (default: not in your cards)."""
+    def unknown(self, cov: Coverage, below: int = 1, limit: int | None = 200) -> list[tuple[str, int]]:
+        """Most frequent words at a level below `below` (default: not in your cards), or all with no limit."""
         out = [(u, n) for u, n in cov.counts.most_common() if self.level(u) < below]
         return out[:limit]
 

@@ -10,9 +10,10 @@ From a section of a grammar (the Grammars page):
   quoted()      the places in your texts that it quotes, the same way
 
 A Greek word's form comes from the lemmatizer, put right where Morpheus says it can't be
-(lemmafix.possible_parse). A Latin word's forms are all those Whitaker's Words allows, as
-Latin texts are read without looking at the sentence: urbis may be one of two cases, and
-both are given, marked as possible.
+(lemmafix.possible_parse). A Latin word's is the one LatinCy gave it in its sentence, if
+Whitaker's Words says the word can be that; the others it could be come after it, marked as
+possible. In a text read without LatinCy, or where the two don't agree, all of them are only
+possible: urbis may be one of two cases.
 """
 from __future__ import annotations
 
@@ -23,12 +24,12 @@ import sqlite3
 import threading
 import zlib
 from bisect import bisect_right
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from scriptorium.grammar import rules as grammar_rules
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of_urn, match_key
 from scriptorium.lang.latin_morph import LatinMorph
-from scriptorium.lang.lemmafix import Morph, feats_dict, possible_parse, tag_feats
+from scriptorium.lang.lemmafix import Morph, clashes, feats_dict, possible_parse, tag_feats
 from scriptorium.lang.parses import UNCASED
 from scriptorium.texts import citations
 from scriptorium.texts.concordance import LIMIT, Gatherer, Place
@@ -95,7 +96,7 @@ def _feats(spec: str) -> dict:
     return dict(p.split("=", 1) for p in spec.split("&"))
 
 
-PLACES = ("before", "after", "near", "shortly", "prev", "next", "verb", "self", "case")
+PLACES = ("before", "after", "near", "shortly", "prev", "last", "next", "beside", "verb", "self", "case")
 
 
 def _cue(text: str) -> Cue:
@@ -116,7 +117,9 @@ def _cue(text: str) -> Cue:
             if t.startswith("'"):
                 forms.add(bare(t[1:]))
             else:
-                words.add(match_key(t))
+                word, slash, pos = t.partition("/")
+                words.add((match_key(word), pos) if slash else match_key(word))
+                named[-1] = word
     return Cue(frozenset(words), feats, where, frozenset(forms), unless, tuple(named))
 
 
@@ -176,6 +179,9 @@ def holds(reading: dict, want: dict) -> bool:
 
 # ------------------------------------------------------------------ words in a text
 
+IN_CONTEXT = LANGUAGES["la"].model.engine       # the works.engine of a Latin text that was read sentence by sentence
+
+
 @dataclass
 class Word:
     """A word of a text as the rules see it."""
@@ -185,19 +191,22 @@ class Word:
     form: str
     key: str                    # its headword's key
     pos: str
-    readings: list              # every form it can be; just one for Greek
+    readings: list              # every form it can be here; just one for Greek, and for Latin read in its sentence
+    others: list = field(default_factory=list)      # what the form could be in another sentence
 
 
 class Words:
-    """The words of one text, with their forms put right."""
+    """The words of one text, with their forms put right. in_context: it's a Latin text that was read sentence
+    by sentence (engine IN_CONTEXT), so a word's parse says which of its forms it has there."""
 
-    def __init__(self, lang: str, passages: list, lemmas: dict, morphs: dict, morph, key_of=None):
+    def __init__(self, lang: str, passages: list, lemmas: dict, morphs: dict, morph, key_of=None, in_context=False):
         self.lang, self.passages, self.lemmas, self.morphs, self.morph = lang, passages, lemmas, morphs, morph
         self.key_of = key_of            # (pidx, token, key) -> the key after your headword fixes
+        self.in_context = in_context
         # what's been worked out stays with the Morph, so the next search is quicker
         kept = {"seen": {}, "readings": {}} if morph is None else morph.__dict__.setdefault(
             "_for_words", {"seen": {}, "readings": {}})
-        self._seen: dict[tuple, tuple[str, list]] = kept["seen"]
+        self._seen: dict[tuple, tuple[str, list, list]] = kept["seen"]
         self._shared: dict[tuple, list] = kept["readings"]
 
     def word(self, pidx: int, k: int) -> Word | None:
@@ -212,12 +221,14 @@ class Words:
             key = self.key_of(pidx, toks[k], key)
         pos, feats = self.morphs.get(mid, (lpos, ""))
         form = text[s:e]
-        at = (form, key, pos, feats)
+        at = (form, key, pos, feats, self.in_context)
         if at not in self._seen:
             self._seen[at] = self._readings(form, key, pos, feats)
         return Word(pidx, s, e, form, key, *self._seen[at])
 
-    def _readings(self, form: str, key: str, pos: str, feats: str) -> tuple[str, list]:
+    def _readings(self, form: str, key: str, pos: str, feats: str) -> tuple[str, list, list]:
+        """(part of speech, the forms it can be here, those it could be elsewhere)"""
+        others = []
         if self.lang == "la":
             found = []
             if self.morph is not None and self.morph.available and pos not in ("PROPN", "X"):
@@ -227,19 +238,24 @@ class Words:
                         if d and d not in found:
                             found.append(d)
                 found = self._usual(form, key, found)
-            found = found or [feats_dict(feats)]
+            said = feats_dict(feats)
+            if self.in_context and said and len(found) > 1:
+                here = [d for d in found if not clashes(said, d)]
+                if here:
+                    found, others = here, [d for d in found if d not in here]
+            found = found or [said]
             deponent = pos in ("VERB", "AUX") and key.endswith("or")
         else:
             pos, feats = possible_parse(self.morph, form, key, pos, feats)
             found = [feats_dict(feats)]
             deponent = pos in ("VERB", "AUX") and bare(key).endswith("μαι")
-        for d in found:
+        for d in found + others:
             if d.get("Tense") == "Pres" and d.get("Aspect") == "Imp":
                 del d["Aspect"]
             if deponent:
                 d["Deponent"] = "Yes"
         # thousands of forms have the same parse: one copy of it does for them all
-        return pos, self._shared.setdefault(tuple(tuple(d.items()) for d in found), found)
+        return pos, *(self._shared.setdefault(tuple(tuple(d.items()) for d in part), part) for part in (found, others))
 
     def prepare(self, wanted=None):
         """Look up every word of the text at once, or those wanted(lemma id, parse id)."""
@@ -250,7 +266,7 @@ class Words:
             for s, e, lid, mid in toks:
                 if lid is not None and (wanted is None or wanted(lid, mid)):
                     _, key, lpos = self.lemmas.get(lid, ("", "", ""))
-                    if (text[s:e], key, *self.morphs.get(mid, (lpos, ""))) not in self._seen:
+                    if (text[s:e], key, *self.morphs.get(mid, (lpos, "")), self.in_context) not in self._seen:
                         forms.add(text[s:e])
         self.morph.load(forms)
 
@@ -258,10 +274,11 @@ class Words:
 
     def _usual(self, form: str, key: str, found: list[dict]) -> list[dict]:
         """Without the forms the tables allow but texts hardly have: a locative of any noun
-        (regni), a vocative like its nominative, a nominative plural in -is (urbis)."""
+        (regni), a vocative like its nominative, a nominative plural in -is (urbis), a dative in -e (urbe)."""
         cases = {(d.get("Case"), d.get("Number")) for d in found}
         keep = [d for d in found if not (
             d.get("Case") == "Loc" and key not in self.LOCATIVES
+            or d.get("Case") == "Dat" and bare(form).endswith("e") and ("Abl", "Sing") in cases
             or d.get("Case") == "Voc" and ("Nom", d.get("Number")) in cases
             or d.get("Case") == "Nom" and d.get("Number") == "Plur" and bare(form).endswith("is")
             and ("Gen", "Sing") in cases)]
@@ -295,7 +312,7 @@ class Words:
                 if w is not None:
                     out.append(w)
         out = before[::-1] + [self.word(pidx, k)] + after
-        if self.lang == "la":
+        if self.lang == "la" and not self.in_context:
             for i, w in enumerate(out):
                 if w is not None and w.key == "cum":
                     out[i] = replace(w, pos="ADP" if self._with(out, i) else "SCONJ")
@@ -304,8 +321,8 @@ class Words:
     @staticmethod
     def _with(sent: list[Word], i: int) -> bool:
         """Whether cum is the preposition: what follows can be an ablative, and can't be
-        the subject or object of a clause. (Latin texts are read a word at a time, and
-        both are the same word there.)"""
+        the subject or object of a clause. (In a text read a word at a time, both are the
+        same word.)"""
         for w in sent[i + 1:i + 3]:
             cases = {r.get("Case") for r in w.readings} - {None}
             if cases and w.pos not in ("VERB", "AUX"):
@@ -381,6 +398,42 @@ def matches(topic: Topic, w: Word) -> str:
     return "" if not n else "sure" if n == len(w.readings) else "maybe"
 
 
+# words that start a clause of their own, whatever part of speech they were given
+OPENS_CLAUSE = {"grc": {match_key(w) for w in "ὅς ὅστις ὅσος ὅτι ὡς ὥστε ἐπεί ὅτε ἵνα ὅπως ἤ".split()}, "la": {"qui"}}
+
+
+def _is_verb(w: Word) -> bool:
+    """Whether a word is a form of a verb, participles and infinitives too."""
+    return any(r.get("Mood") or r.get("VerbForm") for r in w.readings)
+
+
+def _beside(sent: list[Word], k: int, lang: str) -> list[int]:
+    """The words round sent[k] as far as the next verb or the start of another clause on each side, those
+    included, the nearest first."""
+    out = []
+    for step in (-1, 1):
+        j = k + step
+        while 0 <= j < len(sent):
+            out.append(j)
+            if _is_verb(sent[j]) or sent[j].pos == "SCONJ" or sent[j].key in OPENS_CLAUSE[lang]:
+                break
+            j += step
+    return sorted(out, key=lambda j: abs(j - k))
+
+
+def _next_to(sent: list[Word], k: int, step: int) -> list[int]:
+    """The word before or after sent[k], and the one or two beyond it as long as only particles and adverbs
+    come between: ὁ δὲ καλῶς λέγων."""
+    out = []
+    for j in range(k + step, k + 4 * step, step):
+        if not 0 <= j < len(sent):
+            break
+        out.append(j)
+        if sent[j].pos not in UNCASED and (_is_verb(sent[j]) or any(r.get("Case") for r in sent[j].readings)):
+            break
+    return out
+
+
 def cues_met(cues: list[Cue], sent: list[Word], k: int, lang: str, topic: Topic | None = None,
              strict: bool = False) -> int | None:
     """How far away the nearest thing that points to an entry is (0 the word itself), or
@@ -403,17 +456,23 @@ def _there(cue: Cue, sent: list[Word], k: int, lang: str, reading_of: Topic | No
         case = governs(sent, k, lang, CASES_OF[lang].get(me.key))
         return 1 if any(f["Case"] == case for f in cue.feats) else None
     n = len(sent)
-    near = {"self": [k], "prev": range(k - 1, k - 2, -1), "shortly": range(k - 1, k - 3, -1), "next": range(k + 1, k + 3),
-            "before": range(k - 1, -1, -1), "after": range(k + 1, n),
-            "near": sorted(range(k - 4, k + 5), key=lambda j: abs(j - k)),
-            "verb": [j for j in range(k + 1, n) if any(r.get("Mood") for r in sent[j].readings)][:1],
-            "": sorted(range(n), key=lambda j: abs(j - k))}[where]
+    if where in ("last", "next"):
+        near = _next_to(sent, k, 1 if where == "next" else -1)
+    elif where == "beside":
+        near = _beside(sent, k, lang)
+    elif where == "verb":
+        near = [j for j in range(k + 1, n) if any(r.get("Mood") for r in sent[j].readings)][:1]
+    elif where in ("near", ""):
+        near = sorted(range(k - 4, k + 5) if where else range(n), key=lambda j: abs(j - k))
+    else:
+        near = {"self": [k], "prev": [k - 1], "shortly": [k - 1, k - 2], "before": range(k - 1, -1, -1),
+                "after": range(k + 1, n)}[where]
     mine = [r for r in me.readings if reading_of is None or not reading_of.feats or holds(r, reading_of.feats)]
     for j in near:
         if not 0 <= j < n or j == k and where != "self":
             continue
         w = sent[j]
-        if w.key in cue.words or cue.forms and bare(w.form) in cue.forms:
+        if w.key in cue.words or (w.key, w.pos) in cue.words or cue.forms and bare(w.form) in cue.forms:
             return abs(j - k)
         readings = mine if where == "self" else w.readings
         for f in cue.feats:
@@ -422,7 +481,8 @@ def _there(cue: Cue, sent: list[Word], k: int, lang: str, reading_of: Topic | No
             if lang == "la" and f.get("Case") == "Abl" and strict:
                 f["Case"] = "Abl|Dat"           # rebus adductis: the two are alike so often
             if readings and (all if strict else any)(
-                    holds(r, f) and (not same or any(m.get(x) == r.get(x) for x in same for m in mine)) for r in readings):
+                    holds(r, f) and (not same or any(all(m.get(x) == r.get(x) for x in same) for m in mine))
+                    for r in readings):
                 return abs(j - k)
     return None
 
@@ -437,14 +497,16 @@ class Found:
 
 def topics(book: str, words: Words, pidx: int, k: int) -> list[Found]:
     """The topics of one word of a text: those of its headword, then of its form, the ones
-    something in the sentence points to first. A noun after a preposition has the
-    preposition's before them all."""
+    something in the sentence points to first, and last the forms it could have had. A noun
+    after a preposition has the preposition's before them all."""
     lang = grammar_rules.LANG[book]
     sent, me = words.sentence(pidx, k)
     w = sent[me]
     if w is None:
         return []
     out = []
+    other = replace(w, readings=w.others)
+    elsewhere = sent[:me] + [other] + sent[me + 1:]
     prep = preposition_of(sent, me, lang)
     if prep is not None:
         for t in topics_of(book):
@@ -457,8 +519,8 @@ def topics(book: str, words: Words, pidx: int, k: int) -> list[Found]:
         for t in topics_of(book):
             if t.by_word == by_word:
                 how = matches(t, w)
-                if how:
-                    f = _found(t, how, sent, me, lang)
+                if how or w.others and matches(t, other):
+                    f = _found(t, how or "maybe", sent if how else elsewhere, me, lang)
                     if f.entries:
                         group.append(f)
         out += sorted(group, key=lambda f: (not f.sure, not any(met and not e.weak for e, met in f.entries)))
@@ -749,10 +811,9 @@ class Search:
         t, e = self.topic, self.entry
         what = t.many or t.title
         says = {"": "in a sentence with ", "before": "with {} earlier in the sentence", "after": "with {} later in the "
-                "sentence", "near": "near ", "prev": "just after ", "shortly": "after ", "next": "followed by ",
-                "verb": "with ",
-                "case": "with the ", "self": ""}
-        for where in ("case", "self", "prev", "shortly", "next", "verb", "near", "before", "after", ""):
+                "sentence", "near": "near ", "beside": "beside ", "prev": "just after ", "last": "after ",
+                "shortly": "after ", "next": "followed by ", "verb": "with ", "case": "with the ", "self": ""}
+        for where in ("case", "self", "prev", "last", "shortly", "next", "verb", "beside", "near", "before", "after", ""):
             for c in e.cues:
                 if c.where != where or c.unless:
                     continue
@@ -764,20 +825,24 @@ class Search:
     @staticmethod
     def _cue_text(cue: Cue, how: str, loose: bool = False) -> str:
         names = {"Case": CASE_NAMES, "VerbForm": {"Part": "participle", "Inf": "infinitive", "Gdv": "gerundive"},
-                 "Mood": {"Opt": "optative", "Sub": "subjunctive", "Ind": "indicative"},
-                 "Degree": {"Cmp": "comparative", "Sup": "superlative"}, "Tense": {"Fut": "future"},
-                 "Aspect": {"Perf": "perfect"}, "Voice": {"Pass": "passive"}}
-        order = ("Case", "Tense", "Aspect", "Voice", "Mood", "Degree", "VerbForm")
+                 "Mood": {"Opt": "optative", "Sub": "subjunctive", "Ind": "indicative", "Imp": "imperative"},
+                 "Degree": {"Cmp": "comparative", "Sup": "superlative"}, "Voice": {"Pass": "passive"}}
+        tenses = {("Pres", "Perf"): "perfect", ("Past", "Perf"): "aorist", ("Past", "Imp"): "imperfect",
+                  ("Pres", "-"): "present", ("Fut", None): "future"}
+        order = ("Case", "Voice", "Mood", "Degree", "VerbForm")
         out = []
         for f in cue.feats:
-            s = " ".join(names[k][f[k]] for k in order if k in f and f[k] in names.get(k, {}))
+            tense = tenses.get((f.get("Tense"), f.get("Aspect")))
+            s = " ".join([tense] * bool(tense) + [names[k][f[k]] for k in order if k in f and f[k] in names.get(k, {})])
+            if "Case" in f and f.get("VerbForm") == "-":
+                s = "noun in the " + s
             if s:
                 out.append(("an " if s[0] in "aeiou" else "a ") + s if how != "self" else
                            "that can be " + s if loose else f"in the {s}")
         if cue.named:
             shown = ", ".join(cue.named[:4]) + (" …" if len(cue.named) > 4 else "")
             out.append(f"({shown})" if how == "self" else shown)
-        return " or ".join(out[:2])
+        return " or ".join(out[:3])
 
     @property
     def number(self) -> str:
@@ -802,12 +867,13 @@ def find(path: str, search: Search, morph, lemmas: dict, morphs: dict, urns=None
     db = sqlite3.connect(path, timeout=15)
     try:
         found, any_pos = Gatherer(limit), replace(topic, pos=())
+        engines = dict(db.execute("SELECT urn, engine FROM works"))
         for urn, passages, sections in _texts(db, lambda u: lang_of_urn(u) == lang and (urns is None or u in urns)):
             if stop is not None and stop.is_set():
                 return
             found.text(urn, passages, sections)
             key_of = fixed_keys(urn, passages, fixes, fixes_here)
-            words = Words(lang, passages, lemmas, morphs, morph, key_of)
+            words = Words(lang, passages, lemmas, morphs, morph, key_of, engines[urn] == IN_CONTEXT)
             no: set[tuple] = set()              # (form, lemma, parse) that isn't what's looked for
             if not topic.by_word:
                 words.prepare(lambda lid, mid: (morphs.get(mid) or ("",))[0] in can_be)

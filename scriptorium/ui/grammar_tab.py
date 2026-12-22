@@ -129,9 +129,11 @@ class GrammarTab:
         they're first needed."""
         if self._words is None:
             r = self.r
+            engine = (r.lib.work(r.urn) or {}).get("engine")
             self._words = grammar_links.Words(
                 r.lang, r.passages, r.lemmas, r.morphs, r.lex.part(r.lang).morph,
-                grammar_links.fixed_keys(r.urn, r.passages, r.vocab.fixes, r.vocab.fixes_here))
+                grammar_links.fixed_keys(r.urn, r.passages, r.vocab.fixes, r.vocab.fixes_here),
+                engine == grammar_links.IN_CONTEXT)
         return self._words
 
     def topics(self, info: dict) -> list:

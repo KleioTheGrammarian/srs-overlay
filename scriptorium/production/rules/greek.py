@@ -7,7 +7,7 @@ import unicodedata
 from scriptorium.lang.greek import ACUTE, APOSTROPHES, GRAVE, ROUGH, SMOOTH
 from scriptorium.lang.languages import bare, match_key
 from scriptorium.production.accents import letters, marks, with_acute, with_grave
-from scriptorium.production.model import (CHECK, MISTAKE, Finding, Sentence, adjective, agree, case_number,
+from scriptorium.production.model import (CHECK, MISTAKE, Finding, Sentence, Word, adjective, agree, case_number,
                                           disagreement, is_article, mood_names, noun, phrase, verb_after)
 from scriptorium.production.words import (ARTICLE, COPULA, DEMONSTRATIVE, ENCLITIC_BARE, PERSONAL, PREDICATE_POSITION,
                                           PURPOSE, REFLEXIVE, RELATIVES, WITH_SUBJUNCTIVE, keys)
@@ -194,6 +194,39 @@ def negatives(s: Sentence):
             continue
         yield Finding("negative", CHECK, (w.i, v.i),
                       f"A statement has οὐ, not «{w.form}»: «{v.form}» is indicative.", "2688")
+
+
+def prohibitions(s: Sentence):
+    """οὐ κλέψῃς: οὐ with a subjunctive or an imperative that forbids something."""
+    if s.text.rstrip()[-1:] in (";", ";", "?"):
+        return
+    for w in s.words[:-1]:
+        if w.lkey != match_key("οὐ") and bare(w.form) not in ("ου", "ουκ", "ουχ") or s.stop(w.i):
+            continue
+        if any(x.pos == "SCONJ" or x.lkey in RELATIVES or x.key == match_key("μή") or bare(x.form) in SUBORDINATE
+               for x in s.words[:w.i + 4]):
+            continue                                        # οὐ μὴ ἔλθῃς, οὐκ οἶδα τί εἴπω
+        v = next((x for x in s.words[w.i + 1:w.i + 4] if x.fin and x.is_finite), None)
+        if v is None or s.broken(w.i, v.i):
+            continue
+        moods = {m for _, _, m in v.fin if not _unaugmented(v, m)}
+        if not moods or not moods <= {"s", "m"} or not any(p == "2" and m in moods for p, _, m in v.fin) or \
+                "m" not in moods and any(p == "1" for p, _, _ in v.fin):
+            continue
+        names = " or ".join(name for m, name in (("s", "subjunctive"), ("m", "imperative")) if m in moods)
+        yield Finding("negative", MISTAKE if {m for _, _, m in v.fin} <= {"s", "m"} else CHECK, (w.i, v.i),
+                      f"“Don't” is μή, not «{w.form}»: «{v.form}» is {names}.", "1840")
+
+
+SUBORDINATE = {"ει", "εαν", "ην", "αν", "οταν", "ινα", "οπωσ", "ωσ", "ωστε", "οτι", "επειδαν", "κε", "κεν", "οπου", "πριν",
+               "εωσ"}
+
+
+def _unaugmented(v: Word, mood: str) -> bool:
+    """γράφε and λῦε are in the tables as Homer's imperfects without an augment too."""
+    past = [(l, t) for l, t in v.readings if t[:1] == "v" and t[4:5] == "i"]
+    return mood == "i" and all(t[3:4] in ("i", "a") and bare(v.form)[:2] == bare(l)[:2] and bare(l)[0] not in "ηιυω"
+                               for l, t in past)
 
 
 def sounds(s: Sentence):

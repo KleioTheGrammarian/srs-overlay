@@ -116,6 +116,13 @@ class SetupWindow:
             anchor="w", pady=(int(4 * s), 0))
         self._label("Homer, Plato, Herodotus… and Vergil, Caesar, Ovid…: you can add hundreds more from the "
                     "Library later.", fg=MUTED, font=F_SMALL, pady=(0, int(14 * s)), padx=int(24 * s))
+        # a newer version (jobs/updates.py): on unless you untick it, here or in Settings
+        self.updates = tk.BooleanVar(value=self.app.store.setting("check_updates") == "1")
+        ttk.Checkbutton(self.body, text="Tell me when there's a new version", variable=self.updates).pack(
+            anchor="w")
+        self._label("Once a day Scriptorium asks GitHub, where it's published, for its newest version. Only the "
+                    "app's name and version are sent. Offline, it just asks again later. You can change this in "
+                    "Settings.", fg=MUTED, font=F_SMALL, pady=(0, int(14 * s)), padx=int(24 * s))
         self._label("It takes a few minutes. You can close this window and carry on: setting up goes on "
                     f"in the background, and the app's icon in {system.TRAY} tells you when it's done.",
                     fg=MUTED, font=F_SMALL, pady=(0, int(16 * s)))
@@ -131,7 +138,11 @@ class SetupWindow:
             self.model_boxes[lang].state(["!disabled"] if self.langs[lang].get() else ["disabled"])
             self.models[lang].set(self.langs[lang].get())
 
+    def _keep_update_choice(self):
+        self.app.store.set_setting("check_updates", "1" if self.updates.get() else "0")
+
     def _later(self):
+        self._keep_update_choice()
         self.app.store.set_setting("setup_offered", "1")
         self.top.destroy()
 
@@ -141,6 +152,7 @@ class SetupWindow:
             self.msg.config(text="Tick a language first.")
             return
         self.app.store.set_setting("languages", ",".join(langs))
+        self._keep_update_choice()
         self.app.store.set_setting("setup_offered", "1")
         refresh_pages(self.app)             # the pages show the languages you study
         steps = []

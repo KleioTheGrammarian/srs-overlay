@@ -26,6 +26,10 @@ class WorkerError(Exception):
     """The model couldn't be started, or stopped."""
 
 
+class WorkerStuck(WorkerError):
+    """The model was still reading when its time was up, so it was stopped."""
+
+
 class Worker:
     """tools/read_sentences.py, running: command is how to start it."""
 
@@ -59,11 +63,33 @@ class Worker:
                 return got
         raise WorkerError("it stopped")
 
-    def read(self, texts: list[str]) -> list[list]:
-        """Each text's tokens: [[text, start, pos, dep, head, headword, form]]."""
+    def read(self, texts: list[str], limit: float | None = None) -> list[list]:
+        """Each text's tokens: [[text, start, pos, dep, head, headword, form]]. limit: how many seconds it may
+        take. spaCy's parser goes round in circles for ever on a few passages, and nothing but stopping its
+        program ends that, so then it's stopped and WorkerStuck is raised."""
+        if limit is None:
+            return self._read(texts)
+        late = threading.Event()
+
+        def stop():
+            late.set()
+            self.proc.kill()
+        timer = threading.Timer(limit, stop)
+        timer.daemon = True
+        timer.start()
+        try:
+            return self._read(texts, limit + 5)     # (it stops by itself too, if this program is ended first)
+        except WorkerError as e:
+            if late.is_set():
+                raise WorkerStuck(f"no answer in {limit:g} seconds") from e
+            raise
+        finally:
+            timer.cancel()
+
+    def _read(self, texts: list[str], limit: float | None = None) -> list[list]:
         self._n += 1
         try:
-            self.proc.stdin.write((json.dumps({"id": self._n, "texts": texts}) + "\n").encode("ascii"))
+            self.proc.stdin.write((json.dumps({"id": self._n, "texts": texts, "limit": limit}) + "\n").encode("ascii"))
             self.proc.stdin.flush()
         except (OSError, ValueError) as e:
             raise WorkerError("it stopped") from e

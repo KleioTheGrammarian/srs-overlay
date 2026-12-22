@@ -15,7 +15,7 @@ from scriptorium.lang.languages import LANG_NAMES, sort_key
 from scriptorium.texts.quotes import Quote, found_words, narrow
 from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.library_categories import CategoryButtons
-from scriptorium.ui.library_shelf import DROP_BG, ShelfList
+from scriptorium.ui.library_shelf import DROP_BG, ShelfList, panel_width
 from scriptorium.ui.platform import CTRL, bind_right_click
 from scriptorium.ui.quote_words import QuoteWords
 from scriptorium.ui.text_words import SELECT_BG, word_at
@@ -166,7 +166,7 @@ class QuoteDetails:
 
     def _fit(self, e):
         """Be narrower in a narrow window, to leave room for the list."""
-        width = min(int(440 * self.s), max(int(330 * self.s), int(e.width * 0.4)))
+        width = panel_width(e.width, self.s)
         if width != int(self.detail.cget("width")):
             self.detail.config(width=width)
             for lbl in (self.title, self.place, self.about):

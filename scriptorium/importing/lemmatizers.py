@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 from scriptorium.importing.download import fetch, log
 from scriptorium.lang.greek import WORD_RE
 from scriptorium.lang.languages import match_key
 from scriptorium.lang.lemmafix import MORPHEUS_URL, Resolver, build_morph_db, morph_ready
+from scriptorium.lang.tis import settle
 from scriptorium.toolrun import tool_command
 
 ODYCY_TABLE = ("https://huggingface.co/chcaa/grc_odycy_joint_sm/resolve/main/"
@@ -95,35 +97,77 @@ class LatinCy:
     spaCy than OdyCy: this asks it through a pipe."""
     name = "latincy"
     BATCH = 24                          # chunks (of about 900 letters) at a time
+    # Seconds before it's taken to be stuck, with a batch and with one chunk or a piece of one. They usually take
+    # 0.6 and 0.04; if a slow computer ever needs longer, the passage is only read again
+    LIMIT, ALONE = 40, 15
+    SMALLEST = 60                       # letters: a line shorter than this isn't divided any more
 
     def __init__(self, path: str, python: str):
         from scriptorium.lang.latin_morph import LatinInContext
-        from scriptorium.production.sentence_reader import Worker, WorkerError
+        from scriptorium.production.sentence_reader import Worker, WorkerError, WorkerStuck
         self.start = lambda: Worker(tool_command("read_sentences.py", ["--lang", "la"], python))
-        self.stopped = WorkerError
+        self.stopped, self.stuck = WorkerError, WorkerStuck
         self.worker = self.start()
         self.tables = LatinInContext(path)
         self.known = self.tables.known
 
     def lemmatize(self, chunks: list[str]):
         """For each chunk of text, its words: [(start, end, word, headword, part of speech, features)]. If the
-        model stops halfway, it's started again once."""
-        from scriptorium.production.reading import as_read
+        model gets stuck, the chunks are read one at a time, and the one it's stuck on in pieces."""
         for k in range(0, len(chunks), self.BATCH):
             part = chunks[k:k + self.BATCH]
-            asked = [as_read(c, "la") for c in part]
-            try:
-                said = self.worker.read(asked)
-            except self.stopped:                # once more from the start, then the text fails
-                self.worker.close()
-                self.worker = self.start()
-                said = self.worker.read(asked)
-            for text, read in zip(part, said):
-                yield [t[:6] for t in self.tables.words(text, read)]
+            rows = self._ask(part, self.LIMIT)
+            yield from rows if rows is not None else map(self._alone, part)
+
+    def _ask(self, texts: list[str], limit: float) -> list[list] | None:
+        """The words of each text, or None if the model got stuck. If it stops for another reason, it's asked
+        once more from the start; then the import of this text fails."""
+        from scriptorium.production.reading import as_read
+        asked = [as_read(t, "la") for t in texts]
+        try:
+            said = self.worker.read(asked, limit)
+        except self.stopped as e:
+            self.worker.close()
+            self.worker = self.start()
+            if isinstance(e, self.stuck):
+                return None
+            said = self.worker.read(asked, limit)
+        return [[t[:6] for t in self.tables.words(text, read)] for text, read in zip(texts, said)]
+
+    def _alone(self, text: str, whole: bool = True) -> list:
+        """The words of one chunk, or (whole=False) of a piece of one. If the model gets stuck on it, it's read in
+        two pieces, and so on: with other words around them it can read the same lines. Only a short line it's
+        still stuck on is left to Whitaker's Words."""
+        rows = self._ask([text], self.ALONE)
+        if rows is not None:
+            return rows[0]
+        first = " ".join(text.split()[:5])
+        if whole:
+            log(f"  LatinCy gets stuck on a passage (“{first}…”), so it's read in smaller pieces, which can take "
+                "a minute or two…")
+        at = halfway(text, self.SMALLEST)
+        if at is None:
+            log(f"  Read with Whitaker's Words alone: “{first}…”")
+            return next(iter(self.tables.lemmatize([text])))
+        return self._alone(text[:at], False) + [(s + at, e + at, *more) for s, e, *more in self._alone(text[at:], False)]
 
     def close(self):
         """Stop the program the model runs in."""
         self.worker.close()
+
+
+def halfway(text: str, smallest: int) -> int | None:
+    """Where to divide a passage in two: after a sentence near the middle, or else after a line, or else after a
+    word. None for a single line shorter than smallest."""
+    edge = len(text) / 4 if len(text) > 2 * smallest else 0         # a long one isn't divided near its ends
+    for end in (r"[.?!;:]\s+", r"\n", r"\s+"):
+        if end == r"\s+" and len(text) < smallest:
+            break
+        cuts = [m.end() for m in re.finditer(end, text) if edge <= m.end() <= len(text) - edge
+                and text[:m.end()].strip() and text[m.end():].strip()]
+        if cuts:
+            return min(cuts, key=lambda c: abs(c - len(text) / 2))
+    return None
 
 
 def ensure_table(sources_dir: str) -> str:
@@ -206,6 +250,8 @@ def lemmatize_passages(engine, passages, resolver: Resolver | None = None):
     for n, (toks, starts) in enumerate(zip(engine.lemmatize(chunks), spans)):
         if resolver is not None and resolver.available:
             toks = resolver.repair(toks, chunks[n])
+        else:
+            toks = settle(toks, chunks[n])          # (τις and τίς need no dictionary)
         bounds = [(i, off, off + len(passages[i][2])) for i, off in starts]
         for start, end, form, lemma, pos, feats in toks:
             for i, lo, hi in bounds:

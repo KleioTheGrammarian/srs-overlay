@@ -43,6 +43,7 @@ TEXTS = {
         ("1.1", "p", "Gallia/Gallia/PROPN/ est/sum/AUX/ divisa/dīvidō/VERB/VerbForm=Part , urbis/urbs/NOUN/ "
                      "cum/cum/SCONJ/ legione/legiō/NOUN/ venit/veniō/VERB/ ."),
         ("1.2", "p", "quamquam/quisquam/PRON/ qui/quī/PRON/ venit/veniō/VERB/ ."),
+        ("1.3", "p", f"filiae/fīlia/NOUN/{DAT} dona/dōnum/NOUN/{GEN} cum/cum/SCONJ/ legione/legiō/NOUN/Case=Abl dat/dō/VERB/ ."),
     ]),
 }
 
@@ -251,6 +252,113 @@ class RulesTest(unittest.TestCase):
             self.assertEqual(missing, [], book)
 
 
+def sentence(spec: str) -> list:
+    """The words of 'form/headword/part of speech/features ...' as the rules see them."""
+    out = []
+    for i, word in enumerate(spec.split()):
+        form, head, pos, feats = word.split("/")
+        out.append(grammar_links.Word(0, i, i + 1, form, match_key(head), pos, [feats_dict(feats)]))
+    return out
+
+
+INF, PART = "Tense=Pres|VerbForm=Inf", "Tense=Pres|VerbForm=Part"
+
+
+class CuesTest(unittest.TestCase):
+    """What in a sentence points to a section, and what's said of it under the text."""
+
+    def there(self, cue: str, spec: str, form: str, lang: str = "grc") -> bool:
+        sent = sentence(spec)
+        k = next(i for i, w in enumerate(sent) if w.form == form)
+        return grammar_links.cues_met([grammar_links._cue(cue)], sent, k, lang) is not None
+
+    def said(self, spec: str, form: str, book: str = "smyth"):
+        """The line under the text for a word of a sentence."""
+        sent = sentence(spec)
+        k = next(i for i, w in enumerate(sent) if w.form == form)
+
+        class Sentence:
+            def sentence(self, pidx, k):
+                return sent, k
+        found = grammar_links.pointer(grammar_links.topics(book, Sentence(), 0, k))
+        return found and found[0]
+
+    def test_beside_stops_at_another_verb_or_clause(self):
+        self.assertTrue(self.there("beside: βούλομαι", f"βούλομαι/βούλομαι/VERB/{IND} σε/σύ/PRON/{ACC} "
+                                                       f"λέγειν/λέγω/VERB/{INF}", "λέγειν"))
+        self.assertTrue(self.there("beside: βούλομαι", f"λέγειν/λέγω/VERB/{INF} βούλομαι/βούλομαι/VERB/{IND}", "λέγειν"))
+        self.assertFalse(self.there("beside: βούλομαι", f"βούλομαι/βούλομαι/VERB/{IND} δοκεῖν/δοκέω/VERB/{INF} "
+                                                        f"λέγειν/λέγω/VERB/{INF}", "λέγειν"), "another verb between")
+        self.assertFalse(self.there("beside: βούλομαι", f"βούλομαι/βούλομαι/VERB/{IND} ὅτι/ὅτι/SCONJ/ λέγειν/λέγω/VERB/{INF}",
+                                    "λέγειν"), "a conjunction between")
+        self.assertFalse(self.there("beside: uolo", f"uult/uolo/VERB/{IND} qui/qui/PRON/{NOM} dicere/dico/VERB/{INF}",
+                                    "dicere", "la"), "a relative between")
+
+    def test_next_and_last_pass_over_particles_and_adverbs(self):
+        words = (f"ὁ/ὁ/DET/{NOM} δὲ/δέ/CCONJ/ καλῶς/καλῶς/ADV/ λέγων/λέγω/VERB/{NOM}|{PART} "
+                 f"ἀνὴρ/ἀνήρ/NOUN/{NOM} γελῶν/γελάω/VERB/{NOM}|{PART}")
+        self.assertTrue(self.there("next: @VerbForm=Part", words, "ὁ"))
+        self.assertTrue(self.there("last: ὁ", words, "λέγων"))
+        self.assertFalse(self.there("last: ὁ", words, "γελῶν"), "there's a noun between")
+        self.assertFalse(self.there("next: @VerbForm=Part", f"τὸν/ὁ/DET/{ACC} ἄνδρα/ἀνήρ/NOUN/{ACC} "
+                                                            f"λέγοντα/λέγω/VERB/{ACC}|{PART}", "τὸν"))
+
+    def test_everything_that_should_agree_does(self):
+        words = f"τοῦ/ὁ/DET/{GEN} ἀνδρὸς/ἀνήρ/NOUN/{GEN} λέγων/λέγω/VERB/{NOM}|{PART}"
+        self.assertTrue(self.there("near: @Case==&Number==", words, "τοῦ"))
+        self.assertFalse(self.there("@VerbForm=Part&Case==&Number==", words, "τοῦ"), "the number agrees, the case doesn't")
+
+    def test_the_line_under_the_text_keeps_to_what_is_mostly_right(self):
+        me = "ἐμοὶ/ἐγώ/PRON/Case=Dat|Number=Sing"
+        self.assertEqual(self.said(f"{me} δοκεῖ/δοκέω/VERB/{IND}", "ἐμοὶ"), "personal pronouns", "not a speaker's feeling?")
+        found = sentence(f"{me} δοκεῖ/δοκέω/VERB/{IND}")
+        topic = next(t for t in grammar_links.topics_of("smyth") if t.title == "Personal pronouns")
+        self.assertIn(("1486-1487", True), [(e.ref, met) for e, met in grammar_links._found(
+            topic, "sure", found, 0, "grc").entries], "it's still marked in the panel")
+
+    def test_an_infinitive_goes_with_the_verb_beside_it(self):
+        words = (f"βούλομαι/βούλομαι/VERB/{IND} λέγειν/λέγω/VERB/{INF} ὅτι/ὅτι/SCONJ/ δεῖ/δεῖ/VERB/{IND} "
+                 f"μένειν/μένω/VERB/{INF}")
+        self.assertEqual(self.said(words, "λέγειν"), "after verbs of wishing and commanding?")
+        self.assertEqual(self.said(words, "μένειν"), "as a subject?")
+        self.assertEqual(self.said(f"τὸν/ὁ/DET/{ACC} ἄνδρα/ἀνήρ/NOUN/{ACC} λέγειν/λέγω/VERB/{INF}", "λέγειν"),
+                         "the infinitive")
+        self.assertEqual(self.said(f"τὸ/ὁ/DET/{ACC}|Gender=Neut λέγειν/λέγω/VERB/{INF}", "λέγειν"), "with the article?")
+
+    def test_a_future_participle_is_the_word_itself(self):
+        words = (f"ἦλθεν/ἔρχομαι/VERB/{IND} λύσων/λύω/VERB/{NOM}|Tense=Fut|VerbForm=Part "
+                 f"φέρων/φέρω/VERB/{NOM}|{PART}")
+        self.assertEqual(self.said(words, "λύσων"), "in order to (future)?")
+        self.assertEqual(self.said(words, "φέρων"), "the participle")
+        self.assertEqual(self.said(f"ὁ/ὁ/DET/{NOM} λύσων/λύω/VERB/{NOM}|Tense=Fut|VerbForm=Part", "λύσων"),
+                         "as an adjective or, with the article, a noun?")
+
+    def test_he_said_isnt_part_of_what_was_said(self):
+        past = IND.replace("Pres", "Past") + "|Aspect=Imp"
+        self.assertEqual(self.said(f"ἴσως/ἴσως/ADV/ ἂν/ἄν/PART/ ἔφη/φημί/VERB/{past}", "ἔφη"), "φημί")
+        self.assertEqual(self.said(f"ἴσως/ἴσως/ADV/ ἂν/ἄν/PART/ ἦλθε/ἔρχομαι/VERB/{past}", "ἦλθε"),
+                         "what would have happened?")
+
+    def test_a_cue_can_name_a_part_of_speech(self):
+        words = f"cum/cum/ADP/ legione/legio/NOUN/Case=Abl uideret/uideo/VERB/{IND}"
+        self.assertTrue(self.there("beside: cum", words, "uideret", "la"))
+        self.assertFalse(self.there("beside: cum/SCONJ", words, "uideret", "la"), "with, not when")
+        self.assertTrue(self.there("beside: cum/SCONJ", words.replace("ADP", "SCONJ"), "uideret", "la"))
+
+    def test_latin_after_cum_and_ut(self):
+        past = "Mood=Sub|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act"
+        cum = f"cum/cum/SCONJ/ Caesar/Caesar/PROPN/{NOM} uideret/uideo/VERB/{past}"
+        self.assertEqual(self.said(cum, "uideret", "ag"), "after cum: when, since, although?")
+        self.assertEqual(self.said(cum, "cum", "ag"), "when, since, although, with the subjunctive?")
+        ut = f"uenit/uenio/VERB/{IND} ut/ut/SCONJ/ uideret/uideo/VERB/{past}"
+        self.assertEqual(self.said(ut, "uideret", "ag"), "the subjunctive", "purpose, result or command: it can't be told")
+        ad = f"ad/ad/ADP/ urbem/urbs/NOUN/{ACC} capiendam/capio/VERB/{ACC}|VerbForm=Gdv est/sum/AUX/{IND}"
+        self.assertEqual(self.said(ad, "capiendam", "ag"), "in the accusative, with ad?")
+        self.assertEqual(self.said(f"iam/iam/ADV/ uenit/uenio/VERB/{IND}", "uenit", "ag"), "the present")
+        self.assertEqual(self.said(f"iam/iam/ADV/ diu/diu/ADV/ uenit/uenio/VERB/{IND}", "uenit", "ag"),
+                         "with iam diu, since …?")
+
+
 class LinksTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -264,12 +372,13 @@ class LinksTest(unittest.TestCase):
         self.lib.db.close()
         self.dir.cleanup()
 
-    def words(self, urn, morph=None, key_of=None):
+    def words(self, urn, morph=None, key_of=None, in_context=False):
         lang = "la" if "latinLit" in urn else "grc"
-        return grammar_links.Words(lang, self.lib.passages(urn), self.lib.lemmas(), self.lib.morphs(), morph, key_of)
+        return grammar_links.Words(lang, self.lib.passages(urn), self.lib.lemmas(), self.lib.morphs(), morph, key_of,
+                                   in_context)
 
-    def topics(self, urn, pidx, form, morph=None):
-        words = self.words(urn, morph)
+    def topics(self, urn, pidx, form, morph=None, in_context=False):
+        words = self.words(urn, morph, in_context=in_context)
         k = next(k for k, t in enumerate(words.passages[pidx][4]) if words.passages[pidx][3][t[0]:t[1]] == form)
         return grammar_links.topics("la" in urn.split(":")[2] and "ag" or "smyth", words, pidx, k)
 
@@ -300,6 +409,47 @@ class LinksTest(unittest.TestCase):
         self.assertEqual(self.topics(CAESAR, 0, "cum", morph)[0].topic.title, "cum", "with an ablative: the preposition")
         self.assertIn("221=cum", [e.ref for f in self.topics(CAESAR, 0, "legione", morph) for e, _ in f.entries])
         self.assertEqual(grammar_links.tag_feats("t-sfgpfn-")["VerbForm"], "Gdv")
+
+    def test_urbe_is_no_dative(self):
+        """The tables have the dative in -e of old inscriptions."""
+        morph = FakeMorph({"urbis": [("urbs", "n-s---fd-"), ("urbs", "n-s---fb-")], "urbe": [
+            ("urbs", "n-s---fd-"), ("urbs", "n-s---fb-")], "filiae": [("filia", "n-s---fd-"), ("filia", "n-p---fn-")]})
+        w = self.words(CAESAR, morph)
+        cases = lambda form, key: [d["Case"] for d in w._readings(form, key, "NOUN", "")[1]]        # noqa: E731
+        self.assertEqual(cases("urbe", "urbs"), ["Abl"])
+        self.assertEqual(cases("filiae", "filia"), ["Dat", "Nom"])
+
+    FORMS = FakeMorph({"filiae": [("filia", "n-s---fg-"), ("filia", "n-s---fd-"), ("filia", "n-p---fn-")],
+                       "dona": [("donum", "n-p---nn-"), ("donum", "n-p---na-")], "legione": [("legio", "n-s---fb-")]})
+
+    def test_a_latin_word_read_in_its_sentence_has_the_form_it_has_there(self):
+        found = self.topics(CAESAR, 2, "filiae", self.FORMS, in_context=True)
+        self.assertEqual([(f.topic.title, f.sure) for f in found],
+                         [("The dative", True), ("The genitive", False), ("The nominative", False)])
+        self.assertEqual(grammar_links.pointer(found), ("the dative", "360"))
+        self.assertEqual({f.sure for f in self.topics(CAESAR, 2, "filiae", self.FORMS)}, {False},
+                         "read by itself, it could be any of them")
+
+    def test_a_reading_the_tables_rule_out_settles_nothing(self):
+        found = self.topics(CAESAR, 2, "dona", self.FORMS, in_context=True)        # said to be a genitive
+        self.assertEqual({(f.topic.title, f.sure) for f in found}, {("The accusative", False), ("The nominative", False)})
+
+    def test_cum_is_what_its_sentence_made_it(self):
+        sent, me = self.words(CAESAR, self.FORMS, in_context=True).sentence(2, 2)
+        self.assertEqual(sent[me].pos, "SCONJ")
+        sent, me = self.words(CAESAR, self.FORMS).sentence(2, 2)
+        self.assertEqual(sent[me].pos, "ADP", "read by itself: with an ablative after it, the preposition")
+
+    def test_a_search_goes_by_how_each_text_was_read(self):
+        def found():
+            s = next(s for s in (grammar_links.Search("ag", t, t.entries[0]) for t in grammar_links.topics_of("ag"))
+                     if s.topic.title == "The dative")
+            return [e[1].form for e in grammar_links.find(self.path, s, self.FORMS, self.lib.lemmas(), self.lib.morphs())
+                    if e[0] == "place"]
+        self.assertEqual(found(), [])
+        with self.lib.db as db:
+            db.execute("UPDATE works SET engine = 'latincy' WHERE urn = ?", (CAESAR,))
+        self.assertEqual(found(), ["filiae"])
 
     def test_words_written_alike_but_filed_together_are_told_apart(self):
         titles = [f.topic.title for f in self.topics(CAESAR, 1, "quamquam")]
@@ -368,8 +518,18 @@ class LinksTest(unittest.TestCase):
         self.assertEqual(self.search("optatives in a sentence with ἄν, κέ"), (
             [("17a", "ἂν [ποιοίη]."), ("1.2.22", "[βούλοιτο] ἂν λέγειν;")], [(APOLOGY, 1), (ANABASIS, 1)]))
         self.assertEqual(self.search("optatives in a sentence with ἄν, κέ", urns=[ANABASIS])[1], [(ANABASIS, 1)])
-        self.assertEqual(self.search("participles in the genitive")[0],
+        self.assertEqual(self.search("participles in the genitive near a noun in the genitive")[0],
                          [("1.2.21", "Κῦρος ἀνέβη ἐπὶ τὰ ὄρη οὐδενὸς [κωλύοντος].")])
+
+    def test_what_a_search_is_called(self):
+        def called(title, ref):
+            topic = next(t for t in grammar_links.topics_of("smyth") if t.title == title)
+            return grammar_links.Search("smyth", topic, next(e for e in topic.entries if e.ref == ref)).title
+        self.assertEqual(called("The infinitive", "2453-2457"), "infinitives beside πρίν")
+        self.assertEqual(called("The subjunctive", "1800-1804"), "subjunctives in the aorist after μή, μηδέ, μηδείς")
+        self.assertEqual(called("The subjunctive", "2337-2339"),
+                         "subjunctives beside ἐάν, ἤν in a sentence with a present indicative")
+        self.assertEqual(called("The dative", "1488-1494"), "datives near a perfect passive or a gerundive")
 
     def test_a_search_reads_verbs_by_your_headwords(self):
         fixes = {(match_key("καλός"), match_key("καλός")): ("ἄν", "PART")}

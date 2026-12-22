@@ -8,6 +8,8 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 
 - [Start it](#start-it)
 - [How the pop-up behaves](#how-the-pop-up-behaves)
+- [Undo an answer](#undo-an-answer)
+- [How many new cards a day](#how-many-new-cards-a-day)
 - [Review seen cards and practice](#review-seen-cards-and-practice)
 - [The 1–10 scale and how cards are scheduled](#the-110-scale-and-how-cards-are-scheduled)
 - [The manager window](#the-manager-window)
@@ -28,6 +30,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
 - [Where data lives](#where-data-lives)
+  - [Backups](#backups)
 
 ## Start it
 
@@ -50,7 +53,9 @@ the tray icon says when it's done. After that it all works offline. Nothing need
 terminal: **Later** skips it, and **Download and set up** on the Dictionaries page (or
 an empty Library's starter buttons) does it whenever you like. If the internet drops,
 **Try again** picks up where it stopped (what was downloaded stays). The downloads are
-deleted once the dictionaries are built, as only the built files are needed.
+deleted once the dictionaries are built, as only the built files are needed. The same
+window has **Tell me when there's a new version**, ticked to begin with: untick it and
+Scriptorium never asks GitHub (see "New versions" below).
 
 - **Click the tray icon** to manage cards. Right-click it to review, add a card, pause or quit.
 - **Review shortcut**: `Ctrl+Alt+Space` if it's free, otherwise `Ctrl+Alt+R`,
@@ -61,8 +66,8 @@ deleted once the dictionaries are built, as only the built files are needed.
 
 - It never takes keyboard focus by itself, so it can't swallow what you're typing.
   Answer with the mouse, or click the card / press the review shortcut to use keys:
-  `Space` shows the answer, `1`–`9` and `0` (= 10) rate it, `E` edits, `Esc` closes.
-  When you're done, focus goes back to the app you were in.
+  `Space` shows the answer, `1`–`9` and `0` (= 10) rate it, `E` edits, `Ctrl+Z` undoes the
+  last answer, `Esc` closes. When you're done, focus goes back to the app you were in.
 - It waits for a short pause in your typing (at most 90 seconds) before appearing.
   It shows over games and fullscreen windows too, unless you turn on
   *Hold cards back while a fullscreen app is in front* in Settings. When cards are being
@@ -72,6 +77,38 @@ deleted once the dictionaries are built, as only the built files are needed.
   turn on *When nothing is due, keep popping up cards you've already studied, as practice*
   in Settings (off to start). Then each pop-up brings studied cards as practice (see below),
   so you can review all day.
+
+## Undo an answer
+
+Pressed the wrong number? **Undo**, at the top of the pop-up, or `Ctrl+Z` once it has the
+keyboard, takes your last answer back: the card returns with its answer and the ratings
+showing, so you can give the right one, and the card you were on comes after it. Point at
+**Undo** to see which answer it would take back. After the last card the pop-up is gone, so
+**Undo last answer** is also in the tray menu and at the top of the Cards page.
+
+The card, its history, the statistics and the day's count of new cards are then just as if
+you had never answered. Undo again for the answer before that one: the last 50 can be undone,
+back to when Scriptorium was started. Practice answers can be undone too. An answer can't be
+taken back once its card has changed in some other way: been reset, marked as forgotten or
+deleted, or given a new date by **Aim to remember**.
+
+## How many new cards a day
+
+**Settings → New cards per day** is 10 to begin with. If you used Scriptorium when it began
+with 20, yours stays as it was. New cards are quick to add, but each comes back several
+times in its first weeks, so the work goes on growing long after the first day. Under the
+number, Settings says roughly what it comes to: how many days 1,000 new words take, and how
+many answers a day to expect at the busiest. With the usual settings that's about 65 answers a day
+at 5 new cards, 110 at 10 and 150 at 20. It's an estimate, for someone who misses nearly half
+of all new words the first time and then remembers as well as the scheduler expects.
+
+**A limit for each language** gives Greek and Latin a number each instead. Without it, new
+cards come in the order they were added, so when the Greek deck came first, no Latin word
+comes up until the Greek ones are done (**Order → Shuffled** mixes them, but in no fixed
+proportion). It's offered when you study both. To begin with your number is shared out
+evenly, and your two limits are remembered if you turn it off. A card counts as Greek if its
+front is in Greek, or if its front is in English and its back starts in Greek. Any other card
+counts as Latin, even one that's only in English, like the welcome cards.
 
 ## Review seen cards and practice
 
@@ -179,9 +216,12 @@ Click the tray icon (or right-click → Manage cards) to open it.
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
 - **Settings**: pop-up timing and practice pop-ups, the languages you study, how much you
-  aim to remember, new cards per day and their order, the reader's colours (by level, by case and by part of
+  aim to remember, new cards per day, for all or for each language, and their order (see
+  [How many new cards a day](#how-many-new-cards-a-day)), the reader's colours (by level, by case and by part of
   speech), start with Windows, your data (open folder, back
-  up, export all cards, export for Anki, manuscript pages kept for reading offline), and **Credits and licenses** (who made the
+  up, **Back up my cards once a day** (see [Backups](#backups)), export all cards, export for Anki, manuscript pages
+  kept for reading offline), updates (whether to be told of a
+  new version, and **Check now**), and **Credits and licenses** (who made the
   dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
   sets how likely you should be to remember a card when it comes back: higher means
   shorter gaps and more reviews. Changing it moves the cards you've already studied to
@@ -291,7 +331,8 @@ when the computer has just started.
   plain the style is (Koine narrative, with almost none of the classical particles, reads
   more easily than its vocabulary suggests). The weights were fitted to about 50 texts in
   the order they're usually read. It can't see syntax, so Thucydides comes out easier
-  than he reads. Click a text to see why it has its level.
+  than he reads. Click a text to see why it has its level. When a new version of Scriptorium works levels out
+  better, your texts' own are done again the first time the page shows them.
 
   Latin has a scale of its own, fitted to about 30 texts in the order a classics course
   reads them:
@@ -315,8 +356,11 @@ when the computer has just started.
 - **Known**: different words whose card you've passed (young, growing or known).
   **In cards**: any card at all, even one not studied yet. **Running text**: the same
   counted over every word as you'd read it, repeats included. Names are left out of all
-  three, and so are words whose headword no dictionary has: those are counted apart
-  (shown under the text's details) and underlined in the reader.
+  three (in Greek, that's any noun the text always writes with a capital: Ἕκτωρ is Hector, not
+  ἕκτωρ, "holding fast"), and so are words whose headword no dictionary has: those are counted apart
+  (shown under the text's details) and underlined in the reader. In a narrow window there isn't room for every
+  column, so *Running text*, *In cards* and *Words* are left out, in that order (in the narrowest, *Known* and *Level*
+  too), to leave room for the titles; a wider window brings them back, and the column the list is sorted by always stays.
 - **Categories**: sort your texts into your own categories (Greek, Latin, Plato, Year 2,
   Poetry…), and categories into categories, as deep as you like: Greek → Poetry → Homer.
   **New category…** makes one at the top level; right-click a category (or select it) →
@@ -343,8 +387,18 @@ when the computer has just started.
   to yours. Dragging a text next to another while sorted keeps the order you see there as
   your order. Your order is kept in `library.db`, with Greek and Latin texts each keeping
   their place while only one language is shown.
-- **Most common words not in your cards**, and **Pre-read deck…** to turn the top ones
-  into cards before you start (they go to `Pre-read::<title>`; untick any you don't want).
+- **Most common words not in your cards**, and **Pre-read deck…** to turn them into cards
+  before you start. It lists every word of the text you have no card for, the most common
+  first, with the first 40 ticked; click a row to tick or untick it. The line under the list
+  follows the ticks: *In your cards: 77% of the text → 82% with these 40*, and how many days
+  that takes at your number of new cards a day. **Tick enough for** 90%, 95% or 98% ticks as
+  many as it takes, and says how many that is and how long they take. **Part** offers one
+  book at a time, for a text that's divided into books, chapters or poems: its words, its
+  percentages and a deck of its own (`Pre-read::Iliad::1`; the whole text goes to
+  `Pre-read::Iliad`). The percentages count every word as you'd read it, repeats too, but not
+  names. If other new cards are waiting, it says how many. They were added earlier, so unless
+  new cards are shuffled they come first; to start with the new deck instead, pick it in the
+  sidebar and press **Review now**.
 
 ### The reader
 
@@ -396,7 +450,8 @@ goes on to the next, and the reader remembers it:
   card gets the dictionary form on the front (`ὁ ἀγρός`, `ἀγαθός, -ή, -όν`; `pars,
   partis, f.`, `ferō, ferre, tulī, lātum`) and on the back a short gloss, the form you met
   with its parse, and the sentence with its citation, all editable before saving.
-- **Pre-read this page…** makes cards for the page's words that aren't in your cards yet.
+- **Pre-read this page…** makes cards for the page's words that aren't in your cards yet, and
+  says how much of the page is in your cards before and after.
 - **Section numbers**: each paragraph starts with the section it starts in, and a section
   that starts inside it (Plato's 173b–d, in a speech that starts at 173a) is shown, small,
   before its first word.
@@ -483,7 +538,9 @@ With a grammar set up (Grammars page), it's linked to your texts in both directi
 Smyth to the Greek ones, Allen & Greenough to the Latin.
 
 **From a word to the grammar.** The bottom bar names a section when the word points to one
-(*Smyth § 1814: the optative*). Click the word and then **Grammar**, beside the dictionaries,
+(*Smyth § 1814: the optative*). One with a question mark is what the sentence suggests, and it can
+be wrong: checked against texts parsed by hand, about 4 in 5 are right. Kinds that were right less
+than 60% of the time aren't named there, only in the Grammar tab. Click the word and then **Grammar**, beside the dictionaries,
 for all of them, in this order:
 
 1. sections that quote this very passage;
@@ -492,7 +549,8 @@ for all of them, in this order:
 3. sections on its form, such as the uses of the genitive. The grammar's uses are listed;
    the app doesn't claim to know which one this is. A dot marks those that something in the
    sentence points to (an ἄν beside an optative, say). Most Latin endings can be several
-   cases, so these are headed *it could be*;
+   cases. In a text read with LatinCy, the case it saw in the sentence comes first, and the
+   others are headed *it could be*; without LatinCy they all are;
 4. its place in the grammar's list of verbs.
 
 Click one to read it there, or **Open on the Grammars page**. With no word chosen, the tab
@@ -611,7 +669,8 @@ and a gap before the next, so two dactyls or two spondees in a row are plainly t
 The band and its marks take the colour of the foot: violet for a dactyl (`– ⏑ ⏑`), teal for
 a spondee (`– –`), grey for any other (an iamb in the senarius, the pentameter's half
 feet). On the bands, `–` is a long syllable, `⏑` a short one and `×` the last, which can
-be either; an orange `‖` marks the caesura. Point at a foot and the status line names it
+be either; an orange `‖` marks the caesura, which never comes before a word that leans on the one before it (δέ, τε,
+γε, μιν), as there's no pause there. Point at a foot and the status line names it
 ("Foot 3: spondee"). Lines in a lyric metre, and the trimeter's metra, are shown as their
 parts, all violet.
 **Scansion: on/off** in the header turns it off. The metre is worked out from the text
@@ -681,9 +740,10 @@ texts to re-read listed and ticked; **Show the whole catalog** shows everything.
 **Levels in the catalog**: pick a level in the drop-down to see only texts of about that
 difficulty, or click **Level** to sort. Works in the catalog are graded from their first
 few thousand words. **Grade the catalog…** does it for every work of the languages you
-study: about 140 MB to download for Greek, a few minutes, and three more minutes for
-Latin; it can be stopped and run again, and a refreshed catalog keeps its levels. A text
-you import is graded again from all of it.
+study: about 140 MB to download for Greek, some ten minutes, and three more minutes for
+Latin; it can be stopped and run again, and a refreshed catalog keeps its levels. It also does again the levels that
+an older version worked out, as some of those are wrong (Lucan was a 3 and is a 6): the bottom of the window says how
+many there are. A text you import is graded again from all of it.
 
 **Manuscripts in the catalog**: the **Manuscript** column says how much of a text you can
 see in a medieval or ancient manuscript that a library has put online: **Full**,
@@ -719,7 +779,9 @@ tells *cum* "with" from *cum* "when", and *rosa* from *rosā*, and the parse in 
 becomes the one that fits there. Whitaker's Words still says what a form can be: LatinCy
 picks among its answers, and is overruled when it says something no ending allows. It
 chooses another headword than the tables alone for about one word in twenty. The Library
-page offers to re-read your Latin texts once it's installed.
+page offers to re-read your Latin texts once it's installed. A few passages make LatinCy go round in circles (one
+in the third book of Lucretius does): after a while the import stops it, reads that passage in smaller pieces and
+goes on, and says so in its window.
 
 How both work, and where everything comes from: [Data and tools](data-and-tools.md).
 
@@ -836,23 +898,26 @@ that are often wrong but may be meant. Each says why in a line, with a link to t
 of Smyth or Allen & Greenough, and to examples in your texts where the section has a
 search for them. It looks at:
 
-- agreement: article, adjective and noun; subject and verb; relative and antecedent;
+- agreement: article, adjective and noun; subject and verb; relative and antecedent; the two
+  halves of a genitive or ablative absolute (*urbe captam, hostes fugerunt*);
 - the case a preposition takes, or a verb that takes the genitive, dative or ablative;
-- the object's case, a missing verb, two subjects for one verb;
-- moods: the subjunctive after ἐάν, ὅταν, ἵνα and *rogo ut*, the infinitive after βούλομαι
-  or *possum* and its subject in the accusative, οὐ and μή;
+- the object's case, a missing verb, two subjects for one verb, two accusatives with *dare*;
+- moods: the subjunctive after ἐάν, ὅταν, ἵνα and *rogo ut*, in an indirect question (*nescio
+  quid dicas*) and after an *ut* that means "so that"; the infinitive after βούλομαι,
+  *possum* or *noli*, and its subject in the accusative; οὐ and μή, also in forbidding (μὴ
+  γράφε, not οὐ γράφε);
 - "in" for "into" with a verb of going, and *in* with the name of a town;
 - οὐ, οὐκ and οὐχ, ἐκ and ἐξ, *a* and *ab*, Greek accents, the place of an adjective or
   οὗτος beside the article; words no table knows.
 
 The rules are for Attic prose and classical Latin prose. **Poetry and other dialects will
-likely set off false alarms**, as Homer's grammar isn't Xenophon's. On sentences known to
-be good (Smyth's and Allen & Greenough's own examples, pages of Xenophon, Lucian, Caesar,
-Sallust, Nepos and Cicero) *Looks like a mistake* was wrong about once in 300 sentences.
-*Check this* was wrong about 2 times in 100 for Greek prose and 1 to 9 for Latin, and more
-often for the grammars' examples, many of which are only parts of sentences. It misses
-mistakes too: of 40 planted in short made-up sentences the rules hadn't been tried on, it
-noticed 29.
+likely set off false alarms**, as Homer's grammar isn't Xenophon's. On 1,766 sentences of
+ancient prose, half Greek and half Latin, *Looks like a mistake* came up about once in 120,
+sometimes because of a slip in the text's own file. *Check this* came up in about 4 in 100 of
+the Latin ones and 12 in 100 of the Greek, mostly for words the tables of forms lack: Aesop
+and Longus have many, Plato and Xenophon few. It misses mistakes too, above all wrong words,
+tenses and voices, which it doesn't look for. Of 50 mistakes of the kinds above, planted in
+short made-up sentences the rules hadn't been tried on, it noticed 48.
 
 **The gloss.** Under that, every word has the form it was read as, what it goes with, and
 its own meaning in the dictionary. Then, word by word: the form written out, what else the
@@ -863,6 +928,24 @@ books; nothing in it is a translation of the sentence.
 It needs OdyCy for Greek and LatinCy for Latin (see *Lemmatizers*), which the page offers
 to install. The first check takes a few seconds while the model starts; it's let go after
 ten minutes without use.
+
+## New versions
+
+Once a day Scriptorium asks GitHub, where it's published, whether there's a newer version than yours. When
+there is, and it has a file for your kind of computer, the bottom of the main window's sidebar says
+*Scriptorium 1.4.0 is out*, with **See what's new**, which opens that version's page on GitHub in your browser
+(what's new in it, and its installer for Windows, Mac and Linux), and **Skip this version**, after which only
+the one after it is offered. The tray icon says so once, and its menu gets *Get Scriptorium 1.4.0…*. Nothing
+is downloaded or installed for you: install it from that page as you did the first time, and your cards and
+texts stay as they are (see "Where data lives").
+
+It asks a minute or so after Scriptorium starts, if a day has gone by since it last heard back, and then once a
+day while it runs. It sends only the program's name and version, as it does to libraries, nothing about you or
+your cards; GitHub sees your internet address, as any website does. Without the network nothing is said: it
+tries again an hour later. **Settings → Updates** turns it off (*Tell me when there's a new version*), asks
+straight away (**Check now**), and says what the last check found; the welcome window has the same tick box,
+and until you've answered that window it doesn't ask. A version counts as newer by its number: two builds of
+the same version are the same to it.
 
 ## Where data lives
 
@@ -880,6 +963,26 @@ forms), all SQLite, plus
 companions, `library.db-wal` and `library.db-shm`: the library is in WAL mode, so the
 window reads it while an import saves texts. They go when it closes; to copy the folder
 by hand, quit Scriptorium first.
+
+### Backups
+
+On every day that your cards have changed, Scriptorium copies `cards.db` into the `backups` folder, in the background,
+a minute or so after it starts (or after midnight, if it's running then). The copy is called
+`cards-auto-20261221-093000.db`, after the day and the time, and the newest 10 are kept. **Settings → Your data → Back up
+my cards once a day** turns it off; under it is when the last copy was made. **Back up now** makes one whenever you like,
+and those are never deleted. They're on the same disk as your cards, so copy one somewhere else now and then.
+
+To go back to a copy:
+
+1. Quit Scriptorium (right-click the tray icon → **Quit**; closing the window isn't enough).
+2. In the data folder, rename `cards.db` to something else, so you still have it.
+3. Copy the backup you want out of `backups` into the data folder, and name the copy `cards.db`.
+4. Start Scriptorium.
+
+Your texts aren't in these copies, as they can be downloaded again. When a new version has to change something in
+`library.db`, it copies the whole file to `backups` first, once: the first one to do so was the version that put right
+the headwords of texts already in the library (τις and τίς, εἷς, and names without their capital), and its copy is
+`library.db.before-headwords.bak`. You can delete that when you're happy with how your texts look.
 
 It isn't kept in `%APPDATA%` because a program started from inside a Store-installed app
 (an AI assistant's terminal, for instance) gets that app's private copy of AppData. The

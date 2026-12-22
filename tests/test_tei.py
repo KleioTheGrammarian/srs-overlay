@@ -207,6 +207,31 @@ class NothingLeftOutTest(unittest.TestCase):
             b"<body>", b'<body><div type="commentary"><p>The subject of the poem</p></div>')
         self.assertEqual(parse_tei(text, lang="la"), [("1", "l", "Bella per Emathios")])
 
+    def test_the_older_format(self):
+        """TEI P4, which four of the Latin texts are still in: no namespace, and its divisions have a number."""
+        def old(body, refs):
+            return ('<?xml version="1.0"?>\n<!DOCTYPE TEI.2 SYSTEM "tei.dtd">\n<TEI.2><teiHeader><encodingDesc>'
+                    f'<refsDecl>{refs}</refsDecl></encodingDesc></teiHeader><text><body>{body}</body></text></TEI.2>').encode()
+
+        sidonius = old('<div1 type="book" n="1"><div2 type="poem" n="1"><head>Sidonius Constantio suo salutem</head><p>'
+                       '<milestone unit="section" n="1"/>Diu praecipis&mdash;<milestone unit="section" n="2"/>nam de '
+                       'Tullio</p></div2><div2 type="letter" n="2"><p><milestone unit="section" n="1"/>Saepe</p></div2>'
+                       '</div1>',
+                       '<state unit="book"/><state unit="poem" n="chunk"/><state unit="section"/>')
+        inside = {}
+        self.assertEqual(parse_tei(sidonius, lang="la", sections=inside), [
+            ("", "h", "Sidonius Constantio suo salutem"), ("1.1.1", "p", "Diu praecipis—nam de Tullio"),
+            ("1.2.1", "p", "Saepe")])
+        self.assertEqual(inside, {1: [(14, "2")]})
+        carmina = old('<div1 type="poem" n="2"><head>Panegyricus</head><l n="1">Auspicio et numero</l><l n="2">sume</l>'
+                      '</div1>', '<state unit="poem"/><state unit="section"/>')
+        self.assertEqual(parse_tei(carmina, lang="la")[1:], [("2.1", "l", "Auspicio et numero"), ("2.2", "l", "sume")])
+        bede = old('<div1 type="book" n="1"><div2 type="chapter" n="1"><argument><p>De situ</p></argument><p>'
+                   '<milestone n="5 a." unit="folio page"/>Brittania <note>an island</note>Oceani</p></div2></div1>',
+                   '<state unit="book" delim="."/><state unit="chapter" n="chunk"/><state unit="folio page"/>')
+        self.assertEqual(parse_tei(bede, lang="la"), [("", "h", "De situ"), ("1.1", "p", "Brittania Oceani")])
+        self.assertEqual(parse_tei(bede[:-60], partial=True, lang="la")[0], ("", "h", "De situ"))
+
     def test_the_app_knows_which_copies_are_from_before(self):
         self.assertEqual(old_copies.PARSER, PARSER)
 

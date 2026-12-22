@@ -23,8 +23,8 @@ from scriptorium.ui.platform import bind_right_click, bind_shortcut, system
 from scriptorium.ui.production_page import ProductionPage
 from scriptorium.ui.settings_page import SettingsPage
 from scriptorium.ui.stats_page import StatsPage
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, OFF_FG, SURFACE_HI, TEXT, TEXT_DIM, Chip,
-                                  FlatButton, check_images, menu, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, OFF_FG, SURFACE, SURFACE_HI, TEXT,
+                                  TEXT_DIM, Chip, FlatButton, check_images, menu, ui_semibold)
 
 SIDEBAR = "#16171B"
 ALL = "__all__"
@@ -153,6 +153,20 @@ class Manager:
         self.pause_lbl.grid(row=5, column=0, sticky="ew", pady=(int(10 * s), 0), padx=(4, 0))
         self.pause_btn = FlatButton(sb, "", self._toggle_pause, kind="normal", font=F_SMALL, pady=3)
         self.pause_btn.grid(row=6, column=0, sticky="w", pady=(4, 0), padx=(4, 0))
+
+        # a newer version, when there is one (app.newer, jobs/updates.py): its page, or Skip
+        up = self.update_box = tk.Frame(sb, bg=SURFACE, padx=int(10 * s), pady=int(8 * s), highlightthickness=1,
+                                        highlightbackground=ACCENT)
+        self.update_lbl = tk.Label(up, bg=SURFACE, fg=TEXT, font=F_SMALL, anchor="w", justify="left")
+        self.update_lbl.pack(fill="x")
+        btns = tk.Frame(up, bg=SURFACE)
+        btns.pack(fill="x", pady=(int(6 * s), 0))
+        FlatButton(btns, "See what's new", lambda: self.app.open_update_page(), kind="primary", font=F_SMALL,
+                   padx=8, pady=3).pack(side="left")
+        FlatButton(btns, "Skip this version", lambda: self.app.skip_update(), kind="ghost", font=F_SMALL, padx=6,
+                   pady=3).pack(side="left", padx=(6, 0))
+        up.grid(row=7, column=0, sticky="ew", pady=(int(12 * s), 0))
+        up.grid_remove()
 
     def refresh_tree(self):
         """Fill the deck list again, with the same decks open and the same one chosen."""
@@ -413,6 +427,16 @@ class Manager:
             else:
                 self.pause_lbl.config(text=f"Pop-ups on · next check {when}")
             self.pause_btn.config(text="Pause for 1 hour")
+        self.refresh_update()
+
+    def refresh_update(self):
+        """Show the newer version, if there is one, at the bottom of the sidebar; otherwise nothing."""
+        newer = getattr(self.app, "newer", None)
+        if newer is None:
+            self.update_box.grid_remove()
+        else:
+            self.update_lbl.config(text=f"Scriptorium {newer.name} is out")
+            self.update_box.grid()
 
     # ------------------------------------------------------------ pages
     def show_page(self, key: str):

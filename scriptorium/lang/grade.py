@@ -15,7 +15,10 @@ The weights come from fitting about 50 well-known texts to the order they're
 usually read in: the Gospel of John is level 1, Mark 2, Plato's shorter
 dialogues 3 to 4, Xenophon and Lysias 4, Herodotus 5, tragedy and Homer 7 to 8,
 Aeschylus and Pindar 9 and up. It sees vocabulary and sentence length but not
-syntax, so a text like Thucydides comes out easier than it reads.
+syntax, so a text like Thucydides comes out easier than it reads. (Counting
+participles, infinitives, subjunctives and optatives doesn't cure that: he has
+fewer of them per 100 words than the Anabasis. Tried on 54 parsed texts in
+December 2026, it placed the ones left out of the fit no better.)
 
 Latin is measured against the Dickinson College core list (about 1,000 words),
 and graded by how many new words per 100 are uncommon ones: outside both the
@@ -38,6 +41,9 @@ import re
 
 from scriptorium.lang.languages import match_key
 
+# which version of all this measured a text (its "v"). Before 2 a grade didn't say, and some are from when the importer
+# or the lemmatizer got more wrong: Lucan was a 3 and is a 6. Raise it when texts would get another level
+VERSION = 2
 WINDOW = 1000           # words per stretch
 MIN_WORDS = 150         # shorter than this: no grade
 HEAPS = 0.8             # different words grow as length ** HEAPS (for texts under WINDOW)
@@ -124,8 +130,9 @@ def measure(passages, core: set[str], lang: str = "grc") -> dict | None:
 
 
 def level(m: dict | None) -> float | None:
-    """1.0 to 10.99: the whole part is the level, the rest where in it the text falls."""
-    if not m:
+    """1.0 to 10.99: the whole part is the level, the rest where in it the text falls. None for a text that has
+    none, or was too short to grade."""
+    if not m or "new" not in m:
         return None
     if m.get("lang") == "la":
         sent, verse = min(m["sent"], 40), m["verse"]
@@ -141,9 +148,8 @@ def level(m: dict | None) -> float | None:
 
 
 def stale(m: dict | None) -> bool:
-    """Measured the old way, so worth measuring again: Latin from before uncommon
-    words were counted."""
-    return bool(m) and m.get("lang") == "la" and "rare" not in m
+    """Measured by an older version, so worth measuring again."""
+    return m is not None and m.get("v", 1) < VERSION
 
 
 def label(lvl: float | None) -> str:
@@ -187,6 +193,7 @@ def load(info: str | None) -> dict | None:
         return None
 
 
-def dump(m: dict | None) -> str | None:
-    """A grade's details as JSON for library.db; load() reads them back."""
-    return json.dumps(m, separators=(",", ":")) if m else None
+def dump(m: dict | None) -> str:
+    """A grade's details as JSON for library.db, with the version that measured it; load() reads them back. A text
+    too short to grade (None) has the version alone, so it isn't tried again."""
+    return json.dumps({**(m or {}), "v": VERSION}, separators=(",", ":"))

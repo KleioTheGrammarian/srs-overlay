@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
+from scriptorium.core import backups, pace
+from scriptorium.core.scheduler import format_gap
 from scriptorium.core.vocab import (CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, POS_COLORS, case_colors, level_colors,
                                     my_case_colors, my_pos_colors, pos_colors)
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES
@@ -14,8 +17,9 @@ from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
 from scriptorium.startup import set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui.dialogs import CreditsWindow
 from scriptorium.ui.language_ui import UI
-from scriptorium.ui.platform import notches, system
+from scriptorium.ui.platform import CTRL, notches, system
 from scriptorium.ui.theme import BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, FlatButton
+from scriptorium.version import VERSION
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -119,7 +123,21 @@ class SettingsPage:
         self.row += 1
 
         self._section(body, "New cards")
-        self._spin(body, "New cards per day", "new_per_day", 0, 500, step=5)
+        # one limit, or one for each language you study: only the rows that hold are shown (show_pace)
+        self.pace_rows = {"": self._spin(body, "New cards per day", "new_per_day", 0, 500, step=5,
+                                        on_change=self.show_pace)}
+        for lang, l in LANGUAGES.items():
+            self.pace_rows[lang] = self._spin(
+                body, f"New {l.name} cards per day", "", 0, 500, on_change=self.show_pace,
+                read=lambda k=lang: store.new_limits().get(k, 0),
+                write=lambda n, k=lang: store.set_new_limits(store.new_limits() | {k: n}))
+        self.by_language = tk.BooleanVar(value=store.setting("new_by_language") == "1")
+        self.by_language_box = self._check(body, "A limit for each language", self.by_language,
+                                           self.toggle_by_language)
+        self.pace_note = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s))
+        self.pace_note.grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        self.show_pace()
         self._label(body, "Order")
         self.order = ttk.Combobox(body, state="readonly", width=26,
                                   values=["In the order they were added", "Shuffled"])
@@ -207,6 +225,13 @@ class SettingsPage:
         self.data_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL)
         self.data_status.grid(row=self.row + 1, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.row += 2
+        self.auto_backup = tk.BooleanVar(value=store.setting("auto_backup") == "1")
+        self._check(body, "Back up my cards once a day", self.auto_backup, self._toggle_backup)
+        self.backup_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left",
+                                      wraplength=int(560 * s))
+        self.backup_status.grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        self.show_backup()
         # manuscript pages kept for reading offline (manuscript_window.py)
         pics = tk.Frame(body, bg=BG)
         pics.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(10, 0))
@@ -216,6 +241,24 @@ class SettingsPage:
                    ).pack(side="left", padx=(8, 0))
         self.row += 1
         self.show_manuscript_cache()
+
+        self._section(body, "Updates")
+        self.updates = tk.BooleanVar(value=self.app.store.setting("check_updates") == "1")
+        self._check(body, "Tell me when there's a new version", self.updates, self._toggle_updates)
+        tk.Label(body, text="Once a day Scriptorium asks GitHub, where it's published, for its newest version. "
+                            "Only the app's name and version are sent. A new version is never downloaded or "
+                            "installed for you: you get a button to its page.", bg=BG, fg=MUTED, font=F_SMALL,
+                 justify="left", wraplength=int(560 * s)).grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        row = tk.Frame(body, bg=BG)
+        row.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        FlatButton(row, "Check now", lambda: self.app.check_for_update()).pack(side="left")
+        self.update_page = FlatButton(row, "See what's new", lambda: self.app.open_update_page(), kind="primary")
+        self.update_status = tk.Label(row, bg=BG, fg=TEXT_DIM, font=F_SMALL, justify="left",
+                                      wraplength=int(380 * s))
+        self.update_status.pack(side="left", padx=(10, 0))
+        self.row += 1
+        self.show_update()
 
         self._section(body, "About")
         tk.Label(body, text="Scriptorium is free software under the GNU GPL, version 3 or later, and comes "
@@ -280,22 +323,27 @@ class SettingsPage:
             row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
         self.row += 1
 
-    def _spin(self, parent, label, key, lo, hi, unit="", step=1, on_change=None):
+    def _spin(self, parent, label, key, lo, hi, unit="", step=1, on_change=None, read=None,
+              write=None) -> tuple[tk.Label, tk.Frame]:
+        """A row with a number to change: its name, and the rest of the row. It's the setting `key`, or what `read`
+        gives and `write` saves."""
         store = self.app.store
-        self._label(parent, label)
+        read = read or (lambda: store.setting_int(key))
+        write = write or (lambda v: store.set_setting(key, v))
+        name = self._label(parent, label)
         wrap = tk.Frame(parent, bg=BG)
         wrap.grid(row=self.row, column=1, sticky="w", pady=4)
-        var = tk.StringVar(value=store.setting(key))
+        var = tk.StringVar(value=str(read()))
 
         def save(_=None):
             try:
                 v = max(lo, min(hi, int(float(var.get()))))
             except ValueError:
-                v = store.setting_int(key)
+                v = read()
             var.set(str(v))
-            if v == store.setting_int(key) and store.setting(key) == str(v):
+            if v == read():
                 return
-            store.set_setting(key, v)
+            write(v)
             if on_change:
                 on_change()
             self.app.changed()
@@ -306,10 +354,42 @@ class SettingsPage:
         sp.bind("<Return>", save)
         if unit:
             tk.Label(wrap, text=unit, bg=BG, fg=MUTED, font=F_UI).pack(side="left", padx=(8, 0))
+        wrap.show = lambda: var.set(str(read()))        # after it's been changed somewhere else
         self.row += 1
+        return name, wrap
 
     def _retention_changed(self):
         self.app.store.regap_all()
+        self.show_pace()
+
+    # ------------------------------------------------------------ new cards
+    def show_pace(self):
+        """Show the limit for all new cards or the one for each language, whichever holds, and say what the pace
+        leads to (core/pace.py)."""
+        store = self.app.store
+        limits = store.new_limits()
+        for key, widgets in self.pace_rows.items():
+            for w in widgets:
+                if key in (limits or {"": 0}):
+                    w.grid()
+                else:
+                    w.grid_remove()
+            widgets[1].show()
+        if len(store.languages()) > 1:
+            self.by_language_box.grid()
+        else:
+            self.by_language_box.grid_remove()
+        self.pace_note.config(text=pace.describe(store.new_pace(), store.retention(),
+                                                 store.setting_int("popup_minutes")))
+
+    def toggle_by_language(self):
+        """A limit for each language, or one for them all again. The limits are remembered."""
+        store = self.app.store
+        store.set_setting("new_by_language", int(self.by_language.get()))
+        if limits := store.new_limits():
+            store.set_new_limits(limits)
+        self.show_pace()
+        self.app.changed()
 
     # ------------------------------------------------------------ reader colours
     def _sample_text(self):
@@ -505,10 +585,11 @@ class SettingsPage:
         self._sample_text()
         self.show_colors()
 
-    def _check(self, parent, text, var, command):
-        ttk.Checkbutton(parent, text=text, variable=var, command=command).grid(
-            row=self.row, column=0, columnspan=2, sticky="w", pady=4)
+    def _check(self, parent, text, var, command) -> ttk.Checkbutton:
+        box = ttk.Checkbutton(parent, text=text, variable=var, command=command)
+        box.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=4)
         self.row += 1
+        return box
 
     def _set_languages(self, changed: str):
         on = [k for k in LANGUAGES if self.lang_vars[k].get()]
@@ -518,6 +599,7 @@ class SettingsPage:
         self.app.store.set_setting("languages", ",".join(on))
         self._sample_text()                     # the colours' sample lines and the cases, of what you study
         self.show_colors()
+        self.show_pace()
         for key in ("library", "dicts", "grammars", "typing", "production"):
             page = self.mgr.pages.get(key)
             if page is not None and hasattr(page, "languages_changed"):
@@ -531,6 +613,55 @@ class SettingsPage:
             messagebox.showerror("Scriptorium", f"Couldn't change the startup setting:\n{e}",
                                  parent=self.mgr.top)
             self.startup.set(starts_at_sign_in())
+
+    def _toggle_updates(self):
+        self.app.set_update_checks(self.updates.get())
+        self.show_update()
+
+    def show_update(self):
+        """Say what the last check for a newer version came to (app.update_said), with a button to its page if
+        there is one."""
+        app, store = self.app, self.app.store
+        newer = getattr(app, "newer", None)
+        said = getattr(app, "update_said", "")
+        try:
+            checked = float(store.setting("update_checked") or 0)
+        except ValueError:
+            checked = 0.0
+        ago = f" · checked {format_gap(time.time() - checked)} ago" if checked else ""
+        if said == "checking":
+            text = "Asking GitHub…"
+        elif newer is not None:
+            text = f"Scriptorium {newer.name} is out: you have {VERSION}."
+        elif said == "failed":
+            text = f"Couldn't reach GitHub just now. You have {VERSION}."
+        elif said == "skipped":
+            text = (f"You have {VERSION}. You chose to skip {store.setting('update_skipped')}: "
+                    "you'll be told about the one after.")
+        elif said == "newest":
+            text = f"You have the newest version, {VERSION}{ago}."
+        else:
+            text = f"You have {VERSION}{ago}."
+        self.update_status.config(text=text)
+        if newer is not None:
+            self.update_page.pack(side="left", padx=(8, 0), before=self.update_status)
+        else:
+            self.update_page.pack_forget()
+
+    def _toggle_backup(self):
+        self.app.store.set_setting("auto_backup", "1" if self.auto_backup.get() else "0")
+        self.show_backup()
+
+    def show_backup(self):
+        """Say what the daily copies come to: how many are kept, and when the last was made."""
+        made = backups.last(os.path.join(self.app.dir, "backups"))
+        text = (f"On days your cards have changed. The newest {backups.KEEP} copies are kept in the backups folder; "
+                "copies you make yourself are never deleted.")
+        if getattr(self.app, "backup_failed", False):
+            text += " The last one couldn't be saved: there's more in error.log."
+        elif made:
+            text += f" Last copy: {format_gap(max(0, time.time() - made))} ago."
+        self.backup_status.config(text=text)
 
     def backup(self):
         """Save a copy of your cards in the backups folder of the app's data."""
@@ -547,5 +678,9 @@ class SettingsPage:
             self.no_tray.grid()
         self.keys.config(text=f"Review now / answer with keys:   {review}\n"
                               f"Add a card from any app:   {add}\n"
-                              "Inside the card:   Space shows the answer · 1–9, 0 = 10 · E edits · Esc closes")
+                              "Inside the card:   Space shows the answer · 1–9, 0 = 10 · E edits · "
+                              f"{CTRL}+Z undoes the last answer · Esc closes")
         self.show_manuscript_cache()
+        self.show_backup()
+        self.updates.set(self.app.store.setting("check_updates") == "1")    # (the welcome window may have changed it)
+        self.show_update()

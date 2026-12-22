@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import os
+import random
 import re
 import sqlite3
 import time
@@ -16,7 +18,7 @@ from dataclasses import dataclass, fields
 
 from scriptorium.core import scheduler
 from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY, CardState, day_start_after
-from scriptorium.lang.languages import LANGUAGES
+from scriptorium.lang.languages import LANGUAGES, lang_of_card
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cards (
@@ -144,7 +146,9 @@ DEFAULT_SETTINGS = {
     "level_colors": "",         # your reader colours: JSON list, one per level ("" = the usual one)
     "case_colors": "",          # and by case: JSON, {"Gen": "#F08A4B"}, with only the ones you changed
     "pos_colors": "",           # and by part of speech: the same, {"VERB": "#E8627A"}
-    "new_per_day": "20",        # new cards introduced per day
+    "new_per_day": "10",        # new cards introduced per day (it used to be 20: see Store._keep_pace)
+    "new_by_language": "0",     # 1 = each language you study has a limit of its own instead
+    "new_limits": "",           # those limits: JSON, {"grc": 5, "la": 5} ("" = new_per_day shared out)
     "new_order": "added",       # added | random
     "seeded": "0",              # welcome deck added on first run
     "shipped_decks": "",        # JSON list of the decks in decks/ already added (shipped_decks.py)
@@ -158,6 +162,12 @@ DEFAULT_SETTINGS = {
     "words_engine": "",         # lemmatizer the cached card words were worked out with
     "words_version": "",            # vocab.WORDS_VERSION the cards' words were worked out with
     "start_with_windows": "",   # 1 = start when you sign in (the Run entry is put back if it's missing)
+    "check_updates": "1",       # 1 = ask GitHub once a day whether there's a newer version (jobs/updates.py)
+    "update_checked": "0",      # when GitHub last answered (unix time)
+    "update_skipped": "",       # a version you chose not to hear about ("1.3.3")
+    "update_found": "",         # the newer version on offer, kept till the next check (updates.Release.to_text)
+    "update_told": "",          # the version the tray icon last told you of: each only once
+    "auto_backup": "1",         # 1 = copy the cards once a day, if they've changed (backups.py)
     "retention": "90",          # % chance of recall a card's next gap is aimed at
     "scheduler": "",            # scheduler.VERSION the cards were last worked out with
 }
@@ -199,6 +209,23 @@ class Card:
     practice: bool = False        # shown as practice (not due): answering it changes nothing
 
 
+@dataclass(frozen=True)
+class Answered:
+    """An answer as it was saved, with what undo_answer() needs to take it back."""
+    card_id: int
+    rating: int
+    before: CardState               # the card's schedule before it
+    after: CardState                # and after: practice leaves it as it was
+    review: int | None = None       # its line in the card's history; practice has none
+    practised: tuple | None = None      # the card's row in the practice log before it, if it was practice
+    logged: tuple | None = None         # and the row it left there
+
+    @property
+    def practice(self) -> bool:
+        """Whether it was practice."""
+        return self.logged is not None
+
+
 def _row_to_card(row: sqlite3.Row) -> Card:
     return Card(row["id"], row["deck"], row["front"], row["back"], row["created"],
                 CardState(**{k: row[k] for k in STATE_FIELDS}), bool(row["off"]))
@@ -221,12 +248,18 @@ class Store:
         self.path = path
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
+        older = self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'settings'").fetchone() is not None
         self.db.executescript(SCHEMA)
+        self._keep_pace(older)
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(cards)")}
         if "word" not in cols:       # dictionary word a card teaches (see vocab.py)
             self.db.execute("ALTER TABLE cards ADD COLUMN word TEXT")
         if "off" not in cols:        # 1 = turned off: kept, but never comes up for review
             self.db.execute("ALTER TABLE cards ADD COLUMN off INTEGER NOT NULL DEFAULT 0")
+        if "lang" not in cols:       # the language it's about (lang_of_card), for a limit for each language
+            self.db.execute("ALTER TABLE cards ADD COLUMN lang TEXT")
+        self.db.create_function("lang_of_card", 2, lang_of_card, deterministic=True)
+        self.db.execute("UPDATE cards SET lang = lang_of_card(front, back) WHERE lang IS NULL")
         if "marked" not in {r[1] for r in self.db.execute("PRAGMA table_info(reviews)")}:
             # 1 = marked as forgotten (forget()), not answered: the statistics leave it out
             self.db.execute("ALTER TABLE reviews ADD COLUMN marked INTEGER NOT NULL DEFAULT 0")
@@ -234,6 +267,12 @@ class Store:
         self._commit()
         if self.setting("scheduler") != scheduler.VERSION:
             self._move_to_fsrs()
+
+    def _keep_pace(self, older: bool) -> None:
+        """Write down how many new cards a day there are, if that isn't saved yet. It used to be 20, and saved only
+        once you'd changed it: a file from then (`older`) goes on with 20, and a new one starts with 10."""
+        self.q("INSERT OR IGNORE INTO settings VALUES ('new_per_day', ?)",
+               ("20" if older else DEFAULT_SETTINGS["new_per_day"],))
 
     def _move_to_fsrs(self) -> None:
         """Move cards from the old ease-based scheduler to FSRS, or to a newer
@@ -320,6 +359,50 @@ class Store:
         except ValueError:
             return int(DEFAULT_SETTINGS[key])
 
+    # how many new cards a day --------------------------------------------
+    def new_limits(self) -> dict[str, int]:
+        """How many new cards a day for each language, {"grc": 5, "la": 5}, when each has a limit of its own
+        (Settings → New cards). Empty when one limit holds for all of them, or you study only one language."""
+        langs = self.languages()
+        if self.setting("new_by_language") != "1" or len(langs) < 2:
+            return {}
+        try:
+            saved = json.loads(self.setting("new_limits") or "{}")
+        except ValueError:
+            saved = {}
+        saved = saved if isinstance(saved, dict) else {}
+        share, over = divmod(self.setting_int("new_per_day"), len(langs))       # to begin with, shared out evenly
+        return {l: n if isinstance(n := saved.get(l), int) and n >= 0 else share + (i < over)
+                for i, l in enumerate(langs)}
+
+    def set_new_limits(self, limits: dict[str, int]) -> None:
+        """Save a limit for each language."""
+        self.set_setting("new_limits", json.dumps(limits))
+
+    def new_pace(self, lang: str | None = None) -> int:
+        """How many new cards a day there can be: in one language, or in all."""
+        limits = self.new_limits()
+        if not limits:
+            return self.setting_int("new_per_day")
+        return sum(limits.values()) if lang is None else limits.get(lang, self.setting_int("new_per_day"))
+
+    def new_waiting(self, lang: str | None = None) -> int:
+        """How many new cards there are that could come up: in one language, or in all."""
+        return self.q(f"SELECT COUNT(*) FROM cards WHERE state = 'new' AND {ACTIVE} AND (? IS NULL OR lang = ?)",
+                      (lang, lang)).fetchone()[0]
+
+    def _new_room(self, now: float) -> list[tuple[str, list, int]]:
+        """How many more new cards there can be today: (which cards, as SQL with its args, how many), once for
+        all of them or for each language."""
+        limits, every = self.new_limits(), self.setting_int("new_per_day")
+        if not limits:
+            return [("1=1", [], max(0, every - self.new_seen_today(now)))]
+        rooms = [("cards.lang = ?", [l], max(0, n - self.new_seen_today(now, l))) for l, n in limits.items()]
+        for l in LANGUAGES:                 # cards in a language you don't study still come up, as they always have
+            if l not in limits:
+                rooms.append(("cards.lang = ?", [l], max(0, every - self.new_seen_today(now, l))))
+        return rooms
+
     def set_setting(self, key: str, value) -> None:
         """Save a setting. Whatever it is, it's kept as text."""
         self.q("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, str(value)))
@@ -353,8 +436,8 @@ class Store:
         """Add a card, due at once, and return its id. With commit=False, saving is up to the caller, which is
         much faster for many cards. `word` is the word it teaches, if that's known already (see vocab.py)."""
         now = time.time() if now is None else now
-        cur = self.q("INSERT INTO cards (deck, front, back, created, due, word) VALUES (?, ?, ?, ?, ?, ?)",
-                     (clean_deck(deck), front.strip(), back.strip(), now, now, word))
+        cur = self.q("INSERT INTO cards (deck, front, back, created, due, word, lang) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                     (clean_deck(deck), front.strip(), back.strip(), now, now, word, lang_of_card(front, back)))
         if commit:
             self._commit()
         return cur.lastrowid
@@ -363,8 +446,8 @@ class Store:
         """Change a card's text and deck, and keep its schedule."""
         # a new front may teach a different word: let vocab.py work it out again
         self.q("UPDATE cards SET word = CASE WHEN front = ? THEN word ELSE NULL END, "
-               "front=?, back=?, deck=? WHERE id=?",
-               (front.strip(), front.strip(), back.strip(), clean_deck(deck), card_id))
+               "front=?, back=?, deck=?, lang=? WHERE id=?",
+               (front.strip(), front.strip(), back.strip(), clean_deck(deck), lang_of_card(front, back), card_id))
         self._commit()
 
     def delete(self, card_ids: list[int]) -> None:
@@ -466,10 +549,11 @@ class Store:
         return self.q("SELECT ts, rating, interval, marked FROM reviews WHERE card_id=? ORDER BY ts DESC, id DESC",
                       (card_id,)).fetchall()
 
-    def save_review(self, card: Card, new: CardState, rating: int) -> None:
-        """Save an answer: the card's new schedule, and a line in its history."""
-        self._add_review(card, new, rating)
+    def save_review(self, card: Card, new: CardState, rating: int) -> Answered:
+        """Save an answer: the card's new schedule, and a line in its history. Returns what undo_answer() needs."""
+        review = self._add_review(card, new, rating)
         self._commit()
+        return Answered(card.id, rating, card.sched, new, review)
 
     def _add_review(self, card: Card, new: CardState, rating: int, marked: bool = False) -> int:
         sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
@@ -501,14 +585,43 @@ class Store:
     def undo_forget(self, undo: list[tuple[int, CardState, int]]) -> None:
         """Put cards marked as forgotten back as they were (forget() gave `undo`). A card answered since is left
         as it is: putting it back would lose that answer."""
-        sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
         for cid, before, review in undo:
-            last = self.q("SELECT MAX(id) FROM reviews WHERE card_id=?", (cid,)).fetchone()[0]
-            if last != review:
-                continue
-            self.q("DELETE FROM reviews WHERE id=?", (review,))
-            self.q(f"UPDATE cards SET {sets} WHERE id=?", [getattr(before, k) for k in STATE_FIELDS] + [cid])
+            if self._last_review(cid) == review:
+                self._take_back(cid, before, review)
         self._commit()
+
+    def _last_review(self, card_id: int) -> int | None:
+        return self.q("SELECT MAX(id) FROM reviews WHERE card_id=?", (card_id,)).fetchone()[0]
+
+    def _take_back(self, card_id: int, before: CardState, review: int) -> None:
+        """Take the last line out of a card's history, and give it the schedule it had before that."""
+        sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
+        self.q("DELETE FROM reviews WHERE id=?", (review,))
+        self.q(f"UPDATE cards SET {sets} WHERE id=?", [getattr(before, k) for k in STATE_FIELDS] + [card_id])
+
+    def can_undo(self, answered: Answered) -> bool:
+        """Whether an answer can be taken back: only while the card's schedule is just as the answer left it. Once
+        it's been answered again, reset, marked as forgotten or deleted, taking it back would undo that as well."""
+        card = self.get(answered.card_id)
+        if card is None:
+            return False
+        if answered.practice:
+            return self._practised(card.id) == answered.logged
+        return card.sched == answered.after and self._last_review(card.id) == answered.review
+
+    def undo_answer(self, answered: Answered) -> bool:
+        """Take back an answer (save_review() or save_practice() gave it): the card and its history are as if it had
+        never been given. False, and nothing done, if the card has changed since."""
+        if not self.can_undo(answered):
+            return False
+        if not answered.practice:
+            self._take_back(answered.card_id, answered.before, answered.review)
+        elif answered.practised is None:
+            self.q("DELETE FROM practice WHERE card_id=?", (answered.card_id,))
+        else:
+            self.q("INSERT OR REPLACE INTO practice VALUES (?, ?, ?)", (answered.card_id, *answered.practised))
+        self._commit()
+        return True
 
     # words (see vocab.py) -----------------------------------------------
     def word_rows(self) -> list[sqlite3.Row]:
@@ -568,16 +681,28 @@ class Store:
         if moved:
             self._commit()
 
+    def rekey_lemma_fixes(self, pairs: list[tuple[str, str]]) -> None:
+        """The headwords you chose for a form everywhere follow it when the texts now give that form another headword
+        ([(before, now)], as Library.rekeyed() has it), so your choice still counts. Where you've chosen for both,
+        both stay."""
+        for before, now in pairs:
+            self.q("INSERT OR IGNORE INTO lemma_fixes (form_key, orig_key, urn, seq, start, lemma, pos, created) "
+                   "SELECT form_key, ?, urn, seq, start, lemma, pos, created FROM lemma_fixes "
+                   "WHERE orig_key = ? AND urn = ''", (now, before))
+        if pairs:
+            self._commit()
+
     # due cards ----------------------------------------------------------
-    def new_seen_today(self, now: float) -> int:
-        """New cards answered for the first time today (a card you reset counts again)."""
+    def new_seen_today(self, now: float, lang: str | None = None) -> int:
+        """New cards answered for the first time today (a card you reset counts again), in one language or all."""
         start = day_start_after(now, 0)
-        return self.q("SELECT COUNT(DISTINCT card_id) FROM reviews WHERE ts >= ? AND prev_state = 'new'",
-                      (start,)).fetchone()[0]
+        return self.q("SELECT COUNT(DISTINCT card_id) FROM reviews WHERE ts >= ? AND prev_state = 'new' "
+                      "AND (? IS NULL OR card_id IN (SELECT id FROM cards WHERE lang = ?))",
+                      (start, lang, lang)).fetchone()[0]
 
     def due_cards(self, now: float, limit: int, deck: str | None = None) -> list[Card]:
         """Cards to show now: failed cards first, then reviews, then new cards
-        (capped by the daily limit). Cards and decks you turned off are skipped."""
+        (capped by the daily limit, or each language's). Cards and decks you turned off are skipped."""
         cond, args = _in_deck(deck)
         active = ACTIVE
         rows = self.q(
@@ -585,13 +710,15 @@ class Store:
             "ORDER BY CASE WHEN state IN ('learning','relearning') THEN 0 ELSE 1 END, due LIMIT ?",
             [now, *args, limit]).fetchall()
         cards = [_row_to_card(r) for r in rows]
-        room = min(limit - len(cards),
-                   self.setting_int("new_per_day") - self.new_seen_today(now))
-        if room > 0:
-            order = "random()" if self.setting("new_order") == "random" else "created, id"
-            rows = self.q(f"SELECT * FROM cards WHERE state = 'new' AND {cond} AND {active} "
-                          f"ORDER BY {order} LIMIT ?", [*args, room]).fetchall()
-            cards += [_row_to_card(r) for r in rows]
+        if len(cards) < limit:
+            shuffled, new = self.setting("new_order") == "random", []
+            for which, which_args, room in self._new_room(now):
+                rows = self.q(f"SELECT * FROM cards WHERE state = 'new' AND {cond} AND {active} AND {which} "
+                              f"ORDER BY {'random()' if shuffled else 'created, id'} LIMIT ?",
+                              [*args, *which_args, min(room, limit - len(cards))]).fetchall()
+                new += [_row_to_card(r) for r in rows]
+            random.shuffle(new) if shuffled else new.sort(key=lambda c: (c.created, c.id))
+            cards += new[:limit - len(cards)]
         return cards
 
     def seen_cards(self, now: float, limit: int, deck: str | None = None) -> list[Card]:
@@ -629,11 +756,19 @@ class Store:
         return self.q(f"SELECT 1 FROM cards WHERE state != 'new' AND {cond} AND {ACTIVE} LIMIT 1",
                       args).fetchone() is not None
 
-    def save_practice(self, card: Card, rating: int, now: float) -> None:
-        """A practice answer: remembered for picking the next practice cards, nothing else."""
+    def save_practice(self, card: Card, rating: int, now: float) -> Answered:
+        """A practice answer: remembered for picking the next practice cards, nothing else. Returns what
+        undo_answer() needs."""
+        before = self._practised(card.id)
         self.q("INSERT OR REPLACE INTO practice VALUES (?, ?, ?)",
                (card.id, now, int(scheduler.grade(rating) == scheduler.AGAIN)))
         self._commit()
+        return Answered(card.id, rating, card.sched, card.sched, None, before, self._practised(card.id))
+
+    def _practised(self, card_id: int) -> tuple | None:
+        """When a card was last practised and whether you missed it, or None if it never was."""
+        row = self.q("SELECT ts, missed FROM practice WHERE card_id=?", (card_id,)).fetchone()
+        return tuple(row) if row else None
 
     def due_count(self, now: float, deck: str | None = None) -> int:
         """How many cards are waiting: the ones due, and as many new ones as today still has room for. Cards
@@ -642,10 +777,10 @@ class Store:
         active = ACTIVE
         reviews = self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? "
                          f"AND {cond} AND {active}", [now, *args]).fetchone()[0]
-        new_total = self.q(f"SELECT COUNT(*) FROM cards WHERE state='new' AND {cond} AND {active}",
-                           args).fetchone()[0]
-        new_room = max(0, self.setting_int("new_per_day") - self.new_seen_today(now))
-        return reviews + min(new_total, new_room)
+        new = sum(min(room, self.q(f"SELECT COUNT(*) FROM cards WHERE state='new' AND {cond} AND {active} "
+                                   f"AND {which}", [*args, *which_args]).fetchone()[0])
+                  for which, which_args, room in self._new_room(now))
+        return reviews + new
 
     def next_due(self) -> float | None:
         """When the next card that isn't new comes up (unix time, perhaps already past), or None if there
@@ -910,12 +1045,13 @@ def deck_order(deck: str):
 
 WELCOME_CARDS = [
     ("How does the 1-10 rating scale work?",
-     "1-3: you didn't remember it, so it comes back in minutes.\n"
-     "4-10: you remembered it. The higher the number, the easier it felt "
-     "and the longer until you see it again."),
+     "1-3, forgot: it comes back in minutes.\n"
+     "4-5, hard: you remembered it, but the gap grows less.\n"
+     "6-9, good: you remembered it. This is the usual answer.\n"
+     "10, easy: instant. The gap grows almost twice as much as for good."),
     ("What does rating a card 7 mean?",
-     "Right, with normal effort. 7 is neutral: the card's growth rate stays "
-     "the same. Above 7 speeds it up, below 7 slows it down."),
+     "Good: right, with normal effort. 6, 7, 8 and 9 all do the same thing, "
+     "so pick the one that fits best."),
     ("How do you answer a card with the keyboard?",
      "Click the card or press {review}. Then Space shows the answer, 1-9 and "
      "0 (for 10) rate it, and Esc puts it away."),
@@ -924,6 +1060,29 @@ WELCOME_CARDS = [
     ("Where do you edit, import or delete cards?",
      "Click the tray icon, or right-click it and choose Manage cards."),
 ]
+
+
+# what two of them said before, when each number did something different (until 1.3.2)
+OLD_WELCOME = {
+    "How does the 1-10 rating scale work?":
+        "1-3: you didn't remember it, so it comes back in minutes.\n"
+        "4-10: you remembered it. The higher the number, the easier it felt "
+        "and the longer until you see it again.",
+    "What does rating a card 7 mean?":
+        "Right, with normal effort. 7 is neutral: the card's growth rate stays "
+        "the same. Above 7 speeds it up, below 7 slows it down.",
+}
+
+
+def correct_welcome(store: Store) -> int:
+    """Put right the welcome cards that explain the old rating scale, where you've left them as they were; one
+    you've edited is yours. When they come up doesn't change. How many were corrected."""
+    now = dict(WELCOME_CARDS)
+    n = sum(store.q("UPDATE cards SET back = ? WHERE front = ? AND back = ?", (now[front], front, was)).rowcount
+            for front, was in OLD_WELCOME.items())
+    if n:
+        store._commit()
+    return n
 
 
 def seed_welcome(store: Store, review_key: str, add_key: str) -> None:

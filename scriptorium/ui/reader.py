@@ -18,7 +18,8 @@ import tkinter.font as tkfont
 from collections import Counter
 from tkinter import ttk
 
-from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, case_colors, level_colors, pos_colors
+from scriptorium.core.vocab import (KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, ToLearn, case_colors, level_colors,
+                                    pos_colors)
 from scriptorium.jobs.models import can_read_again, check_model
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, match_key
@@ -33,7 +34,7 @@ from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
 from scriptorium.ui.platform import bind_right_click, bind_shortcut
-from scriptorium.ui.reader_dialogs import PreReadDialog
+from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
 from scriptorium.ui.scansion_strips import ScansionStrips
 from scriptorium.ui.text_words import SELECT_BG, TextWords, word_at
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton,
@@ -900,15 +901,14 @@ class Reader(TextWords):
 
     def preread_page(self):
         """Offer cards for the words on this page, or in the one section that's showing, that you have none for."""
+        times = Counter(info["unit"] for _, _, info in self.spans if info["unit"])
         infos = self.page_words()
-        rows = []
-        for info in infos:
-            front, back = self.vocab.card_text(info["unit"], info["lemma"], info["pos"], info["form"],
-                                               info["feats"])
-            rows.append({"unit": info["unit"], "front": front, "back": back, "count": None})
-        title, where = self.work["title"], self.line_box.cite() if self.alone else self.labels[self.page]
-        PreReadDialog(self.app, self.top, f"Words on {self.title_name} {where}", rows,
-                      f"Pre-read::{title}", on_done=self.cards_changed)
+        new = {info["unit"]: (info["lemma"], info["pos"], info["form"], info["feats"]) for info in infos}
+        words = ToLearn(self.lang, [(u, times[u]) for u in new], new, sum(n for u, n in times.items() if u not in new),
+                        sum(times.values()))
+        where = self.line_box.cite() if self.alone else self.labels[self.page]
+        offer = Offer(f"Words on {self.title_name} {where}", self.PAGE, words, f"Pre-read::{self.work['title']}")
+        return PreReadDialog(self.app, self.top, lambda _: offer, on_done=self.cards_changed, page=True)
 
     def zoom(self, d: int):
         """Make the text larger or smaller by this many points. It's remembered, for every text."""

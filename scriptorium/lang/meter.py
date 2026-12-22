@@ -19,6 +19,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from scriptorium.lang.greek import WORD_RE, bare, match_key
+
 VOWELS = set("αεηιουω")
 CONSONANTS = set("βγδζθκλμνξπρσςτφχψϝ")
 DOUBLE = set("ζξψ")
@@ -30,6 +32,12 @@ APOSTROPHES = set("’'ʼ᾽")
 ACUTE, GRAVE, CIRC, DIAER, IOTA_SUB, ROUGH, SMOOTH, MACRON, BREVE = (
     "́", "̀", "͂", "̈", "ͅ", "̔", "̓", "̄", "̆")
 ACCENTS = {ACUTE, GRAVE, CIRC}
+
+# words that go with the one before them, so a line doesn't pause before one
+POSTPOSITIVE = {match_key(w) for w in (
+    "δέ τε γε περ μέν γάρ κε κεν ἄν τοι που πω πως πῃ ποτε ποθεν ποθι ῥα ἄρ ἄρα δή μιν νιν νυν νυ μοι με σοι σε "
+    "σφι σφιν σφισι σφισιν σφε σφεας αὖ οὖν τις τι τινα τινι τινος τινες τινας ἐστι ἐστιν εἰσι εἰσιν εἰμι φησι φησιν φασι φασιν "
+    "ἄρ’ ποτ’ τιν’ ἐστ’").split()}
 
 LONG, SHORT = "L", "S"
 MARK = {LONG: "–", SHORT: "⏑"}
@@ -419,32 +427,45 @@ def fit_line(line: str, letters: list[Letter], nuc: list[Nucleus], metre: Metre,
             if space is None:     # elision: the gap is after the apostrophe
                 space = next((i for i in range(b.end, nxt.start) if line[i] in APOSTROPHES), b.end)
         sylls.append(Syllable(a.start, b.end, length, slot, first, onset, word_end, space or b.end, free))
-    return Scansion(metre, sylls, cost, _caesura(sylls, metre))
+    return Scansion(metre, sylls, cost, _caesura(line, sylls, metre))
 
 
-def _caesura(sylls: list[Syllable], metre: Metre) -> int | None:
+def _pause(line: str, at: int) -> int | None:
+    """Where the line can pause, if a word ends at the gap `at`: there, or after a δ’ or τ’ that follows, as it has no
+    syllable of its own (λῦσαν δ’ ‖ ἀγορήν). None before a word that belongs to the one before it (Ἀτρείδης τε)."""
+    word = WORD_RE.search(line, at)
+    while word is not None and not VOWELS & set(bare(word.group())):
+        at = next((i for i in range(word.end(), len(line)) if line[i].isspace()), at)
+        word = WORD_RE.search(line, word.end())
+    if word is None:
+        return at
+    key = match_key(word.group())
+    if key == "οἱ":                                 # "to him", unless a particle follows: then it's "they"
+        after = WORD_RE.search(line, word.end())
+        return at if after and bare(after.group()) in ("δε", "δ", "μεν", "γαρ", "τε", "τ") else None
+    return None if key in POSTPOSITIVE else at
+
+
+def _caesura(line: str, sylls: list[Syllable], metre: Metre) -> int | None:
+    """Where the line pauses: the first of the metre's usual places where a word ends, passing over one before a word
+    that can't start a phrase if there's a better one after it."""
     by_slot: dict[int, list[Syllable]] = {}
     for s in sylls:
         by_slot.setdefault(s.slot, []).append(s)
-    if metre is HEXAMETER:
-        third, fourth = by_slot.get(2, []), by_slot.get(3, [])
-        if third and third[0].word_end_after:
-            return third[0].space_after                    # after the 3rd foot's long
-        if len(third) == 3 and third[1].word_end_after:
-            return third[1].space_after                    # trochaic, in the 3rd foot
-        if fourth and fourth[0].word_end_after:
-            return fourth[0].space_after                   # after the 4th foot's long
-        return None
     if metre is PENTAMETER:
         mid = by_slot.get(2, [])
         return mid[-1].space_after if mid else None
-    if metre is TRIMETER:
-        for slot in (4, 6):                                 # after the 5th or the 7th element
-            ss = by_slot.get(slot, [])
-            if ss and ss[-1].word_end_after:
-                return ss[-1].space_after
-        return None
-    return None
+    places: list[Syllable] = []
+    if metre is HEXAMETER:
+        third, fourth = by_slot.get(2, []), by_slot.get(3, [])
+        places = [*third[:1],                           # after the 3rd foot's long
+                  *(third[1:2] if len(third) == 3 else []),     # trochaic, in the 3rd foot
+                  *fourth[:1]]                          # after the 4th foot's long
+    elif metre is TRIMETER:
+        places = [by_slot[slot][-1] for slot in (4, 6) if by_slot.get(slot)]    # after the 5th or the 7th element
+    ends = [s.space_after for s in places if s.word_end_after]
+    pauses = [at for at in (_pause(line, end) for end in ends) if at is not None]
+    return pauses[0] if pauses else ends[0] if ends else None
 
 
 # ---------------------------------------------------------------- texts

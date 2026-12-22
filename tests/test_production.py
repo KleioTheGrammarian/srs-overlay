@@ -30,6 +30,7 @@ FAKE = '''
 import json, sys, os, time
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 said = {t.rstrip(" .?;"): r for lang in ("grc", "la") for t, r in data[lang]}
+stuck = sys.argv[2] if len(sys.argv) > 2 else ""
 print("a library says hello")
 if len(sys.argv) > 2 and sys.argv[2] == "broken":
     print(json.dumps({"error": "no such model"})); sys.exit()
@@ -38,7 +39,9 @@ for line in sys.stdin:
     ask = json.loads(line)
     if any("ὄλοιτο" in t for t in ask["texts"]):
         os._exit(1)
-    print(json.dumps({"id": ask["id"], "read": [said.get(t.rstrip(" .?;"), []) for t in ask["texts"]]}), flush=True)
+    if stuck == "lines" and any("\\n" in t.strip() for t in ask["texts"]) or stuck and any(stuck in t for t in ask["texts"]):
+        time.sleep(600)         # as LatinCy does with some lines of Lucretius
+    print(json.dumps({"id": ask["id"], "read": [said.get(t.rstrip(" .?;\\n"), []) for t in ask["texts"]]}), flush=True)
 '''
 
 
@@ -121,6 +124,59 @@ class RulesTest(Folder):
                            ("Puer in silvam habitat.", "place")):
             with self.subTest(text):
                 self.assertEqual([r for r, _ in self.found("la", text)], [rule])
+
+    def test_a_broken_absolute(self):
+        for lang, text, words, ref in (("grc", "τοῦ διδασκάλου λέγων, οἱ μαθηταὶ ἀκούουσιν.", (1, 2), "2070"),
+                                       ("la", "Urbe captam, hostes fugerunt.", (0, 1), "419")):
+            with self.subTest(text):
+                f = self.read(lang, text).findings
+                self.assertEqual([(x.rule, x.level, x.words, x.ref) for x in f],
+                                 [("absolute", production_model.MISTAKE, words, ref)])
+        for lang, text in (("grc", "τοῦ διδασκάλου ἀκούων, ὁ μαθητὴς σοφὸς γίγνεται."),      # it goes with ὁ μαθητής
+                           ("la", "Urbe capta, hostes fugerunt."), ("la", "Caesar, urbe captus, fugit.")):
+            with self.subTest(text):
+                self.assertEqual(self.found(lang, text), [])
+
+    def test_what_forbids_in_greek(self):
+        self.assertEqual(self.found("grc", "οὐ λάβῃς τὰ χρήματα."), [("negative", production_model.MISTAKE)])
+        # (the tables have γράφε as Homer's ἔγραφε as well)
+        self.assertEqual(self.found("grc", "οὐ γράφε τὴν ἐπιστολήν."), [("negative", production_model.CHECK)])
+        for text in ("οὐ λέγετε ταῦτα, ὦ παῖδες.", "οὐ δεῖ φεύγειν."):
+            with self.subTest(text):
+                self.assertEqual(self.found("grc", text), [])
+
+    def test_the_article_is_not_the_word_for_or(self):
+        """ἡ between two nouns was taken for ἤ, and the second nominative was let through."""
+        self.assertEqual(self.found("grc", "ὁ στρατηγὸς ἡ πόλις φυλάττει."), [("two subjects", production_model.CHECK)])
+        self.assertEqual(self.found("grc", "ὁ πατὴρ ἢ ἡ μήτηρ ἔρχεται."), [])
+
+    def test_latin_verbs_and_what_goes_with_them(self):
+        for text, rule, level in (
+                ("Puer patrem paret.", "object", production_model.CHECK),        # read as paro's subjunctive
+                ("Utimur arma nostra.", "object", production_model.CHECK),       # arma was read as a nominative
+                ("Noli timeas.", "noli", production_model.MISTAKE),
+                ("Mater filiam donum dedit.", "giving", production_model.CHECK),
+                ("Puer equus videt.", "two subjects", production_model.CHECK)):
+            with self.subTest(text):
+                self.assertEqual(self.found("la", text), [(rule, level)])
+        for text in ("Puer patri paret.", "Puer cenam parat.", "Utimur armis nostris.", "Nolite timere.",
+                     "Mater filiae donum dedit."):
+            with self.subTest(text):
+                self.assertEqual(self.found("la", text), [])
+        f = self.read("la", "Puer patrem paret.").findings[0]
+        self.assertIn("«paret» (pareo)", f.text)
+        self.assertIn("subjunctive of paro", f.text.replace("ō", "o"))
+
+    def test_latin_clauses_with_the_indicative(self):
+        for text, rule, ref in (("Nescio quid dicis.", "question", "574"),
+                                ("Milites pugnant ut urbem servant.", "mood", "531")):
+            with self.subTest(text):
+                self.assertEqual([(f.rule, f.level, f.ref) for f in self.read("la", text).findings],
+                                 [(rule, production_model.CHECK, ref)])
+        for text in ("Nescio quid dicas.", "Dico quod scio.", "Milites pugnant ut urbem servent.", "Ut dixi, Caesar venit.",
+                     "Ita est ut dicis."):
+            with self.subTest(text):
+                self.assertEqual(self.found("la", text), [])
 
     def test_a_finding_says_why_and_where(self):
         f = self.read("grc", "ὁ διδάσκαλος τοῖς μαθητὰς βλέπει.").findings[0]
@@ -245,6 +301,96 @@ class ReaderTest(Folder):
             engine = lemmatizers.latin_engine(self.dir, os.path.join(self.dir, "no-python.exe"))
         self.assertEqual(engine.name, "whitaker")
         close_tables(engine)
+
+
+class StuckTest(Folder):
+    """LatinCy never comes to an end with some passages. The import mustn't wait for it."""
+
+    def engine(self, stuck):
+        from scriptorium.importing import lemmatizers
+        self.started = []
+
+        def start(command):
+            self.started.append(Worker(self.command(stuck)))
+            return self.started[-1]
+        for p in (mock.patch.object(sentence_reader, "Worker", start), mock.patch.object(lemmatizers, "log", self.log),
+                  mock.patch.multiple(lemmatizers.LatinCy, LIMIT=1.5, ALONE=1.0)):
+            p.start()
+            self.addCleanup(p.stop)
+        engine = lemmatizers.latin_engine(self.dir, "a python")
+        self.addCleanup(close_tables, engine.tables)
+        self.addCleanup(engine.close)
+        return engine
+
+    def log(self, line):
+        self.logged.append(line)
+
+    def setUp(self):
+        self.logged = []
+
+    def test_a_model_that_takes_too_long_is_stopped(self):
+        w = Worker(self.command("rosam"))
+        self.addCleanup(w.close)
+        self.assertEqual(len(w.read(["Ab urbe venit."], 20)), 1)
+        t = time.time()
+        with self.assertRaises(sentence_reader.WorkerStuck):
+            w.read(["Puella rosam amat."], 0.5)
+        self.assertLess(time.time() - t, 10)
+        w.proc.wait(5)
+        self.assertFalse(w.running)
+
+    def test_it_stops_by_itself_when_the_import_was_cancelled(self):
+        code = ("import scriptorium.tools.read_sentences as r\n"
+                "class Stuck:\n"
+                "    def pipe(self, texts):\n"
+                "        while texts != ['Ab urbe venit.']: pass\n"
+                "        return []\n"
+                "r.load = lambda lang: ('fake', Stuck())\n"
+                "r.main()\n")
+        w = Worker([sys.executable, "-c", code, "--lang", "la"])
+        self.addCleanup(w.close)
+        self.addCleanup(w.proc.kill)
+        self.assertEqual(w._read(["Ab urbe venit."], 1), [])
+        time.sleep(1.5)
+        self.assertTrue(w.running, "only while it's reading")
+        with self.assertRaises(WorkerError):
+            w._read(["Puella rosam amat."], 1)              # nobody stops it from here
+        w.proc.wait(10)
+
+    def test_a_passage_it_cant_finish_is_read_in_pieces(self):
+        engine = self.engine("lines")
+        two, one = "Puella rosam amat.\nAb urbe venit.", "Amico nocet."
+        rows = list(engine.lemmatize([one, two, one]))
+        self.assertEqual([[w[3] for w in r] for r in rows], [["amicus", "noceo"], ["puella", "rosa", "amo", "ab", "urbs", "venio"],
+                                                             ["amicus", "noceo"]])
+        self.assertEqual([two[s:e] for s, e, *_ in rows[1]], [w[2] for w in rows[1]], "in their places in the passage")
+        self.assertEqual(rows[1][1][5], "Case=Acc|Gender=Fem|Number=Sing", "still read by the model, in its sentence")
+        self.assertEqual(len(self.started), 3, "once for the batch, once for the passage")
+        self.assertEqual(len(self.logged), 1)
+        self.assertIn("Puella rosam amat", self.logged[0])
+
+    def test_a_line_it_cant_finish_is_left_to_the_tables(self):
+        engine = self.engine("rosam")
+        text = "Ab urbe venit.\nPuella rosam amat."
+        row, = engine.lemmatize([text])
+        self.assertEqual([w[2] for w in row], ["Ab", "urbe", "venit", "Puella", "rosam", "amat"])
+        self.assertEqual([text[s:e] for s, e, *_ in row], [w[2] for w in row])
+        self.assertEqual(match_key(row[4][3]), "rosa")
+        self.assertIn("Whitaker", self.logged[-1])
+        self.assertTrue(engine.worker.running, "ready for the next passage")
+
+    def test_where_a_passage_is_divided(self):
+        from scriptorium.importing.lemmatizers import halfway
+        prose = "Arma uirumque cano. " * 4 + "Troiae qui primus ab oris Italiam fato profugus."
+        verse = "\n".join(["quippe ubi imaginibus fumi nebulaeque movetur"] * 4)
+        line = "quod genus in somnis sopiti ubi cernimus alte exhalare uaporem altaria"
+        for text, first in ((prose, "Arma uirumque cano. " * 3), (verse, verse[:92]), ("Ab urbe.\nVenit.\n", "Ab urbe.\n"),
+                            (line, "quod genus in somnis sopiti ubi ")):
+            with self.subTest(text):
+                self.assertEqual(text[:halfway(text, 60)], first)
+        for text in ("Puella rosam amat.\n", "rosam", "a" * 200):
+            with self.subTest(text):
+                self.assertIsNone(halfway(text, 60))
 
 
 class TextTest(unittest.TestCase):

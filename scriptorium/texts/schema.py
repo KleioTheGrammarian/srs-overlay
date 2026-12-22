@@ -4,6 +4,8 @@ The file's number (PRAGMA user_version) says which tables it has. To change them
   1. change TABLES: what a new file gets;
   2. add a step to UPGRADES that does the same to a file people already have;
   3. put VERSION up by one.
+A step that only puts right what's in the tables can put itself off by returning False: it's run when the file is next
+opened.
 A step must do no harm when run twice (add_column() looks before it adds), as the app and the
 importer may both meet an old file at once, and must never lose what's in it: the categories, the
 order of the Library page and the marks in manuscripts are the user's own work.
@@ -12,9 +14,12 @@ Standard library only: the importer runs under OdyCy's own Python.
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 
-VERSION = 1
+from scriptorium.texts import mend
+
+VERSION = 2
 
 TABLES = """
 -- texts: made by the importer ----------------------------------------------------------
@@ -103,8 +108,53 @@ def _to_1(db: sqlite3.Connection) -> None:
     add_column(db, "works", "parser", "INTEGER")
 
 
+def _to_2(db: sqlite3.Connection) -> bool:
+    """Files up to Scriptorium 1.3.2: the headwords of the Greek texts put right (texts/mend.py), after copying the file
+    to the backups folder. Nothing in the tables themselves changes, so if it can't be done now (no room for the copy,
+    or the importer is busy with the file), the library works as it did and it's done next time."""
+    if db.execute("SELECT 1 FROM works LIMIT 1").fetchone() is None:
+        return True
+    try:
+        db.commit()
+        _copy(db, "library.db.before-headwords.bak")
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            if db.execute("PRAGMA user_version").fetchone()[0] < 2:     # (the other of the two may just have done it)
+                mend.mend(db)
+        except BaseException:
+            db.rollback()
+            raise
+        db.commit()
+        return True
+    except (sqlite3.OperationalError, OSError):
+        return False
+
+
+def _copy(db: sqlite3.Connection, name: str) -> None:
+    """Copy the file as it is now into the backups folder beside it, unless there's a copy already."""
+    path = next((r[2] for r in db.execute("PRAGMA database_list") if r[1] == "main"), "")
+    if not path:                                # (one kept in memory)
+        return
+    folder = os.path.join(os.path.dirname(path), "backups")
+    made = os.path.join(folder, name)
+    if os.path.exists(made):
+        return
+    os.makedirs(folder, exist_ok=True)
+    part = f"{made}.{os.getpid()}.part"
+    try:
+        copy = sqlite3.connect(part)
+        try:
+            db.backup(copy)
+        finally:
+            copy.close()
+        os.replace(part, made)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+
+
 # {number: what brings a file of the number before up to it}
-UPGRADES = {1: _to_1}
+UPGRADES = {1: _to_1, 2: _to_2}
 
 
 def prepare(db: sqlite3.Connection) -> None:
@@ -114,11 +164,14 @@ def prepare(db: sqlite3.Connection) -> None:
     if have < VERSION:
         if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone() is None:
             db.executescript(TABLES)
+            have = VERSION
         else:
             for n in range(have + 1, VERSION + 1):
-                UPGRADES[n](db)
+                if UPGRADES[n](db) is False:    # put off till next time
+                    break
+                have = n
         try:
-            db.execute(f"PRAGMA user_version = {VERSION}")
+            db.execute(f"PRAGMA user_version = {have}")
         except sqlite3.OperationalError:        # busy: everything's there, so the number can wait for next time
             pass
     try:

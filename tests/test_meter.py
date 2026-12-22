@@ -65,6 +65,20 @@ class GreekTest(unittest.TestCase):
         self.assertEqual([n.nature for n in meter.nuclei_of(meter.letters_of("Ἅιδης"))], [meter.LONG] * 2)
         self.assertEqual(len(meter.nuclei_of(meter.letters_of("Ἀίδης"))), 3)
 
+    def test_the_caesura(self):
+        """Not before a word that belongs to the one before it, if there's a better place after it (Iliad 1)."""
+        for line in ("μῆνιν ἄειδε θεὰ ‖ Πηληϊάδεω Ἀχιλῆος",
+                     "ἡρώων, αὐτοὺς δὲ ‖ ἑλώρια τεῦχε κύνεσσιν",
+                     "Ἀτρεΐδης τε ἄναξ ‖ ἀνδρῶν καὶ δῖος Ἀχιλλεύς.",
+                     "ὡς δὴ τοῦδ’ ἕνεκά σφιν ‖ ἑκηβόλος ἄλγεα τεύχει,",
+                     "ἀνστήτην, λῦσαν δ’ ‖ ἀγορὴν παρὰ νηυσὶν Ἀχαιῶν·",      # δ’ has no syllable of its own
+                     "πρὸς Τρώων· τῶν οὔ τι ‖ μετατρέπῃ οὐδ’ ἀλεγίζεις·"):
+            before, after = line.split(" ‖ ")
+            whole = f"{before} {after}"
+            self.assertEqual(whole[:meter.scan_line(whole, ["hexameter"]).caesura], before)
+        line = "εἴθ’ ὤφελ’ Ἀργοῦς μὴ διαπτάσθαι σκάφος"
+        self.assertEqual(line[:meter.scan_line(line, ["trimeter"]).caesura], "εἴθ’ ὤφελ’ Ἀργοῦς")
+
     def test_prose_and_broken_lines_do_not_scan(self):
         self.assertEqual(meter.detect(["ὅτι μὲν ὑμεῖς, ὦ ἄνδρες Ἀθηναῖοι, πεπόνθατε ὑπὸ τῶν ἐμῶν κατηγόρων"] * 5), [])
         self.assertIsNone(meter.scan_line("μῆνιν ἄειδε", ["hexameter"]))

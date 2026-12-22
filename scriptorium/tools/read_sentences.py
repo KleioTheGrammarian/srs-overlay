@@ -7,17 +7,19 @@ once. It runs in the lemmatizer's own Python: OdyCy's for Greek, LatinCy's for L
 
 It prints {"ready": model} when it's loaded, then answers one line at a time:
 
-    {"id": 1, "texts": ["ὁ παῖς τρέχει."]}
+    {"id": 1, "texts": ["ὁ παῖς τρέχει."], "limit": null}
     {"id": 1, "read": [[["ὁ", 0, "DET", "det", 1, "ὁ", "Case=Nom|..."], ...]]}
 
 A token is its text, where it starts, its part of speech, what it is to its head, which
 token that is (itself for the main word), its headword and its form. The models say how
 they read a sentence, right or wrong; whether it's good Greek is for production/checker.py.
-It stops when the app closes its input.
+It stops when the app closes its input. With a limit it also stops if reading takes that
+many seconds: the app stops it then too, but the app may have been closed meanwhile.
 """
 from __future__ import annotations
 
 import argparse
+import faulthandler
 import json
 import sys
 import warnings
@@ -66,9 +68,14 @@ def main() -> None:
         try:
             ask = json.loads(line)
             n = ask.get("id")
+            if ask.get("limit") and sys.stderr is not None:
+                # (a timer in C, as the parser may be stuck in code that lets no other Python thread run)
+                faulthandler.dump_traceback_later(ask["limit"], exit=True, file=sys.stderr)
             say({"id": n, "read": [tokens(doc) for doc in nlp.pipe(ask["texts"])]})
         except Exception as e:  # noqa: BLE001
             say({"id": n, "error": f"{type(e).__name__}: {e}"})
+        finally:
+            faulthandler.cancel_dump_traceback_later()
 
 
 if __name__ == "__main__":

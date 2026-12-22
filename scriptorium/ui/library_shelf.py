@@ -15,6 +15,11 @@ from scriptorium.ui.theme import SURFACE_HI, TEXT, ui_semibold
 DROP_BG = "#4A3F86"               # a category something is being dragged onto
 
 
+def panel_width(page: int, s: float) -> int:
+    """How wide the panel beside a list is, on a page this wide: narrower in a narrow window, to leave the list room."""
+    return min(int(440 * s), max(int(330 * s), int(page * 0.4)))
+
+
 class ShelfList:
     """A list of what's on a Shelf (texts/shelf.py): its rows, sorting, folding, and putting things in their
     place. A row is an item, by its id, or a category, as "cat:<id>" ("cat:0" is "Not in a category").
@@ -24,6 +29,10 @@ class ShelfList:
     from a sorted column to your order (`order_btn`)."""
     # (a name for it, its heading, how wide, whether it takes the room left over, whether it's numbers)
     COLUMNS: tuple[tuple[str, str, int, bool, bool], ...] = ()
+    SPARE = ()                  # the columns left out when there isn't room for all, the first of them first,
+    LAST = ()                   # and those left out only when there's next to no room, even with the others narrow
+    LEAST: dict[str, int] = {}  # how narrow the others can get then; the one that takes the room left over needs its
+    #                             own, or the rest leave it nothing. Without it the widths stay as they are.
     NAME = SUMMARY = ""         # the columns a category's name and what's in it go in
     FROM_A = ()                 # the columns sorted from A first; the rest start with the highest
     ONE, MANY = "", ""          # what an item is called, and several
@@ -49,6 +58,7 @@ class ShelfList:
         t.tag_configure("drop", background=DROP_BG, foreground="#FFFFFF", font=ui_semibold(10))
         self.tree_col = False              # is the fold-arrow column showing (only with categories)
         self._arrows_w = 0                  # and how wide it is (wider for categories in categories)
+        self._fitted = None                 # what the columns were last made to fit: the list's width, and so on
         self.drag, self.categories = RowDrag(self), CategoryMenu(self)
         t.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
@@ -63,6 +73,7 @@ class ShelfList:
         bind_right_click(t, self.categories.menu)
         t.bind("<Alt-Up>", lambda e: self.nudge(-1))
         t.bind("<Alt-Down>", lambda e: self.nudge(1))
+        t.bind("<Configure>", lambda e: self.fit(), add=True)
         t.bind("<<TreeviewOpen>>", lambda e: self._folded(False))
         t.bind("<<TreeviewClose>>", lambda e: self._folded(True))
 
@@ -137,6 +148,7 @@ class ShelfList:
         for key, title, *_ in self.COLUMNS:
             arrow = (" ▼" if self.sort_desc else " ▲") if key == self.sort else ""
             self.tree.heading(key, text=title + arrow)
+        self.fit()
         if self.sort == "custom":
             self.page.order_btn.pack_forget()
         elif not self.page.order_btn.winfo_ismapped():
@@ -249,6 +261,41 @@ class ShelfList:
             width = int(t.column(room, "width")) - (want - self._arrows_w)
             t.column(room, width=max(int(120 * self.s), width))
             self._arrows_w = want
+        self.fit()
+
+    def fit(self):
+        """Share the list's width out among its columns. When there isn't room for all of them, those in SPARE go one
+        after another (but not the one it's sorted by), then the others narrow, as far as LEAST lets them, and then those
+        in LAST go too. Done only when the width has changed, so a column you've dragged stays as you put it till
+        then."""
+        t, s = self.tree, self.s
+        state = (t.winfo_width(), self._arrows_w, self.sort)
+        if not self.LEAST or state[0] < 50 or state == self._fitted:     # (it isn't showing yet)
+            return
+        self._fitted = state
+        room = next(c[0] for c in self.COLUMNS if c[3])
+        wide = {c[0]: int(c[2] * s) for c in self.COLUMNS}
+        least = {key: int(w * s) for key, w in self.LEAST.items()}
+        space = state[0] - self._arrows_w
+        shown = [c[0] for c in self.COLUMNS]
+
+        def left() -> int:
+            """What the columns shown leave for the one that takes the rest."""
+            return space - sum(wide[k] for k in shown if k != room)
+
+        for key in self.SPARE:
+            if left() < least[room] and key != self.sort:
+                shown.remove(key)
+        for key in shown:
+            if key != room and key in least and left() < least[room]:
+                wide[key] = max(least[key], wide[key] - (least[room] - left()))
+        for key in self.LAST:
+            if left() < least[room] * 2 // 3 and key != self.sort:
+                shown.remove(key)
+        wide[room] = max(left(), int(40 * s))
+        t.configure(displaycolumns=shown)
+        for key in shown:
+            t.column(key, width=wide[key])
 
     def visible(self, parent=""):
         """Rows not hidden in a folded category, top to bottom."""

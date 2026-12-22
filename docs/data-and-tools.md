@@ -11,7 +11,7 @@ can be run by hand, for scripting:
     python -m scriptorium.tools.build_library --starter                 the 10 Greek starter texts
     python -m scriptorium.tools.build_library --starter-latin           the 10 Latin starter texts
     python -m scriptorium.tools.build_library --catalog                 refresh the catalog
-    python -m scriptorium.tools.build_library --grade-catalog           give every work in the catalog a level
+    python -m scriptorium.tools.build_library --grade-catalog           give every work in the catalog a level (or a newer one)
     python -m scriptorium.tools.build_library --grade-catalog --langs la      only the Latin works
     python -m scriptorium.tools.build_library --works urn:cts:greekLit:tlg0012.tlg002 urn:cts:latinLit:phi0690.phi003
     python -m scriptorium.tools.build_library --repo C:\path\to\canonical-greekLit --skip-existing
@@ -83,6 +83,12 @@ fixed commit, checked against its SHA-256. When a text is imported, OdyCy's Pyth
 the work and asks LatinCy through a pipe (`tools/read_sentences.py`, which the Production
 page uses as well).
 
+spaCy's parser never comes to an end with a few passages: with Lucretius 3.430–448 read in one
+piece, though it reads each of the lines by itself. So the importer waits only so long for an answer
+(`LatinCy.LIMIT` and `ALONE` in `importing/lemmatizers.py`), then stops the model's program, starts it
+again and reads the passage in halves, until it goes through. A short line that still doesn't is
+read with Whitaker's Words alone.
+
 ## Dictionaries
 
 The welcome window, or **Download and set up** on the Dictionaries page, downloads and
@@ -123,7 +129,9 @@ resolved to the section it points at.
 The links to your texts aren't stored: `texts/citations.py` reads the grammars' citations and
 finds the words quoted in your texts, and `grammar/links.py` matches words to the sections in
 `grammar/rules.py`, the table of which form or word belongs to which section, which is easy to
-correct or add to.
+correct or add to. The table's guesses about a word's use were checked against treebanks (texts parsed
+by hand). A kind that was right less than 60% of the time has a `?` there, and isn't named under the
+text. Nothing from the treebanks is in the app.
 
 ## What ships with the app
 

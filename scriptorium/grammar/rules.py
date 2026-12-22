@@ -19,18 +19,22 @@ Each topic is T(title, what it matches, sections):
       1824-1834 with ἄν: what might or would happen | ἄν κέ
                                   a section (through a later one), what it's about, and
                                   after the bar what in the sentence points to it: any of
-                                  these headwords, 'forms, or @Case=Gen&Number=Sing features
-                                  (Number== the same as the word's own), where
+                                  these headwords (cum/SCONJ: as that part of speech), 'forms,
+                                  or @Case=Gen&Number=Sing features (Number== the same as the
+                                  word's own), where
           ἄν                      anywhere in the sentence but the word itself
           before: after:          earlier, later in it
           near: shortly:          within four words of it; within the two before it
-          prev: next:             the word just before; the two after
+          beside:                 on either side, with no other verb or start of a clause between
+          prev:                   the word just before
+          last: next:             the word before, after, past any particles and adverbs
           verb:                   the next verb with a mood
           self:                   the word itself
           case:                   the case a preposition has here
           a + b, not a            both; the opposite
       !2065 ...                   only listed when its cue is there
-      ?1972 ...                   its cue is marked here, but not put under the text
+      ?1972 ...                   its cue is marked here, but not put under the text: checked against texts
+                                  parsed by hand (treebanks), such a guess was right less than 60% of the time
       -509 ...                    can't be told apart in a text, so not something to search for
       ~504 ...                    a search for it takes words that only could be it
       1689/gen                    the part of 1689 about the genitive
@@ -63,6 +67,8 @@ PREPOSITIONS = [("ἀμφί", "1681", "gen dat acc"), ("ἀνά", "1682", "dat a
                 ("μετά", "1691", "gen dat acc"), ("παρά", "1692", "gen dat acc"), ("περί", "1693", "gen dat acc"),
                 ("πρό", "1694", "gen"), ("πρός", "1695", "gen dat acc"), ("σύν", "1696", "dat"),
                 ("ὑπέρ", "1697", "gen acc"), ("ὑπό", "1698", "gen dat acc")]
+OF_GENITIVE = " ".join(p for p, _, cases in PREPOSITIONS if "gen" in cases)
+FEARING = "φοβέω δείδω δέδοικα φοβέομαι ὀκνέω κίνδυνος"
 
 SMYTH = [
     # ------------------------------------------------------------ cases
@@ -85,7 +91,8 @@ SMYTH = [
         1412-1430 with adjectives
         1437-1443 with adverbs
         1444-1447 time within which | self: {TIME}
-        -2070-2075 genitive absolute | near: @Case=Gen&VerbForm=Part&Number== + not prev: ὁ + not self: ὅς ὅστις ὅσος""", "genitives"),
+        ?-2070-2075 genitive absolute | near: @Case=Gen&VerbForm=Part&Number==&Gender== + not prev: ὁ + not self: ὅς ὅστις ὅσος""",
+      "genitives"),
     T("The dative", "Case=Dat", f"""
         1450-1459 overview
         1460-1468 with verbs of helping, obeying, trusting, meeting
@@ -93,7 +100,7 @@ SMYTH = [
         ?1476-1480 possession | εἰμί γίγνομαι ὑπάρχω
         1481-1485 for whose advantage or disadvantage
         1486-1487 a speaker's feeling | self: ἐγώ σύ
-        1488-1494 the agent, with a perfect passive or -τέος | near: @Tense=Pres&Voice=Pass&Aspect=Perf @VerbForm=Gdv
+        ?1488-1494 the agent, with a perfect passive or -τέος | near: @Tense=Pres&Voice=Pass&Aspect=Perf @VerbForm=Gdv
         1495-1498 whose point of view
         1499-1502 with adjectives
         1507-1512 instrument or means
@@ -124,7 +131,7 @@ SMYTH = [
     # ------------------------------------------------------------ adjectives, article, pronouns
     T("The comparative", "Degree=Cmp", """
         1066-1084 overview
-        1069-1070 followed by the genitive or ἤ | after: ἤ
+        1069-1070 followed by the genitive or ἤ | beside: ἤ
         ?1431-1436 the genitive with it | near: @Case=Gen
         1513-1514 by how much (dative)""", "comparatives"),
     T("The superlative", "Degree=Sup", """
@@ -141,14 +148,14 @@ SMYTH = [
         1153 making a noun of another word
         1154-1167 between article and noun (attributive position)
         1168-1171 outside them (predicate position)
-        2049-2053 with a participle | next: @VerbForm=Part
-        2025-2037 with an infinitive | self: @Gender=Neut&Number=Sing + next: @VerbForm=Inf""", "articles"),
+        2049-2053 with a participle | next: @VerbForm=Part&Case==
+        2025-2037 with an infinitive | self: 'το 'του 'τω + next: @VerbForm=Inf""", "articles"),
     T("ὁ as a pronoun", "PRON: ὁ", """
         1100-1105 in Homer
         1106-1112 in Attic prose"""),
     T("Personal pronouns", "ἐγώ σύ ἡμεῖς ὑμεῖς", """
         1190-1195 when they're said
-        !1486-1487 the dative for a speaker's feeling | self: @Case=Dat"""),
+        !?1486-1487 the dative for a speaker's feeling | self: @Case=Dat"""),
     T("ἕ, σφεῖς, μιν", "ἕ σφεῖς μιν νιν οὗ", """
         1228-1229 of the subject of the main clause
         1190-1195 personal pronouns"""),
@@ -177,47 +184,47 @@ SMYTH = [
         2501-2502 agreeing with what it refers to
         2509-2521 when what it refers to is left out
         2522-2538 its case attracted
-        2554 of purpose | verb: @Tense=Fut
+        ?2554 of purpose | verb: @Tense=Fut
         2555 of cause
         2556-2559 of result
         2560-2573 of condition, as whoever | next: ἄν κέ
         2663-2670 in indirect questions | self: ὅστις ὁπόσος ὁποῖος ὁπότερος"""),
     T("οὐδείς and μηδείς", "οὐδείς μηδείς", """
         2736 overview
-        2760-2762 with another negative | οὐ μή οὐδέ μηδέ οὔτε μήτε"""),
+        2760-2762 with another negative | beside: οὐ μή οὐδέ μηδέ οὔτε μήτε οὐδείς μηδείς"""),
     T("πᾶς", "πᾶς ἅπας σύμπας", "1174 with and without the article"),
     # ------------------------------------------------------------ moods
-    T("The subjunctive", "Mood=Sub", """
+    T("The subjunctive", "Mood=Sub", f"""
         1795-1812 overview
         1797-1799 let us …
-        1800-1804 don't …! (with μή) | μή
+        1800-1804 don't …! (with μή) | shortly: μή μηδέ μηδείς + self: @Tense=Past&Aspect=Perf + not {FEARING} + not before: ἵνα ὅπως ὡς ὄφρα ἐάν ἤν εἰ ἄν ὅς ὅστις οὐ
         1805-1808 what are we to do?
-        2193-2206 purpose, after ἵνα, ὅπως, ὡς | before: ἵνα ὅπως ὡς ὄφρα
-        2221-2232 after verbs of fearing | μή + φοβέω δείδω δέδοικα φοβέομαι ὀκνέω κίνδυνος
-        2323-2328 if … (future), after ἐάν | before: ἐάν ἤν εἰ
-        2337-2339 if ever … (general), after ἐάν | before: ἐάν ἤν εἰ
-        2401-2403 when …, until … (future) | before: ὅταν ἐπειδάν ἐπήν ἐπάν ὁπόταν ἕως μέχρι πρίν ὅτε ἐπεί ἐπειδή
-        2410-2412 whenever … | before: ὅταν ἐπειδάν ἐπήν ἐπάν ὁπόταν ὅτε ὁπότε
-        2567 whoever … | before: ἄν κέ + before: ὅς ὅστις ὅσος οἷος ὅσπερ
+        2193-2206 purpose, after ἵνα, ὅπως, ὡς | beside: ἵνα ὅπως ὄφρα + not beside: ἄν κέ
+        2221-2232 after verbs of fearing | beside: μή + {FEARING}
+        2323-2328 if … (future), after ἐάν | beside: ἐάν ἤν + @Tense=Fut @Mood=Imp @Mood=Opt
+        2337-2339 if ever … (general), after ἐάν | beside: ἐάν ἤν + @Tense=Pres&Aspect=-&Mood=Ind + not @Tense=Fut @Mood=Imp @Mood=Opt
+        2401-2403 when …, until … (future) | beside: ὅταν ἐπειδάν ἐπήν ἐπάν ὁπόταν ἕως μέχρι πρίν + @Tense=Fut @Mood=Imp
+        2410-2412 whenever … | beside: ὅταν ἐπειδάν ἐπήν ἐπάν ὁπόταν ὅτε ὁπότε + not @Tense=Fut @Mood=Imp
+        2567 whoever … | beside: ὅς ὅστις ὅσος οἷος ὅσπερ + before: ἄν κέ
         2754-2756 οὐ μή: it surely won't … | οὐ + μή""", "subjunctives"),
-    T("The optative", "Mood=Opt", """
+    T("The optative", "Mood=Opt", f"""
         1814-1820 a wish
-        1824-1834 with ἄν: what might or would happen | ἄν κέ
-        2193-2206 purpose, after ἵνα, ὅπως, ὡς | before: ἵνα ὅπως ὡς ὄφρα
-        2221-2232 after verbs of fearing | μή + φοβέω δείδω δέδοικα φοβέομαι ὀκνέω κίνδυνος
-        2329-2334 if … should … | before: εἰ
-        2340-2341 if ever …, in the past | before: εἰ
-        2404-2408 when …, until … | before: ὅτε ὁπότε ἐπεί ἐπειδή ἕως πρίν
-        2414-2417 whenever …, in the past | before: ὅτε ὁπότε ἐπεί ἐπειδή
-        2599-2609 what someone said, after a past tense | before: ὅτι ὡς
-        2677-2679 what someone asked | before: τίς ὅστις εἰ ὅπως πότερον""", "optatives"),
+        1824-1834 with ἄν: what might or would happen | ἄν κέ + not beside: εἰ
+        ?2193-2206 purpose, after ἵνα, ὅπως, ὡς | beside: ἵνα ὅπως ὡς ὄφρα + not beside: ἄν κέ
+        2221-2232 after verbs of fearing | beside: μή + {FEARING}
+        2329-2334 if … should … | before: εἰ + ἄν κέ + not beside: ἄν κέ
+        ?2340-2341 if ever …, in the past | beside: εἰ + @Tense=Past&Aspect=Imp&Mood=Ind + not ἄν κέ
+        ?2404-2408 when …, until … | before: ὅτε ὁπότε ἐπεί ἐπειδή ἕως πρίν
+        ?2414-2417 whenever …, in the past | beside: ὅτε ὁπότε ἐπεί ἐπειδή
+        2599-2609 what someone said, after a past tense | beside: ὅτι ὡς + not beside: ἄν κέ
+        ?2677-2679 what someone asked | before: τίς ὅστις εἰ ὅπως πότερον""", "optatives"),
     T("The imperative", "Mood=Imp", """
         1835-1839 commands
-        1840-1844 prohibitions, with μή | μή μηδέ μήτε μηδείς""", "imperatives"),
+        1840-1844 prohibitions, with μή | shortly: μή μηδέ μήτε μηδείς""", "imperatives"),
     T("An indicative with ἄν", "Mood=Ind&Tense=Past|Pqp", """
-        !1784-1789 what would have happened | near: ἄν κέ
-        !1790-1794 what used to happen | near: ἄν κέ
-        !2302-2320 in an unreal condition | ἄν κέ + εἰ""", "indicatives"),
+        !1784-1789 what would have happened | beside: ἄν κέ + not self: φημί
+        !1790-1794 what used to happen | beside: ἄν κέ + not self: φημί
+        !2302-2320 in an unreal condition | beside: ἄν κέ + εἰ + not self: φημί""", "indicatives"),
     # ------------------------------------------------------------ tenses
     T("The present", "Tense=Pres&Aspect=-&Mood=Ind", """
         1875-1888 overview
@@ -244,36 +251,36 @@ SMYTH = [
     T("The infinitive", "VerbForm=Inf", """
         1966-1971 overview
         ?1972-1981 its subject | @Case=Acc
-        1984-1988 as a subject | δεῖ χρή ἔξεστι δοκέω δέω πρέπω προσήκω
-        1991-1999 after verbs of wishing and commanding | βούλομαι ἐθέλω κελεύω δέομαι ἀξιόω πειράω ἐάω πείθω συμβουλεύω
-        2000 after being able, having to | δύναμαι οἷός ἔχω ἐπίσταμαι
+        1984-1988 as a subject | beside: δεῖ χρή ἔξεστι δέω πρέπω προσήκω
+        1991-1999 after verbs of wishing and commanding | beside: βούλομαι ἐθέλω κελεύω δέομαι ἀξιόω πειράω ἐάω πείθω συμβουλεύω
+        2000 after being able, having to | beside: δύναμαι οἷός ἔχω ἐπίσταμαι
         2001-2007 after adjectives, adverbs and nouns
         2008-2011 of purpose and result
         2013-2015 as a command or wish
-        2016-2024 after verbs of saying and thinking | φημί οἴομαι νομίζω ἡγέομαι δοκέω λέγω ἐλπίζω ὑπισχνέομαι
-        2025-2037 with the article | shortly: ὁ
-        2260-2272 after ὥστε | before: ὥστε
-        2453-2457 after πρίν | before: πρίν
-        1845-1849 with ἄν | near: ἄν κέ""", "infinitives"),
-    T("The participle", "VerbForm=Part", """
+        2016-2024 after verbs of saying and thinking | beside: φημί οἴομαι νομίζω ἡγέομαι δοκέω λέγω ἐλπίζω ὑπισχνέομαι
+        2025-2037 with the article | last: 'το 'του 'τω
+        2260-2272 after ὥστε | beside: ὥστε
+        2453-2457 after πρίν | beside: πρίν
+        ?1845-1849 with ἄν | near: ἄν κέ""", "infinitives"),
+    T("The participle", "VerbForm=Part", f"""
         2039-2048 overview
-        2049-2053 as an adjective or, with the article, a noun | shortly: ὁ
+        2049-2053 as an adjective or, with the article, a noun | last: ὁ
         2054-2069 saying how, when or why
         2061 when
         2064 because
-        !2065 in order to (future) | @Tense=Fut&VerbForm=Part
+        !2065 in order to (future) | self: @Tense=Fut + not last: ὁ
         2066 although | before: καίπερ
         2067 if
         2086 with ὡς: the reason someone gave | shortly: ὡς ἅτε
-        !2070-2075 genitive absolute | self: @Case=Gen + not shortly: ὁ
-        !2076-2078 accusative absolute | self: δεῖ ἔξεστι δοκέω πάρειμι δέω
+        !2070-2075 genitive absolute | self: @Case=Gen + near: @Case=Gen&Number==&VerbForm=- + not shortly: ὁ {OF_GENITIVE} + not near: ἀκούω πυνθάνομαι αἰσθάνομαι
+        !?2076-2078 accusative absolute | self: δεῖ ἔξεστι δοκέω πάρειμι δέω
         2088-2093 completing a verb
-        2096 with τυγχάνω, λανθάνω, φθάνω | τυγχάνω λανθάνω φθάνω
-        2098-2099 with verbs of beginning and stopping | ἄρχω παύω λήγω ἀπολείπω διαλείπω κάμνω ἀνέχω
-        2100 with verbs of rejoicing and grieving | χαίρω ἥδομαι τέρπω ἄχθομαι αἰσχύνομαι
-        2106-2109 with verbs of knowing and showing | οἶδα γιγνώσκω μανθάνω δείκνυμι δηλόω φαίνω ἀγνοέω δῆλος
-        2110-2115 with verbs of perceiving | ὁράω ἀκούω αἰσθάνομαι πυνθάνομαι εὑρίσκω καταλαμβάνω
-        1845-1849 with ἄν | near: ἄν κέ
+        2096 with τυγχάνω, λανθάνω, φθάνω | beside: τυγχάνω λανθάνω φθάνω
+        ?2098-2099 with verbs of beginning and stopping | beside: ἄρχω παύω λήγω ἀπολείπω διαλείπω κάμνω ἀνέχω
+        ?2100 with verbs of rejoicing and grieving | beside: χαίρω ἥδομαι τέρπω ἄχθομαι αἰσχύνομαι
+        ?2106-2109 with verbs of knowing and showing | beside: οἶδα γιγνώσκω μανθάνω δείκνυμι δηλόω φαίνω ἀγνοέω δῆλος
+        2110-2115 with verbs of perceiving | self: @Case=Acc|Gen + beside: ὁράω ἀκούω αἰσθάνομαι πυνθάνομαι εὑρίσκω καταλαμβάνω
+        ?1845-1849 with ἄν | near: ἄν κέ
         1872-1874 its tense""", "participles"),
     T("The -τέος adjective", "~τέος", "2149-2152 what must be done", "-τέος adjectives"),
     # ------------------------------------------------------------ voices
@@ -304,7 +311,7 @@ SMYTH = [
       "ἐλευθερόω ἁμαρτάνω ψεύδω", "1392-1396 with the genitive"),
     T("δέω, δέομαι, δεῖ", "δέω δεῖ δέομαι", """
         1397-1400 with the genitive
-        1985-1986 δεῖ with the infinitive | @VerbForm=Inf"""),
+        1985-1986 δεῖ with the infinitive | beside: @VerbForm=Inf"""),
     T("Verbs of differing and surpassing", "διαφέρω ἡττάομαι ἡσσάομαι ὑστερέω πλεονεκτέω περιγίγνομαι λείπω",
       "1401-1404 with the genitive"),
     T("Verbs of wonder, envy and anger", "θαυμάζω ἄγαμαι ζηλόω εὐδαιμονίζω ἐπαινέω μέμφομαι φθονέω ὀργίζω",
@@ -324,7 +331,7 @@ SMYTH = [
       "ἀμφιέννυμι ἀναμιμνήσκω ἀφαιρέω", "1628-1633 with two accusatives"),
     T("Verbs of calling, making and choosing", "καλέω ὀνομάζω αἱρέω ἀποδείκνυμι καθίστημι", "1613-1618 "
       "with an object and what it's called or made"),
-    T("τυγχάνω, λανθάνω, φθάνω", "τυγχάνω λανθάνω φθάνω", "2096 with a participle | @VerbForm=Part"),
+    T("τυγχάνω, λανθάνω, φθάνω", "τυγχάνω λανθάνω φθάνω", "2096 with a participle | beside: @VerbForm=Part"),
     # ------------------------------------------------------------ irregular verbs
     T("εἰμί", "εἰμί", "768-772 its forms"),
     T("εἶμι", "εἶμι", "773-776 its forms"),
@@ -335,7 +342,7 @@ SMYTH = [
     T("ἠμί", "ἠμί", "792 its forms"),
     T("χρή", "χρή", """
         793 its forms
-        1985-1986 with the infinitive | @VerbForm=Inf"""),
+        1985-1986 with the infinitive | beside: @VerbForm=Inf"""),
     T("οἶδα", "οἶδα", "794-799 its forms"),
     T("τίθημι, ἵστημι, δίδωμι", "τίθημι ἵστημι δίδωμι", "416 their forms"),
     # ------------------------------------------------------------ conjunctions and particles
@@ -352,8 +359,8 @@ SMYTH = [
         2711-2727 with an infinitive | next: @VerbForm=Inf
         2728-2734 with a participle | next: @VerbForm=Part
         2739-2749 after verbs of denying and preventing
-        2754-2758 οὐ μή | self: οὐ + next: μή
-        !2754-2758 οὐ μή | self: μή + prev: οὐ
+        ?2754-2758 οὐ μή | self: οὐ + next: μή
+        !?2754-2758 οὐ μή | self: μή + prev: οὐ
         2760-2762 several in one clause
         2221-2232 μή after verbs of fearing | self: μή + before: φοβέω δείδω δέδοικα φοβέομαι
         2651 in questions"""),
@@ -363,14 +370,14 @@ SMYTH = [
     T("ὅπως", "ὅπως", """
         2929 overview
         2193-2206 in order that
-        2209-2219 after verbs of effort | ἐπιμελέομαι σκοπέω πράσσω μέλω σκέπτομαι σπουδάζω μηχανάομαι φροντίζω"""),
+        2209-2219 after verbs of effort | beside: ἐπιμελέομαι σκοπέω πράσσω μέλω σκέπτομαι σπουδάζω μηχανάομαι φροντίζω"""),
     T("ὄφρα", "ὄφρα", """
         2193-2206 in order that
         2383-2394 while, until"""),
     T("ὡς", "ὡς", """
         2988-3001 overview
         2086 with a participle | next: @VerbForm=Part
-        2193-2206 in order that | verb: @Mood=Sub @Mood=Opt
+        ?2193-2206 in order that | verb: @Mood=Sub @Mood=Opt
         2577-2588 that …
         2240-2248 since …
         1086-1087 with a superlative | next: @Degree=Sup
@@ -378,7 +385,7 @@ SMYTH = [
         3003 to (a person)"""),
     T("ὥστε", "ὥστε", """
         2249-2259 overview
-        2260-2272 with the infinitive | after: @VerbForm=Inf
+        2260-2272 with the infinitive | beside: @VerbForm=Inf
         2273-2278 with a finite verb"""),
     T("ὅτι", "ὅτι", """
         2577-2588 that …
@@ -387,10 +394,10 @@ SMYTH = [
     T("εἰ", "εἰ εἴπερ", """
         2280-2288 overview
         2297 the kinds of condition, in a table
-        2298-2301 present and past | verb: @Mood=Ind
-        2302-2320 unreal | ἄν κέ + verb: @Mood=Ind
-        2329-2334 if … should | verb: @Mood=Opt
-        2340-2341 if ever, in the past | verb: @Mood=Opt
+        2298-2301 present and past | verb: @Mood=Ind&Tense=Pres|Past|Pqp + not ἄν κέ + not prev: ὥσπερ
+        2302-2320 unreal | ἄν κέ + verb: @Mood=Ind&Tense=Past|Pqp + not @Mood=Opt
+        2329-2334 if … should | verb: @Mood=Opt + ἄν κέ
+        ?2340-2341 if ever, in the past | verb: @Mood=Opt + @Tense=Past&Aspect=Imp&Mood=Ind + not ἄν κέ
         2671-2674 whether …"""),
     T("ἐάν", "ἐάν ἤν ἐάνπερ", """
         2283 its forms
@@ -404,7 +411,7 @@ SMYTH = [
     T("ὅτε, ὁπότε, ἡνίκα", "ὅτε ὁπότε ἡνίκα εὖτε ἦμος", """
         2383-2394 when
         2395-2397 with a past tense | verb: @Mood=Ind
-        2414-2417 whenever, in the past | verb: @Mood=Opt"""),
+        ?2414-2417 whenever, in the past | verb: @Mood=Opt"""),
     T("ὅταν and ἐπειδάν", "ὅταν ἐπειδάν ἐπήν ἐπάν ὁπόταν", """
         2401-2403 when, in the future
         2410-2412 whenever"""),
@@ -414,9 +421,9 @@ SMYTH = [
         2425-2429 until"""),
     T("πρίν", "πρίν πάρος", """
         2430-2440 overview
-        2441-2442 with the indicative | verb: @Mood=Ind
+        ?2441-2442 with the indicative | verb: @Mood=Ind
         2443-2447 with the subjunctive | verb: @Mood=Sub
-        2453-2457 with the infinitive | after: @VerbForm=Inf"""),
+        2453-2457 with the infinitive | after: @VerbForm=Inf + beside: @VerbForm=Inf"""),
     T("καίπερ", "καίπερ", """
         2083-2085 with a participle
         2892 overview"""),
@@ -437,7 +444,7 @@ SMYTH = [
     T("δῆτα, δήπου, δῆθεν", "δῆτα δήπου δῆθεν", "2848-2851 overview"),
     T("ἤ", "ἤ", """
         2856-2863 overview
-        1069-1070 than, after a comparative | before: @Degree=Cmp"""),
+        1069-1070 than, after a comparative | near: @Degree=Cmp"""),
     T("ἦ", "ἦ", """
         2864-2866 overview
         2650 asking a question"""),
@@ -466,7 +473,7 @@ SMYTH = [
       "ἐντός ἐκτός ἔμπροσθεν ὄπισθεν πρόσθεν χάριν ἄτερ", "1700 the list"),
     T("ἅμα", "ἅμα ὁμοῦ", """
         1701 with the dative
-        2081 with a participle | @VerbForm=Part"""),
+        2081 with a participle | next: @VerbForm=Part"""),
 ]
 for _word, _n, _cases in PREPOSITIONS:
     SMYTH.append(T(_word, f"ADP: {_word}", f"{_n} overview\n" + "\n".join(
@@ -478,6 +485,7 @@ for _word, _n, _cases in PREPOSITIONS:
 
 LA_TIME = "dies nox annus mensis hora tempus hiems aestas uer uesper biduum triduum saeculum aetas"
 AD_VERBS = ("abutor deutor defungor defruor perfruor perfungor utor fruor fungor potior uescor")
+TAKES_ABLATIVE = "ab cum de ex in pro sine sub"
 
 AG = [
     # ------------------------------------------------------------ cases
@@ -489,9 +497,9 @@ AG = [
         346 the whole something is part of
         347-348 the object of a feeling or action
         349 with adjectives
-        350-351 with verbs of remembering | memini obliuiscor reminiscor admoneo
-        352-353 with verbs of accusing | accuso arguo damno absoluo condemno
-        354 with verbs of pity and shame | misereo misereor miseret paeniteo paenitet piget pudet taedet miseresco
+        ?350-351 with verbs of remembering | beside: memini obliuiscor reminiscor admoneo
+        ?352-353 with verbs of accusing | beside: accuso arguo damno absoluo condemno
+        ?354 with verbs of pity and shame | beside: misereo misereor miseret paeniteo paenitet piget pudet taedet miseresco
         355 with interest and refert | 'interest refert
         356 with verbs of plenty and want
         417 how much something is worth
@@ -502,7 +510,7 @@ AG = [
         366-369 with verbs of trusting, pleasing, obeying, sparing
         370-372 with compound verbs
         ?373 possession | sum desum
-        374-375 the agent, with a gerundive | @VerbForm=Gdv
+        ?374-375 the agent, with a gerundive | near: @VerbForm=Gdv
         376-379 for whom, or from whose point of view
         380 a speaker's feeling | self: ego tu nos uos
         381 taking away from
@@ -528,15 +536,15 @@ AG = [
         ?405 the agent, with ab | before: ab
         ?406-407 comparison | near: @Degree=Cmp
         408-409 means or instrument
-        410 with utor, fruor, fungor, potior, vescor | {AD_VERBS}
-        411 with opus and usus | 'opus 'usus
+        ?410 with utor, fruor, fungor, potior, vescor | beside: {AD_VERBS}
+        ?411 with opus and usus | beside: 'opus 'usus
         412 manner
         ?413 accompaniment | near: 'cum
         ?414 by how much, with a comparative | near: @Degree=Cmp
         415 quality
         416 price
         418 in what respect
-        -419-420 ablative absolute | near: @Case=Abl&VerbForm=Part&Number==
+        -419-420 ablative absolute | beside: @Case=Abl&VerbForm=Part&Number== + not shortly: {TAKES_ABLATIVE}
         423-424 time when | self: {LA_TIME}
         426-429 place
         -507 of a gerund or gerundive | self: @VerbForm=Gdv""", "ablatives"),
@@ -566,13 +574,13 @@ AG = [
         303-307 agreeing with what it refers to
         308 special uses
         519-520 of condition
-        531 of purpose | verb: @Mood=Sub
-        534-535 of characteristic | verb: @Mood=Sub
-        540 of cause | verb: @Mood=Sub
+        ?531 of purpose | verb: @Mood=Sub
+        ?534-535 of characteristic | verb: @Mood=Sub
+        ?540 of cause | verb: @Mood=Sub
         333 as a question word"""),
     T("quis", "PRON: quis quisnam", """
         333 in questions
-        573-576 in indirect questions | verb: @Mood=Sub
+        ?573-576 in indirect questions | verb: @Mood=Sub
         310 meaning anyone | prev: si ne nisi num"""),
     T("aliquis, quidam, quispiam", "aliquis quidam quispiam aliqui", "310-311 overview"),
     T("quisquam, quivis, quilibet", "quisquam quiuis quilibet ullus !quamquam !quamuis", "311-312 overview"),
@@ -589,22 +597,21 @@ AG = [
         441-442 a wish | before: utinam
         443-444 what am I to do?
         445-447 what might or would happen
-        529-533 purpose, after ut, ne, qui | before: ut ne qui quo neue neu
-        534-535 of characteristic, after qui | before: qui
-        536-538 result, after ut | before: ut
-        563-566 after verbs of asking and commanding | before: ut ne + rogo oro peto impero hortor moneo postulo mando persuadeo
-        564 after verbs of fearing | before: ne ut + timeo uereor metuo
-        546 after cum, in the past | before: cum
-        549 since, although: after cum | before: cum
-        551 after antequam, priusquam | before: antequam priusquam
-        553 until: after dum, quoad | before: dum quoad donec
-        558-559 after quin, quominus | before: quin quominus
-        573-576 indirect questions | before: quis qui cur quomodo ubi unde quando num utrum an quantus qualis quot quare uter
-        516-517 in conditions | before: si nisi ni sin seu siue
+        ?529-533 purpose, after ut, ne, qui | beside: ut ne qui quo neue neu
+        ?534-535 of characteristic, after qui | beside: qui
+        ?536-538 result, after ut | before: ut + before: tam ita tantus sic adeo talis tot
+        ?563-566 after verbs of asking and commanding | beside: ut ne + rogo oro peto impero hortor moneo postulo mando persuadeo
+        564 after verbs of fearing | beside: ne ut + timeo uereor metuo
+        546-549 after cum: when, since, although | beside: cum/SCONJ
+        551 after antequam, priusquam | beside: antequam priusquam
+        ?553 until: after dum, quoad | beside: dum quoad donec
+        558-559 after quin, quominus | beside: quin quominus
+        573-576 indirect questions | beside: quis cur quomodo unde quando num utrum an quantus qualis quot uter + not prev: si ne nisi num + not before: si ut ne cum
+        516-517 in conditions | beside: si nisi ni sin seu siue
         524 as if … | before: quasi tamquam uelut ceu
-        527 although … | before: 'quamuis licet ut 'quamquam etsi
-        528 provided that … | before: dum modo dummodo
-        583 in a clause inside indirect discourse | @VerbForm=Inf
+        ?527 although … | beside: 'quamuis licet 'quamquam etsi
+        ?528 provided that … | beside: dum modo dummodo
+        ?583 in a clause inside indirect discourse | beside: qui quod quia quoniam + @VerbForm=Inf
         593 drawn in by another subjunctive
         480-485 its tense""", "subjunctives"),
     T("The imperative", "Mood=Imp", """
@@ -614,7 +621,7 @@ AG = [
     # ------------------------------------------------------------ tenses
     T("The present", "Tense=Pres&Aspect=-&Mood=Ind", """
         465 overview
-        466 with iam diu, since …| iam
+        466 with iam diu, since … | 'diu 'dudum 'pridem 'iamdiu 'iamdudum 'iampridem
         467 what's attempted
         469 telling the past as present""", "presents"),
     T("The imperfect", "Tense=Past&Aspect=Imp&Mood=Ind", "470-471 overview", "imperfects"),
@@ -629,27 +636,27 @@ AG = [
     T("The infinitive", "VerbForm=Inf", """
         451 overview
         452-453 as a noun
-        454-455 with impersonal verbs | licet oportet decet placet necesse iuuat libet
-        456-458 completing another verb | possum debeo uolo nolo malo cupio conor incipio coepi soleo audeo queo nequeo statuo
+        454-455 with impersonal verbs | beside: licet oportet decet placet necesse iuuat libet
+        456-458 completing another verb | beside: possum debeo uolo nolo malo cupio conor incipio coepi soleo audeo queo nequeo statuo
         ?459 with an accusative subject | @Case=Acc
-        579-582 in indirect discourse | dico puto scio credo audio nego sentio uideo arbitror existimo spero respondeo
+        579-582 in indirect discourse | beside: dico puto scio credo audio nego sentio uideo arbitror existimo spero respondeo
         584 its tense in indirect discourse
         463 telling a story (historical)""", "infinitives"),
-    T("The participle", "VerbForm=Part", """
+    T("The participle", "VerbForm=Part", f"""
         488 overview
         489-493 its tenses
         494 as an adjective
         495-497 in the predicate
-        !419-420 ablative absolute | self: @Case=Abl + near: @Case=Abl&Number== + not shortly: ab cum de ex in pro sine sub
+        !419-420 ablative absolute | self: @Case=Abl + beside: @Case=Abl&Number==&VerbForm=- + not shortly: {TAKES_ABLATIVE}
         !498-499 the future participle | self: @Tense=Fut""", "participles"),
     T("Gerund and gerundive", "VerbForm=Gdv", """
         500 the gerundive
         501-502 the gerund
         503 which to use with an object
-        194 saying what must be done | sum
+        194 saying what must be done | beside: sum + self: @Case=Nom|Acc + not near: ad
         !~504 in the genitive | self: @Case=Gen
-        !~505 in the dative | self: @Case=Dat
-        !~506 in the accusative, with ad | self: @Case=Acc
+        !?~505 in the dative | self: @Case=Dat
+        !~506 in the accusative, with ad | self: @Case=Acc + near: ad
         !~507 in the ablative | self: @Case=Abl""", "gerunds and gerundives"),
     T("The supine", "VerbForm=Sup", """
         508 overview
@@ -670,7 +677,7 @@ AG = [
     T("More verbs that take the dative", "libet licet satisfacio benefacio maledico gratificor gratulor nubo permitto "
       "plaudo probo supplico excello", "368 the list"),
     T("Verbs that take the ablative", AD_VERBS, "410 the list"),
-    T("opus est", "opus", "411 with the ablative | sum"),
+    T("opus est", "opus", "?411 with the ablative | near: sum"),
     T("Verbs of naming and choosing", "appello nomino creo uoco habeo iudico", "393 with two accusatives"),
     T("Verbs of asking and teaching", "doceo rogo posco flagito celo oro interrogo postulo", "394-396 with two "
       "accusatives"),
@@ -679,8 +686,8 @@ AG = [
     T("possum and prosum", "possum prosum", "198 their forms"),
     T("volo, nolo, malo", "uolo nolo malo", """
         199 their forms
-        565 with a subjunctive | @Mood=Sub
-        450 noli, don't | self: nolo + @VerbForm=Inf"""),
+        ?565 with a subjunctive | near: @Mood=Sub
+        450 noli, don't | self: 'noli 'nolite + @VerbForm=Inf"""),
     T("fero", "fero affero aufero confero defero differo effero infero offero perfero praefero profero refero transfero",
       "200 its forms"),
     T("edo", "edo", "201 its forms"),
@@ -696,8 +703,8 @@ AG = [
         531 in order that
         537-538 so that (result)
         563-566 that, after verbs of asking and commanding | before: rogo oro peto impero hortor moneo postulo mando persuadeo
-        568-571 that, after it happens, he brings about | before: facio efficio accido fio euenio
-        543 when, as soon as | verb: @Mood=Ind
+        ?568-571 that, after it happens, he brings about | before: facio efficio accido fio euenio
+        ?543 when, as soon as | verb: @Mood=Ind
         527 although"""),
     T("ne", "SCONJ: ne", """
         531 in order that … not
@@ -710,22 +717,21 @@ AG = [
     T("cum, when", "SCONJ: cum", """
         544 overview
         545 when, with the indicative | verb: @Mood=Ind
-        546 when, with the subjunctive | verb: @Mood=Sub
-        548 whenever
-        549 since, although | verb: @Mood=Sub"""),
+        546-549 when, since, although, with the subjunctive | verb: @Mood=Sub
+        548 whenever"""),
     T("si, nisi", "si nisi ni sin siue seu quodsi", """
         511-513 overview
         514 the kinds of condition, in a table
         515 plain present and past | verb: @Mood=Ind
         516 future
-        517 contrary to fact | verb: @Mood=Sub
+        517 contrary to fact | verb: @Mood=Sub&Tense=Past|Pqp
         518 general
         525 how si, nisi, sin, sive differ"""),
     T("quasi, tamquam", "quasi tamquam uelut ceu tanquam", "524 as if …"),
     T("etsi, quamquam, quamvis", "etsi tametsi etiamsi 'quamquam 'quamuis licet", "527 although …"),
     T("dum, donec, quoad", "SCONJ CCONJ: dum donec quoad", """
         552 overview
-        553 until … may | verb: @Mood=Sub
+        ?553 until … may | verb: @Mood=Sub
         554 until
         555 as long as
         556 while | self: dum
@@ -743,13 +749,13 @@ AG = [
     T("quominus", "quominus", "558 after hindering"),
     T("quam", "'quam", """
         407 than, after a comparative | before: @Degree=Cmp
-        293 with a superlative | next: @Degree=Sup"""),
+        293 with a superlative | next: @Degree=Sup + not before: @Degree=Cmp"""),
     T("utinam", "utinam", "442 if only"),
     T("num, nonne", "num nonne", "332 asking a question"),
     T("utrum … an", "utrum an anne necne", "334-335 double questions"),
     T("cur, quando, unde …", "cur quando unde quomodo quare quot qualis quantus", """
         333 in questions
-        573-576 in indirect questions | verb: @Mood=Sub"""),
+        ?573-576 in indirect questions | verb: @Mood=Sub"""),
     T("non", "non haud", "325-328 negatives"),
     T("neque, neve", "neque nec neue neu", "328 negatives joined"),
     T("et, -que, atque", "et que atque ac", "323-324 and"),

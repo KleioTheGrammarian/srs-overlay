@@ -7,7 +7,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from scriptorium.importing.sources import SOURCE_LANG, SOURCE_NAMES, STARTERS
+from scriptorium.importing.sources import SAMPLE_BYTES, SOURCE_LANG, SOURCE_NAMES, STARTERS
 from scriptorium.jobs.models import check_models, model_ok
 from scriptorium.jobs.tools import ImportJob
 from scriptorium.lang import grade
@@ -209,8 +209,11 @@ class ImportDialog:
             c["ms"], c["ms_rank"] = mss.label(c["urn"]), mss.rank(c["urn"])
             # a text in the library has its own level (from all of it); the rest, from a sample
             w = works.get(c["urn"])
-            m = grade.load(w["grade_info"]) if w and w["grade_info"] else grade.load(c["grade_info"])
+            sample = grade.load(c["grade_info"])
+            m = grade.load(w["grade_info"]) if w and w["grade_info"] else sample
             c["graded"], c["level"] = m is not None, grade.level(m)
+            c["old"] = sample is not None and grade.stale(sample)      # the catalog's is from an older version
+            c["to_grade"] = sample is None or c["old"]
             c["shown_author"], c["shown_title"] = work_names(c)
             c["search"] = " ".join([c["shown_author"], c["shown_title"], c["urn"]]).lower()
             c["search_bare"] = bare(c["search"])
@@ -291,8 +294,11 @@ class ImportDialog:
         self.go.config(text=f"Import {n} text{'s' if n != 1 else ''}" if n else "Import")
         if shown is not None and self.catalog:
             graded = sum(c["graded"] for c in self.catalog)
+            old = sum(c["old"] for c in self.catalog)
             note = "" if graded == len(self.catalog) else (
                 " · none graded yet" if not graded else f" · {graded:,} with a level")
+            if old:
+                note += f" · {old:,} level{'s' if old != 1 else ''} from an older version"
             self.status.config(text=(f"{shown:,} ticked text{'s' if shown != 1 else ''}" if self.only_picked
                                      else f"{shown:,} of {len(self.catalog):,} works shown") + note)
 
@@ -306,9 +312,12 @@ class ImportDialog:
         except Exception:  # noqa: BLE001  (busy: next time)
             return
         for c in self.catalog:
-            if not c["graded"] and new.get(c["urn"]):
-                m = grade.load(new[c["urn"]])
-                c["graded"], c["level"] = m is not None, grade.level(m)
+            m = grade.load(new.get(c["urn"])) if c["to_grade"] else None
+            if m is None or grade.stale(m):
+                continue
+            c["to_grade"] = c["old"] = False
+            if c["urn"] not in self.have or not c["graded"]:       # (one in the library has its own)
+                c["graded"], c["level"] = True, grade.level(m)
                 if self.tree.exists(c["urn"]):
                     self.tree.set(c["urn"], "level", self._level(c))
         self._count(len(self.tree.get_children()))
@@ -404,9 +413,9 @@ class ImportDialog:
         self._run(["--catalog"])
 
     def grade_catalog(self):
-        """Give a level to the works in the catalog that have none, after saying how much there is to
-        download. Only for languages whose dictionaries are built, as levels are measured against the core
-        vocabulary."""
+        """Give a level to the works in the catalog that have none, or one from an older version, after
+        saying how much there is to download. Only for languages whose dictionaries are built, as levels are
+        measured against the core vocabulary."""
         ready = [l for l in self.langs if self.app.lexicon.available_for(l)]
         if not ready:
             messagebox.showinfo("Grade the catalog", "Levels are measured against the core vocabulary in the "
@@ -416,17 +425,26 @@ class ImportDialog:
         if not self.n_catalog:
             self._say("Download the catalog first.")
             return
-        left = sum(1 for c in self.catalog if not c["graded"] and lang_of_urn(c["urn"]) in ready)
+        left = [c for c in self.catalog if c["to_grade"] and lang_of_urn(c["urn"]) in ready]
         if not left:
             self._say("Every work in the catalog already has a level.")
             return
+        old = sum(c["old"] for c in left)
+        none = len(left) - old
+        works = lambda n: f"{n:,} work{'s' if n != 1 else ''}"       # noqa: E731
+        ask = f"Give the {works(none)} without one a level?" if none else (
+            f"The levels of {works(old)} were worked out by an older version of Scriptorium, and some are wrong. "
+            "Work them out again?")
+        if none and old:
+            ask += f" The {old:,} worked out by an older version are done again too, as some of those are wrong."
+        size = sum(min(c["size"] or SAMPLE_BYTES, SAMPLE_BYTES) for c in left) / 1e6
         if not messagebox.askyesno(
                 "Grade the catalog",
-                f"Give the {left:,} works without one a level? Each is judged from its first few thousand "
-                f"words: about {max(1, left * 0.08):,.0f} MB to download, a few minutes. Levels appear as they come "
-                "in; you can stop and carry on later.", parent=self.top):
+                f"{ask} Each is judged from its first few thousand words: about {max(1, size):,.0f} MB to download, "
+                f"{'a few minutes' if size < 60 else 'about a quarter of an hour'}. Levels appear as they come in; you "
+                "can stop and carry on later.", parent=self.top):
             return
-        self._say(f"Grading {left:,} works…")
+        self._say(f"Grading {works(len(left))}…")
         self._run(["--grade-catalog", "--langs", ",".join(ready)])
 
     def import_repo(self):

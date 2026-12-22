@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from html.entities import html5
 
 from scriptorium.lang.greek import APOSTROPHES, ELISION, GREEK_LETTER, nfc
 from scriptorium.lang.languages import word_re
@@ -16,6 +17,7 @@ PARSER = 3
 SKIP = {"note", "bibl", "speaker", "head", "rdg", "sic", "orig", "del", "fw", "ref",
         "figure", "label"}
 PARAGRAPHS = {"p", "ab", "quote", "q", "sp", "lg"}
+OLD = b"<TEI.2"                 # how a file in the format before this one, TEI P4, starts (Bede, Sidonius)
 
 
 def text_of(el, sections: bool = False) -> str:
@@ -100,6 +102,43 @@ def editions(root) -> list:
     return [body]
 
 
+def without_names(xml: bytes) -> bytes:
+    """An old file with the characters it has by name (&mdash;) put in: only its DTD, which isn't here, says what they
+    are. The few that XML has itself stay."""
+    def char(m):
+        name = m.group(1)
+        return m.group() if name in ("amp", "lt", "gt", "quot", "apos") else html5.get(name + ";", " ")
+    return re.sub(r"&(\w+);", char, xml.decode("utf-8", "ignore")).encode("utf-8")
+
+
+def as_new(root):
+    """An old file's tree the way today's are: its elements in TEI's namespace; <div1 type="book"> and what's in it,
+    <div2 type="letter">, as numbered parts; what its citations are made of where today's say it; and the summary at the
+    top of a chapter as its heading. A part it calls something its citations don't know (a "letter" in a book of
+    "poems") goes by what they call what's that deep."""
+    states = [(el.get("unit") or el.get("type") or "").lower() for el in root.iter("state")]
+    units = [u for u in states if u and " " not in u]           # (not its manuscript's "folio page")
+    for el in root.iter():
+        if not isinstance(el.tag, str):
+            continue
+        if re.fullmatch("div[1-7]", el.tag):
+            kind, deep = (el.get("type") or "").lower(), int(el.tag[3:])
+            el.set("subtype", kind if kind in units or deep > len(units) else units[deep - 1])
+            el.set("type", "textpart")
+            el.tag = "div"
+        elif el.tag == "state":
+            el.tag = "refState"
+            el.set("unit", next((u for u in ((el.get("unit") or el.get("type") or "").lower(),) if u in units), "card"))
+        elif el.tag == "argument":
+            el.tag = "head"
+        el.tag = TEI + el.tag
+    for body in list(root.iter(f"{TEI}body")):                  # they stand straight in it, with no edition around them
+        edition = ET.Element(f"{TEI}div", type="edition")
+        edition.extend(body)
+        body[:] = [edition]
+    return root
+
+
 def parse_partial(xml: bytes):
     """The root element of an XML file, even when only its beginning was
     downloaded: whatever was read before the cut is there."""
@@ -124,7 +163,12 @@ def parse_tei(xml: bytes, partial: bool = False, lang: str = "grc",
     sections: if given, filled with {passage index: [(offset, section)]} for the
     sections that start inside a paragraph (its cite is the one it starts in)."""
     words = word_re(lang)
+    old = OLD in xml[:5000]
+    if old:
+        xml = without_names(xml)
     root = parse_partial(xml) if partial else ET.fromstring(xml)
+    if old:
+        root = as_new(root)
     units = citation_units(root)
     line_unit = next((u for u in units if u in ("line", "verse", "l")), None)
     # a file can call its parts something else than it says it does (Persius's satires are "poems"), or say there are

@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from scriptorium.production.model import CHECK, MISTAKE, Finding, Sentence
-from scriptorium.production.rules.greek import (adjectives, articles, graves, moods, negatives, positions, respelled,
-                                                sounds)
-from scriptorium.production.rules.latin import latin_adjectives, latin_moods, latin_sounds, towns
-from scriptorium.production.rules.shared import (infinitive_subjects, infinitives, no_verb, objects, persons, places,
-                                                 plain_objects, predicates, prepositions, relatives, subjects,
+from scriptorium.production.rules.greek import (adjectives, articles, graves, moods, negatives, positions, prohibitions,
+                                                respelled, sounds)
+from scriptorium.production.rules.latin import (giving, latin_adjectives, latin_moods, latin_sounds, noli, purposes,
+                                                questions, towns)
+from scriptorium.production.rules.shared import (absolutes, infinitive_subjects, infinitives, no_verb, objects, persons,
+                                                 places, plain_objects, predicates, prepositions, relatives, subjects,
                                                  two_subjects, unknown)
 
 
@@ -26,8 +27,10 @@ def check(s: Sentence) -> list[Finding]:
 
 
 RULES = {
-    "grc": [articles, adjectives, prepositions, subjects, persons, predicates, moods, infinitives, infinitive_subjects, objects, plain_objects, two_subjects,
-            relatives, positions, negatives, sounds, places, no_verb, unknown, respelled, graves],
-    "la": [latin_adjectives, prepositions, subjects, persons, predicates, infinitives, infinitive_subjects, objects, plain_objects, two_subjects,
-           relatives, latin_sounds, latin_moods, towns, places, no_verb, unknown],
+    "grc": [articles, adjectives, prepositions, subjects, persons, predicates, moods, infinitives, infinitive_subjects,
+            objects, plain_objects, two_subjects, absolutes, relatives, positions, negatives, prohibitions, sounds, places,
+            no_verb, unknown, respelled, graves],
+    "la": [latin_adjectives, prepositions, subjects, persons, predicates, noli, infinitives, infinitive_subjects, giving,
+           objects, plain_objects, two_subjects, absolutes, relatives, latin_sounds, latin_moods, purposes, questions, towns,
+           places, no_verb, unknown],
 }

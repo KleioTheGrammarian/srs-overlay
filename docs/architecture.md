@@ -29,7 +29,7 @@ Inside `scriptorium/`:
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
 | `importing/` | A text from download to `library.db` | `lang`, `texts`, `production` |
 | `tools/` | The programs run in the background: each has a `main()` | `lang`, `texts`, `grammar`, `importing` |
-| `jobs/` | Starting those programs from the app, and setting a language up | `lang` |
+| `jobs/` | Starting those programs from the app, setting a language up, and asking GitHub for a newer version | `lang` |
 | `ui/` | Every window and page | all of the above but `tools` |
 
 At the top are `app.py` (puts it all together), `paths.py` (where files go), `toolrun.py` (how a tool is
@@ -100,8 +100,9 @@ and `notches` from there for the keys and the mouse; docs/mac.md and docs/linux.
 - **The same tool, three ways**: from the sources by your own Python; in the packaged program by
   `Scriptorium.exe --tool`; and, for importing Greek, by OdyCy's Python 3.12 from a copy of the sources.
   That's why `importing/`, and all it imports, must run on Python 3.12 as well.
-- **A thread** does small things, such as fetching a manuscript's page. Only the main thread may touch Tk:
-  a thread leaves its result in a queue, or calls `app.root.after(0, ...)`.
+- **A thread** does small things, such as fetching a manuscript's page, copying the cards once a day
+  (`core/backups.py`) or asking GitHub for a newer version (`jobs/updates.py`). Only the main thread may touch Tk: a
+  thread leaves its result in a queue (those two put it in `app.events`), or calls `app.root.after(0, ...)`.
 
 ## The databases
 
@@ -131,6 +132,14 @@ it. The new copy can have passages that the old one lacked, so what's kept by it
 `texts/moves.py` works out where everything went, when the text is saved (`importing/writer.py`), and
 `core/carry.py` moves what's in `cards.db` once the app sees the new copy.
 
+**Changing how headwords are found.** A text keeps the headwords it was imported with. When a mistake can be put right
+from the words as they're printed, `texts/mend.py` does it for the texts already there, as a step of `UPGRADES` (which
+copies the file first), and `core/carry.py` moves the headwords you chose yourself along with them.
+
+**Changing how levels are measured.** Every level says which version of `lang/grade.py` gave it. Put its `VERSION` up by
+one when texts would get another: the Library page then measures the imported ones again, and **Grade the catalog…** the
+rest.
+
 `library.db` is in WAL mode, so the window can read while the import tool writes.
 
 ## Where to look for...
@@ -139,9 +148,15 @@ it. The new copy can have passages that the old one lacked, so what's kept by it
 |---|---|
 | when a card comes back | `core/scheduler.py` |
 | Mark as forgotten | `core/store.py: Store.forget`, and its button, `ui/forget_button.py` |
+| undoing an answer | `core/store.py: Store.undo_answer`, `app.py: App.undo_answer`, `ui/overlay.py: Overlay.take_back` |
+| how many new cards a day, or in each language | `core/store.py: Store.new_limits` and `_new_room`; what a pace leads to, `core/pace.py` |
+| the words offered before reading a text | `core/vocab.py: Vocab.to_learn`, and the window, `ui/reader_dialogs.py: PreReadDialog` |
+| the daily copy of your cards | `core/backups.py`, and when it's made, `app.py: App._maybe_back_up` |
+| telling you of a new version | `jobs/updates.py`, and when it asks, `app.py: App._maybe_check_update` |
 | what counts as knowing a word | `core/vocab.py` |
 | how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
-| a level that's wrong | `lang/grade.py` |
+| τις (someone) or τίς (who?) | `lang/tis.py` |
+| a level that's wrong | `lang/grade.py`; the catalog's, `importing/levels.py` |
 | how a line scans | `lang/meter.py`, `lang/latin_meter.py` |
 | how a Greek letter is pronounced | `speech/sounds.py` |
 | whether an α, ι or υ is long | `speech/known_lengths.py`, the words and endings by heart |
@@ -150,6 +165,7 @@ it. The new copy can have passages that the old one lacked, so what's kept by it
 | a rule of the Production page | `production/rules/`: each is a short function |
 | cutting out part of a manuscript page | `ui/manuscript_cut.py`; keeping cutouts, `texts/cutouts.py` |
 | how a picture shows on a card, or goes to Anki | `ui/card_pictures.py`, `core/ankifile.py` |
+| which columns a narrow Library list shows | `ui/library_shelf.py: ShelfList.fit` |
 | how a text's file is read | `importing/tei.py` |
 | which texts are offered to be read again | `texts/old_copies.py` |
 | what the windows say about a language | `ui/language_ui.py` |

@@ -81,6 +81,14 @@ def _run(out, report, check):
     from scriptorium import paths
     from scriptorium.jobs.tools import ToolJob
     appmod.keep_startup_entry = lambda wanted: None
+    # never GitHub: the check for a newer version is given an answer of its own below
+    report["update_asks"] = 0
+
+    def no_network(current, timeout=None):
+        report["update_asks"] += 1
+        return False, None
+
+    appmod.updates.ask = no_network
     shown = []
     sw_init = firstrun.SetupWindow.__init__
 
@@ -277,6 +285,35 @@ def _run(out, report, check):
               f"Mark as forgotten sends a card back and Undo puts it back ({marked[0]}, then {back})")
     except Exception:  # noqa: BLE001
         check(False, f"Mark as forgotten sends a card back: {traceback.format_exc()}")
+
+    try:                                 # a newer version on GitHub (made up): offered in the sidebar, then skipped
+        from scriptorium.jobs import updates
+        made_up = updates.Release((99, 0, 0), updates.PAGES + "tag/v99.0.0", ("Scriptorium-Setup-99.0.0.exe", "Scriptorium-99.0.0-mac.dmg",
+                                                     "Scriptorium-99.0.0-linux-x86_64.tar.gz",
+                                                     "Scriptorium-99.0.0-linux-aarch64.tar.gz"))
+        m.show_page("settings")
+        a._update_heard(True, made_up)
+        pump(0.4)
+        offered = (m.update_box.winfo_ismapped(), m.update_lbl.cget("text"),
+                   any(item and item[0] == appmod.MENU_UPDATE for item in a.shell.menu_items),
+                   m.pages["settings"].update_page.winfo_ismapped())
+        _capture(m.top, os.path.join(out, "update.png"), pump)
+        a.skip_update()
+        pump(0.3)
+        skipped = (m.update_box.winfo_ismapped(), a.store.setting("update_skipped"),
+                   any(item and item[0] == appmod.MENU_UPDATE for item in a.shell.menu_items))
+        a._update_heard(False, None)                # offline: nothing said but in Settings
+        pump(0.2)
+        quiet = (m.update_box.winfo_ismapped(), m.pages["settings"].update_status.cget("text"))
+        a.store.set_setting("update_skipped", "")
+        a.store.set_setting("update_checked", "0")
+        a.update_said = ""
+        check(offered == (True, "Scriptorium 99.0.0 is out", True, True) and skipped == (False, "99.0.0", False)
+              and not quiet[0] and "Couldn't reach GitHub" in quiet[1],
+              f"a newer version is offered with a button to its page, and Skip and offline hide it "
+              f"({offered}, {skipped}, {quiet})")
+    except Exception:  # noqa: BLE001
+        check(False, f"a newer version is offered: {traceback.format_exc()}")
 
     try:                                 # Grammars → In your texts, and the reader's Grammar tab
         from scriptorium.grammar import links as grammar_links

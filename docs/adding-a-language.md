@@ -54,6 +54,7 @@ language needs an answer of its own in each of these:
 |---|---|
 | `lang/grade.py` | what makes a text hard: the weights, and the words for each level |
 | `lang/languages.py: lang_of` | a word in no other alphabet counts as Latin, English included |
+| `lang/languages.py: lang_of_card` | which language's limit a new card counts against: likewise, Latin if in no other alphabet |
 | `lang/languages.py: lang_of_urn` | a text with an unknown namespace counts as Greek |
 | `texts/dictionaries.py: Lexicon` | which file a language's dictionaries are in |
 | `texts/scansion.py` | whether the metre is found for a whole text or for each poem |
@@ -61,7 +62,7 @@ language needs an answer of its own in each of these:
 | `importing/names.py`, `importing/sources.py`, `importing/tei.py` | which title and which edition to take |
 | `production/reading.py`, `production/gloss.py` | where the forms a word can have come from |
 | `grammar/links.py` | which forms a section is about |
-| `core/vocab.py` | the dictionary form that goes on a new card |
+| `core/vocab.py` | the dictionary form that goes on a new card, and whether a capital makes a noun a name |
 | `jobs/tools.py` | how the import tool is given each model |
 | `ui/reader.py`, `ui/dictionary_page.py`, `ui/production_page.py` | Beta Code, accents, which parse is shown |
 

@@ -9,7 +9,8 @@ from scriptorium.importing.lemmatizers import Lookup
 from scriptorium.importing.tei import PARSER
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import lang_of_urn, match_key, word_re
-from scriptorium.texts import schema
+from scriptorium.lang.tis import SOMEONE
+from scriptorium.texts import mend, schema
 from scriptorium.texts.moves import moves, page_now
 
 
@@ -54,7 +55,7 @@ class LibraryWriter:
             return
         lk = Lookup(table_path)
         self.db.executemany("INSERT OR REPLACE INTO lookup VALUES (?, ?, ?, ?)",
-                            [(k, r[0], r[1], r[3]) for k, r in lk.keyed.items()])
+                            [(k, SOMEONE if r[0] == nfc("τὶς") else r[0], r[1], r[3]) for k, r in lk.keyed.items()])
         self.db.commit()
 
     def _follow(self, urn: str, after: list):
@@ -111,5 +112,7 @@ class LibraryWriter:
                    (urn, meta["author"], meta["title"], edition, source, n_tokens, engine,
                     time.time(), meta.get("author_grc", ""), meta.get("title_grc", ""),
                     meta.get("grade_info"), PARSER))
+        if lang_of_urn(urn) == "grc":
+            mend.capitals(db, urn)
         db.commit()
         return n_tokens

@@ -24,6 +24,7 @@ TREES = {
     "first1k": "https://api.github.com/repos/OpenGreekAndLatin/First1KGreek/git/trees/master?recursive=1",
     "latinLit": "https://api.github.com/repos/PerseusDL/canonical-latinLit/git/trees/master?recursive=1",
 }
+SAMPLE_BYTES = 120_000          # how much of each text in the catalog is read to give it a level (levels.py)
 SOURCE_LANG = {"greekLit": "grc", "first1k": "grc", "latinLit": "la"}
 REPOSITORIES = {"greekLit": "canonical-greekLit", "first1k": "First1KGreek", "latinLit": "canonical-latinLit"}
 STARTER = [

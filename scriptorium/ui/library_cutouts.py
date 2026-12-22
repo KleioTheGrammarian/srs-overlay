@@ -17,7 +17,7 @@ from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.card_pictures import CardChooser
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_quotes import WHENS, saved_on, since
-from scriptorium.ui.library_shelf import ShelfList
+from scriptorium.ui.library_shelf import ShelfList, panel_width
 from scriptorium.ui.pictures import pictures_of
 from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
@@ -146,7 +146,7 @@ class CutoutDetails:
 
     def _fit(self, e):
         """Be narrower in a narrow window, to leave room for the list."""
-        width = min(int(440 * self.s), max(int(330 * self.s), int(e.width * 0.4)))
+        width = panel_width(e.width, self.s)
         if width != int(self.detail.cget("width")):
             self.detail.config(width=width)
             for lbl in (self.title, self.place, self.about, self.credit, self.licence):

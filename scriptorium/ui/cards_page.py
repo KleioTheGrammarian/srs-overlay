@@ -54,7 +54,10 @@ class CardsPage:
         self.sub.pack(side="left", padx=(14, 0), pady=(6, 0))
         FlatButton(head, "Add card", lambda: self.app.open_card_dialog(deck=self.mgr.deck),
                    kind="primary").pack(side="right")
-        FlatButton(head, "Import…", self.mgr.import_menu).pack(side="right", padx=(0, 8))
+        self.import_btn = FlatButton(head, "Import…", self.mgr.import_menu)
+        self.import_btn.pack(side="right", padx=(0, 8))
+        # the last answer you gave in the pop-up, taken back; there while it can be
+        self.undo_btn = FlatButton(head, "Undo last answer", lambda: self.app.undo_answer(), kind="ghost")
 
         bar = tk.Frame(f, bg=BG)
         bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(14 * s), int(10 * s)))
@@ -154,6 +157,10 @@ class CardsPage:
         if paused:
             bits.append("turned off")
         self.sub.config(text="  ·  ".join(bits))
+        if self.app.last_answer():
+            self.undo_btn.pack(side="right", padx=(0, 4), after=self.import_btn)
+        else:
+            self.undo_btn.pack_forget()
 
         sel = set(self.tree.selection())
         yview = self.tree.yview()[0]

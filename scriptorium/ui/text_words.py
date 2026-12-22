@@ -87,7 +87,7 @@ class TextWords:
         elif self.lang == "grc":            # the lemmatizer's parse, unless the form can't be that
             new_pos, feats = possible_parse(self.lex.part("grc").morph, form, lk, pos, feats)
         pos = new_pos
-        kind = self.vocab.kind(lemma, pos)
+        kind = self.vocab.kind(lemma, pos, bool(fixed))
         # wclass: its part of speech (a name, whatever the parse says, when it's counted as one)
         info.update(lemma=lemma, key=lk, pos=pos, feats=feats, case=case_of(pos, feats), fixed=fixed, kind=kind,
                     wclass="PROPN" if kind == "name" else word_class(pos, self.lang))

@@ -210,6 +210,11 @@ def mood_names(v: Word) -> str:
     return " or ".join(dict.fromkeys(names[m] for m in "isom" if any(f[2] == m for f in v.fin)))
 
 
+def own_moods(v: Word) -> set[str]:
+    """The moods a verb's form can be, going by the headword it was read as: flet is indicative as a form of fleo."""
+    return {t[4:5] for l, t in v.readings if match_key(l) == v.lkey and finite_of(t)} or {m for _, _, m in v.fin}
+
+
 def verb_after(s: Sentence, i: int) -> Word | None:
     """The next finite verb after word i in its part of the sentence."""
     for w in s.words[i + 1:]:

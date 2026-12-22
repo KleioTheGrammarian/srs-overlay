@@ -193,7 +193,8 @@ class LibraryPage:
         return (f"Level: how hard a text is, from {scale}, judged by its vocabulary, sentence length and "
                 "style. Percentages count different words, leaving out names. Known: words whose card "
                 "you've passed (young, growing or known). In cards: any card, even one not studied yet. "
-                "Running text counts every word as you'd read it, repeats included. Put texts and "
+                "Running text counts every word as you'd read it, repeats included. (A narrow window has no room "
+                "for the last columns.) Put texts and "
                 "categories in any order: drag one above or below another, or onto a category to put it "
                 "in there (Alt+↑ and Alt+↓ move the one picked). Click a column's heading to sort by it; "
                 "click a category to fold it.")
@@ -331,23 +332,24 @@ class LibraryPage:
             self.list.fold(self.selected, self.list.tree.item(self.selected, "open"))
 
     def preread(self):
-        """Offer cards for the commonest words in the chosen text that you have none for."""
+        """Offer cards for the words in the chosen text, or in one of its books, that you have none for."""
         if self.selected not in self.works:
-            return
-        from scriptorium.ui.reader_dialogs import PreReadDialog
-        c = self.covs.get(self.selected) or self.app.vocab.coverage(self.selected)
-        w = self.works[self.selected]
-        rows = []
-        for unit, n in self.app.vocab.unknown(c, limit=150):
-            lemma, form, pos = c.sample[unit]
-            front, back = self.app.vocab.card_text(unit, lemma, pos, form)
-            rows.append({"unit": unit, "front": front, "back": back, "count": n})
-        if not rows:
+            return None
+        from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
+        urn, w, vocab = self.selected, self.works[self.selected], self.app.vocab
+
+        def offer(part: str | None) -> Offer:
+            name, deck = work_names(w)[1], f"Pre-read::{w['title']}"
+            if part is None:
+                return Offer(f"Most common new words in {name}", "the text", vocab.to_learn(urn), deck)
+            return Offer(f"Most common new words in {name} {part}", "this part", vocab.to_learn(urn, part),
+                         f"{deck}::{part}")
+
+        if not vocab.to_learn(urn).words:
             messagebox.showinfo("Pre-read", "Every word in this text is already in your cards.",
                                 parent=self.frame)
-            return
-        PreReadDialog(self.app, self.mgr.top, f"Most common new words in {work_names(w)[1]}", rows,
-                      f"Pre-read::{w['title']}", on_done=self.refresh, preselect=40)
+            return None
+        return PreReadDialog(self.app, self.mgr.top, offer, self.app.library.parts(urn), on_done=self.refresh)
 
     def remove(self):
         """Take the chosen text out of the library, after asking, and close its reader if it's open."""

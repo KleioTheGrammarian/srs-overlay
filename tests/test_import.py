@@ -24,6 +24,7 @@ from tests.tables import make_data
 GREEK, LATIN = "urn:cts:greekLit:tlg9001.tlg001", "urn:cts:latinLit:phi9001.phi001"
 TEXTS = {GREEK: ("grc", "Teacher", "The School", "ὁ διδάσκαλος τοὺς μαθητὰς βλέπει. "),
          LATIN: ("lat", "Puella", "The Rose", "Puella rosam amat. ")}
+NO_LEVEL = grade.dump(None)
 # the lookup table, as OdyCy's project publishes it
 TABLE = {form: [{"form": form, "lemma": lemma, "upos": pos, "frequency": 5}] for form, lemma, pos in (
     ("ὁ", "ὁ", "DET"), ("τοὺς", "ὁ", "DET"), ("διδάσκαλος", "διδάσκαλος", "NOUN"), ("μαθητὰς", "μαθητής", "NOUN"),
@@ -81,7 +82,7 @@ class ImportTest(unittest.TestCase):
     def fetch(self, url: str, first: int | None = None) -> bytes:
         if url not in self.web:
             raise OSError(f"there's no {url} here")
-        return self.web[url]
+        return self.web[url][:first]
 
     def clone(self, urn: str, name: str) -> str:
         folder = os.path.join(self.dir, name)
@@ -129,7 +130,7 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(self.rows("SELECT urn, title, title_grc, engine, n_tokens, source FROM works"),
                          [(LATIN, "The Rose", "The Rose", "whitaker", 120, "latinLit")])
         self.assertEqual([lemma for _, lemma in self.words(LATIN)[:3]], ["puella", "rosa", "amo"])
-        self.assertEqual(self.rows("SELECT grade_info FROM works"), [("{}",)])  # under 150 words: no level
+        self.assertEqual(self.rows("SELECT grade_info FROM works"), [(NO_LEVEL,)])  # under 150 words: no level
 
     def test_from_github_and_not_twice(self):
         self.web = {f"{sources.SOURCES['greekLit']}/{path}": text for path, text in files(GREEK).items()}
@@ -154,7 +155,38 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(json.loads(graded[GREEK])["words"], 200)
         self.assertIsNone(graded[LATIN])
         self.assertIn("Grading 1 works", self.run_tool("--grade-catalog"))      # only the one without a level
-        self.assertEqual(json.loads(dict(self.rows("SELECT urn, grade_info FROM catalog"))[LATIN]), {})
+        self.assertEqual(dict(self.rows("SELECT urn, grade_info FROM catalog"))[LATIN], NO_LEVEL)
+        self.assertIn("All 2 works in the catalog have a level", self.run_tool("--grade-catalog"))
+
+    def test_levels_from_an_older_version_are_worked_out_again(self):
+        self.list_it(GREEK, '{"new":5.0,"core":80.0,"sent":9.0,"verse":0.0,"words":200,"prt":2.0}')
+        self.assertIn("Grading 1 works", self.run_tool("--grade-catalog"))
+        now = json.loads(self.rows("SELECT grade_info FROM catalog")[0][0])
+        self.assertEqual((now["v"], now["core"]), (grade.VERSION, 60.0))
+        self.list_it(GREEK, "{}")                   # one it couldn't read then (Bede)
+        self.assertIn("Grading 1 works", self.run_tool("--grade-catalog"))
+
+    def test_more_is_read_of_a_file_that_is_mostly_notes(self):
+        path = next(p for p in files(GREEK) if not p.endswith("__cts__.xml"))
+        self.list_it(GREEK, None)
+        url = f"{sources.SOURCES['greekLit']}/{path}"
+        note = "<note>" + "a variant reading " * 7000 + "</note>"
+        self.web[url] = self.web[url].replace(b'<div type="textpart" subtype="section" n="2">',
+                                              note.encode() + b'<div type="textpart" subtype="section" n="2">')
+        self.assertGreater(len(self.web[url]), sources.SAMPLE_BYTES)
+        self.run_tool("--grade-catalog")
+        self.assertEqual(json.loads(self.rows("SELECT grade_info FROM catalog")[0][0])["words"], 200)
+
+    def list_it(self, urn: str, level: str | None):
+        """Put a work in the catalog, with this level, and its files on the web."""
+        source = "greekLit"
+        edition = next(p for p in files(urn) if not p.endswith("__cts__.xml")).split("/")[-1][:-4]
+        self.web |= {f"{sources.SOURCES[source]}/{path}": text for path, text in files(urn).items()}
+        with contextlib.closing(sqlite3.connect(os.path.join(self.dir, "library.db"))) as db:
+            db.execute("DELETE FROM catalog")
+            db.execute("INSERT INTO catalog (urn, author, title, source, edition, grade_info) "
+                       "VALUES (?, 'A', 'T', ?, ?, ?)", (urn, source, edition, level))
+            db.commit()
 
 
 if __name__ == "__main__":

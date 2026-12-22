@@ -7,16 +7,19 @@ Run:  pythonw Scriptorium.pyw          (or double-click it): opens the window
 from __future__ import annotations
 
 import os
+import platform
 import queue
 import sys
 import time
 import tkinter as tk
 import traceback
+from collections import deque
 
-from scriptorium.core import scheduler, shipped_decks
+from scriptorium.core import backups, scheduler, shipped_decks
 from scriptorium.core.carry import carry_over
-from scriptorium.core.store import Store, seed_welcome
+from scriptorium.core.store import Answered, Store, correct_welcome, seed_welcome
 from scriptorium.core.vocab import Vocab
+from scriptorium.jobs import updates
 from scriptorium.paths import data_dir
 from scriptorium.startup import keep_startup_entry
 from scriptorium.texts.dictionaries import Lexicon
@@ -27,14 +30,22 @@ from scriptorium.ui import setup_window as firstrun
 from scriptorium.ui.dialogs import CardDialog, bring_forward
 from scriptorium.ui.manager import Manager
 from scriptorium.ui.overlay import Overlay
-from scriptorium.ui.platform import system, write_icon
+from scriptorium.ui.platform import RELEASE_FILE, system, write_icon
 from scriptorium.ui.theme import apply_ttk_style
+from scriptorium.version import VERSION
 
 IDLE_BEFORE_POPUP_MS = 1500     # wait for a pause in your typing...
 MAX_WAIT_FOR_PAUSE_S = 90       # ...but not forever
 FIRST_POPUP_AFTER_S = 20
+MOST_UNDO = 50                  # how many answers can be taken back, one after another
 
-MENU_REVIEW, MENU_ADD, MENU_MANAGE, MENU_PAUSE, MENU_REVIEW_SEEN, MENU_QUIT = 1, 2, 3, 4, 5, 9
+MENU_REVIEW, MENU_ADD, MENU_MANAGE, MENU_PAUSE, MENU_REVIEW_SEEN, MENU_UPDATE, MENU_UNDO, MENU_QUIT = (
+    1, 2, 3, 4, 5, 6, 7, 9)
+
+
+def new_answers() -> deque[Answered]:
+    """An empty list of the answers given since the app started, the latest last; the oldest drop out."""
+    return deque(maxlen=MOST_UNDO)
 
 
 class App:
@@ -68,6 +79,7 @@ class App:
                 seed_welcome(self.store, self.hotkey(system.HOTKEY_REVIEW) or "the review shortcut",
                              self.hotkey(system.HOTKEY_ADD) or "the add-card shortcut")
             self.store.set_setting("seeded", 1)
+        correct_welcome(self.store)
         try:
             shipped_decks.add_new(self.store)       # Greek and Latin Top 1000, turned off
         except (OSError, ValueError):                 # a damaged file mustn't stop it starting
@@ -95,6 +107,7 @@ class App:
         self.model_ok: dict[str, bool] = {}     # whether each language's model loads, once that's been tried
 
         self.last_deck = "Default"
+        self.answers = new_answers()    # those that can still be undone (undo_answer)
         self.paused_until = 0.0
         self.next_popup_at = time.time() + FIRST_POPUP_AFTER_S
         self.waiting_since: float | None = None
@@ -102,6 +115,15 @@ class App:
         self.typing = False             # a MnemoType test is running: no pop-ups till it ends
         self.told_about_tray = False
         self.manager: Manager | None = None
+        # a newer version (jobs/updates.py): the one on offer, and what the last check came to for Settings
+        self.started = time.time()
+        self.newer = self._remembered_update()
+        self.update_said = ""           # "" (not asked yet), checking, newest, found, skipped or failed
+        self._update_tried = 0.0        # when it last asked, whether or not it got through
+        self._update_asking = False
+        # the daily copy of the cards (core/backups.py): when it last looked whether one's wanted, and failed
+        self._backup_looked = self._backup_failed = 0.0
+        self._backing_up = False
 
         self.overlay = Overlay(self)
         self.changed()
@@ -152,18 +174,26 @@ class App:
         elif kind == "settings":                # a Mac's Settings… (Cmd+,)
             self.open_manager()
             self.manager.show_page("settings")
+        elif kind == "update":                  # GitHub's answer, from the thread that asked
+            self._update_heard(ev[1], ev[2])
+        elif kind == "backup":                  # the daily copy is made, or wasn't, from the thread making it
+            self._backed_up(ev[1], ev[3])
         elif kind == "menu":
             cmd = ev[1]
             if cmd == MENU_REVIEW:
                 self.review_now()
             elif cmd == MENU_REVIEW_SEEN:
                 self.review_seen()
+            elif cmd == MENU_UNDO:
+                self.undo_answer()
             elif cmd == MENU_ADD:
                 self.open_card_dialog()
             elif cmd == MENU_MANAGE:
                 self.open_manager()
             elif cmd == MENU_PAUSE:
                 self.toggle_pause()
+            elif cmd == MENU_UPDATE:
+                self.open_update_page()
             elif cmd == MENU_QUIT:
                 self.quit()
 
@@ -205,10 +235,128 @@ class App:
             self.review_now(quiet=True)
 
     def _slow_tick(self):
-        self.changed(refresh_manager=False)
-        if self.manager and self.manager.top.winfo_viewable():
-            self.manager.refresh_pause()
-        self.root.after(30_000, self._slow_tick)
+        try:
+            self.changed(refresh_manager=False)
+            if self.manager and self.manager.top.winfo_viewable():
+                self.manager.refresh_pause()
+            self._maybe_check_update()
+            self._maybe_back_up()
+        finally:
+            self.root.after(30_000, self._slow_tick)
+
+    # ------------------------------------------------------------ the daily copy of your cards (core/backups.py)
+    @property
+    def backups_dir(self) -> str:
+        """The folder the copies of your cards go in."""
+        return os.path.join(self.dir, "backups")
+
+    @property
+    def backup_failed(self) -> bool:
+        """Whether today's copy couldn't be made (Settings says so)."""
+        return self._backup_failed > self._backup_looked
+
+    def _maybe_back_up(self):
+        """Copy the cards, in the background, if it's time to and Settings → Back up my cards is ticked."""
+        now = time.time()
+        if self._backing_up or self.store.setting("auto_backup") != "1":
+            return
+        if backups.due(now, self.started, self._backup_looked, self._backup_failed):
+            self._backing_up = True
+            backups.make_in_background(self.store.path, self.backups_dir,
+                                       lambda ok, made, wrong: self.events.put(("backup", ok, made, wrong)))
+
+    def _backed_up(self, ok: bool, wrong: Exception | None):
+        """The copy is made (or nothing had changed), or it went wrong: that goes in the log, Settings says so, and
+        it's tried again in an hour."""
+        self._backing_up = False
+        if ok:
+            self._backup_looked = time.time()
+        else:
+            self._backup_failed = time.time()
+            self._log_exception(type(wrong), wrong, wrong.__traceback__)
+        page = self.manager.pages.get("settings") if self.manager is not None else None
+        if page is not None:
+            page.show_backup()
+
+    # ------------------------------------------------------------ a newer version (jobs/updates.py)
+    def _maybe_check_update(self):
+        """Ask GitHub whether there's a newer version, if it's time to and Settings → Updates is ticked. Never
+        before the welcome window has been answered, as you can untick it there."""
+        store = self.store
+        if store.setting("check_updates") != "1" or store.setting("setup_offered") != "1":
+            return
+        try:
+            checked = float(store.setting("update_checked") or 0)
+        except ValueError:
+            checked = 0.0
+        if updates.due(time.time(), self.started, checked, self._update_tried):
+            self.check_for_update()
+
+    def _remembered_update(self) -> updates.Release | None:
+        """The newer version the last check found, if it's still newer than this copy: it's kept in the settings,
+        so it's offered again after a restart without asking GitHub, and not once that version is installed."""
+        if self.store.setting("check_updates") != "1":
+            return None
+        return updates.to_offer(updates.Release.from_text(self.store.setting("update_found")), VERSION,
+                                self.store.setting("update_skipped"), RELEASE_FILE, platform.machine())
+
+    def check_for_update(self):
+        """Ask GitHub now, in the background (Settings' Check now, or once a day). The answer comes back through
+        the queue, to _update_heard()."""
+        if self._update_asking:
+            return
+        self._update_asking = True
+        self._update_tried = time.time()
+        self.update_said = "checking"
+        updates.ask_in_background(VERSION, lambda ok, release: self.events.put(("update", ok, release)))
+        self.changed()                  # (Settings says it's asking)
+
+    def _update_heard(self, ok: bool, release):
+        """GitHub answered, or couldn't be reached: offer the newer version if there is one. Not getting through
+        is said only in Settings, and it asks again in an hour."""
+        self._update_asking = False
+        store = self.store
+        if not ok:
+            self.update_said = "failed"
+            self.changed()
+            return
+        store.set_setting("update_checked", time.time())
+        self.newer = updates.to_offer(release, VERSION, store.setting("update_skipped"), RELEASE_FILE,
+                                      platform.machine())
+        store.set_setting("update_found", self.newer.to_text() if self.newer else "")
+        if self.newer:
+            self.update_said = "found"
+            if store.setting("update_told") != self.newer.name and self.shell.has_icon:     # once a version
+                store.set_setting("update_told", self.newer.name)
+                self.shell.balloon(f"Scriptorium {self.newer.name} is out",
+                                   "Its page is a click away in Scriptorium's window, or in this icon's menu.")
+        else:
+            skipped = release is not None and updates.version_of(store.setting("update_skipped")) == release.version
+            self.update_said = "skipped" if skipped else "newest"
+        self.changed()
+
+    def open_update_page(self):
+        """Open the newer version's page on GitHub in your browser (only ever a page of Scriptorium's releases)."""
+        if self.newer is not None and self.newer.page.startswith(updates.PAGES):
+            import webbrowser
+            webbrowser.open(self.newer.page)
+
+    def set_update_checks(self, on: bool):
+        """Settings → Updates ticked or unticked. Unticked, a newer version already on offer goes too (Check now
+        still asks, as you asked)."""
+        self.store.set_setting("check_updates", "1" if on else "0")
+        if not on and self.newer is not None:
+            self.store.set_setting("update_found", "")
+            self.newer, self.update_said = None, ""
+            self.changed()
+
+    def skip_update(self):
+        """Don't tell me about this version again: the next one is offered when it comes."""
+        if self.newer is not None:
+            self.store.set_setting("update_skipped", self.newer.name)
+            self.store.set_setting("update_found", "")
+            self.newer, self.update_said = None, "skipped"
+            self.changed()
 
     # ------------------------------------------------------------ actions
     def review_now(self, engage: bool = False, prev_fg: int = 0, quiet: bool = False,
@@ -243,15 +391,33 @@ class App:
     def record(self, card, rating: int):
         """Save the answer to a card and when it comes up next. Practice only goes into the practice log: the
         card stays due when it was."""
-        if card.practice:                   # practice: when it's due stays as it was
-            self.store.save_practice(card, rating, time.time())
-            self.changed()
-            return
         store = self.store
-        new = scheduler.schedule(card.sched, rating, time.time(), None,
-                                 store.retention(), store.setting_int("popup_minutes"), card.id)
-        self.store.save_review(card, new, rating)
+        if card.practice:                   # practice: when it's due stays as it was
+            self.answers.append(store.save_practice(card, rating, time.time()))
+        else:
+            new = scheduler.schedule(card.sched, rating, time.time(), None,
+                                     store.retention(), store.setting_int("popup_minutes"), card.id)
+            self.answers.append(store.save_review(card, new, rating))
         self.changed()
+
+    def last_answer(self) -> Answered | None:
+        """The last answer you gave, if it can still be undone: None if there's none since the app started, or its
+        card has changed since."""
+        return self.answers[-1] if self.answers and self.store.can_undo(self.answers[-1]) else None
+
+    def undo_answer(self) -> bool:
+        """Take back the last answer (the pop-up's Undo, the tray menu, the Cards page), and show its card in the
+        pop-up again with the ratings, to give the right one. Again, and it's the answer before that. False if
+        there's nothing to undo."""
+        last = self.last_answer()
+        if last is None or not self.store.undo_answer(last):
+            return False
+        self.answers.pop()
+        card = self.store.get(last.card_id)
+        card.practice = last.practice
+        self.overlay.take_back(card)
+        self.changed()
+        return True
 
     def overlay_closed(self):
         """The pop-up has gone: count the time to the next one from now."""
@@ -311,11 +477,13 @@ class App:
         self.shell.menu_items = [
             (MENU_REVIEW, f"Review now ({due} due)\t{self.hotkey(system.HOTKEY_REVIEW)}"),
             (MENU_REVIEW_SEEN, f"Review seen cards ({seen} due)" if seen else "Practise seen cards"),
+            *([(MENU_UNDO, "Undo last answer")] if self.last_answer() else []),
             (MENU_ADD, f"Add card…\t{self.hotkey(system.HOTKEY_ADD)}"),
             (MENU_MANAGE, "Manage cards…"),
             None,
             (MENU_PAUSE, "Resume pop-ups" if self.is_paused() else "Pause for 1 hour"),
             None,
+            *([(MENU_UPDATE, f"Get Scriptorium {self.newer.name}…")] if self.newer else []),
             (MENU_QUIT, "Quit"),
         ]
         if refresh_manager and self.manager and self.manager.top.winfo_viewable():

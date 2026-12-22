@@ -43,6 +43,27 @@ def paginate(passages) -> list[tuple[int, int]]:
     return pages or [(0, 0)]
 
 
+def parts_of(cites) -> dict[str, list[int]]:
+    """The parts a text is divided into, its books usually: {"1": [0, 1, …], "2": […]}, the places in `cites` (the
+    passages' cites, in order) that are in each. Empty for a text that isn't divided: one whose cites have a single
+    number, a play's lines say. A passage with no cite goes with the one before it."""
+    parts: dict[str, list[int]] = {}
+    top, loose, divided = None, [], False
+    for i, cite in enumerate(cites):
+        if cite:
+            top = cite.split(".")[0]
+            divided = divided or "." in cite
+        if top is None:
+            loose.append(i)                     # (before the first cite: with the first part)
+        else:
+            parts.setdefault(top, []).append(i)
+    if not divided or len(parts) < 2:
+        return {}
+    first = next(iter(parts))
+    parts[first] = loose + parts[first]
+    return parts
+
+
 def with_section(cite: str, n: str) -> str:
     """A paragraph's cite with a section that starts inside it in place of its own
     (173a, 173b -> 173b; 1.327a, 327c -> 1.327c)."""

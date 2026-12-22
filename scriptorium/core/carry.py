@@ -11,7 +11,15 @@ from scriptorium.texts.moves import now_at
 def carry_over(store, library) -> None:
     """Move the headwords you chose for single words, and where you stopped typing in MnemoType, in the texts whose
     passages moved when they were imported again (Library.moved). A word that's no longer there loses its headword, as
-    another word is there now."""
+    another word is there now. The headwords you chose for a form everywhere stay with it where the texts now give that
+    form another one (Library.rekeyed)."""
+    pairs = library.rekeyed()
+    if pairs:
+        try:
+            library.forget_rekeyed()
+        except sqlite3.OperationalError:        # busy (an import saving): next time
+            return
+        store.rekey_lemma_fixes(pairs)
     for urn, steps in library.moved().items():
         try:
             library.forget_moves(urn)

@@ -12,6 +12,7 @@ from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn
 from scriptorium.texts.library import work_names
 from scriptorium.ui.library_categories import CategoryButtons
+from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.theme import (ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, ui_semibold)
 
@@ -105,6 +106,16 @@ class TextDetails:
         self.cat_btns = CategoryButtons(d, page)
         self.cat_btns.grid(row=7, column=0, sticky="ew", pady=(int(12 * s), 0))
         self.cat_btns.grid_remove()
+        f.bind("<Configure>", self._fit, add=True)
+
+    def _fit(self, e):
+        """Be narrower in a narrow window, to leave room for the list."""
+        width = panel_width(e.width, self.s)
+        if width != int(self.detail.cget("width")):
+            self.detail.config(width=width)
+            for lbl in (self.d_title, self.d_level, self.d_why, self.d_meta, self.d_running):
+                lbl.config(wraplength=width - int(40 * self.s))
+            self.unknown.column("gloss", width=width - int(240 * self.s))       # the counts stay inside the panel
 
     def show(self, urn):
         """Show a text, or a category, or with None, nothing."""

@@ -60,8 +60,9 @@ def main():
     ap.add_argument("--works", nargs="*", default=[], help="work URNs to download and import")
     ap.add_argument("--works-file", help="file with one work URN per line")
     ap.add_argument("--catalog", action="store_true", help="list every work in the three repositories")
-    ap.add_argument("--grade-catalog", action="store_true", help="give every work in the catalog a level")
-    ap.add_argument("--regrade", action="store_true", help="with --grade-catalog: grade works already graded too")
+    ap.add_argument("--grade-catalog", action="store_true", help="give every work in the catalog a level, "
+                                                                "if it has none or an older version's")
+    ap.add_argument("--regrade", action="store_true", help="with --grade-catalog: grade the others again too")
     ap.add_argument("--repo", help="local clone of canonical-greekLit, First1KGreek or canonical-latinLit")
     ap.add_argument("--engine", default="auto", choices=["auto", "odycy", "lookup"])
     ap.add_argument("--latincy", metavar="PYTHON", help="the Python LatinCy is installed in, to read Latin with it "
@@ -131,7 +132,7 @@ def import_text(importer: Importer, urn: str, meta: dict, edition: str, source: 
     importer.name(meta, urn, xml)
     toks = importer.lemmatize(passages)
     if importer.core:
-        meta["grade_info"] = grade.dump(grade_work(passages, toks, importer.core, lang)) or "{}"
+        meta["grade_info"] = grade.dump(grade_work(passages, toks, importer.core, lang))
     n = importer.lib.save_work(urn, meta, edition, source, passages, toks, engine.name, marks)
     words = word_re(lang)
     unrec = sum(1 for (_, kind, _), pt in zip(passages, toks) if kind not in ("sp", "h")

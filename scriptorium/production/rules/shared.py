@@ -1,12 +1,14 @@
 """Rules for Greek and Latin alike: prepositions, subjects and verbs, objects, infinitives, relatives."""
 from __future__ import annotations
 
+import re
+
 from scriptorium.grammar.links import CASES_OF
 from scriptorium.lang.greek import APOSTROPHES
 from scriptorium.lang.languages import bare, match_key
 from scriptorium.production.model import (CASE_NAMES, CHECK, GENDER_NAMES, MISTAKE, NUMBER_NAMES, PERSON_NAMES,
-                                          Finding, Sentence, Word, adjective, agree, cng_of, form_names, is_article,
-                                          noun, phrase, verb_after, verb_names)
+                                          Finding, Sentence, Word, adjective, agree, cng_of, disagreement, form_names,
+                                          is_article, noun, phrase, verb_after, verb_names)
 from scriptorium.production.words import (ARTICLE, COPULA, DATIVE_VERBS, EACH, GENITIVE_VERBS, MOTION,
                                           NEEDS_INFINITIVE, PERSONAL, PREDICATE_POSITION, RELATIVES, WHO,
                                           WITH_SUBJUNCTIVE, keys)
@@ -342,7 +344,8 @@ def objects(s: Sentence):
             v = s.words[s.finite[0]]                        # servi dominum parent
         elif w.dep not in ("obj", "iobj", "obl"):
             continue
-        if v.pos not in ("VERB", "AUX") or "Acc" not in w.cases or w.d.get("Case") != "Acc":
+        unlike = w.d.get("Case") != "Acc" and not (lang == "la" and w.dep == "obj")       # utimur arma, taken for a nominative
+        if v.pos not in ("VERB", "AUX") or "Acc" not in w.cases or unlike:
             continue
         if lang == "grc" and not (w.i and is_article(s.words[w.i - 1])) or lang == "la" and "n" not in w.kinds:
             continue                                # τοῦτο, τἆλλα and the like can be accusative with any verb
@@ -350,7 +353,11 @@ def objects(s: Sentence):
             continue
         for verbs, case, ref in tables:
             obeys = case == "Dat" and lang == "grc" and v.lkey == match_key("πείθω") and v.d.get("Voice") in ("Mid", "Pass")
-            if v.lkey not in verbs and not obeys or case in w.cases:
+            meant = v.lemma if v.lkey in verbs else _other_verb(s, v, verbs) if lang == "la" else None
+            cases = w.cases
+            if lang == "la" and w.dep == "obj" and w.d.get("Case") == "Acc":        # castra, not a form of castra, castrae
+                cases = {x[0] for l, t in w.readings if match_key(l) == w.lkey for x in cng_of(t)} or cases
+            if meant is None and not obeys or case in cases:
                 continue
             if v.lkey == "impero" and w.lkey not in PEOPLE:
                 continue                                # obsides imperat: what's demanded is accusative
@@ -358,10 +365,20 @@ def objects(s: Sentence):
                 continue
             if v.d.get("VerbForm") == "Inf" or lang == "la" and any(x.d.get("VerbForm") == "Inf" for x in s.words):
                 continue                            # it can be the infinitive's subject
-            named = "πείθομαι" if obeys else v.lemma
+            named = "πείθομαι" if obeys else meant
+            other = "" if obeys or v.lkey in verbs else f" (It can also be the subjunctive of {v.lemma}, “let …”.)"
             yield Finding("object", CHECK, (v.i, w.i),
                           f"«{v.form}» ({named}) usually has its object in the {CASE_NAMES[case]}, but "
-                          f"«{w.form}» is {CASE_NAMES['Acc']}.", ref)
+                          f"«{w.form}» is {CASE_NAMES['Acc']}.{other}", ref)
+
+
+def _other_verb(s: Sentence, v: Word, verbs: set) -> str | None:
+    """patrem paret: read as a subjunctive, "let him prepare", when nothing in the sentence asks for
+    one. The headword of a verb in the list that has the same form in the indicative (pareo)."""
+    if len(s.finite) != 1 or {t[4:5] for l, t in v.readings if match_key(l) == v.lkey and t[:1] == "v"} != {"s"} or any(
+            x.pos == "SCONJ" or bare(x.form) in ("ut", "ne", "utinam", "cum", "si", "nisi") for x in s.words[:v.i]):
+        return None
+    return next((l for l, t in v.readings if match_key(l) in verbs and t[:1] == "v" and t[4:5] == "i"), None)
 
 
 def plain_objects(s: Sentence):
@@ -407,11 +424,14 @@ PEOPLE = {"miles", "puer", "puella", "amicus", "inimicus", "hostis", "dominus", 
 
 def two_subjects(s: Sentence):
     """ἡ μήτηρ ὁ υἱὸς φιλεῖ: two nominatives and one verb."""
-    if len(s.finite) != 1:
+    verbs = s.finite or [w.i for w in s.words if w.fin and s.lang == "grc"]     # μισοῦσιν was read as a participle
+    if len(verbs) != 1:
         return
-    v = s.words[s.finite[0]]
+    v = s.words[verbs[0]]
     if v.lkey in COPULA or v.lkey in ("sum", "fio", "maneo", "euado", "existo", "nascor", "uideor") or v.d.get("Voice") in ("Pass", "MidPass") or v.lkey in NEEDS_INFINITIVE:
         return
+    nothing_else = s.lang == "la" and len(s.words) <= 6 and v.lkey in LATIN_TRANSITIVE and not any(
+        "Acc" in x.cases for x in s.words)                  # puer equus videt
     nouns = []
     for w in s.words:
         sure = s.lang == "la" and w.dep.startswith("nsubj") and w.head == v.i and "Nom" in w.cases and len(s.words) <= 8 \
@@ -427,19 +447,75 @@ def two_subjects(s: Sentence):
             continue                                        # senatus populusque
         if s.broken(a.i, b.i) or any(x.pos in ("CCONJ", "PART", "SCONJ", "PUNCT") or x.d.get("VerbForm") == "Part"
                                      or x.lkey in RELATIVES or bare(x.form) in ("ωσ", "ωσπερ", "η", "ut", "quam")
-                                     for x in between):
+                                     and not is_article(x) for x in between):
             continue
         if "PROPN" in (a.pos, b.pos) or any(x.form[:1].isupper() and x.i for x in (a, b)) or \
-                "appos" in (a.dep, b.dep):
+                "appos" in (a.dep, b.dep) and not nothing_else:
             continue                                        # Σωκράτης ὁ φιλόσοφος, Cicero consul
         same = agree({x for x in a.cng if x[0] == "Nom"}, {x for x in b.cng if x[0] == "Nom"})
         both = a.dep.startswith("nsubj") and b.dep.startswith("nsubj") and a.head == b.head
-        if same and b.i - a.i <= (2 if s.lang == "grc" else 1) and not both:
+        if same and b.i - a.i <= (2 if s.lang == "grc" else 1) and not both and not nothing_else:
             continue                                        # one in apposition to the other
         yield Finding("two subjects", CHECK, (a.i, b.i),
                       f"«{a.form}» and «{b.form}» are both nominative. If one of them is the object of «{v.form}», it "
                       "needs another case, usually the accusative.", "1553" if s.lang == "grc" else "387")
         return
+
+
+def absolutes(s: Sentence):
+    """τοῦ διδασκάλου λέγων, οἱ μαθηταὶ ἀκούουσιν; urbe captam, hostes fugerunt: a noun and a
+    participle set off by a comma, where only one of the two has the case of an absolute."""
+    case, name, ref = ("Gen", "genitive", "2070") if s.lang == "grc" else ("Abl", "ablative", "419")
+    start = 0
+    for end in range(len(s.words)):
+        if not s.stop(end):
+            continue
+        part, start = s.words[start:end + 1], end + 1
+        rest = [x for x in s.words if x not in part and not re.search(r"[·:;]", "".join(
+            s.gap[min(x.i, part[0].i):max(x.i, part[-1].i)]))]
+        if not 2 <= len(part) <= 6 or not any(
+                x.is_finite or x.pos in ("VERB", "AUX") and x.d.get("VerbForm", "Fin") == "Fin" for x in rest) or any(
+                x.pos in ("ADP", "SCONJ") or x.is_finite or x.d.get("VerbForm") == "Inf" or x.lkey in RELATIVES for x in part):
+            continue
+        parts = [x for x in part if "t" in x.kinds and x.d.get("VerbForm") == "Part"]
+        if not parts and s.lang == "la" and len(part) == 2 and part[0].pos == "PROPN":
+            parts = [x for x in part[1:] if x.lkey in OFFICES]                          # Cicerone consule
+        named = [x for x in part if x not in parts and x.cng and not is_article(x) and x.pos not in (
+            "ADV", "PART", "CCONJ")]
+        nouns = [x for x in named if noun(x)] or [x for x in named if x.pos in ("PRON", "DET") or
+                                                  x.i and is_article(s.words[x.i - 1])]         # τῶν πολεμίων
+        if len(parts) != 1 or len(nouns) != 1:
+            continue
+        p, n = parts[0], nouns[0]
+        can = phrase(s, n)
+        cases = {c for c, _, _ in can}
+        if agree(can, p.cng) or case not in cases | p.cases or any(not agree(x.cng, can, False) for x in named) or \
+                s.lang == "grc" and {case} not in (cases, p.cases) or any(
+                is_article(x) and x.i + 1 != n.i and agree(x.cng, p.cng) for x in part):         # τοὺς αὐτοῦ ἀκούσαντας
+            continue
+        # it may go with a word outside (τοῦ διδασκάλου ἀκούων, ὁ μαθητὴς …), or with a subject that isn't said
+        others = [x for x in rest if x.cng and not is_article(x) and x.pos not in ("ADP", "ADV")]
+        near = 2 if s.lang == "grc" else 1                  # the noun may have an article before it
+        if any(agree(p.cng, y) and (x.i < n.i or x.i - part[-1].i <= near or any(c == "Nom" for c, _, _ in y & p.cng))
+               for x in others for y in [_here(s, x)]):
+            continue
+        if any(c == "Nom" and g != "n" for c, _, g in p.cng) and not any(
+                "Nom" in x.cases and x.d.get("Case") == "Nom" for x in others):
+            continue
+        sure = len(s.words) <= 12 and abs(n.i - p.i) <= 2 and (case not in p.cases or case in {c for c, _, _ in can})
+        yield Finding("absolute", MISTAKE if sure else CHECK, (n.i, p.i),
+                      f"If «{n.form}» and «{p.form}» are {'a' if case == 'Gen' else 'an'} {name} absolute, both have to "
+                      f"be {name} and agree: {disagreement(p, n)}.", ref)
+
+
+OFFICES = {"consul", "praetor", "dux", "rex", "imperator", "auctor", "princeps", "iudex", "tribunus", "legatus", "censor"}
+
+
+def _here(s: Sentence, w: Word) -> set:
+    """What a word can be, or only the nominative if it's read as the subject, the accusative as the object."""
+    mine = phrase(s, w)
+    case = {"nsubj": "Nom", "obj": "Acc"}.get(w.dep.partition(":")[0])
+    return {x for x in mine if x[0] == case} or mine if case and w.d.get("Case") == case else mine
 
 
 def relatives(s: Sentence):
@@ -499,7 +575,7 @@ def unknown(s: Sentence):
 LATIN_DATIVE = {"noceo", "credo", "faueo", "parco", "pareo", "placeo", "persuadeo", "studeo", "impero", "ignosco",
                 "inuideo", "seruio", "resisto", "nubo", "displiceo", "obsto", "medeor", "irascor", "diffido", "confido",
                 "indulgeo", "subuenio", "obtempero", "oboedio", "satisfacio", "suscenseo", "maledico", "benedico"}
-LATIN_ABLATIVE = {"utor", "fruor", "fungor", "uescor", "abutor", "perfungor", "defungor", "perfruor"}
+LATIN_ABLATIVE = {"utor", "fruor", "fungor", "uescor", "abutor", "perfungor", "defungor", "perfruor", "potior"}
 LATIN_NEEDS_INFINITIVE = {"uolo", "nolo", "malo", "possum", "debeo", "soleo", "cupio", "incipio", "coepi", "audeo",
                           "conor", "licet", "oportet", "statuo", "constituo"}
 

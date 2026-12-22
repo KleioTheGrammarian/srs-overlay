@@ -21,6 +21,8 @@ class TextList(ShelfList):
                ("level", "Level", 118, False, False), ("words", "Words", 70, False, True),
                ("known", "Known", 64, False, True), ("cards", "In cards", 70, False, True),
                ("running", "Running text", 96, False, True))
+    SPARE, LAST = ("running", "cards", "words"), ("known", "level")
+    LEAST = {"title": 170, "author": 116, "level": 102, "known": 54}
     NAME, SUMMARY, FROM_A = "author", "title", ("author", "title")
     ONE, MANY, EXAMPLES = "text", "texts", "Plato, Year 2, Poetry"
     KEPT, EMPTY = "stay in your library", "empty: drag texts here"

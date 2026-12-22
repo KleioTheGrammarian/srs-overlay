@@ -6,11 +6,14 @@ import json
 import os
 import sqlite3
 import time
+from collections import Counter
 
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn, match_key
 from scriptorium.texts import schema
+from scriptorium.texts.mend import REKEYED
 from scriptorium.texts.old_copies import old_copies
+from scriptorium.texts.passages import parts_of
 from scriptorium.texts.shelf import Shelf
 
 # Parts of speech that don't count as vocabulary: names, unrecognised words.
@@ -117,8 +120,8 @@ class Library(Shelf):
 
     # grades ---------------------------------------------------------------
     def grade(self, urn: str) -> dict | None:
-        """The numbers a work's level comes from (see grade.py); {} for a text too
-        short to grade, None when it hasn't been graded yet."""
+        """The numbers a work's level comes from (see grade.py), only the version for a text
+        too short to grade; None when it hasn't been graded yet."""
         row = self.q("SELECT grade_info FROM works WHERE urn=?", (urn,)).fetchone() if self.db else None
         return grade.load(row[0]) if row and row[0] else None
 
@@ -138,10 +141,10 @@ class Library(Shelf):
                     keys.append(key)
                 yield kind, text, keys
 
-        m = grade.measure(items(), core, lang or lang_of_urn(urn)) or {}
+        m = {**(grade.measure(items(), core, lang or lang_of_urn(urn)) or {}), "v": grade.VERSION}
         if core:                            # without the dictionaries there's nothing to keep
             with self.db:
-                self.q("UPDATE works SET grade_info=? WHERE urn=?", (json.dumps(m, separators=(",", ":")), urn))
+                self.q("UPDATE works SET grade_info=? WHERE urn=?", (grade.dump(m), urn))
         return m
 
     def engine(self) -> str:
@@ -179,6 +182,30 @@ class Library(Shelf):
             self._forms[urn] = self.q("SELECT lemma_id, form_key, pos, count FROM work_forms "
                                       "WHERE urn=?", (urn,)).fetchall()
         return self._forms[urn]
+
+    def _parts(self, urn: str) -> dict[str, list[int]]:
+        """{part: the seqs of its passages} (see passages.parts_of)."""
+        if self.db is None:
+            return {}
+        rows = self.q("SELECT seq, cite FROM passages WHERE urn=? ORDER BY seq", (urn,)).fetchall()
+        return {part: [rows[i][0] for i in where] for part, where in parts_of([cite for _, cite in rows]).items()}
+
+    def parts(self, urn: str) -> list[str]:
+        """The names of a text's parts, its books usually: ["1", "2", …], or none if it isn't divided."""
+        return list(self._parts(urn))
+
+    def part_forms(self, urn: str, part: str) -> tuple[list[tuple[int, str, str, int]], set[int]]:
+        """What work_forms() gives, for one part of a text, and the seqs of the passages in it."""
+        seqs = set(self._parts(urn).get(part, ()))
+        if not seqs:
+            return [], seqs
+        morphs, forms = self.morphs(), Counter()
+        for seq, text, toks in self.q("SELECT seq, text, toks FROM passages WHERE urn=? AND seq BETWEEN ? AND ?",
+                                      (urn, min(seqs), max(seqs))):
+            if seq in seqs:
+                for start, end, lid, mid in json.loads(toks):
+                    forms[lid, match_key(text[start:end]), morphs.get(mid, ("", ""))[0]] += 1
+        return [(*key, n) for key, n in forms.items()], seqs
 
     def lookup(self, form: str) -> tuple[str, str] | None:
         """Most frequent headword for a spelling, from the frequency table."""
@@ -222,6 +249,17 @@ class Library(Shelf):
         """What's kept about places in this text is being moved: take it off the list."""
         with self.db:
             self.q("DELETE FROM meta WHERE key=?", (f"moved:{urn}",))
+
+    def rekeyed(self) -> list[tuple[str, str]]:
+        """Headwords that have changed places in the texts since they were imported (texts/mend.py), [(before, now)],
+        for what's kept about them in cards.db to follow. Until forget_rekeyed()."""
+        row = self.q("SELECT value FROM meta WHERE key = ?", (REKEYED,)).fetchone() if self.db else None
+        return [tuple(pair) for pair in json.loads(row[0])] if row else []
+
+    def forget_rekeyed(self):
+        """What's kept about those headwords has followed: that's done."""
+        with self.db:
+            self.q("DELETE FROM meta WHERE key = ?", (REKEYED,))
 
     def lines(self, urn: str) -> list[tuple[int, str, str]]:
         """[(seq, cite, text)] of a work's verse lines and paragraphs (no headings or speakers)."""

@@ -25,6 +25,7 @@ from collections import Counter, defaultdict
 
 from scriptorium.lang.greek import ACCENTS, ACUTE, APOSTROPHES, ELISION, GREEK_LETTER, WORD_RE, nfc
 from scriptorium.lang.languages import bare, match_key
+from scriptorium.lang.tis import settle
 
 MORPHEUS_URL = ("https://github.com/gcelano/LemmatizedAncientGreekXML/raw/master/"
                 "Morpheus/MorpheusUnicode.xml.zip")
@@ -43,6 +44,10 @@ SKIP_POS = {"PUNCT", "SYM", "SPACE"}
 FIXED = {"εαντε": ("ἐάν", "SCONJ"), "ηντε": ("ἐάν", "SCONJ"), "αντε": ("ἄν", "PART"),
          "καγω": ("ἐγώ", "PRON"), "καμοι": ("ἐγώ", "PRON"), "καμε": ("ἐγώ", "PRON"),
          "καμου": ("ἐγώ", "PRON"), "καν": ("ἄν", "PART")}
+# the forms of εἷς (one) that OdyCy sometimes gives a headword there isn't, εἵς
+ONE = {"ενοσ", "ενι", "ενα", "εν", "μιασ", "μια", "μιαν"}
+# δεῖ is always the present: the past is ἔδει, but the tables have δεῖ for that too, and OdyCy believes them
+DEI = "Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act"
 VOWELS = set("αεηιουω")
 # An elided word lost its last vowel; before a rough breathing π τ κ became φ θ χ
 ELIDED_VOWELS = "αεοι"
@@ -162,6 +167,8 @@ def possible_parse(morph, form: str, key: str, pos: str, feats: str) -> tuple[st
     knows every form a headword (key) has, but not which of them a sentence wants. So its
     readings of this headword are only used when none of them fits, and then the nearest
     ones to the guess are kept, with just the features those share."""
+    if key == "δεῖ" and match_key(form) == key:
+        return "VERB", DEI
     if morph is None or not morph.available or pos not in ("VERB", "AUX", "NOUN", "ADJ"):
         return pos, feats               # (its table of pronouns and articles has gaps)
     found = [(l, t) for l, t in morph.analyses(form) if t[:1] in "vtna"]
@@ -387,7 +394,10 @@ class Resolver:
     def repair(self, toks: list[tuple], text: str) -> list[tuple]:
         """toks: [(start, end, form, lemma, pos, feats)] for one chunk of text.
         Puts back together what the tokenizer split (οὐδ + ’, κἀ + γὼ, ʼ + μοῦ),
-        then checks every headword."""
+        then checks every headword, and tells τις from τίς."""
+        return settle(self._repair(toks, text), text)
+
+    def _repair(self, toks: list[tuple], text: str) -> list[tuple]:
         toks = [list(t) for t in toks]
         out: list[tuple] = []
         i, n = 0, len(toks)
@@ -474,16 +484,18 @@ class Resolver:
 
     def _resolve(self, form, lemma, pos, feats, merged):
         words = self.words
-        cap = form[:1].isupper()
+        cap = form[:1].istitle()                    # (isupper() says no to ᾍδης)
         fixed = FIXED.get(bare(form))
         if fixed:
             return (fixed[0], fixed[1], ""), "fixed"
+        if lemma == "εἵς" and bare(form) in ONE:
+            return ("εἷς", pos, feats), "fixed"
         # 1. the lemmatizer's headword is in a dictionary
         trust = not merged or self._fits_elision(form, lemma)
         if trust and words.known(lemma) and pos == "X":
             pos, feats = self._pos_for(form, lemma)
         if trust and words.known(lemma) and pos != "X":
-            if pos != "PROPN" and cap and words.is_name(lemma):
+            if cap and words.is_name(lemma):
                 return (words.name(lemma), "PROPN", feats), "name"
             return (lemma, pos, feats), "ok"
         # 2. the same word spelt differently: οὕτω(ς), accents

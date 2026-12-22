@@ -287,6 +287,54 @@ class LibraryPageTest(unittest.TestCase):
         self.page.refresh()
         self.assertFalse(self.page.banner.winfo_manager())
 
+    def wide(self, list_width: int) -> list[str]:
+        """Make the window so wide that the list is this wide; the columns it shows then, all inside it."""
+        for _ in range(12):             # (what's beside the list takes a share of the room)
+            if abs(self.tree.winfo_width() - list_width) <= 1:
+                break
+            self.root.geometry(f"{self.root.winfo_width() + list_width - self.tree.winfo_width()}x700")
+            self.settle()
+        self.assertAlmostEqual(self.tree.winfo_width(), list_width, delta=2)
+        shown = list(self.tree["displaycolumns"])
+        total = sum(self.tree.column(c, "width") for c in shown) + (self.list._arrows_w if self.list.tree_col else 0)
+        self.assertLessEqual(total, self.tree.winfo_width() + 2, "nothing is off the edge")
+        return shown
+
+    def test_a_narrow_list_leaves_columns_out_so_titles_can_be_read(self):
+        self.root.maxsize(4000, 3000)
+        every = [c[0] for c in self.list.COLUMNS]
+        for categories in (False, True):
+            if categories:
+                self.category("Greek", APOLOGY, ILIAD)
+            self.assertEqual(self.wide(1000), every)
+            self.assertEqual(self.wide(780), every[:-1], "Running text goes first")
+            self.assertEqual(self.wide(690), every[:-2], "then In cards")
+            self.assertGreaterEqual(self.tree.column("title", "width"), 170)
+            self.assertEqual(self.wide(460), ["author", "title", "level", "known"])
+            self.assertGreaterEqual(self.tree.column("title", "width"), 130)
+            self.assertEqual(self.wide(330), ["author", "title"], "next to no room")
+            self.assertGreaterEqual(self.tree.column("title", "width"), 130)
+            self.assertEqual(self.wide(1000), every, "and they come back")
+            self.assertEqual(self.tree.column("author", "width"), 215)
+
+    def test_the_panel_beside_the_list_narrows_and_still_shows_its_counts(self):
+        self.root.maxsize(4000, 3000)
+        u = self.page.details.unknown
+        for window, narrowest, widest in ((1500, 440, 440), (925, 331, 439), (700, 330, 330), (1500, 440, 440)):
+            self.root.geometry(f"{window}x700")
+            self.settle()
+            self.settle()
+            self.assertTrue(narrowest <= self.page.details.detail.winfo_width() <= widest, window)
+            self.assertLessEqual(sum(u.column(c, "width") for c in u["columns"]), u.winfo_width() + 2)
+
+    def test_the_column_its_sorted_by_stays(self):
+        self.root.maxsize(4000, 3000)
+        self.wide(1000)
+        self.list.sort_by("running")
+        self.assertIn("running", self.wide(690))
+        self.list.your_order()
+        self.assertNotIn("running", list(self.tree["displaycolumns"]))
+
     def test_an_empty_library_offers_the_starter_texts(self):
         for urn in TEXTS:
             self.lib.delete_work(urn)

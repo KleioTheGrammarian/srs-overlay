@@ -23,7 +23,8 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
 2. The build **tests itself** as a brand-new copy (`Scriptorium.exe --selftest <folder>`,
    on empty folders, without touching the registry): the welcome window, the shipped
    decks in the deck list, the manuscript list and its marks files, every page, the
-   credits window, Pillow and the manuscript window (with no network), every tool's code,
+   credits window, Pillow and the manuscript window (with no network), the offer of a newer
+   version (with a made-up one: GitHub isn't asked), every tool's code,
    and tools run in the background the way the app runs them. Its
    report and a picture of each page go in `packaging\build\selftest`. If anything fails,
    no installer is made.
@@ -33,6 +34,20 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
 To get rid of the SmartScreen warning, sign `Scriptorium.exe` and the installer with a
 code-signing certificate (Microsoft's Trusted Signing is the cheapest) before
 publishing.
+
+## Publishing a release
+
+The app tells people of a new version (`scriptorium/jobs/updates.py`) from the repository's newest release on
+GitHub, so for it to find one:
+
+- **Put the version up** in `scriptorium/version.py`. A version is newer by its number only: a second build
+  with the same number is never offered.
+- **Tag it `v` and the version** (`v1.3.3`), and **publish** the release. A draft isn't seen, and a release
+  marked as a pre-release isn't offered, which is a way to try a build without telling anyone.
+- **Attach the Windows installer.** Publishing it starts the Mac and Linux builds, which attach their own files
+  when they're done (15–30 minutes). Each kind of computer is told only once its file is there.
+
+The button opens the release's page; nothing is downloaded for anyone.
 
 ## The Mac app
 
