@@ -146,6 +146,12 @@ those.
 - **The list of manuscripts**, `resources/manuscripts`: its [README](../resources/manuscripts/README.md)
   has the format. `python -m maintenance.find_manuscripts` helps fill it in by hand and checks it;
   `python -m maintenance.harvest_manuscripts` fills it from libraries' own contents lists.
+- **The list of English translations**, `resources/translations`: its [README](../resources/translations/README.md)
+  has the format. `python -m maintenance.find_translations` makes it, by lining up every translation in the
+  collections with its original (`texts/translations.py`, as the app does) and judging by the names in both whether
+  that came out right. `maintenance/translation_numbers.py` has those that number the text otherwise, above all the
+  Old Testament. The translations themselves are Perseus's and First1KGreek's, and are downloaded when they're
+  opened (`importing/translation_tei.py`).
 - `python -m maintenance.convert_vocab_lists <folder of .txt lists> <output folder> "Deck name"` turns
   textbook-style `word : meaning` lists into card files the same way, one deck per list.
 - `python -m maintenance.voice_script` and `python -m maintenance.voice_cut` are for

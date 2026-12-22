@@ -12,6 +12,7 @@ which words your cards already cover.
 - **A reader** for Greek and Latin texts from Perseus and First1KGreek, each graded by
   how many of its words your cards cover. Click any word for its dictionary entry.
   Verse is scanned. Save passages as quotes, sort them into categories and search them.
+  Many texts open with an English translation beside them, and you can add texts of your own.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin
   Dictionary*. **Grammars**: Smyth and Allen & Greenough.
 - **MnemoType**: a typing test on passages from your texts.
@@ -64,7 +65,8 @@ full text.
 The Greek Top 1000 and Latin Top 1000 decks (`resources/decks/`), and the meanings written for the
 Greek deck (`maintenance/greek_top1000_meanings.tsv`), are under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) instead, as they're made
-from Dickinson College Commentaries' CC BY-SA lists. So is the list of manuscripts
+from Dickinson College Commentaries' CC BY-SA lists. So are the list of English translations
+(`resources/translations/translations.json`) and the list of manuscripts
 (`resources/manuscripts/manuscripts.json`); the manuscripts' pictures belong to the libraries that
 hold them, under each library's own terms, and where most of its entries say a text is in a
 manuscript comes from the libraries' own descriptions (the Vatican Library's and Heidelberg

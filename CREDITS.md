@@ -18,6 +18,7 @@ Scriptorium is free software under the GNU General Public License, version 3 or 
 | [Tcl/Tk 8.6](https://www.tcl-lang.org)<br>Built into the installed program; draws its windows. The Linux version carries Ubuntu's build of it, with the libraries it needs that a desktop may not have (Xft, Xss, and what Python was built with): their licenses, as Ubuntu gives them, are in the program folder's licenses/ubuntu. | The Tcl/Tk authors | Tcl/Tk license (BSD-style) |
 | [Pillow](https://python-pillow.github.io)<br>Built into the installed program; shows the manuscripts' pictures. Its license is in the program folder's licenses\Pillow.txt. | Jeffrey A. Clark and contributors; PIL by Fredrik Lundh and Secret Labs AB | MIT-CMU (HPND) |
 | List of manuscripts<br>Which manuscripts of a text are online, and where the text is in them (manuscripts\manuscripts.json). | The Scriptorium authors, from the libraries' own descriptions, Pinakes (IRHT–CNRS) and the editions' lists of manuscripts | CC BY-SA 4.0 |
+| List of English translations<br>Which texts have an English translation, whose it is, and which of its numbers are the original's (translations\translations.json). | The Scriptorium authors, from the files of the Perseus Digital Library and Open Greek and Latin | CC BY-SA 4.0 |
 | [Greek keyboard cheatsheet](https://github.com/unicode-org/cldr)<br>MnemoType's Keyboard cheatsheet: which keys type polytonic Greek on Windows, a Mac and Linux (lang\greek_keyboards.py). | The Scriptorium authors, from Windows' own Greek Polytonic keyboard, the GreekKeys Unicode User's Guide (Society for Classical Studies), Unicode CLDR's keyboard data and xkeyboard-config's gr(polytonic) with X11's Compose tables | Part of Scriptorium (GPL); CLDR's data: Unicode License v3; xkeyboard-config and X11: MIT |
 | [PyInstaller](https://pyinstaller.org)<br>Its launcher starts the installed program. | The PyInstaller team | GPL 2.0 with an exception for the programs it builds |
 | [Inno Setup](https://jrsoftware.org)<br>Makes the Windows installer. | Jordan Russell and Martijn Laan | Inno Setup License |
@@ -64,6 +65,7 @@ Scriptorium is free software under the GNU General Public License, version 3 or 
 
 | What | By | License |
 |---|---|---|
-| [Perseus canonical-greekLit and canonical-latinLit](https://github.com/PerseusDL) | Perseus Digital Library, Tufts University | CC BY-SA 4.0 |
-| [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek) | Open Greek and Latin | CC BY-SA 4.0 |
+| [Perseus canonical-greekLit and canonical-latinLit](https://github.com/PerseusDL)<br>The texts, and most of the English translations. A few of the Latin files don't state a license of their own; the collection's terms (CC BY-SA 4.0, unless a file says otherwise) are theirs too. The window names each translator. | Perseus Digital Library, Tufts University (https://www.perseus.tufts.edu/) | CC BY-SA 4.0 |
+| [First1KGreek](https://github.com/OpenGreekAndLatin/First1KGreek)<br>Texts, and some English translations. | Open Greek and Latin | CC BY-SA 4.0 |
+| [World English Bible](https://worldenglish.bible)<br>The translation of the New Testament's books, and, made from the Hebrew, of the Old Testament's. | Rainbow Missions, Inc.; in the Perseus Digital Library's edition | Public domain; the edition CC BY-SA 4.0 |
 | [Authors' and works' Greek names](https://www.wikidata.org) | Wikidata | CC0 |

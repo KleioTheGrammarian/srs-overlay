@@ -16,6 +16,7 @@ from scriptorium.jobs.setup import MODEL_STEPS, STEPS
 from scriptorium.lang.languages import (LANGUAGES, bare, lang_of, lang_of_urn, match_key, sort_key, word_re)
 from scriptorium.lang.parses import CASE_NAMES, case_of, describe_morph
 from scriptorium.production import checker, reading
+from scriptorium.texts import own
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.ui import dictionary_page, import_dialog, mnemotype_page
 from scriptorium.ui.language_ui import UI
@@ -67,8 +68,9 @@ class TablesTest(unittest.TestCase):
                 self.assertEqual(dictionary_page.DICT_INFO[d]["lang"], l.code)
 
     def test_every_repository_is_in_every_table(self):
-        for table in (TREES, SOURCE_LANG, SOURCE_NAMES, import_dialog.CHOICES):
+        for table in (TREES, SOURCE_LANG, import_dialog.CHOICES):
             self.assertEqual(set(table), set(SOURCES))
+        self.assertEqual(set(SOURCE_NAMES), {*SOURCES, own.SOURCE})         # the texts you add yourself have a name too
 
     def test_dictionary_entries_are_numbered_apart(self):
         firsts = [k.FIRST_ID for k in KINDS.values()]

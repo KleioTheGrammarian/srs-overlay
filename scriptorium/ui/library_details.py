@@ -10,6 +10,7 @@ from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_c
 from scriptorium.importing.sources import SOURCE_NAMES
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn
+from scriptorium.texts import own
 from scriptorium.texts.library import work_names
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import panel_width
@@ -98,7 +99,9 @@ class TextDetails:
         btns.grid(row=7, column=0, sticky="ew", pady=(int(12 * s), 0))
         FlatButton(btns, "Read", self.page.read, kind="primary").pack(side="left")
         FlatButton(btns, "Pre-read deck…", self.page.preread).pack(side="left", padx=(8, 0))
-        FlatButton(btns, "Remove", self.page.remove, kind="ghost", font=F_SMALL).pack(side="right")
+        self.remove_btn = FlatButton(btns, "Remove", self.page.remove, kind="ghost", font=F_SMALL)
+        self.remove_btn.pack(side="right")
+        self.change_btn = FlatButton(btns, "Change…", self.page.change_own, kind="ghost", font=F_SMALL)     # your own texts'
         self._bar_levels = [0] * 5
         self.colors_changed()               # the bar's colours: yours or the usual ones
         # a category selected: its own buttons in place of the text's details
@@ -140,6 +143,10 @@ class TextDetails:
             for _, n in self.leg:
                 n.config(text="")
             return
+        if own.is_own(urn):
+            self.change_btn.pack(side="right", after=self.remove_btn)
+        else:
+            self.change_btn.pack_forget()
         w, c = self.page.works[urn], self.page.covs.get(urn)
         author, title = work_names(w)
         self.d_title.config(text=title)
@@ -153,7 +160,7 @@ class TextDetails:
             self.d_why.config(text="Working out its level…" if g is None and lang_of_urn(urn) in self.page.cores else
                               ("Too short to give a level." if g is not None else ""))
         if c is None:
-            self.d_meta.config(text=f"{author} · {w['n_tokens']:,} words")
+            self.d_meta.config(text=" · ".join(filter(None, (author, f"{w['n_tokens']:,} words"))))
             self.d_running.config(text="Counting this text's words…")
             self._bar_levels = [0] * 5
             self._draw_bar()
@@ -162,8 +169,9 @@ class TextDetails:
             return
         src = SOURCE_NAMES.get(w["source"], w["source"])
         when = time.strftime("%d %b %Y", time.localtime(w["imported"])) if w["imported"] else ""
-        self.d_meta.config(text=f"{author} · {w['n_tokens']:,} words, {c.unique:,} different · {src}\n"
-                                f"{w['edition'].split(':')[-1]} · {w['engine']} · imported {when}")
+        lines = ((author, f"{w['n_tokens']:,} words, {c.unique:,} different", src),
+                 ((w["edition"] or "").split(":")[-1], w["engine"], f"imported {when}"))
+        self.d_meta.config(text="\n".join(" · ".join(filter(None, line)) for line in lines))
         self._bar_levels = list(c.unique_by_level)
         self._draw_bar()
         for lvl, n in self.leg:

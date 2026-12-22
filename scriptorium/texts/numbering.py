@@ -59,6 +59,10 @@ class Numbering:
         k = bisect.bisect_left(self.places, first, key=lambda p: p.passage)
         return k if k < len(self.places) and self.places[k].passage < end else max(k - 1, 0)
 
+    def holding(self, passage: int, at: int) -> int:
+        """The place that a letter of a passage is in: the last one that starts before it."""
+        return max(bisect.bisect_right(self.places, (passage, at), key=lambda p: (p.passage, p.at)) - 1, 0)
+
     def find(self, typed: str, here: int = 0) -> tuple[int, bool] | None:
         """The place that's meant, as its number in `places`, and whether the text has it: if it doesn't, it's the
         last one before where it would be. None if the text has nothing like it.

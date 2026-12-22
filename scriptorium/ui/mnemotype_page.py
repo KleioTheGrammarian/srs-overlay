@@ -300,7 +300,7 @@ class MnemoTypePage:
 
     def _fill_choices(self):
         self.choices = self._works()
-        self.pick.configure(values=[" — ".join(work_names(w)) for w in self.choices])
+        self.pick.configure(values=[" — ".join(filter(None, work_names(w))) for w in self.choices])
 
     # ------------------------------------------------------------ starting a test
     def new_random(self):

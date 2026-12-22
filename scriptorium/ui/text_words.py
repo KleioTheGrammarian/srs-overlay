@@ -215,5 +215,5 @@ class TextWords:
         page = next((a, b) for a, b in self.pages if a <= i < b)
         sent, at, cite, _ = sentence_around(self.passages, i, info["start"], n, page, self.sections)
         sent, _ = shorten(sent, [(at, at + n)])
-        label = f"{self.author_name}, {self.title_name} {cite}".strip()
+        label = ", ".join(filter(None, (self.author_name, f"{self.title_name} {cite}".strip())))
         return sent, label

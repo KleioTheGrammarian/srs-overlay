@@ -206,4 +206,4 @@ def load_catalog(lib: "LibraryWriter") -> dict:
     return {r[0]: dict(zip(cols, r)) for r in lib.db.execute(f"SELECT {', '.join(cols)} FROM catalog")}
 
 
-SOURCE_NAMES = {"greekLit": "Perseus", "first1k": "First1KGreek", "latinLit": "Perseus (Latin)"}
+SOURCE_NAMES = {"greekLit": "Perseus", "first1k": "First1KGreek", "latinLit": "Perseus (Latin)", "own": "Your own text"}

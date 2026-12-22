@@ -21,11 +21,13 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [The reader](#the-reader)
   - [Saved quotes](#saved-quotes)
   - [Texts and grammars](#texts-and-grammars)
+  - [Translations](#translations)
   - [Manuscripts](#manuscripts)
   - [Cutouts: manuscript writing on your cards](#cutouts-manuscript-writing-on-your-cards)
   - [Scansion](#scansion)
   - [Words and forms](#words-and-forms)
   - [Importing texts](#importing-texts)
+  - [Your own texts](#your-own-texts)
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
@@ -485,9 +487,10 @@ goes on to the next, and the reader remembers it:
   choose a page from the page list, to see the whole page again. The tick is remembered.
 - `←`/`→` or PgUp/PgDn turn pages, `Ctrl +`/`Ctrl −` change the text size.
   The reader remembers your page in each text. In a narrow window the header leaves out the
-  level, the author, the number of pages and the A− A+ buttons.
-- **Manuscript** (only for texts that have one online) opens the text in a manuscript,
-  beside the reader: see below.
+  level, the author, the number of pages and the A− A+ buttons, then shortens what its other buttons say
+  (**Transl.**, **MS**).
+- **Translation** (only for texts that have one) opens an English translation beside the reader, and
+  **Manuscript** (only for texts that have one online) opens the text in a manuscript: see below.
 
 ### Saved quotes
 
@@ -565,6 +568,32 @@ cites still has the other links.
 
 It goes by word forms, so it's a list of places to look at and not a list of certain
 examples.
+
+### Translations
+
+821 of the 2,173 texts in the catalog have an English translation in the same collections the texts come from, among
+them 18 of the 20 starter texts (all but Nepos and Pliny's *Letters*). For those, the reader's **Translation** button
+opens it in a window beside the reader. The first time, it's downloaded (usually well under 200 KB; the largest, 9 MB); after that it's in the
+data folder and opens without the network.
+
+- It **goes with the reader**: turn a page and it scrolls to where that page starts, click a word and it lights up the
+  passage with that word in it. So does going to a line.
+- The line under the text says what's lit up. Many translations aren't divided as finely as the original (Caesar's only
+  by chapters, the plays every few lines, Ovid's into long stretches), and then it says so: *11.650 is somewhere in this
+  passage. It translates 11.592–748, and isn't divided more finely.* The window scrolls to about where it should be.
+  When the translation leaves the place out, or doesn't mark it, it says that too.
+- The small numbers are the original's, where the two line up.
+- The box at the top chooses between a text's translations, if it has more than one, and Scriptorium remembers which you
+  chose. `A−` `A+` (or `Ctrl +`/`Ctrl −`) change the size of the text; `Esc` closes the window.
+- Under it are the translator, the publisher and the year, the collection it's from and its licence.
+
+Three quarters are from between 1850 and 1930, and the rest are nearly all later: good for checking what a sentence
+means, not always for how it's built. A translation can also be of another edition of the text, so a line can be missing, or be somewhere else.
+The Old Testament's is the World English Bible, which is made from the Hebrew: the Septuagint often says something else,
+and where it numbers the chapters otherwise (the Psalms, Jeremiah, Proverbs) Scriptorium goes by its numbers.
+
+The list was made by lining up every translation in the collections with its original, and leaving out those that
+didn't match: see [its README](../resources/translations/README.md).
 
 ### Manuscripts
 
@@ -756,6 +785,25 @@ contents lists of the Vatican Library's Greek and Latin manuscripts (with Heidel
 University Library's for the Palatine ones), up to 8 manuscripts a text. How much of the
 text a found manuscript has is the contents list's word for it, not yet checked. The
 reader's **Manuscript** button shows them (see [Manuscripts](#manuscripts)).
+
+### Your own texts
+
+**Add your own text…**, in the Import texts window, puts in a text that isn't in the catalog: a passage from your
+textbook, an inscription, something you wrote. Paste it, or **Open a file…** (`.txt`). Give it a title and, if you like,
+an author; Scriptorium guesses the language and whether it's prose or verse, and you can say otherwise. **Add to the
+library** imports it as any other text, so its words get their headwords, its level and cards work, and so do the
+grammar and, for verse, the scansion.
+
+**Numbers.** Greek and Latin texts have no digits of their own, so a number in the text is taken for a chapter, a
+section or a line: `[1] 1 Gallia est… 2 Hi omnes…`, `1.1`, `17a`, or a number at the end of every fifth line. If there
+are none, the paragraphs (or, in verse, the lines) are numbered from 1. In prose, an empty line starts a new
+paragraph. A line that starts with `#` is a heading, and so is one in capitals or one like *Liber II* or *Book 2*. Where
+the numbers start again at 1, a new book starts. The line under the box says what will come of it before you add it: *12 sections,
+640 words, numbered 1.1–1.12 as in the text.*
+
+In the Library, **Change…** opens the text again to correct it, and imports it anew. **Remove** takes it out for good,
+as it can't be downloaded again. What you pasted is kept with your cards in `cards.db`, so it's in your
+[backups](#backups).
 
 ### Lemmatizers (matching each word to its headword)
 
@@ -952,11 +1000,12 @@ the same version are the same to it.
 The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or
 uninstalling it never touches. Run from the sources, everything is in the **`data`**
 folder next to the program (Settings → *Open data folder* opens either):
-`cards.db` (your cards, settings, headword choices and saved quotes), `library.db` (imported texts,
+`cards.db` (your cards, settings, headword choices, saved quotes and the texts you added yourself), `library.db` (imported texts,
 levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries, Whitaker's
 Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus
 forms), all SQLite, plus
-`backups\`, `sources\` (downloaded files the tools build from) and `manuscript_cache\`
+`backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English translations you've
+opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\`
 (manuscript pages kept for reading offline; Settings clears it). Errors are logged to
 `error.log`. Keep the `data` folder when you update or move the program. Set
 `SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two
@@ -979,7 +1028,8 @@ To go back to a copy:
 3. Copy the backup you want out of `backups` into the data folder, and name the copy `cards.db`.
 4. Start Scriptorium.
 
-Your texts aren't in these copies, as they can be downloaded again. When a new version has to change something in
+The texts from the catalog aren't in these copies, as they can be downloaded again. The ones you added yourself are: if
+`library.db` is ever lost, they're still listed in **Import texts…**, to tick and import again. When a new version has to change something in
 `library.db`, it copies the whole file to `backups` first, once: the first one to do so was the version that put right
 the headwords of texts already in the library (τις and τίς, εἷς, and names without their capital), and its copy is
 `library.db.before-headwords.bak`. You can delete that when you're happy with how your texts look.

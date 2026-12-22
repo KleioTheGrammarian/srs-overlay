@@ -46,6 +46,10 @@ CREDITS = [
          "(IRHT–CNRS) and the editions' lists of manuscripts", "CC BY-SA 4.0", "",
          "Which manuscripts of a text are online, and where the text is in them "
          "(manuscripts\\manuscripts.json)."),
+        ("List of English translations", "The Scriptorium authors, from the files of the Perseus Digital Library and "
+         "Open Greek and Latin", "CC BY-SA 4.0", "",
+         "Which texts have an English translation, whose it is, and which of its numbers are the original's "
+         "(translations\\translations.json)."),
         ("Greek keyboard cheatsheet", "The Scriptorium authors, from Windows' own Greek Polytonic keyboard, the "
          "GreekKeys Unicode User's Guide (Society for Classical Studies), Unicode CLDR's keyboard data and "
          "xkeyboard-config's gr(polytonic) with X11's Compose tables", "Part of Scriptorium (GPL); CLDR's data: "
@@ -135,10 +139,16 @@ CREDITS = [
          "(manuscripts\\manuscripts.json); each entry quotes the heading it came from."),
     ]),
     ("Texts: downloaded when you import them", [
-        ("Perseus canonical-greekLit and canonical-latinLit", "Perseus Digital Library, Tufts University",
-         "CC BY-SA 4.0", "https://github.com/PerseusDL", ""),
+        ("Perseus canonical-greekLit and canonical-latinLit", "Perseus Digital Library, Tufts University "
+         "(https://www.perseus.tufts.edu/)", "CC BY-SA 4.0", "https://github.com/PerseusDL",
+         "The texts, and most of the English translations. A few of the Latin files don't state a license of their "
+         "own; the collection's terms (CC BY-SA 4.0, unless a file says otherwise) are theirs too. The window names "
+         "each translator."),
         ("First1KGreek", "Open Greek and Latin", "CC BY-SA 4.0",
-         "https://github.com/OpenGreekAndLatin/First1KGreek", ""),
+         "https://github.com/OpenGreekAndLatin/First1KGreek", "Texts, and some English translations."),
+        ("World English Bible", "Rainbow Missions, Inc.; in the Perseus Digital Library's edition", "Public domain; "
+         "the edition CC BY-SA 4.0", "https://worldenglish.bible", "The translation of the New Testament's books, and, made from "
+         "the Hebrew, of the Old Testament's."),
         ("Authors' and works' Greek names", "Wikidata", "CC0", "https://www.wikidata.org", ""),
     ]),
 ]

@@ -25,7 +25,7 @@ from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, match_key
 from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, describe_morph, word_classes
 from scriptorium.manuscripts import catalogue as manuscripts
-from scriptorium.texts import old_copies
+from scriptorium.texts import old_copies, translations
 from scriptorium.texts.moves import moves, page_now
 from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
@@ -79,7 +79,7 @@ class Reader(TextWords):
         self._said_until = 0.0              # how long what say() said stays at the bottom
 
         top = self.top = tk.Toplevel(app.root, bg=BG)
-        top.title(f"{self.author_name}, {self.title_name}")
+        top.title(", ".join(filter(None, (self.author_name, self.title_name))))
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.columnconfigure(0, weight=1)
         top.rowconfigure(3, weight=1)
@@ -131,6 +131,8 @@ class Reader(TextWords):
         self.line_box.new_text()
         self.panel.grammar.new_text()
         self.show_page(self.page)
+        if w := self._beside("translation_window"):
+            w.new_text()
 
     def _check_copy(self):
         """Say over the text if an older version of the importer left something out of this copy of it, and offer to
@@ -172,16 +174,26 @@ class Reader(TextWords):
         self.level_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL)
         self.level_lbl.bind("<Enter>", lambda e: self.status.config(text=told))
         for w in (self.title_lbl, self.author_lbl):         # (they may be cut short, or left out)
-            w.bind("<Enter>", lambda e: self.status.config(text=f"{self.title_name}, {self.author_name}. {told}"))
+            w.bind("<Enter>", lambda e: self.status.config(text=", ".join(filter(None, (self.title_name, self.author_name)))
+                                                                      + f". {told}"))
         right = tk.Frame(bar, bg=BG)
         right.pack(side="right", padx=(14, 0))      # when there isn't room for all, the title is what's cut short
         self.title_lbl.pack(side="left")
         bar.bind("<Configure>", lambda e: self._fit_header())
         self.preread_btn = FlatButton(right, "Pre-read this page…", self.preread_page, font=F_SMALL, pady=4)
         self.preread_btn.pack(side="right", padx=(10, 0))
+        self.tr_btn = self.ms_btn = None
+        its = translations.shared().of(self.urn)
+        if its:                       # only for texts with an English translation
+            tr_btn = self.tr_btn = FlatButton(right, "Translation", self.open_translation, kind="ghost", font=F_SMALL, pady=4)
+            tr_btn.pack(side="right", padx=(10, 0))
+            who = its[0].name() + (f" and {len(its) - 1} more" if len(its) > 1 else "")
+            tr_btn.bind("<Enter>", lambda e: (tr_btn.config(bg=tr_btn._hover), self.status.config(
+                text=f"See an English translation beside the reader; it goes with your pages, and to the word you click: "
+                     f"{who}.")), add=False)
         mss = manuscripts.shared().of(self.urn)
         if mss:                       # only for texts with a manuscript online
-            ms_btn = FlatButton(right, "Manuscript", self.open_manuscript, kind="ghost", font=F_SMALL, pady=4)
+            ms_btn = self.ms_btn = FlatButton(right, "Manuscript", self.open_manuscript, kind="ghost", font=F_SMALL, pady=4)
             ms_btn.pack(side="right", padx=(10, 0))
             names = ", ".join(m["name"] for m in mss[:3]) + (" and more" if len(mss) > 3 else "")
             ms_btn.bind("<Enter>", lambda e: (ms_btn.config(bg=ms_btn._hover), self.status.config(
@@ -207,12 +219,22 @@ class Reader(TextWords):
         self.loc.bind("<<ComboboxSelected>>", lambda e: self.show_page(self.loc.current()))
         FlatButton(nav, "▶", lambda: self.turn(1), padx=10, pady=3).pack(side="left")
         self.page_lbl = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL, anchor="w")
-        self._color_btn_text()
-        self._scan_btn_text()
+        self._fit_header()
+
+    def _name_buttons(self, less: int):
+        """Name the header's buttons: in full (0), or with less, then even less of what they say."""
+        pre = "Pre-read…" if less else f"Pre-read {self.PAGE}…"
+        self.preread_btn.config(text=pre)
+        self.color_btn.config(text="Colours" if less > 1 else f"Colours: {COLOR_MODES[self.color_mode]}")
+        self.scan_btn.config(text="Scansion" if less > 1 else "Scansion: on" if self.scansion_on else "Scansion: off")
+        for button, name, short in ((self.ms_btn, "Manuscript", "MS"), (self.tr_btn, "Translation", "Transl.")):
+            if button is not None:
+                button.config(text=short if less > 2 else name)
 
     def _fit_header(self):
         """Leave out of the header what a narrow window hasn't room for: the level, the author, then the number of
-        pages and A− A+ (Ctrl + and − do the same), and last what it is that Pre-read reads."""
+        pages and A− A+ (Ctrl + and − do the same), and last some of what its buttons say."""
+        self._name_buttons(0)
         if self.head.winfo_width() < 100:                   # it isn't showing yet
             return
 
@@ -224,8 +246,8 @@ class Reader(TextWords):
         always = [w for w in self.nav.master.pack_slaves() + self.nav.pack_slaves() if w not in (self.nav, *optional)]
         title, after = self.title_lbl.winfo_reqwidth(), self.title_lbl
         short = min(title, int(120 * self.s))
-        for text in (f"Pre-read {self.PAGE}…", "Pre-read…"):
-            self.preread_btn.config(text=text)
+        for less in range(4):
+            self._name_buttons(less)
             room = self.head.winfo_width() - 2 * int(str(self.head.cget("padx"))) - sum(map(needs, always)) - 32
             if room >= short:
                 break
@@ -412,9 +434,10 @@ class Reader(TextWords):
             if remember:
                 self.saved_page = n
                 self.lib.set_position(self.urn, n)
-            ms = getattr(self.app, "manuscript_window", None)
-            if ms is not None and ms.urn == self.urn:
+            if ms := self._beside("manuscript_window"):
                 ms.follow()                         # its manuscript turns too
+        if (changed or place is not None) and (tr := self._beside("translation_window")):
+            tr.follow()
         if changed or self.alone != before:
             self.text.yview_moveto(0)
             if self.panel.side_tab == "grammar" and self.panel.grammar.info is None:
@@ -704,6 +727,8 @@ class Reader(TextWords):
         self.sel = self.spans[k][2]
         self._mark("selw", k)
         self.panel.show_word(self.sel)
+        if tr := self._beside("translation_window"):
+            tr.follow()
 
     def go_to_citation(self, cite):
         """Turn to what a grammar quotes from this text, or to the place it names."""
@@ -924,14 +949,10 @@ class Reader(TextWords):
         """Show the scansion over verse, or hide it. It's remembered."""
         self.scansion_on = not self.scansion_on
         self.app.store.set_setting("reader_scansion", "1" if self.scansion_on else "0")
-        self._scan_btn_text()
+        self._fit_header()
         y = self.text.yview()[0]
         self.render()
         self.text.yview_moveto(y)
-
-    def _scan_btn_text(self):
-        self.scan_btn.config(text="Scansion: on" if self.scansion_on else "Scansion: off")
-        self._fit_header()
 
     def toggle_colors(self):
         """Colour words by the next thing: how well you know them, their case, their part of speech, nothing. It's
@@ -939,7 +960,7 @@ class Reader(TextWords):
         modes = list(COLOR_MODES)
         self.color_mode = modes[(modes.index(self.color_mode) + 1) % len(modes)]
         self.app.store.set_setting("reader_colors", self.color_mode)
-        self._color_btn_text()
+        self._fit_header()
         self._show_legend()
         self._configure_text()
 
@@ -964,10 +985,6 @@ class Reader(TextWords):
             dot.config(fg=self.pos_colors[c])
         self._configure_text()
 
-    def _color_btn_text(self):
-        self.color_btn.config(text=f"Colours: {COLOR_MODES[self.color_mode]}")
-        self._fit_header()
-
     def _nav_key(self, e, d):
         if isinstance(e.widget, (tk.Entry, ttk.Combobox)):
             return
@@ -988,18 +1005,36 @@ class Reader(TextWords):
         a = self.pages[self.page][0] if self.pages else 0
         return starts[a] if a < len(starts) else self.places[3]
 
+    def here(self) -> tuple[int, bool]:
+        """Where you are, as a number in the text's places (line_box.numbering), and whether that's what you chose: a word,
+        or a line gone to, and not just the top of the page."""
+        numbering = self.line_box.numbering
+        if self.sel and self.find(self.sel["pidx"], self.sel["start"]) is not None:
+            return numbering.holding(self.sel["pidx"], self.sel["start"]), True
+        return self.line_box.here(), self.line_box.last is not None
+
+    def _beside(self, window: str):
+        """The manuscript_window or translation_window that's open for this text, if one is."""
+        w = getattr(self.app, window, None)
+        return w if w is not None and w.urn == self.urn and w.top.winfo_exists() else None
+
+    def open_translation(self):
+        """Open this text's English translation beside it."""
+        from scriptorium.ui.translation_window import TranslationWindow
+        TranslationWindow.show(self.app, self.urn, near=self.top)
+
     def open_manuscript(self):
         """Open this text's manuscript beside it."""
         from scriptorium.ui.manuscript_window import ManuscriptWindow
         ManuscriptWindow.show(self.app, self.urn, near=self.top)
 
     def close(self):
-        """Close the window, remember the page, and close this text's manuscript if it's open."""
+        """Close the window, remember the page, and close this text's manuscript and translation if they're open."""
         self.lib.set_position(self.urn, self.saved_page)
         self.app.readers.pop(self.urn, None)
-        ms = getattr(self.app, "manuscript_window", None)
-        if ms is not None and ms.urn == self.urn and ms.top.winfo_exists():
-            ms.close()                  # its manuscript goes with it
+        for name in ("manuscript_window", "translation_window"):
+            if w := self._beside(name):
+                w.close()                   # they go with it
         self.top.destroy()
 
 

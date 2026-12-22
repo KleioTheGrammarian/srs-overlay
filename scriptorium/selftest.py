@@ -6,7 +6,7 @@ the app with its windows invisible, checks the welcome window comes up, shows ev
 page, a saved quote, the credits, the Find in texts window (for a card, and for a grammar's section) and
 the manuscript window (with no network: a text it has no manuscript of), checks Pillow
 shows pictures, websites' certificates can be checked (on a Mac, with the ones the app carries) and the
-manuscript list and its marks files came along, makes sure every
+manuscript list and its marks files, and the list of English translations, came along, makes sure every
 tool's code is in the build, runs three tools the way the app
 does (in the background, reading what they print), and writes report.json and a
 picture of each page into <folder>. Given folders that have the dictionaries and OdyCy or
@@ -134,6 +134,9 @@ def _run(out, report, check):
     check(len(mss) > 0 and not mss.error and mss.marked() > 0,
           f"the manuscript list is in the build ({len(mss)} texts, {mss.marked()} marks files"
           f"{'; ' + mss.error if mss.error else ''})")
+    from scriptorium.texts import translations
+    english = translations.shared()
+    check(len(english) > 0, f"the list of English translations is in the build ({len(english)} texts)")
     if shown:
         _capture(shown[0].top, os.path.join(out, "welcome.png"), pump)
         shown[0].close()

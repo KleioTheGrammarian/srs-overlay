@@ -11,7 +11,7 @@ from tkinter import messagebox
 from scriptorium.jobs.models import can_read_again, check_models, model_ok
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
-from scriptorium.texts import old_copies
+from scriptorium.texts import old_copies, own
 from scriptorium.texts.library import work_names
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.library_cutouts import CutoutsTab
@@ -19,6 +19,7 @@ from scriptorium.ui.language_ui import UI
 from scriptorium.ui.library_details import TextDetails
 from scriptorium.ui.library_list import TextList
 from scriptorium.ui.library_quotes import QuotesTab
+from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
                                   TEXT_DIM, Chip, FlatButton, ui_semibold)
 
@@ -356,16 +357,37 @@ class LibraryPage:
         if self.selected not in self.works:
             return
         w = self.works[self.selected]
-        if not messagebox.askyesno("Remove text", f"Remove {work_names(w)[1]} from the library? Your cards "
-                                   "stay as they are; you can import the text again later.",
+        after = ("Your cards stay as they are, but this is a text you added yourself, so it can't be downloaded again: "
+                 "you'd need to have it somewhere else." if own.is_own(self.selected) else
+                 "Your cards stay as they are; you can import the text again later.")
+        if not messagebox.askyesno("Remove text", f"Remove {work_names(w)[1]} from the library? {after}",
                                    parent=self.frame):
             return
-        r = self.app.readers.pop(self.selected, None)
-        if r:
-            r.top.destroy()
-        self.app.library.delete_work(self.selected)
+        self._take_out(self.selected)
+        if own.is_own(self.selected):
+            own.OwnTexts(self.app.store).remove(self.selected)
         self.selected = None
         self.refresh()
+
+    def _take_out(self, urn: str):
+        r = self.app.readers.pop(urn, None)
+        if r:
+            r.top.destroy()
+        self.app.library.delete_work(urn)
+
+    def change_own(self):
+        """Open the chosen text, one of your own, to be changed; then it's imported again."""
+        text = own.OwnTexts(self.app.store).get(self.selected or "")
+        if text is None:
+            return
+
+        def done(new: own.OwnText):
+            if new.urn != text.urn:                 # it's in the other language now: another text
+                self._take_out(text.urn)
+            self.open_import(urns=[new.urn])
+            self.app.import_dialog.import_own(new)
+
+        OwnTextDialog(self.app, self.mgr.top, self.app.store.languages(), done, text)
 
     def colors_changed(self):
         """Your reader colours were changed in Settings."""

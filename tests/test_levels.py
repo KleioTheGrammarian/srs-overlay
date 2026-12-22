@@ -7,7 +7,9 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest import mock
 
+from scriptorium.core.store import Store
 from scriptorium.lang import grade
+from scriptorium.texts.own import OwnTexts
 from scriptorium.ui import import_dialog
 
 GREEK, LATIN, SHORT = "urn:cts:greekLit:tlg0085.tlg001", "urn:cts:latinLit:phi0917.phi001", "urn:cts:latinLit:phi1.phi2"
@@ -36,7 +38,10 @@ class CatalogTest(unittest.TestCase):
     def setUp(self):
         self.dialog = d = object.__new__(import_dialog.ImportDialog)
         self.rows = {GREEK: None, LATIN: OLD, SHORT: "{}"}
-        d.app = NS(library=NS(db=True, works=lambda: [], q=self.q), lexicon=NS(available_for=lambda lang: True))
+        store = Store(":memory:")
+        self.addCleanup(store.db.close)
+        OwnTexts(store).save("la", "", "A text of your own", "Gallia est omnis divisa.", False)     # has no part in this
+        d.app = NS(library=NS(db=True, works=lambda: [], q=self.q), lexicon=NS(available_for=lambda lang: True), store=store)
         d.langs, d.picked, d.top, d.only_picked = ["grc", "la"], set(), None, False
         d.tree = NS(exists=lambda urn: False, get_children=lambda: list(self.rows))
         d.go, d.status = NS(config=lambda **k: None), NS(config=lambda text: setattr(self, "status", text))

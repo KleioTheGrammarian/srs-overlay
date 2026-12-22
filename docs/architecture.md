@@ -9,7 +9,7 @@ importing texts, runs in a separate process, so the windows never wait for it.
 
     Scriptorium.pyw        starts the app; with --tool, one of its tools
     scriptorium/           the program
-    resources/             what ships with it: the decks, the list of manuscripts
+    resources/             what ships with it: the decks, the lists of manuscripts and of translations
     tests/                 the tests; they need nothing installed
     maintenance/           what makes resources/, the code reference and a voice; the app never runs it
     packaging/             the Windows installer, the Mac app (docs/mac.md) and the Linux one (docs/linux.md)
@@ -22,12 +22,12 @@ Inside `scriptorium/`:
 |---|---|---|
 | `lang/` | The languages: spelling, forms, metre, how hard a text is | nothing else |
 | `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test | `lang`, `texts` |
-| `texts/` | The library: its tables, dictionaries, passages, citations, finding words | `lang`, `core` |
+| `texts/` | The library: its tables, dictionaries, passages, citations, finding words, lining up a translation | `lang`, `core` |
 | `grammar/` | Smyth and Allen & Greenough, and their links with your texts | `lang`, `texts` |
 | `speech/` | How Greek sounded: spelling into sounds, and which vowels are long. Nothing in the app uses it yet | `lang`, `texts` |
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
-| `importing/` | A text from download to `library.db` | `lang`, `texts`, `production` |
+| `importing/` | A text from download, or from what you pasted, to `library.db`; reading a translation's file | `lang`, `texts`, `production` |
 | `tools/` | The programs run in the background: each has a `main()` | `lang`, `texts`, `grammar`, `importing` |
 | `jobs/` | Starting those programs from the app, setting a language up, and asking GitHub for a newer version | `lang` |
 | `ui/` | Every window and page | all of the above but `tools` |
@@ -70,6 +70,12 @@ texts, call `app.changed()`, which redraws what's showing.
   categories, your order, sorting and folding, with `library_drag.py` (dragging) and `library_categories.py`
   (the menus). Each shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a
   database: `texts/library.py` is one, `texts/quotes.py` and `texts/cutouts.py` others.
+- **Translations**: `translation_window.py` (the window, and the thread that downloads and lines up).
+  `importing/translation_tei.py` reads the file into blocks of text and marks (where the original's 1.5 starts), and
+  `texts/translations.py` finds for any place in the original where it is in those. The reader tells this window and
+  the manuscripts' where it is (`follow()`).
+- **Your own texts**: `own_text_dialog.py`, from Import texts. `importing/plain.py` finds the numbers in a pasted text,
+  for the window and for the importer; `texts/own.py` keeps it in `cards.db`.
 - **Manuscripts**: `manuscript_window.py` (the window, and the thread that fetches pictures), with
   `manuscript_cut.py` (Cut out: the box, its bar, saving, and outlining a cutout opened from the Library).
 - **Pictures on cards**: a card's side can show a cutout (`card_pictures` in `cards.db`) and an image of

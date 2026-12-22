@@ -13,9 +13,11 @@ from scriptorium.jobs.tools import ImportJob
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of_urn, sort_key
 from scriptorium.manuscripts import catalogue as manuscripts
+from scriptorium.texts import own
 from scriptorium.texts.library import group_of, work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
+from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.theme import (BG, F_SMALL, F_UI, MONO_FAMILY, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton,
                                   entry, ui_font, ui_semibold)
 
@@ -50,6 +52,8 @@ class ImportDialog:
         heading = (f"Re-read {len(urns)} text{'s' if len(urns) != 1 else ''}" if urns else "Import texts")
         self.heading = tk.Label(top, text=heading, bg=BG, fg=TEXT, font=ui_semibold(14), anchor="w")
         self.heading.grid(row=0, column=0, sticky="ew")
+        self.own_btn = FlatButton(top, "Add your own text…", self.add_own, font=F_SMALL, pady=4)
+        self.own_btn.grid(row=0, column=0, sticky="e")
         tk.Label(top, text="; ".join(UI[l].sources for l in langs) + ". Each text is downloaded from GitHub and "
                            "every word is matched to its dictionary headword. Levels run from 1 (easiest) to "
                            "10 (hardest): pick a level to browse texts of about the same difficulty. "
@@ -196,6 +200,12 @@ class ImportDialog:
                 self.catalog, names = [], {}
             for c in self.catalog:
                 c["author_grc"] = c["author_grc"] or names.get(group_of(c["urn"]), "")
+        # your own are listed too: one that isn't in the library (the import was stopped, or the library was made anew)
+        # can be ticked like the rest
+        for t in own.OwnTexts(self.app.store).all():
+            if t.lang in self.langs:
+                self.catalog.append({"urn": t.urn, "author": t.author, "title": t.title, "source": own.SOURCE,
+                                     "size": 0, "author_grc": "", "title_grc": "", "grade_info": None})
         # texts being re-read are listed even without a catalog
         known = {c["urn"] for c in self.catalog}
         for urn in sorted(self.picked - known):
@@ -214,6 +224,8 @@ class ImportDialog:
             c["graded"], c["level"] = m is not None, grade.level(m)
             c["old"] = sample is not None and grade.stale(sample)      # the catalog's is from an older version
             c["to_grade"] = sample is None or c["old"]
+            if c["source"] == own.SOURCE:                       # (graded when it's imported)
+                c["graded"], c["to_grade"] = True, False
             c["shown_author"], c["shown_title"] = work_names(c)
             c["search"] = " ".join([c["shown_author"], c["shown_title"], c["urn"]]).lower()
             c["search_bare"] = bare(c["search"])
@@ -222,7 +234,7 @@ class ImportDialog:
     def _fill(self):
         t = self.tree
         t.delete(*t.get_children())
-        if not self.catalog:
+        if not self.n_catalog and not (self.only_picked and self.catalog):
             self.no_catalog.place(relx=0.5, rely=0.25, anchor="n")
         else:
             self.no_catalog.place_forget()
@@ -359,9 +371,16 @@ class ImportDialog:
             self.stop_btn.pack_forget()
             self.go.pack(side="right")
 
-    def _run(self, args):
+    def _run(self, args, files=()):
+        """Run the import tool. files: what was written down for it, to be deleted when it's done."""
+        def tidy():
+            for path in files:
+                if os.path.exists(path):
+                    os.remove(path)
+
         if getattr(self.app, "import_job", None):
-            self._say("An import is already running.")
+            self._say("An import is already running. When it's finished, click Import.")
+            tidy()
             return
         self._running(True)
 
@@ -378,6 +397,7 @@ class ImportDialog:
                     self._update_levels()
 
         def done(code):
+            tidy()
             if self.top.winfo_exists():
                 self._running(False)
                 self._say("Finished." if code == 0 else why[0] or f"Stopped (exit code {code}).")
@@ -394,6 +414,7 @@ class ImportDialog:
             ImportJob(self.app, args, line, done)
         except OSError as e:
             self._running(False)
+            tidy()
             self._say(f"Couldn't start the import: {e}")
 
     def start(self):
@@ -401,11 +422,36 @@ class ImportDialog:
         if not self.picked:
             self.status.config(text="Tick some works first.")
             return
-        fd, path = tempfile.mkstemp(prefix="scriptorium-works-", suffix=".txt")
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write("\n".join(sorted(self.picked)))
+
+        def write(suffix: str, text: str) -> str:
+            fd, path = tempfile.mkstemp(prefix="scriptorium-works-", suffix=suffix)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+            files.append(path)
+            return path
+
+        files, args = [], []
+        works = sorted(u for u in self.picked if not own.is_own(u))
+        mine = [t for t in own.OwnTexts(self.app.store).all() if t.urn in self.picked]
+        if works:
+            args += ["--works-file", write(".txt", "\n".join(works))]
+        if mine:
+            args += ["--own", write(".json", own.dump(mine))]
         self._say(f"Importing {len(self.picked)} text{'s' if len(self.picked) != 1 else ''}…")
-        self._run(["--works-file", path])
+        self._run(args, files)
+
+    def add_own(self):
+        """Open the window for adding a text of your own."""
+        OwnTextDialog(self.app, self.top, self.langs, self.import_own)
+
+    def import_own(self, text: own.OwnText):
+        """Import a text of your own, once it's been added or changed."""
+        if not self.top.winfo_exists():
+            return
+        self.picked = {text.urn}
+        self._load()
+        self._fill()
+        self.start()
 
     def fetch_catalog(self):
         """Download the list of works again."""

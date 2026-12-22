@@ -12,6 +12,7 @@ stored in library.db, which the app reads.
     python -m scriptorium.tools.build_library --catalog                 list every work in the three repositories
     python -m scriptorium.tools.build_library --works-file urns.txt     import the works listed in a file
     python -m scriptorium.tools.build_library --grade-catalog           give every work in the catalog a level
+    python -m scriptorium.tools.build_library --own texts.json          import texts of your own (the app writes the file)
 
 Lemmatizer for Greek: OdyCy (spaCy model grc_odycy_joint_sm) if it can be
 imported, which reads words in their sentence; otherwise a frequency lookup
@@ -45,11 +46,13 @@ from scriptorium import paths
 from scriptorium.importing.download import log
 from scriptorium.importing.importers import IMPORTERS, Importer
 from scriptorium.importing.levels import grade_catalog, grade_work
+from scriptorium.importing.plain import read_plain
 from scriptorium.importing.sources import STARTERS, build_catalog, from_github, from_repo, load_catalog
 from scriptorium.importing.tei import parse_tei
 from scriptorium.importing.writer import LibraryWriter
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn, word_re
+from scriptorium.texts import own
 
 
 def main():
@@ -59,6 +62,7 @@ def main():
     ap.add_argument("--starter-latin", action="store_true", help="import the 10 Latin starter works")
     ap.add_argument("--works", nargs="*", default=[], help="work URNs to download and import")
     ap.add_argument("--works-file", help="file with one work URN per line")
+    ap.add_argument("--own", metavar="FILE", help="import texts of your own: the app writes them down in this file")
     ap.add_argument("--catalog", action="store_true", help="list every work in the three repositories")
     ap.add_argument("--grade-catalog", action="store_true", help="give every work in the catalog a level, "
                                                                 "if it has none or an older version's")
@@ -82,7 +86,7 @@ def main():
         langs = {x.strip() for x in args.langs.split(",")}
         grade_catalog(lib, {lang: i for lang, i in importers.items() if lang in langs}, redo=args.regrade)
     if (args.catalog or args.grade_catalog) and not (args.starter or args.starter_latin or args.works
-                                                      or args.works_file or args.repo):
+                                                      or args.works_file or args.repo or args.own):
         return
     urns = (STARTERS["grc"] if args.starter else []) + (STARTERS["la"] if args.starter_latin else []) + args.works
     if args.works_file:
@@ -96,11 +100,15 @@ def main():
 
     catalog = load_catalog(lib)
 
-    def keep(urn: str, text: tuple | None = None):
+    def keep(urn: str, text: tuple | own.OwnText | None = None):
         """Import one text, from GitHub if it isn't given. One that fails is passed over, unless the
         library can't be written."""
+        importer = importers[lang_of_urn(urn)]
         try:
-            import_text(importers[lang_of_urn(urn)], urn, *(text or from_github(urn, catalog)))
+            if isinstance(text, own.OwnText):
+                import_own(importer, text)
+            else:
+                import_text(importer, urn, *(text or from_github(urn, catalog)))
         except sqlite3.Error as e:
             cant_save(lib, urn, e)
         except Exception as e:  # noqa: BLE001
@@ -110,6 +118,12 @@ def main():
         if wanted(urn):
             log(f"[{n}/{len(urns)}] Fetching {urn}…")
             keep(urn)
+    if args.own:
+        with open(args.own, encoding="utf-8") as f:
+            mine = own.load(f.read())
+        for text in mine:
+            log(f"Reading {text.title}…")
+            keep(text.urn, text)
     for urn, *text in from_repo(args.repo) if args.repo else []:
         if wanted(urn):
             keep(urn, text)
@@ -119,17 +133,32 @@ def main():
 
 
 def import_text(importer: Importer, urn: str, meta: dict, edition: str, source: str, xml: bytes) -> None:
-    """Read a text's XML, find its words' headwords, give it a level and put it in the library."""
+    """Read a text's XML and put it in the library."""
     t0 = time.time()
-    lang = importer.lang
     marks: dict[int, list[tuple[int, str]]] = {}
-    passages = parse_tei(xml, lang=lang, sections=marks)
+    passages = parse_tei(xml, lang=importer.lang, sections=marks)
     if not passages:
-        log(f"  {urn}: no {LANG_NAMES[lang]} text found, skipped")
+        log(f"  {urn}: no {LANG_NAMES[importer.lang]} text found, skipped")
         return
-    engine = importer.engine
     meta = dict(meta)
     importer.name(meta, urn, xml)
+    save(importer, urn, meta, edition, source, passages, marks, t0)
+
+
+def import_own(importer: Importer, text: own.OwnText) -> None:
+    """Read a text of your own and put it in the library."""
+    t0 = time.time()
+    passages, marks, _ = read_plain(text.text, importer.lang, text.verse)
+    if not passages:
+        log(f"  {text.title}: no {LANG_NAMES[importer.lang]} text found, skipped")
+        return
+    save(importer, text.urn, {"author": text.author, "title": text.title}, "", own.SOURCE, passages, marks, t0)
+
+
+def save(importer: Importer, urn: str, meta: dict, edition: str, source: str, passages: list, marks: dict,
+         t0: float) -> None:
+    """Find the headwords of a text's words, give it a level and put it in the library. t0: when it was begun."""
+    lang, engine = importer.lang, importer.engine
     toks = importer.lemmatize(passages)
     if importer.core:
         meta["grade_info"] = grade.dump(grade_work(passages, toks, importer.core, lang))
@@ -139,7 +168,7 @@ def import_text(importer: Importer, urn: str, meta: dict, edition: str, source: 
                 for t in pt if words.fullmatch(t[2]) and t[4] not in ("PROPN", "PUNCT", "SYM")
                 and (t[4] == "X" or not importer.known(t[3])))
     note = f", {unrec:,} not in the dictionaries" if importer.ready else ""
-    log(f"  {meta['author']}, {meta['title']}: {n:,} words{note}, {len(passages):,} passages "
+    log(f"  {', '.join(filter(None, (meta['author'], meta['title'])))}: {n:,} words{note}, {len(passages):,} passages "
         f"({time.time() - t0:.0f}s)")
 
 

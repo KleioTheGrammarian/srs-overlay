@@ -120,6 +120,11 @@ CREATE INDEX IF NOT EXISTS card_pictures_cutout ON card_pictures(cutout);
 -- an image of your own on a side of a card, one at most on each, besides any cutout (ui/pictures.py makes it)
 CREATE TABLE IF NOT EXISTS card_images (
     card_id INTEGER NOT NULL, side TEXT NOT NULL, image BLOB NOT NULL, PRIMARY KEY (card_id, side));
+-- texts of your own, as you pasted them (texts/own.py). The library has them as it has the others, but these can't be
+-- downloaded again
+CREATE TABLE IF NOT EXISTS own_texts (
+    urn TEXT PRIMARY KEY, author TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, verse INTEGER NOT NULL,
+    created REAL NOT NULL, changed REAL NOT NULL);
 """
 
 DEFAULT_SETTINGS = {
@@ -158,6 +163,9 @@ DEFAULT_SETTINGS = {
     "reader_scansion": "1",     # mark long and short syllables over verse
     "reader_alone": "0",        # 1 = show only the line or section gone to, not the rest of its page
     "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere
+    "translation_window": "",   # and the translation window
+    "translation_font": "13",   # its text size (points)
+    "translation_picked": "",   # the translation you chose of a text that has several: JSON, {urn: its file}
     "reading_deck": "",         # last deck words were added to from the reader
     "words_engine": "",         # lemmatizer the cached card words were worked out with
     "words_version": "",            # vocab.WORDS_VERSION the cards' words were worked out with
