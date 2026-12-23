@@ -11,10 +11,10 @@ from unittest import mock
 from scriptorium.core.vocab import lemma_unit
 from scriptorium.importing import translation_tei
 from scriptorium.lang.languages import match_key
-from scriptorium.texts import translations
+from scriptorium.texts import in_translation, translations
 from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.sentences import Sentences
-from scriptorium.ui import quote_words, sentences_page
+from scriptorium.ui import quote_words, sentence_answers, sentences_page
 from scriptorium.ui.theme import apply_ttk_style
 from tests import test_places_window
 from tests.test_concordance import make_library
@@ -196,8 +196,48 @@ class SentencesTest(WindowTest):
         self.assertEqual([m.mine for m in self.app.my_translations.all()], ["The word is good at speaking."])
         page.next()
         self.assertEqual((page.answers.text.get("1.0", "end-1c"), page.box.get("1.0", "end-1c")), ("", ""))
+        page.back()
         page.compare()                                  # it's only read once
+        self.wait(lambda: "Translated by" in self.answers(page), "the translation never comes")
         self.assertEqual(self.downloads, ["rep-eng"])
+
+    def marked(self, page) -> str:
+        """The part of the published translation that's marked as the sentence's."""
+        t = page.answers.text
+        its = t.tag_ranges("yours")
+        return "".join(t.get(a, b) for a, b in zip(its[::2], its[1::2]))
+
+    def test_your_sentences_part_of_the_translation_is_marked(self):
+        page = self.make()
+        page.choose_new(0)
+        self.settled(page)
+        if "Σωκράτης" not in self.shown(page):
+            page.next()
+        self.assertEqual(self.shown(page), "καὶ λόγον ἔχει ὁ Σωκράτης.")
+        page.compare()
+        self.wait(lambda: "Translated by" in self.answers(page), "the translation never comes")
+        self.assertEqual(self.marked(page), "And Socrates has a word.")
+        self.assertIn("This translates all of 327a. The marked part is your sentence, as near as the app can tell.",
+                      self.answers(page))
+        with mock.patch.object(in_translation, "LIKELY", 2):            # it can't tell
+            page.compare()
+            self.wait(lambda: "can't tell" in self.answers(page), "it never says so")
+        self.assertEqual(self.marked(page), "")
+        self.assertIn("The app can't tell which part is your sentence. It should be in its first half.", self.answers(page))
+
+    def test_a_long_passage_is_scrolled_to_your_sentence(self):
+        before = " ".join(f"The word speaks well, number {n}." for n in range(80))
+        page = self.make()
+        page.compare()
+        self.wait(lambda: "Translated by" in self.answers(page), "the translation never comes")
+        page.frame.pack_propagate(False)
+        page.answers._fill([sentence_answers.HEAD, (before, ("p", "around")), (" And he has one.\n", ("p", "yours"))])
+        self.root.update()
+        t = page.answers.text
+        page.answers._go_to_yours()
+        self.root.update()
+        self.assertTrue(t.bbox("yours.first"))
+        self.assertGreater(t.yview()[0], 0)
 
     def test_a_translation_that_cant_be_had(self):
         self.entries = [translations.Listed(PLATO, "greekLit", "rep-eng", "Nobody", "")]

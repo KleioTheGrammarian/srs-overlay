@@ -15,11 +15,14 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest import mock
 
+from scriptorium.core.reading import ReadingLog
 from scriptorium.core.store import Store
 from scriptorium.core.vocab import Vocab
 from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.dictionaries import Lexicon
+from scriptorium.texts.finished import Finished
 from scriptorium.texts.library import Library
+from scriptorium.texts.notes import Notes
 from scriptorium.texts.quotes import Quotes
 from scriptorium.ui import library_categories, library_page, library_shelf
 from tests.test_concordance import make_library
@@ -74,7 +77,8 @@ class LibraryPageTest(unittest.TestCase):
         self.opened = []
         self.app = NS(root=self.root, scale=1.0, dir=tmp.name, store=self.store, library=self.lib, lexicon=lexicon,
                       vocab=Vocab(self.store, self.lib, lexicon), quotes=Quotes(self.store),
-                      cutouts=Cutouts(self.store), readers={},
+                      cutouts=Cutouts(self.store), notes=Notes(self.store), finished=Finished(self.store),
+                      reading=ReadingLog(self.store), readers={},
                       setup=None, import_job=None,
                       model_ok={"grc": False, "la": False}, manuscript_window=None, changed=lambda: None,
                       open_reader=self.opened.append)
@@ -218,7 +222,8 @@ class LibraryPageTest(unittest.TestCase):
     def test_a_text_s_menu(self):
         plato = self.category("Plato")
         items = self.right_click(REPUBLIC)
-        self.assertEqual(list(items), ["Read", "Pre-read deck…", "Move to category", "Move up", "Remove from library…"])
+        self.assertEqual(list(items), ["Read", "Pre-read deck…", "What you've finished…", "Move to category", "Move up",
+                                       "Remove from library…"])
         items["Read"]()
         self.assertEqual(self.opened, [REPUBLIC])
         items["Move to category"].items["     Plato"]()
@@ -318,8 +323,9 @@ class LibraryPageTest(unittest.TestCase):
             if categories:
                 self.category("Greek", APOLOGY, ILIAD)
             self.assertEqual(self.wide(1000), every)
-            self.assertEqual(self.wide(780), every[:-1], "Running text goes first")
-            self.assertEqual(self.wide(690), every[:-2], "then In cards")
+            self.assertEqual(self.wide(850), [c for c in every if c != "running"], "Running text goes first")
+            self.assertEqual(self.wide(770), [c for c in every if c not in ("running", "cards")], "then In cards")
+            self.assertEqual(self.wide(690), ["author", "title", "level", "known", "finished"], "then Words")
             self.assertGreaterEqual(self.tree.column("title", "width"), 170)
             self.assertEqual(self.wide(460), ["author", "title", "level", "known"])
             self.assertGreaterEqual(self.tree.column("title", "width"), 130)

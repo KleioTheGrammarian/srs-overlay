@@ -194,6 +194,10 @@ class Library(Shelf):
         """The names of a text's parts, its books usually: ["1", "2", …], or none if it isn't divided."""
         return list(self._parts(urn))
 
+    def part_spans(self, urn: str) -> dict[str, tuple[int, int]]:
+        """The first passage and the last of each of a text's parts: {"1": (0, 611), …}."""
+        return {name: (its[0], its[-1]) for name, its in self._parts(urn).items()}
+
     def part_forms(self, urn: str, part: str) -> tuple[list[tuple[int, str, str, int]], set[int]]:
         """What work_forms() gives, for one part of a text, and the seqs of the passages in it."""
         seqs = set(self._parts(urn).get(part, ()))
@@ -270,6 +274,17 @@ class Library(Shelf):
             return []
         return [(seq, cite or "", text) for seq, cite, text in self.q(
             "SELECT seq, cite, text FROM passages WHERE urn=? AND kind IN ('l', 'p') ORDER BY seq", (urn,))]
+
+    def sizes(self, urn: str) -> list[int]:
+        """How many letters each of a text's passages has: none for headings and speakers' names."""
+        return [] if self.db is None else [n for n, in self.q(
+            "SELECT CASE WHEN kind IN ('l', 'p') THEN LENGTH(text) ELSE 0 END FROM passages WHERE urn=? ORDER BY seq",
+            (urn,))]
+
+    def cites(self, urn: str) -> list[str]:
+        """The number of each of a text's passages, or "" for one with none."""
+        return [] if self.db is None else [c or "" for c, in self.q(
+            "SELECT cite FROM passages WHERE urn=? ORDER BY seq", (urn,))]
 
     def position(self, urn: str) -> int:
         """The page you were last on in a text, counted from 0."""

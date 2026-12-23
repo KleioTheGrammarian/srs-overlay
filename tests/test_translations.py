@@ -62,6 +62,13 @@ class Reading(unittest.TestCase):
         t = parse_translation(tei('<p>The end. <milestone unit="section" n="2"/></p><p>The start.</p>'))
         self.assertEqual(t.marks, [((("section", "2"),), 1, 0)])
 
+    def test_words_run_together_where_a_part_starts(self):
+        t = parse_translation(tei('<p>To be safe.<milestone unit="section" n="2"/>When Pel<milestone unit="page" n="3"/>eus '
+                                  'came.<milestone unit="para"/>Then<milestone unit="line" n="4"/>he “<milestone '
+                                  'unit="section" n="5"/>spoke”<milestone unit="section" n="6"/>.</p>'))
+        self.assertEqual(t.blocks, [Block("p", "To be safe. When Peleus came. Then he “spoke”.")])
+        self.assertEqual([t.blocks[0].text[m.at:][:4] for m in t.marks], ["When", "he “", "spok", "."])
+
     def test_a_plays_songs_arent_its_numbers(self):
         t = parse_translation(tei(div("strophe", 1, "<p>O light</p>") + div("episode", 1, "<p>Come out</p>")))
         self.assertEqual((len(t.blocks), t.marks), (2, []))

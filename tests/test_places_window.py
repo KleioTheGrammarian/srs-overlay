@@ -12,12 +12,15 @@ import tkinter as tk
 import unittest
 from types import SimpleNamespace
 
+from scriptorium.core.reading import ReadingLog
 from scriptorium.core.store import Store
 from scriptorium.core.vocab import Vocab, lemma_unit
 from scriptorium.lang.languages import match_key
 from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.dictionaries import Lexicon
+from scriptorium.texts.finished import Finished
 from scriptorium.texts.library import Library
+from scriptorium.texts.notes import Notes
 from scriptorium.ui import cards_page, manager, places_window, reader
 from scriptorium.ui.places_window import PlacesWindow
 from tests.test_concordance import make_library
@@ -39,7 +42,8 @@ class App:
             make_library(os.path.join(folder, "library.db"), texts, [])
         self.library = Library(os.path.join(folder, "library.db"))
         self.store = Store(os.path.join(folder, "cards.db"))
-        self.cutouts = Cutouts(self.store)
+        self.cutouts, self.notes, self.finished = Cutouts(self.store), Notes(self.store), Finished(self.store)
+        self.reading = ReadingLog(self.store)
         self.lexicon = Lexicon(os.path.join(folder, "lexicon.db"))      # no dictionaries
         self.vocab = Vocab(self.store, self.library, self.lexicon)
         self.readers = {}
@@ -49,6 +53,12 @@ class App:
 
     def changed(self):
         self.store.version += 1
+
+    def notes_changed(self, by=None):
+        self.told = getattr(self, "told", []) + ["notes"]
+
+    def reading_changed(self, by=None):
+        self.told = getattr(self, "told", []) + ["reading"]
 
     def open_reader(self, urn):
         self.opened.append(urn)

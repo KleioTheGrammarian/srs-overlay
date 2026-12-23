@@ -201,9 +201,12 @@ language_ui.UI[CODE] = language_ui.LanguageUI(**{
 for _d, _title in RunicDictionaries.DICTS.items():
     dictionary_page.DICT_INFO[_d] = {"lang": CODE, "title": _title, "by": "", "about": "", "credit": ""}
 
+from scriptorium.core.reading import ReadingLog                                                           # noqa: E402
 from scriptorium.core.store import Store                                                                  # noqa: E402
 from scriptorium.texts.cutouts import Cutouts                                                             # noqa: E402
+from scriptorium.texts.finished import Finished                                                           # noqa: E402
 from scriptorium.texts.library import Library                                                             # noqa: E402
+from scriptorium.texts.notes import Notes                                                                 # noqa: E402
 from scriptorium.texts.quotes import Quotes                                                               # noqa: E402
 from scriptorium.ui import (grammar_page, library_page, places_window, production_page, reader,            # noqa: E402
                             settings_page, setup_window)
@@ -371,6 +374,8 @@ class AppTest(unittest.TestCase):
         app = NS(root=root, scale=1.0, sizes=[100], size=100, dir=self.tmp.name, store=self.store,
                  library=self.lib, lexicon=self.lex,
                  vocab=self.vocab, quotes=Quotes(self.store), cutouts=Cutouts(self.store), readers={}, setup=None,
+                 notes=Notes(self.store), finished=Finished(self.store), reading=ReadingLog(self.store),
+                 notes_changed=lambda by=None: None, reading_changed=lambda by=None: None,
                  import_job=None, model_ok=dict.fromkeys(LANGUAGES, False), manuscript_window=None, update_said="",
                  changed=lambda: None, open_reader=lambda urn: None, log_text=lambda text: None, bindings={},
                  hotkeys_failed=[], newer=None)

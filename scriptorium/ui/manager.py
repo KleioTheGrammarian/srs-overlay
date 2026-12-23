@@ -466,6 +466,8 @@ class Manager:
             page.quotes.focus_search()
         elif self.page == "library" and page.tab == "cutouts":
             page.cutouts.focus_search()
+        elif self.page == "library" and page.tab == "notes":
+            page.notes.focus_search()
         elif self.page == "practice":
             return                          # (nothing to search, and you may be typing in it)
         else:
@@ -474,6 +476,13 @@ class Manager:
     def refresh_page(self):
         """Have the page that's showing bring itself up to date."""
         self.pages[self.page].refresh()
+
+    def reading_changed(self, by=None):
+        """Something was read or marked as finished: show it, if a page that tells it is showing (and it wasn't done
+        there: `by`). The others look when they're opened."""
+        page = self.pages[self.page]
+        if self.page in ("library", "stats") and page is not by:
+            page.reading_changed()
 
     def refresh(self):
         """Bring everything in the window up to date: the buttons, the decks and the page that's showing."""

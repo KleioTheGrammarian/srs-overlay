@@ -6,9 +6,10 @@ when you're done, focus goes back to the app you were in. A side of a card
 can have a picture cut out of a manuscript and an image of your own
 (card_pictures.SideView).
 
-A card can be shown as a sentence with its word missing (App.gap_for). In a
-review you started yourself, there can be a box to type the answer in
-(Settings); one that popped up by itself never has it.
+A card can be shown as a sentence with its word missing (App.gap_for): what
+the word means stays behind a button till you ask, so the sentence is tried
+first. In a review you started yourself, there can be a box to type the answer
+in (Settings); one that popped up by itself never has it.
 """
 from __future__ import annotations
 
@@ -53,6 +54,7 @@ class Overlay:
         self.typing = False                 # there's a box to type the answer in
         self.suggested: int | None = None   # the rating that what you typed comes to
         self.gaps: dict[int, tuple] = {}    # the sentences shown since it came up: {card's id: (Gap or None, clue)}
+        self.meaning_shown = False          # you've asked what this card's missing word means
 
         win = self.win = tk.Toplevel(app.root, bg=BG)
         win.overrideredirect(True)
@@ -91,7 +93,9 @@ class Overlay:
                                   anchor="w", wraplength=self.width - 2 * pad)
         self.front_side = SideView(app, body, self.front_lbl, BG, *room)
         self.front_side.frame.pack(fill="x", pady=(int(10 * s), int(12 * s)))
-        # under a sentence with a gap: what the word means, and then where the sentence is from
+        # under a sentence with a gap: a button for what the word means, that, and then where the sentence is from
+        self.clue_btn = FlatButton(body, "Show the meaning", self.show_meaning, font=F_SMALL, padx=int(10 * s),
+                                   pady=int(4 * s))
         self.clue_lbl = tk.Label(body, bg=BG, fg=TEXT_DIM, font=ui_font(11), justify="left", anchor="w",
                                  wraplength=self.width - 2 * pad)
         self.answer_box = entry(body)
@@ -170,7 +174,7 @@ class Overlay:
 
     def _show_card(self):
         c = self.card = self.cards[self.index]
-        self.revealed, self.suggested = False, None
+        self.revealed, self.suggested, self.meaning_shown = False, None, False
         self.deck_lbl.config(text=deck_label(c.deck))
         self.progress_lbl.config(text=f"{self.index + 1} of {len(self.cards)}"
                                  if len(self.cards) > 1 else "")
@@ -234,7 +238,7 @@ class Overlay:
         gap, _ = self._gap(self.card)
         if gap is not None:
             self.front_lbl.config(text=gap.quote.text)
-            self.clue_lbl.config(text=gap.place, font=F_SMALL, fg=MUTED)
+            self._under_sentence(gap.place, F_SMALL, MUTED)
         self.show_hint()
         if struggling(self.card):
             self.stuck_btn.pack(side="right", before=self.hint_lbl)
@@ -265,6 +269,27 @@ class Overlay:
             self.own_hint_lbl.config(text=f"Your hint: {self.card.hint}")
             self.own_hint_lbl.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)))
             self._layout()
+
+    def show_meaning(self):
+        """Show what the word that's missing from the sentence means."""
+        gap, clue = self._gap(self.card) if self.card else (None, "")
+        if gap is None or self.revealed or self.meaning_shown:
+            return
+        self.meaning_shown = True
+        self._under_sentence(clue, ui_font(11), TEXT_DIM)
+        self._default_hint()
+        self._layout()
+
+    def _under_sentence(self, text: str, font, color: str):
+        """Say something under a sentence with a gap, in place of the button."""
+        self.clue_btn.pack_forget()
+        self.clue_lbl.config(text=text, font=font, fg=color)
+        self.clue_lbl.pack(fill="x", after=self.front_side.frame, pady=(0, int(12 * self.s)))
+
+    def _hides_meaning(self) -> bool:
+        """Whether there's a meaning to ask for."""
+        return (self.card is not None and not self.revealed and not self.meaning_shown
+                and self._gap(self.card)[0] is not None)
 
     def _help(self):
         if self.card:
@@ -354,7 +379,11 @@ class Overlay:
         k = e.keysym
         if k.startswith("KP_"):
             k = k[3:]
-        if self.asks() and self.answer_box.focus_get() is self.answer_box and k not in ("Return", "Enter", "Escape"):
+        typed = self.asks() and self.answer_box.focus_get() is self.answer_box
+        if k.lower() in ("m", "greek_mu") and (shortcut_held(e) or not typed):          # (M's place with a Greek layout)
+            self.show_meaning()
+            return
+        if typed and k not in ("Return", "Enter", "Escape"):
             return                          # it's being typed
         if self.suggested and k in ("Return", "Enter"):
             self.rate(self.suggested)
@@ -408,13 +437,16 @@ class Overlay:
         gap, clue = self._gap(card)
         self.front_lbl.config(font=F_CARD if gap is None else F_SENTENCE)
         self.clue_lbl.pack_forget()
+        self.clue_btn.pack_forget()
         if gap is None:
             self.front_side.show(card.front, pics.get("front"), imgs.get("front"))
             self.back_side.show(card.back, pics.get("back"), imgs.get("back"))
             return
         self.front_side.show(gap.text, None)
-        self.clue_lbl.config(text=clue, font=ui_font(11), fg=TEXT_DIM)
-        self.clue_lbl.pack(fill="x", after=self.front_side.frame, pady=(0, int(12 * self.s)))
+        if self.meaning_shown:
+            self._under_sentence(clue, ui_font(11), TEXT_DIM)
+        else:
+            self.clue_btn.pack(anchor="w", after=self.front_side.frame, pady=(0, int(12 * self.s)))
         self.back_side.show(f"{gap.word}\n{card.front}\n{card.back}", pics.get("back"), imgs.get("back"))
 
     def _hover(self, chip, r, on):
@@ -451,13 +483,14 @@ class Overlay:
 
     def _default_hint(self):
         if self.engaged and self.asks():
-            text = "Type the answer, then Enter  ·  Esc closes"
+            meaning = f"{CTRL}+M shows the meaning  ·  " if self._hides_meaning() else ""
+            text = f"Type the answer, then Enter  ·  {meaning}Esc closes"
         elif self.engaged and self.suggested:
             text = f"Enter gives {self.suggested}, or press another number  ·  Esc closes"
         elif self.engaged:
             undo = f"{CTRL}+Z undoes the last one  ·  " if self.app.last_answer() else ""
             text = (f"1–9, 0 = 10  ·  {undo}Esc closes" if self.revealed
-                    else "Space shows the answer  ·  Esc closes")
+                    else f"Space shows the answer  ·  {'M the meaning  ·  ' if self._hides_meaning() else ''}Esc closes")
         elif self.revealed and self.card and self.card.practice:
             text = f"Practice: your answer won't change when it's due ({self._due_text()})"
         elif self.revealed:

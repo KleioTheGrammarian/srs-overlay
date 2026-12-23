@@ -7,8 +7,10 @@ form (ἐστί, tulit) as a word of its own, or choose its headword when the
 lemmatizer got it wrong. Words whose headword no dictionary has are underlined
 and left out of the counts.
 
-Drag over some of the text and right-click it to save it as a quote (texts/quotes.py),
-which goes on the Library page's Saved Quotes tab (library_quotes.py).
+Drag over some of the text and right-click it to highlight it or write a note on it (reader_notes.py), or to save it as
+a quote (texts/quotes.py), which goes on the Library page's Saved Quotes tab (library_quotes.py).
+
+The time on each page goes in the reading log, and what's finished is marked at the end of it (reader_progress.py).
 """
 from __future__ import annotations
 
@@ -37,6 +39,8 @@ from scriptorium.ui.line_box import LineBox
 from scriptorium.ui.find_bar import FOUND, FOUND_NOW, FindBar
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
+from scriptorium.ui.reader_notes import ReaderNotes
+from scriptorium.ui.reader_progress import Progress
 from scriptorium.ui.scansion_strips import ScansionStrips
 from scriptorium.ui.text_words import TextWords, word_at
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SELECT_BG, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
@@ -78,6 +82,8 @@ class Reader(TextWords):
         self.shown: dict[tuple[int, int], int] = {}     # where each passage and section on it starts (see where)
         self.alone: list[tuple[int, int, int]] | None = None    # what's shown, if it isn't the page (LineBox.alone)
         self.hover_k: int | None = None
+        self.notes = ReaderNotes(self)
+        self.progress = Progress(self)
         self._stamp = None
         self._said_until = 0.0              # how long what say() said stays at the bottom
 
@@ -91,10 +97,11 @@ class Reader(TextWords):
         self._build_legend()
         self._build_old_bar()
         self._build_body()
-        self.find_bar = FindBar(self, top, row=4, column=0, sticky="ew")
+        self.notes.make_box(top, row=4, column=0, sticky="ew", pady=(0, int(1 * s)))
+        self.find_bar = FindBar(self, top, row=5, column=0, sticky="ew")
         self.status = tk.Label(top, bg=SURFACE, fg=TEXT_DIM, font=F_UI, anchor="w",
                                padx=int(16 * s), pady=int(6 * s))
-        self.status.grid(row=5, column=0, sticky="ew")
+        self.status.grid(row=6, column=0, sticky="ew")
         self._hinted = None                 # the hint, while that's what it says
         self.status.bind("<Configure>", lambda e: self.hint() if self.status.cget("text") == self._hinted else None)
         self.hint()
@@ -108,6 +115,7 @@ class Reader(TextWords):
         bind_shortcut(top, "<Control-minus>", lambda e: self.zoom(-1))
         bind_shortcut(top, "<Control-g>", lambda e: self.line_box.box.focus_set())
         bind_shortcut(top, "<Control-f>", lambda e: (self.find_bar.open(), "break")[1])
+        bind_shortcut(top, "<Control-p>", lambda e: (self.reading_sheet(), "break")[1])
         bind_shortcut(top, "<Control-w>", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.clear_selection())
 
@@ -117,6 +125,7 @@ class Reader(TextWords):
         style_window(top)
         self.show_page(self.page)
         self._check_copy()
+        self.progress.start()
         bring_forward(top)
 
     def _set_out(self):
@@ -129,12 +138,15 @@ class Reader(TextWords):
     def _read_again(self):
         """The text was imported again while it was open: show it as it is now, at the same place."""
         self.clear_selection()
+        self.progress.leave()
         before, page, saved = self.passages, self.page, self.saved_page
         self.read()
         runs = moves(before, self.passages)
         self.page, self.saved_page = (page_now(before, self.passages, runs, n) for n in (page, saved))
         self._set_out()
-        self.loc.config(values=self.labels)
+        self.notes.reload()
+        self.progress.new_text()
+        self.name_pages()
         self.line_box.new_text()
         self.find_bar.new_text()
         self.panel.grammar.new_text()
@@ -222,7 +234,7 @@ class Reader(TextWords):
         self.line_box.box.pack(side="left", padx=(0, 8))
         self.line_box.tick.pack(side="left", padx=(0, 12))
         FlatButton(nav, "◀", lambda: self.turn(-1), padx=10, pady=3).pack(side="left")
-        self.loc = ttk.Combobox(nav, values=self.labels, state="readonly", width=15, font=F_UI)
+        self.loc = ttk.Combobox(nav, values=self.progress.names(), state="readonly", width=15, font=F_UI)
         self.loc.pack(side="left", padx=6)
         self.loc.bind("<<ComboboxSelected>>", lambda e: self.show_page(self.loc.current()))
         FlatButton(nav, "▶", lambda: self.turn(1), padx=10, pady=3).pack(side="left")
@@ -418,6 +430,8 @@ class Reader(TextWords):
         t.tag_configure("lscan", spacing1=0)
         # the newline ending a strip's row is set tiny, so the row is as tall as the strip
         t.tag_configure("scanrow", font=ui_font(2), spacing1=int(size * 0.75 * s), spacing3=0)
+        self.notes.set_colors()                             # your highlights: under everything that comes and goes
+        t.tag_configure("page_end", lmargin1=self.progress.margin(), spacing1=int(size * 0.8 * s), spacing3=int(20 * s))
         t.tag_configure("glow", selectforeground="")        # the line gone to (line_box.py): under the next three
         t.tag_configure("found", background=FOUND)          # what Ctrl+F found (find_bar.py)
         t.tag_configure("found_now", background=FOUND_NOW, foreground=TEXT)
@@ -435,6 +449,8 @@ class Reader(TextWords):
             return
         n = max(0, min(n, len(self.pages) - 1))
         changed, before = n != self.page, self.alone
+        if changed:
+            self.progress.leave(going_on=remember and n == self.page + 1)
         self.page = n
         if changed or before or place is not None:
             self.line_box.moved(place)
@@ -457,6 +473,12 @@ class Reader(TextWords):
             if self.panel.side_tab == "grammar" and self.panel.grammar.info is None:
                 self.panel.grammar.show(None)             # what's quoted from this page
 
+    def name_pages(self):
+        """Fill the list of pages again: what they are, and which are finished."""
+        self.loc.config(values=self.progress.names())
+        if self.pages:
+            self.loc.current(self.page)
+
     def turn(self, d: int):
         """Turn a page, forward (1) or back (-1); or when only one line or section is showing, go to the next one."""
         if self.alone:
@@ -478,7 +500,7 @@ class Reader(TextWords):
 
     def render(self):
         """Draw the page, or the one line or section that's to be shown of it: the text, each word coloured by its
-        level, citations, and the scansion if it's on. The chosen word stays chosen."""
+        level, citations, your highlights, and the scansion if it's on. The chosen word stays chosen."""
         self.vocab.refresh()
         self.alone = self.line_box.alone()
         self._name_what_shows()
@@ -587,7 +609,9 @@ class Reader(TextWords):
             if marks:                     # the next paragraph's cite shows only if it's another
                 prev_parts = with_section(cite, marks[-1][1]).split(".")
         t.configure(state="disabled")
+        self.progress.show_end()
         self._legend()
+        self.notes.paint()
         self.find_bar.mark()
         if self.sel:
             k = self.find(self.sel["pidx"], self.sel["start"])
@@ -717,6 +741,8 @@ class Reader(TextWords):
         section = self.panel.grammar.pointer(info)
         if section:
             bits.append(section)
+        if note := self.notes.about(info):
+            bits.insert(1, note)
         self.status.config(text="   ·   ".join(bits))
 
     def hint(self):
@@ -725,7 +751,7 @@ class Reader(TextWords):
         big = self.lex.part(self.lang)
         keys = f"go to the next {self.PAGE.split()[-1]}" if self.alone else "turn pages"
         says = ["Click a word for its dictionary entry", f"right-click for {big.DICTS[big.BIG]}, cards and more",
-                "drag over text and right-click it to save a quote", f"←/→ {keys}",
+                "drag over text and right-click it to highlight it, write a note or save a quote", f"←/→ {keys}",
                 f"{CTRL}+F finds words", "Ctrl +/− text size"]
         room = self.status.winfo_width() - 2 * int(str(self.status.cget("padx")))
         font = tkfont.Font(root=self.status, font=self.status.cget("font"))
@@ -756,6 +782,9 @@ class Reader(TextWords):
         self.sel = self.spans[k][2]
         self._mark("selw", k)
         self.panel.show_word(self.sel)
+        if self.notes.follow(self.sel):         # (the box under the text has opened: the word mustn't be behind it)
+            self.text.update_idletasks()
+            self.text.see(f"1.0+{self.spans[k][0]}c")
         if tr := self._beside("translation_window"):
             tr.follow()
 
@@ -823,6 +852,7 @@ class Reader(TextWords):
         self.sel = None
         self._mark("selw", None)
         self.panel.show_word(None)
+        self.notes.follow(None)
 
     # ------------------------------------------------------------ quotes
     def _offset(self, index) -> int:
@@ -927,8 +957,12 @@ class Reader(TextWords):
         if k is None and part is None:
             return
         m = menu(self.top)
-        if part is not None and len(part.text.split()) > 1:
+        several = part if part is not None and len(part.text.split()) > 1 else None
+        if several is not None:
             self._quote_menu(m, part)
+            m.add_separator()
+            self.notes.add_to_menu(m, part, self.spans[k][2] if k is not None else None)
+            m.add_command(label="Reading sheet…", command=self.reading_sheet)
             if k is not None:
                 m.add_separator()
             part = None
@@ -941,6 +975,9 @@ class Reader(TextWords):
             if lemma:
                 m.add_command(label=f"Find every form of {lemma} in this text",
                               command=lambda: self.find_bar.open(lemma, every=True))
+            if several is None:
+                m.add_separator()
+                self.notes.add_to_menu(m, part, self.sel)
         if part is not None:                # one word (double-clicked): its own menu comes first
             m.add_separator()
             self._quote_menu(m, part)
@@ -1039,7 +1076,7 @@ class Reader(TextWords):
         self._configure_text()
 
     def _nav_key(self, e, d):
-        if isinstance(e.widget, (tk.Entry, ttk.Combobox)):
+        if isinstance(e.widget, (tk.Entry, ttk.Combobox)) or e.widget is self.notes.box.text:
             return
         self.turn(d)
         return "break"
@@ -1081,8 +1118,15 @@ class Reader(TextWords):
         from scriptorium.ui.manuscript_window import ManuscriptWindow
         ManuscriptWindow.show(self.app, self.urn, near=self.top)
 
+    def reading_sheet(self):
+        """Make a sheet of the page to print, or of the text that's selected."""
+        from scriptorium.ui.reading_sheet import SheetDialog
+        return SheetDialog(self)
+
     def close(self):
         """Close the window, remember the page, and close this text's manuscript and translation if they're open."""
+        self.notes.box.close()
+        self.progress.stop()
         self.lib.set_position(self.urn, self.saved_page)
         self.app.readers.pop(self.urn, None)
         for name in ("manuscript_window", "translation_window"):

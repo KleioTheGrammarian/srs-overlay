@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import tkinter as tk
+from tkinter import font as tkfont
 
 from scriptorium.core.look import pick
 from scriptorium.ui.theme import BG, F_SMALL, LINE, MUTED, SURFACE, TEXT
@@ -52,16 +53,17 @@ class BarChart(tk.Canvas):
         w, h = self.winfo_width(), self.winfo_height()
         if w < 20 or not self.bars:
             return
-        left, right, top, bottom = 34 * s, 6 * s, 10 * s, 22 * s
-        pw, ph = w - left - right, h - top - bottom
         top_val = _nice_max(max(v for _, v, _, _ in self.bars))
+        widest = tkfont.Font(root=self, font=F_SMALL).measure(f"{top_val:,.0f}")
+        left, right, top, bottom = max(34 * s, widest + 8 * s), 6 * s, 10 * s, 22 * s
+        pw, ph = w - left - right, h - top - bottom
         base = top + ph
 
         for frac in (0, 0.5, 1):
             y = base - ph * frac
             self.create_line(left, y, w - right, y, fill=LINE if frac else BASELINE)
             val = top_val * frac
-            txt = f"{val:g}" if val == int(val) else f"{val:.1f}"
+            txt = f"{val:,.0f}" if val == int(val) else f"{val:.1f}"
             self.create_text(left - 6 * s, y, text=txt, anchor="e", fill=MUTED, font=F_SMALL)
 
         n = len(self.bars)
@@ -77,7 +79,7 @@ class BarChart(tk.Canvas):
             y0 = base - bh
             self._geom.append((x0 - gap / 2, x0 + slot - gap / 2, x0, x1, y0))
             if value > 0:
-                self._bar(x0, y0, x1, base, min(r, bh), color, tags=("bar", f"b{i}"))
+                self._bar(x0, y0, x1, base, min(r, bh / 2), color, tags=("bar", f"b{i}"))
             if i % self.label_every == 0 or i == n - 1 and self.label_every == 1:
                 name = self.create_text((x0 + x1) / 2, base + 5 * s, text=label, anchor="n", fill=MUTED, font=F_SMALL)
                 self.move(name, min(0, w - 2 - self.bbox(name)[2]), 0)          # the last one can be wider than its bar

@@ -73,16 +73,25 @@ texts, call `app.changed()`, which redraws what's showing.
   `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
 - **Sentences**: `sentences_page.py`, with `sentence_answers.py` (what yours is compared with). `texts/sentences.py` cuts
   the texts into sentences, keeps them in `sentences.db` with a thread of its own, and finds those you can read;
-  `texts/my_translations.py` keeps yours. The words are a `ClickableQuote` (`quote_words.py`), as a saved quote's are.
+  `texts/my_translations.py` keeps yours. `texts/in_translation.py` finds the sentence in the published translation's
+  passage: it weighs every way of sharing the English out among the original's sentences, by their lengths and by what the
+  dictionaries say their words mean, and gives an answer only if it's likely enough. The words are a `ClickableQuote` (`quote_words.py`), as a saved quote's are.
 - **The pop-up**: `overlay.py`. A card with `gap` set is shown as a sentence from `texts/gaps.py`. What you type is checked
   by `core/typed.py`; only `App.review_now` that you started yourself turns that on. `stuck_card.py` is the window for a
   card that won't stick, and `core/mixups.py` finds the words it's mixed up with.
-- **Library**: `library_page.py`, with a tab for texts, one for saved quotes and one for cutouts. The texts
+- **Highlights and notes**: `reader_notes.py` (in the reader, with the box a note is written in), `library_notes.py` (the
+  Library's tab) and `note_parts.py` (the colours, and what both use). `texts/notes.py` keeps them.
+- **What you've read**: `reader_progress.py` counts the time on a page and has the buttons at its end; `core/reading.py` is the
+  log, and `texts/finished.py` what's marked as finished, with `finished_dialog.py` to mark whole books.
+- **Statistics**: `stats_page.py` (the page, and your cards), `stats_reading.py` and `stats_week.py`, made of the pieces in
+  `stats_parts.py` and `charts.py`. A week is added up by `core/look_back.py`.
+- **Reading sheets**: `reading_sheet.py` (which words, and the window); `texts/reading_sheet.py` makes the page.
+- **Library**: `library_page.py`, with a tab for texts, one for saved quotes, one for notes and one for cutouts. The texts
   are in `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
   `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
-  clicked), the cutouts in `library_cutouts.py`. All three lists are a `ShelfList` (`library_shelf.py`):
+  clicked), the cutouts in `library_cutouts.py`. Those three lists are a `ShelfList` (`library_shelf.py`):
   categories, your order, sorting and folding, with `library_drag.py` (dragging) and `library_categories.py`
-  (the menus). Each shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a
+  (the menus). Each of those shows a `Shelf` (`texts/shelf.py`), which keeps the categories and the order in a
   database: `texts/library.py` is one, `texts/quotes.py` and `texts/cutouts.py` others.
 - **Translations**: `translation_window.py` (the window, and the thread that downloads and lines up).
   `importing/translation_tei.py` reads the file into blocks of text and marks (where the original's 1.5 starts), and
@@ -130,7 +139,7 @@ All are in the data folder (`paths.data_dir()`).
 
 | File | What's in it | Written by |
 |---|---|---|
-| `cards.db` | cards, their history, settings, headword choices, saved sentences, your translations, quotes, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
+| `cards.db` | cards, their history, settings, headword choices, saved sentences, your translations, quotes, notes, what you've finished, the reading log, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
 | `library.db` | imported texts, the catalog, categories, levels, page marks | the app and the import tool (`texts/schema.py`) |
 | `lexicon.db` | LSJ, Middle Liddell | `tools/build_lexicon.py` |
 | `latin.db` | Lewis & Short, Lewis, Whitaker's Words, the core list | `tools/build_latin.py` |
@@ -154,7 +163,8 @@ its `PARSER` up by one: every text in `library.db` has the number it was read wi
 which copies made with a lower one should be read again, and why; the reader and the Library page then offer
 it. The new copy can have passages that the old one lacked, so what's kept by its place in a text has to move:
 `texts/moves.py` works out where everything went, when the text is saved (`importing/writer.py`), and
-`core/carry.py` moves what's in `cards.db` once the app sees the new copy.
+`core/carry.py` moves what's in `cards.db` once the app sees the new copy. Notes are found again by their own words
+(`texts/anchors.py`), as those can have changed place within a passage too; `moves.py` only says which of several to take.
 
 **Changing how headwords are found.** A text keeps the headwords it was imported with. When a mistake can be put right
 from the words as they're printed, `texts/mend.py` does it for the texts already there, as a step of `UPGRADES` (which
@@ -185,6 +195,9 @@ rest.
 | what a grammar term means | `lang/terms.py`, and the window, `ui/terms_window.py` |
 | where a sentence ends, or which ones are offered | `texts/sentences.py`: `RULES` and `cut()`, and `readable()` |
 | what rating a typed answer suggests | `core/typed.py` |
+| when a page counts as read | `core/reading.py: enough` and `Clock`; what's reading, `ui/reader_progress.py: Progress.tell` |
+| where a note lands when its text is read again | `texts/anchors.py: find`, and its tests, `tests/test_notes.py` |
+| what a printed reading sheet looks like | `texts/reading_sheet.py: STYLE` |
 | saved quotes in a file | `texts/quote_export.py`: a function for each format; the editions, `texts/editions.py` |
 | τις (someone) or τίς (who?) | `lang/tis.py` |
 | a level that's wrong | `lang/grade.py`; the catalog's, `importing/levels.py` |

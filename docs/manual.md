@@ -28,6 +28,9 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Grammar terms](#grammar-terms)
   - [Finding words in the text](#finding-words-in-the-text)
   - [Saved quotes](#saved-quotes)
+  - [Highlights and notes](#highlights-and-notes)
+  - [What you've finished](#what-youve-finished)
+  - [Reading sheets to print](#reading-sheets-to-print)
   - [Texts and grammars](#texts-and-grammars)
   - [Translations](#translations)
   - [Manuscripts](#manuscripts)
@@ -40,6 +43,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Sentences](#sentences)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
+- [Your reading log, and your week](#your-reading-log-and-your-week)
 - [Where data lives](#where-data-lives)
   - [Backups](#backups)
 
@@ -107,11 +111,14 @@ yours to choose.
 
 ### Fill-the-gap cards
 
-Any card that teaches one word can ask for it in a real sentence from your own texts, with the word missing and its
-meaning underneath. Choose the card on the Cards page and tick **Ask for it in a sentence, with the word missing**; for
-several cards at once, select them and press **Yes**. It stays the same card with the same schedule, and it's another
-sentence each time. Sentences whose other words you know come first. While none of your texts has a whole sentence with the
-word, the card shows as it's written.
+Any card that teaches one word can ask for it in a real sentence from your own texts, with the word missing. Try to tell
+from the sentence which word belongs there. If you're stuck, or several would fit, **Show the meaning** says what it means;
+`M` does the same once the pop-up has the keyboard, or `Ctrl+M` while you're typing the answer.
+
+Choose the card on the Cards page and tick **Ask for it in a sentence, with the word missing**; for several cards at
+once, select them and press **Yes**. It stays the same card with the same schedule, and it's another sentence each time.
+Sentences whose other words you know come first. While none of your texts has a whole sentence with the word, the card
+shows as it's written.
 
 ### Cards that won't stick
 
@@ -305,9 +312,10 @@ Click the tray icon (or right-click → Manage cards) to open it.
   plain English (see [Grammar terms](#grammar-terms)). *Hide contents* gives wide
   paradigm tables more room (Shift+wheel scrolls a table sideways). Sections also lead
   into your texts, and words in your texts lead to sections: see *Texts and grammars*.
-- **Statistics**: what's due today, your streak, how often you remembered cards when
+- **Statistics** has three tabs. **Cards**: what's due today, your streak, how often you remembered cards when
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
-  forecast, how you've been rating, and reviews per day. Hover a bar for its value.
+  forecast, how you've been rating, and reviews per day. Hover a bar for its value. **Reading** and **Your week** are
+  about what you read and how your week went: see [Your reading log, and your week](#your-reading-log-and-your-week).
 - **Settings**: a light or a dark window and the size of everything (see [Light or dark, and
   larger text](#light-or-dark-and-larger-text)), pop-up timing and practice pop-ups, the languages you study, how much you
   aim to remember, new cards per day, for all or for each language, and their order (see
@@ -414,8 +422,8 @@ meaning on the back.
 
 ## Reading Greek and Latin texts
 
-The manager's **Library** page has three tabs: **Texts**, **Saved Quotes** (see *Saved
-quotes* below) and **Cutouts** (see *Cutouts*). Texts lists your Greek and Latin texts with each one's **level**
+The manager's **Library** page has four tabs: **Texts**, **Saved Quotes** (see *Saved
+quotes* below), **Notes** (see *Highlights and notes*) and **Cutouts** (see *Cutouts*). Texts lists your Greek and Latin texts with each one's **level**
 and how much of its vocabulary your cards cover. Double-click a text (or **Read**) to open
 it in the reader. Greek authors and titles are shown in Greek with the English in
 brackets: Ξενοφῶν (Xenophon), Ἀνάβασις (Anabasis); Latin authors by their usual English
@@ -692,6 +700,52 @@ Quotes are kept in `cards.db` with your cards, so **Back up now** covers them. E
 own copy of the words: it stays if you remove its text from the library, and **Open in text**
 then offers to import the text again. Its words can still be clicked, but without the text only
 what's certain from the form itself is said of them, and their headwords can't be changed.
+
+### Highlights and notes
+
+Mark up a text as you would a book.
+
+- **Highlight**: in the reader, drag over some words, or click one, and press `Ctrl+1` to `Ctrl+4` for yellow, green, blue or
+  pink. Or right-click and choose **Highlight**. The same key on a highlight changes its colour. A highlight can't run
+  over the end of the page you're on.
+- **Write a note**: press `Ctrl+N` instead, or right-click → **Write a note**. A box opens under the text. What you write
+  is kept as you go; `Escape` or **✕** closes the box. A highlight with a note has a line under it. Point at it to read
+  the note in the bottom bar, or click it to open the box again.
+- **Take one away** with **Remove** in the box, or from the right-click menu.
+- **Library → Notes** lists them all, text by text, in the order they come. Select one to read it on the right, change its
+  colour or what you wrote, or open the text there. Search (`Ctrl+F`) looks through the words you marked, their
+  dictionary forms and your notes; you can narrow the list to one text, one colour, or only those with something written.
+
+**When a text is read again** (a newer version of Scriptorium sometimes offers to, to put right how it was imported), your
+highlights stay on their words, even if lines were added or numbered differently. If the new copy doesn't have those words at all,
+the note isn't thrown away: it's in the Notes tab, marked *not found*, and is looked for again the next time.
+
+Notes are kept in `cards.db` with your cards, so your backups have them.
+
+### What you've finished
+
+At the end of each page the reader has a row of buttons. **Mark this page finished** marks the page, and on the last page
+of a book or of the whole text there's one for all of it. Finished pages have a ✓ in the page list. **Undo** takes a mark back.
+
+While the reading log is on, a page is also marked by itself when you turn on to the next one after spending long enough on
+it to have read it: see [Your reading log](#your-reading-log-and-your-week).
+
+The Library shows how far you are: the **Finished** column (if the window is wide enough) and a line in the panel on the right.
+**Finished…** there marks a whole text, or some of its books, at once: useful for what you read before.
+
+### Reading sheets to print
+
+A page of your text on paper, with room to write between the lines and the words you don't know below. Press `Ctrl+P` in the
+reader, use **Reading sheet…** at the end of the page, or drag over a passage, right-click it and choose **Reading sheet…**
+to print only that.
+
+You choose which words are listed (those that aren't in your cards, those you're still learning as well, or every word),
+whether to say who the people are, how much room there is between the lines, and whether the list goes below each part of
+the text or all at the end. The number after a word is its number in the list. The list has the headwords that the reader
+gives the words, so if one is wrong, put it right in the reader first (**Wrong headword?** in the panel on the right).
+
+The sheet opens in your browser. **Print** there prints it, or saves it as a PDF. Nothing is sent anywhere: it's a file on
+your computer, in the folder for temporary files, so save a PDF if you want to keep one.
 
 ### Texts and grammars
 
@@ -1002,9 +1056,11 @@ as words.
 - Words that are new to you are underlined. Click any word for its dictionary entry, its parse and its card, as in the
   reader.
 - **Your translation** is there if you'd like to try. **Compare** then shows the published translation of that place and
-  what each word means. The app doesn't mark yours, as there's more than one good way to put it. The published ones are
-  divided by chapter, section or some thirty lines, so it says when it shows more than your sentence. It's downloaded
-  the first time.
+  what each word means. The app doesn't correct yours, as there's more than one good way to put it. The published ones
+  are only divided by chapter, section or some thirty lines, so you're shown all of that, with the part that's your
+  sentence marked. The app works out which part that is from the words, the names and how long each sentence is. It's nearly
+  always right in prose. Verse that's translated freely can be a phrase or so out, and when the app can't tell, it says
+  about where to look. The translation is downloaded the first time.
 - What you write is kept, with your cards and in their backups. **Your translations** lists them all: double-click one
   to go back to it. Empty the box to remove one.
 - **Next sentence** goes on, and **Back** goes back. **Open in text** opens the reader there.
@@ -1179,12 +1235,36 @@ straight away (**Check now**), and says what the last check found; the welcome w
 and until you've answered that window it doesn't ask. A version counts as newer by its number: two builds of
 the same version are the same to it.
 
+## Your reading log, and your week
+
+**Statistics → Reading** shows how much you read: words and time today, how many days in a row, and two charts of the last 30
+days. Below them is every page you were on.
+
+- **Time** counts while the reader (or its translation or manuscript window) is the window you're using. It stops when you haven't
+  touched the mouse or keyboard for five minutes.
+- **Words** count when you turn on to the next page after spending long enough on this one to have read it, which is taken to
+  be a minute for every 250 words. Leafing through doesn't count. **Mark this page finished** counts it too, if you've been on it
+  that long.
+- **To correct it**, choose a line. Change its minutes or its words and press **Save**, or take the line out with **Take it out**.
+  Words are 0 for a page you didn't finish.
+- Untick **Keep this log** to stop it. What's in it stays until you take it out.
+
+**Statistics → Your week** looks back at the last seven days: words learned, cards that slipped, and words and time read,
+each next to the week before. ◀ goes further back.
+
+- **Words you learned**: a word counts the first time you pass its card.
+- **What slipped**: cards you knew and then didn't. Select one and choose **Help with it…** (or double-click it) for a real sentence with the
+  word, the words you may be mixing it up with, and room for a hint of your own.
+- **What you read**: each text, with what you finished and how many notes you made.
+
+It all stays on your computer, in `cards.db`.
+
 ## Where data lives
 
 The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or
 uninstalling it never touches. Run from the sources, everything is in the **`data`**
 folder next to the program (Settings → *Open data folder* opens either):
-`cards.db` (your cards, settings, headword choices, saved quotes, your translations and the texts you added yourself), `library.db` (imported texts,
+`cards.db` (your cards, settings, headword choices, saved quotes, notes, reading log, your translations and the texts you added yourself), `library.db` (imported texts,
 levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries, Whitaker's
 Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus
 forms), all SQLite, plus

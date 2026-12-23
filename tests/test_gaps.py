@@ -162,14 +162,58 @@ class PopupTest(Base):
         self.app.review_now()
         asked = self.front()
         self.assertIn(BLANK, asked)
-        self.assertEqual((self.ov.clue_lbl.cget("text"), self.shown(self.ov.clue_lbl)), ("word, speech", True))
-        self.ov.reveal()
+        self.assertEqual((self.shown(self.ov.clue_btn), self.shown(self.ov.clue_lbl)), (True, False))
+        self.ov.reveal()                                                # without having asked what it means
+        self.assertEqual((self.shown(self.ov.clue_btn), self.shown(self.ov.clue_lbl)), (False, True))
         self.assertNotIn(BLANK, self.front())
         self.assertRegex(self.ov.clue_lbl.cget("text"), "Plato, Republic|Homer, Iliad")
         self.assertRegex(self.ov.back_lbl.cget("text"), "^λόγο[νς]\nὁ λόγος\nword, speech$")
         self.ov.rate(7)
         self.app.undo_answer()                                          # the same sentence comes back or another does
         self.assertNotIn(BLANK, self.front())
+
+    def test_the_meaning_is_there_when_you_ask(self):
+        self.listed()
+        self.store.set_gap([self.logos], True)
+        self.card("ἕν", "one")
+        self.app.review_now()
+        asked = self.front()
+        self.ov.clue_btn.command()
+        self.assertEqual((self.ov.clue_lbl.cget("text"), self.shown(self.ov.clue_lbl)), ("word, speech", True))
+        self.assertEqual((self.shown(self.ov.clue_btn), self.front(), self.ov.revealed), (False, asked, False))
+        self.ov._reload_card()                                          # it stays when the card is edited
+        self.assertEqual((self.shown(self.ov.clue_btn), self.shown(self.ov.clue_lbl)), (False, True))
+        self.ov.reveal()
+        self.assertRegex(self.ov.clue_lbl.cget("text"), "Plato, Republic|Homer, Iliad")
+        self.key("m")                                                   # too late
+        self.assertRegex(self.ov.clue_lbl.cget("text"), "Plato, Republic|Homer, Iliad")
+        self.ov.rate(7)
+        self.assertEqual((self.front(), self.shown(self.ov.clue_btn), self.shown(self.ov.clue_lbl)), ("ἕν", False, False))
+        self.key("m")                                                   # a card with no sentence has none to show
+        self.assertFalse(self.shown(self.ov.clue_lbl))
+
+    def test_asking_for_the_meaning_with_the_keyboard(self):
+        self.listed()
+        self.store.set_gap([self.logos], True)
+        for key in ("m", "Greek_mu"):
+            self.app.review_now()
+            self.ov.engaged = True
+            self.ov._default_hint()
+            self.assertIn("M the meaning", self.ov.hint_lbl.cget("text"))
+            self.key(key)
+            self.assertEqual((self.shown(self.ov.clue_lbl), self.ov.revealed), (True, False))
+            self.assertNotIn("meaning", self.ov.hint_lbl.cget("text"))
+            self.ov.close()
+        self.store.set_setting("type_answers", "1")                     # M is a letter of what you're typing, then
+        self.app.review_now()
+        self.ov.engaged = True
+        self.ov._default_hint()
+        self.assertIn("+M shows the meaning", self.ov.hint_lbl.cget("text"))
+        with mock.patch.object(self.ov.answer_box, "focus_get", lambda: self.ov.answer_box):
+            self.key("m")
+            self.assertFalse(self.shown(self.ov.clue_lbl))
+            self.key("m", SHORTCUT_STATE)
+        self.assertEqual((self.shown(self.ov.clue_lbl), self.shown(self.ov.answer_box)), (True, True))
 
     def test_the_sentence_stays_while_its_card_does(self):
         self.listed()
@@ -191,6 +235,7 @@ class PopupTest(Base):
         self.store.set_off([self.logos], True)
         self.app.review_now()
         self.assertEqual((self.front(), self.shown(self.ov.clue_lbl)), ("ἵππος", False))
+        self.assertFalse(self.shown(self.ov.clue_btn))
         self.ov.reveal()
         self.assertEqual(self.ov.back_lbl.cget("text"), "horse")
 

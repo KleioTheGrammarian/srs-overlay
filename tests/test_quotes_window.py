@@ -13,7 +13,8 @@ from types import SimpleNamespace as NS
 from unittest import mock
 
 from scriptorium.texts.quotes import Quotes
-from scriptorium.ui import library_categories, library_page, library_quotes, library_shelf, quote_words, reader
+from scriptorium.ui import (library_categories, library_page, library_quotes, library_shelf, quote_words, reader,
+                            reader_notes)
 from tests import test_forget, test_places_window
 from tests.test_library_page import FakeMenu
 
@@ -66,8 +67,8 @@ class WindowTest(unittest.TestCase):
 
         box = NS(showinfo=say, askyesno=say)
         for p in (*(mock.patch.object(m, "messagebox", box)
-                    for m in (library_categories, library_page, library_quotes, library_shelf)),
-                  *(mock.patch.object(m, "menu", self.menu) for m in (library_categories, quote_words, reader)),
+                    for m in (library_categories, library_page, library_quotes, library_shelf, reader_notes)),
+                  *(mock.patch.object(m, "menu", self.menu) for m in (library_categories, quote_words, reader, reader_notes)),
                   *(mock.patch.object(m, "ask_text", lambda *a: self.answer) for m in (library_categories, reader)),
                   mock.patch.object(reader, "style_window", lambda top: top.attributes("-alpha", 0.02)),
                   mock.patch.object(reader, "bring_forward", lambda *a, **k: None),

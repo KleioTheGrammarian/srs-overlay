@@ -19,6 +19,7 @@ from collections import deque
 
 from scriptorium.core import backups, look, scheduler, shipped_decks, typed
 from scriptorium.core.carry import carry_over
+from scriptorium.core.reading import ReadingLog
 from scriptorium.core.store import Answered, Store, correct_welcome, seed_welcome
 from scriptorium.core.typed import Verdict
 from scriptorium.core.vocab import Vocab
@@ -28,8 +29,10 @@ from scriptorium.startup import keep_startup_entry, launch_args
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
 from scriptorium.texts.cutouts import Cutouts
+from scriptorium.texts.finished import Finished
 from scriptorium.texts.gaps import clue, gap_for
 from scriptorium.texts.my_translations import MyTranslations
+from scriptorium.texts.notes import Notes
 from scriptorium.texts.quotes import Quotes
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import setup_window as firstrun
@@ -105,6 +108,9 @@ class App:
             pass
 
         self.quotes = Quotes(self.store)
+        self.notes = Notes(self.store)
+        self.finished = Finished(self.store)
+        self.reading = ReadingLog(self.store)
         self.cutouts = Cutouts(self.store)
         self.library = Library(os.path.join(self.dir, "library.db"))
         self.lexicon = Lexicon(os.path.join(self.dir, "lexicon.db"))
@@ -553,6 +559,24 @@ class App:
         if self.manager is not None:
             self.manager.pages["library"].quotes_changed()
 
+    def notes_changed(self, by=None):
+        """A highlight or a note was made, changed or removed: show it in its text and on the Library page, but not in
+        the window it was done in (`by`)."""
+        for r in list(self.readers.values()):
+            if r is not by and r.top.winfo_exists():
+                r.notes.changed_elsewhere()
+        if self.manager is not None and self.manager.pages["library"] is not by:
+            self.manager.pages["library"].notes_changed()
+
+    def reading_changed(self, by=None):
+        """Something was read or marked as finished, or that was put right: show it in the text, on the Library page and
+        in Statistics, but not in the window it was done in (`by`)."""
+        for r in list(self.readers.values()):
+            if r is not by and r.top.winfo_exists():
+                r.progress.changed_elsewhere()
+        if self.manager is not None:
+            self.manager.reading_changed(by)
+
     def cutouts_changed(self):
         """A cutout was saved, changed or removed: the Library page shows it, if it's been opened."""
         if self.manager is not None:
@@ -561,6 +585,9 @@ class App:
     def quit(self):
         """Stop what's running in the background, take the icon out of the tray, and end the program."""
         self.quitting = True
+        for r in list(self.readers.values()):
+            if r.top.winfo_exists():
+                r.close()                   # (what you're writing in it is saved, and the time you've read)
         if self.import_job:
             self.import_job.stop()
         if self.manager is not None:

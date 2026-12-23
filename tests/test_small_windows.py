@@ -101,8 +101,12 @@ class SmallWindowsTest(unittest.TestCase):
                 self.open(scale)
                 m = self.app.manager = manager.Manager(self.app)
                 self.smallest(m.top, look.LEAST_WIDTH, look.LEAST_HEIGHT)
-                for page, tabs in (("cards", ""), ("practice", ("sentences", "typing", "production")), ("stats", ""), ("grammars", ""),
-                                   ("library", ("texts", "quotes", "cutouts")), ("dicts", "")):
+                self.app.reading.add(ILIAD, "Iliad", "1.1 – 1.52", 754, 333)
+                self.app.store.db.execute("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state) VALUES "
+                                          "(1, ?, 7, 1, 0, 'new'), (2, ?, 1, 0, 0, 'review')", (time.time(), time.time()))
+                for page, tabs in (("cards", ""), ("practice", ("sentences", "typing", "production")),
+                                   ("stats", ("cards", "reading", "week")), ("grammars", ""),
+                                   ("library", ("texts", "quotes", "notes", "cutouts")), ("dicts", "")):
                     m.show_page(page)
                     for tab in tabs or ("",):
                         if tab:
@@ -114,6 +118,13 @@ class SmallWindowsTest(unittest.TestCase):
                             m.pages["library"].details.show(ILIAD)
                         self.settle()
                         self.assertEqual(cut_off(m.top), [], f"{page} {tab}")
+                        if page == "stats" and tab != "cards":
+                            its = m.pages["stats"].tabs[tab]
+                            tree = its.tree if tab == "reading" else its.slipped.tree
+                            tree.selection_set(tree.get_children()[0])
+                            self.settle()
+                            self.assertEqual(cut_off(m.top), [], f"{tab}, a line chosen")
+                            self.assertGreater(tree.winfo_height(), 55 * scale, "some of it can be seen")
                         if tab == "sentences":
                             self.sentence(m)
                 cards = m.pages["cards"]

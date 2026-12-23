@@ -42,6 +42,11 @@ def grouped(quotes: Quotes, shown: dict[str, Quote], top: str = "") -> Groups:
     return out
 
 
+def source(urn: str, work, edition: str) -> Source:
+    """A text, by the names a work of the library or a quote has for it, and its edition."""
+    return Source(urn, work["author"] or work["author_grc"], work["title"] or work["title_grc"], edition, printed(edition))
+
+
 def sources(quotes: Iterable[Quote], edition_of: Callable[[str], str | None]) -> list[Source]:
     """The texts these quotes are from, by author. `edition_of(urn)` is the edition the library has of a text, or None
     when it hasn't got it any more."""
@@ -50,8 +55,7 @@ def sources(quotes: Iterable[Quote], edition_of: Callable[[str], str | None]) ->
         if q.urn not in out:
             edition = edition_of(q.urn)
             edition = only_edition(q.urn) if edition is None else edition
-            out[q.urn] = Source(q.urn, q.work["author"] or q.work["author_grc"], q.work["title"] or q.work["title_grc"],
-                                edition, printed(edition))
+            out[q.urn] = source(q.urn, q.work, edition)
     return sorted(out.values(), key=lambda s: (natural_key(s.author), natural_key(s.title)))
 
 

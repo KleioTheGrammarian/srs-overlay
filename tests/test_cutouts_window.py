@@ -20,7 +20,9 @@ from scriptorium.core.store import Store
 from scriptorium.core.vocab import Vocab
 from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.dictionaries import Lexicon
+from scriptorium.texts.finished import Finished
 from scriptorium.texts.library import Library
+from scriptorium.texts.notes import Notes
 from scriptorium.texts.quotes import Quotes
 from scriptorium.ui import (card_pictures, dialogs, library_categories, library_cutouts, library_page, library_shelf,
                             manuscript_cut)
@@ -69,7 +71,7 @@ class App(mw.App):
     def __init__(self, root, folder):
         super().__init__(root, folder)
         self.store = Store(os.path.join(folder, "cards.db"))
-        self.cutouts = Cutouts(self.store)
+        self.cutouts, self.notes, self.finished = Cutouts(self.store), Notes(self.store), Finished(self.store)
         self.changes, self.dialogs = 0, []
 
     def cutouts_changed(self):
@@ -318,6 +320,7 @@ class PageTest(unittest.TestCase):
         self.dialogs, self.changes = [], []
         self.app = NS(root=self.root, scale=1.0, dir=tmp.name, store=self.store, library=self.lib, lexicon=lexicon,
                       vocab=Vocab(self.store, self.lib, lexicon), quotes=Quotes(self.store), cutouts=self.cutouts,
+                      notes=Notes(self.store), finished=Finished(self.store),
                       readers={}, setup=None, import_job=None, model_ok={"grc": False, "la": False},
                       manuscript_window=None, changed=lambda: self.changes.append("cards"), last_deck="Default",
                       open_reader=lambda urn: None, cutouts_changed=lambda: self.changes.append("cutouts"),

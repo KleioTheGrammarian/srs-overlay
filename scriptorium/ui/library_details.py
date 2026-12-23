@@ -1,8 +1,10 @@
 """The Library page's details: how much of the text you picked you know, and the words you don't."""
 from __future__ import annotations
 
+import sys
 import time
 import tkinter as tk
+from datetime import datetime
 from tkinter import ttk
 from typing import TYPE_CHECKING
 
@@ -12,10 +14,11 @@ from scriptorium.importing.sources import SOURCE_NAMES
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn
 from scriptorium.texts import own
+from scriptorium.texts.finished import percent
 from scriptorium.texts.library import work_names
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import panel_width
-from scriptorium.ui.theme import (ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+from scriptorium.ui.theme import (ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, ui_semibold)
 
 if TYPE_CHECKING:
@@ -48,7 +51,7 @@ class TextDetails:
         bottom, d = d, tk.Frame(d, bg=SURFACE)
         d.grid(row=0, column=0, sticky="nsew")
         d.columnconfigure(0, weight=1)
-        d.rowconfigure(6, weight=1)
+        d.rowconfigure(7, weight=1)
         wl = int(400 * s)
         tf = tk.Frame(d, bg=SURFACE)
         tf.grid(row=0, column=0, sticky="ew")
@@ -63,11 +66,18 @@ class TextDetails:
         self.d_why.pack(fill="x", pady=(0, 4))
         self.d_meta = tk.Label(d, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left", wraplength=wl)
         self.d_meta.grid(row=1, column=0, sticky="ew")
+        done = tk.Frame(d, bg=SURFACE)
+        done.grid(row=2, column=0, sticky="ew", pady=(int(6 * s), 0))
+        FlatButton(done, "Finished…", self.page.mark_finished, kind="ghost", font=F_SMALL, padx=int(8 * s),
+                   pady=int(3 * s)).pack(side="right")
+        self.d_done = tk.Label(done, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left")
+        self.d_done.pack(side="left", fill="x", expand=True)
+        self.d_done.bind("<Configure>", lambda e: self.d_done.config(wraplength=max(80, e.width - 4)))
         self.bar = tk.Canvas(d, height=int(16 * s), bg=SURFACE, highlightthickness=0)
-        self.bar.grid(row=2, column=0, sticky="ew", pady=(int(12 * s), int(6 * s)))
+        self.bar.grid(row=3, column=0, sticky="ew", pady=(int(12 * s), int(6 * s)))
         self.bar.bind("<Configure>", lambda e: self._draw_bar())
         leg = tk.Frame(d, bg=SURFACE)
-        leg.grid(row=3, column=0, sticky="ew")
+        leg.grid(row=4, column=0, sticky="ew")
         self.leg, self.leg_squares = [], []
         for lvl in (4, 3, 2, 1, 0):
             row = tk.Frame(leg, bg=SURFACE)
@@ -85,12 +95,12 @@ class TextDetails:
             self.leg.append((lvl, n))
         self.d_running = tk.Label(d, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
                                   wraplength=wl)
-        self.d_running.grid(row=4, column=0, sticky="ew", pady=(8, 0))
+        self.d_running.grid(row=5, column=0, sticky="ew", pady=(8, 0))
         unk_head = tk.Label(d, text="MOST COMMON WORDS NOT IN YOUR CARDS", bg=SURFACE, fg=MUTED,
                             font=F_SMALL_BOLD, anchor="w")
-        unk_head.grid(row=5, column=0, sticky="ew", pady=(int(14 * s), 4))
+        unk_head.grid(row=6, column=0, sticky="ew", pady=(int(14 * s), 4))
         uw = tk.Frame(d, bg=SURFACE)
-        uw.grid(row=6, column=0, sticky="nsew")
+        uw.grid(row=7, column=0, sticky="nsew")
         uw.rowconfigure(0, weight=1)
         uw.columnconfigure(0, weight=1)
         u = self.unknown = ttk.Treeview(uw, columns=("word", "gloss", "n"), show="", selectmode="none")
@@ -111,7 +121,7 @@ class TextDetails:
         self._bar_levels = [0] * 5
         self.colors_changed()               # the bar's colours: yours or the usual ones
         # a category selected: its own buttons in place of the text's details
-        self._text_parts = [self.bar, leg, self.d_running, unk_head, uw, btns]
+        self._text_parts = [done, self.bar, leg, self.d_running, unk_head, uw, btns]
         self.cat_btns = CategoryButtons(bottom, page)
         self.cat_btns.grid(row=1, column=0, sticky="ew", pady=(int(12 * s), 0))
         self.cat_btns.grid_remove()
@@ -144,6 +154,7 @@ class TextDetails:
             self.d_why.config(text="")
             self.d_meta.config(text="")
             self.d_running.config(text="")
+            self.d_done.config(text="")
             self._bar_levels = [0] * 5
             self._draw_bar()
             for _, n in self.leg:
@@ -154,6 +165,7 @@ class TextDetails:
         else:
             self.change_btn.pack_forget()
         w, c = self.page.works[urn], self.page.covs.get(urn)
+        self.show_finished()
         author, title = work_names(w)
         self.d_title.config(text=title)
         g = self.page.grades.get(urn)
@@ -199,6 +211,23 @@ class TextDetails:
         for unit, n in self.app.vocab.unknown(c, limit=150):
             word, lemma = unit_label(c, unit)
             u.insert("", "end", values=(word, (lex.short(lemma) or lex.gloss(lemma)) if ready else "", n))
+
+    def show_finished(self):
+        """Say how much of the text you've finished."""
+        urn = self.page.selected
+        if urn not in self.page.works:
+            return
+        share = self.page.finished.get(urn, 0.0)
+        its = list(self.app.library.part_spans(urn).values()) if 0 < share < 1 else []
+        n = sum(x == 1 for x in self.app.finished.shares(self.app.library, urn, its)) if its else 0
+        if share == 1:
+            when = self.app.finished.when(urn, 0, sys.maxsize)
+            text = f"✓ You finished it on {datetime.fromtimestamp(when):%d %b %Y}".replace(" 0", " ")
+        elif share:
+            text = f"You've finished {percent(share)} of it" + (f": {n} of its {len(its)} parts" if n else "")
+        else:
+            text = "You haven't finished any of it"
+        self.d_done.config(text=text + ".", fg=GOOD if share == 1 else TEXT_DIM)
 
     def _show_category(self, gid):
         t = self.page.list.tree

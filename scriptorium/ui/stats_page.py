@@ -1,4 +1,5 @@
-"""The Statistics page."""
+"""The Statistics page: a tab for your cards, here, one for what you read (stats_reading.py) and a look back at your week
+(stats_week.py)."""
 from __future__ import annotations
 
 import time
@@ -10,83 +11,98 @@ from scriptorium.core.catch_up import PACES
 from scriptorium.core.scheduler import DAY, RATING_LABELS, band_name
 from scriptorium.core.store import pretty_deck
 from scriptorium.ui.catch_up_dialog import CatchUpDialog
-from scriptorium.ui.charts import BarChart
-from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, SURFACE, TEXT,
-                                  FlatButton, ui_semibold)
+from scriptorium.ui.stats_parts import Panel, Tiles
+from scriptorium.ui.stats_reading import ReadingStats
+from scriptorium.ui.stats_week import WeekStats
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, TEXT, Chip, FitLabel,
+                                  FlatButton)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
 
 
 class StatsPage:
-    """The Statistics page, for the deck chosen at the left, or all of them."""
+    """The page, with the tab chosen showing (`tab`): "cards", "reading" or "week". It's remembered."""
 
     def __init__(self, mgr: Manager, parent):
         self.mgr, self.app = mgr, mgr.app
         s = self.s = mgr.s
         f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
-        f.columnconfigure((0, 1), weight=1, uniform="half")
-        f.rowconfigure(3, weight=1)
-
+        f.columnconfigure(0, weight=1)
+        f.rowconfigure(1, weight=1)
         head = tk.Frame(f, bg=BG)
-        head.grid(row=0, column=0, columnspan=2, sticky="ew")
-        tk.Label(head, text="Statistics", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left")
-        self.scope = tk.Label(head, bg=BG, fg=MUTED, font=F_UI)
-        self.scope.pack(side="left", padx=(14, 0), pady=(6, 0))
+        head.grid(row=0, column=0, sticky="ew", pady=(0, int(14 * s)))
+        tk.Label(head, text="Statistics", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
+        self.tabs = {"cards": CardStats(self), "reading": ReadingStats(self), "week": WeekStats(self)}
+        self.chips = {}
+        for key, name in (("cards", "Cards"), ("reading", "Reading"), ("week", "Your week")):
+            c = self.chips[key] = Chip(head, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL, padx=int(12 * s),
+                                       pady=int(5 * s))
+            c.pack(side="left", padx=(0, 4), pady=(4, 0))
+        self.scope = FitLabel(head, bg=BG, fg=MUTED, font=F_UI)
+        self.scope.pack(side="right", pady=(6, 0))
+        self.tab = ""
+        self.choose(self.app.store.setting("stats_tab"))
 
-        tiles = tk.Frame(f, bg=BG)
-        tiles.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(14 * s), int(14 * s)))
-        self.tiles = {}
-        for i, key in enumerate(("due", "today", "streak", "recall", "cards")):
-            tiles.columnconfigure(i, weight=1, uniform="tile")
-            t = tk.Frame(tiles, bg=SURFACE, padx=int(14 * s), pady=int(10 * s))
-            t.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else int(10 * s), 0))
-            val = tk.Label(t, bg=SURFACE, fg=TEXT, font=ui_semibold(20), anchor="w")
-            val.pack(fill="x")
-            lbl = tk.Label(t, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
-            lbl.pack(fill="x")
-            lbl.bind("<Configure>", lambda e: e.widget.config(wraplength=max(60, e.width - 4)))
-            self.tiles[key] = (val, lbl)
+    def choose(self, key: str):
+        """Make this the tab that shows when the page does. (One there isn't, as from another version: the cards.)"""
+        self.tab = key if key in self.tabs else "cards"
+        for k, chip in self.chips.items():
+            chip.set(k == self.tab)
 
-        self.forecast = self._panel(f, 2, 0, "Due in the next 14 days")
-        self.spread_btn = FlatButton(self.forecast.head, "Spread them out…",
+    def show_tab(self, key: str):
+        """Show a tab."""
+        self.choose(key)
+        self.app.store.set_setting("stats_tab", self.tab)
+        self.refresh()
+
+    def refresh(self):
+        """Count everything on the tab that shows again."""
+        for key, tab in self.tabs.items():
+            if key != self.tab:
+                tab.frame.grid_remove()
+        self.tabs[self.tab].frame.grid(row=1, column=0, sticky="nsew")
+        deck = self.mgr.deck
+        self.scope.say(*(() if self.tab != "cards" else (pretty_deck(deck) if deck else "All cards",)), "")
+        self.tabs[self.tab].refresh()
+
+    def reading_changed(self):
+        """Something was read, or marked as finished: count it, on the tabs that tell it."""
+        if self.tab != "cards":
+            self.tabs[self.tab].refresh()
+
+
+class CardStats:
+    """The tab for your cards, for the deck chosen at the left, or all of them."""
+
+    def __init__(self, page: StatsPage):
+        self.page, self.mgr, self.app = page, page.mgr, page.app
+        s = page.s
+        f = self.frame = tk.Frame(page.frame, bg=BG)
+        f.columnconfigure((0, 1), weight=1, uniform="half")
+        f.rowconfigure(2, weight=1)
+        self.tiles = Tiles(f, s, ("due", "today", "streak", "recall", "cards"))
+        self.tiles.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, int(14 * s)))
+        due = Panel(f, s, 1, 0, "Due in the next 14 days")
+        self.forecast = due.chart()
+        self.spread_btn = FlatButton(due.head, "Spread them out…",
                                      lambda: CatchUpDialog(self.app, f.winfo_toplevel()), kind="ghost", font=F_SMALL,
                                      padx=int(6 * s), pady=0)
-        self.ratings = self._panel(f, 2, 1, "How you rated cards, last 30 days")
-        self.per_day = self._panel(f, 3, 0, "Reviews per day, last 30 days", span=2)
-
-    def _panel(self, parent, row, col, title, span=1) -> BarChart:
-        s = self.s
-        p = tk.Frame(parent, bg=SURFACE, padx=int(14 * s), pady=int(10 * s))
-        p.grid(row=row, column=col, columnspan=span, sticky="nsew",
-               padx=(0 if col == 0 else int(10 * s), 0), pady=(0, int(12 * s)))
-        head = tk.Frame(p, bg=SURFACE)
-        head.pack(fill="x")
-        tk.Label(head, text=title, bg=SURFACE, fg=TEXT, font=F_LABEL, anchor="w").pack(side="left")
-        chart = BarChart(p, s, height=170)
-        chart.head = head               # (a button can go beside the title)
-        chart.pack(fill="both", expand=True, pady=(int(6 * s), 0))
-        return chart
+        self.ratings = Panel(f, s, 1, 1, "How you rated cards, last 30 days").chart()
+        self.per_day = Panel(f, s, 2, 0, "Reviews per day, last 30 days", span=2).chart()
 
     def refresh(self):
         """Count everything again and draw it."""
         deck, now = self.mgr.deck, time.time()
         st = self.app.store.stats(now, deck)
-        self.scope.config(text=pretty_deck(deck) if deck else "All cards")
         recall = "—" if st["recall"] is None else f"{st['recall'] * 100:.0f}%"
-        values = {
-            "due": (st["due"], f"for today · {st['review_due']} due + {st['due'] - st['review_due']} new"
-                               + (f" · {st['held_back']} can wait" if st["held_back"] else "")),
-            "today": (st["reviewed_today"], "reviewed today"),
-            "streak": (st["streak"], "day streak"),
-            "recall": (recall, f"remembered in 30 days · aim: {st['retention'] * 100:.0f}%"),
-            "cards": (st["total"], f"cards · {st['new']} new · {st['learning']} learning · "
-                                   f"{st['review']} review"),
-        }
-        for key, (v, label) in values.items():
-            val, lbl = self.tiles[key]
-            val.config(text=str(v))
-            lbl.config(text=label)
+        say = self.tiles.say
+        say("due", st["due"], f"for today · {st['review_due']} due + {st['due'] - st['review_due']} new"
+            + (f" · {st['held_back']} can wait" if st["held_back"] else ""))
+        say("today", st["reviewed_today"], "reviewed today")
+        say("streak", st["streak"], "day streak")
+        say("recall", recall, f"remembered in 30 days · aim: {st['retention'] * 100:.0f}%")
+        say("cards", st["total"], f"cards · {st['new']} new · {st['learning']} learning · {st['review']} review")
 
         start = st["today_start"]
         fc = []

@@ -19,6 +19,8 @@ BLOCKS = {"p", "ab", "l", "lg", "sp", "speaker", "head", "list", "item", "table"
 NOT_CITED = re.compile("strophe|epode|mesode|choral|episode|anapest|lyric|prologue|parodos|exodos|stasimon|agon|syst|"
                        "pnigos|epirrheme|keleusmos|keleusmenos|paraba|kommation|edition|translation|textpart|commentary|preface|"
                        "introduction|argument|speech_part|scene|act$|part$")
+# some files have no space where a section or a paragraph starts: "safe.When" (a page can start within a word)
+_RUN_ON, _STOPPED = re.compile(r"""\w[.,;:?!)”’"']*$"""), re.compile(r"""\w[.,;:?!)”’"']+$""")
 MILESTONES = {"book", "chapter", "section", "verse", "card", "line", "poem", "letter"}
 
 
@@ -83,6 +85,9 @@ class _Reader:
             if tag == "milestone":
                 if unit in MILESTONES and n:
                     self.mark((*at, (unit, n)))
+                if self.open and re.match(r"[\w“‘]", ch.tail or "") and (
+                        _STOPPED if unit not in MILESTONES else _RUN_ON).search(self.blocks[-1][1]):
+                    self.text(" ", kind)
             elif tag == "gap":
                 self.text(" … ", kind)
             elif tag == "lb":

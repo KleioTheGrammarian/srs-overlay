@@ -92,6 +92,33 @@ CREATE TABLE IF NOT EXISTS my_translations (
     cite TEXT NOT NULL, verse INTEGER NOT NULL, text TEXT NOT NULL, words TEXT NOT NULL,
     seq INTEGER NOT NULL, start INTEGER NOT NULL, end_seq INTEGER NOT NULL, stop INTEGER NOT NULL,
     opening TEXT NOT NULL, created REAL NOT NULL, mine TEXT NOT NULL, changed REAL NOT NULL);
+-- your highlights and notes in the texts (texts/notes.py): the words as a quote is kept, their colour, what you wrote,
+-- and what's around them, to find them again when the text is read again. copy: which copy of the text they're placed
+-- in (when it was imported); lost: that copy doesn't have them
+CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, urn TEXT NOT NULL,
+    author TEXT, title TEXT, author_grc TEXT, title_grc TEXT,
+    cite TEXT NOT NULL, verse INTEGER NOT NULL, text TEXT NOT NULL, words TEXT NOT NULL,
+    seq INTEGER NOT NULL, start INTEGER NOT NULL, end_seq INTEGER NOT NULL, stop INTEGER NOT NULL,
+    opening TEXT NOT NULL, created REAL NOT NULL,
+    color TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', changed REAL NOT NULL,
+    raw TEXT NOT NULL, before TEXT NOT NULL, after TEXT NOT NULL,
+    copy REAL NOT NULL DEFAULT 0, lost INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS notes_urn ON notes(urn);
+-- what you've finished reading (texts/finished.py), by the first and the last passage of each part; 0 and -1: all of it.
+-- copy and lost: as for notes
+CREATE TABLE IF NOT EXISTS finished (
+    id INTEGER PRIMARY KEY, urn TEXT NOT NULL, seq INTEGER NOT NULL, end_seq INTEGER NOT NULL,
+    cite TEXT NOT NULL DEFAULT '', end_cite TEXT NOT NULL DEFAULT '',      -- their numbers
+    copy REAL NOT NULL DEFAULT 0, at REAL NOT NULL, lost INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS finished_urn ON finished(urn);
+-- the reading log (core/reading.py): each time you were on a page, how long, and its words once you'd read it
+CREATE TABLE IF NOT EXISTS reading (
+    id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, at REAL NOT NULL, urn TEXT NOT NULL,
+    title TEXT NOT NULL,        -- the text's name, for when it isn't in the library any more
+    place TEXT NOT NULL,        -- what was on the page: "1.1–8"
+    seconds REAL NOT NULL, words INTEGER NOT NULL, pages INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS reading_at ON reading(at);
 -- the quotes' categories and order, like those of the texts in library.db (texts/schema.py); a quote is
 -- called "quote:<id>" in both tables
 CREATE TABLE IF NOT EXISTS quote_categories (
@@ -153,7 +180,14 @@ DEFAULT_SETTINGS = {
     "sentences_from": "",           # where they're from: a text's name, cat:<id> for a category, '' = anywhere
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
-    "library_tab": "texts",         # what the Library page shows: texts, quotes or cutouts
+    "stats_tab": "cards",           # and the Statistics page: cards, reading or week
+    "library_tab": "texts",         # what the Library page shows: texts, quotes, notes or cutouts
+    "note_color": "yellow",         # the colour a note is given (texts/notes.COLORS): the last one used
+    "sheet_words": "new",           # a reading sheet: which words it lists (ui/reading_sheet.WHICH), 1 = names too,
+    "sheet_names": "1",
+    "sheet_space": "wide",          # the room between its lines (texts/reading_sheet.SPACES), and
+    "sheet_at_end": "0",            # 1 = one list after the text, 0 = one below each part of it
+    "reading_log": "1",             # 1 = keep a log of what you read, and for how long (core/reading.py)
     "quotes_loose_folded": "",      # 1 = Not in a category is folded on the Saved Quotes tab
     "cutouts_loose_folded": "",     # and on the Cutouts tab
     "cutout_deck": "Manuscripts",   # the deck cards made from cutouts go in, the last one chosen

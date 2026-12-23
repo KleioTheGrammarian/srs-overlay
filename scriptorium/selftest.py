@@ -211,6 +211,37 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the Saved Quotes tab and its quote: {traceback.format_exc()}")
 
+    try:                                 # Library → Notes, and Statistics' tabs, with a note and a page read made up
+        work, now = {"urn": "urn:cts:greekLit:tlg9999.tlg999", "author": "Homer", "title": "Iliad"}, time.time()
+        note = a.notes.add(work, line, excerpt(line, {}, (0, 6), (0, 11), [(0, 6, 11, "ἀείδω")]), "green", "sing!")
+        m.show_page("library")
+        page.show_tab("notes")
+        page.notes.tree.selection_set(str(note.id))
+        pump(0.5)
+        _capture(m.top, os.path.join(out, "notes.png"), pump)
+        said = page.notes.details.words.get("1.0", "end-1c"), page.notes.details.writing.written
+        check(said == ("ἄειδε", "sing!"), f"the Notes tab lists a note ({' '.join(said)})")
+        a.reading.add(work["urn"], "Homer, Iliad", "1.1", 90, 5, now)
+        m.show_page("stats")
+        stats = m.pages["stats"]
+        for key, tile in (("cards", "cards"), ("reading", "today"), ("week", "words")):
+            stats.show_tab(key)
+            pump(0.5)
+            _capture(m.top, os.path.join(out, f"stats_{key}.png"), pump)
+            said = stats.tabs[key].tiles.its[tile][0].cget("text")
+            check(stats.tab == key and (key == "cards" or said == "5"), f"Statistics, {key} ({said})")
+        a.notes.remove(note.id)
+        a.reading.remove([r.id for r in a.reading.lines(now - 1)])
+        stats.show_tab("cards")
+        page.show_tab("texts")
+        from scriptorium.texts import reading_sheet as sheets
+        from scriptorium.ui import finished_dialog, reading_sheet
+        sheet = sheets.Sheet("grc", "Homer, Iliad", "1.1", [sheets.Row("l", "1", [("μῆνιν ἄειδε", 1)])], [("ἀείδω", "sing")])
+        check("<sup>1</sup>" in sheets.as_html(sheet) and hasattr(reading_sheet, "SheetDialog")
+              and hasattr(finished_dialog, "FinishedDialog"), "a reading sheet can be made")
+    except Exception:  # noqa: BLE001
+        check(False, f"notes, the reading log and the reading sheet: {traceback.format_exc()}")
+
     try:                                 # Settings → Credits and licenses
         from scriptorium.ui.dialogs import CreditsWindow
         CreditsWindow.show(a, m.top)

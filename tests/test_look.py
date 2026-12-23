@@ -33,7 +33,7 @@ from scriptorium.core import look
 look.choose(sys.argv[1] == "light", 100)
 from scriptorium.core import vocab
 from scriptorium.ui import (bookview, charts, library_details, library_quotes, library_shelf, line_box, manuscript_window,
-                            mnemotype_page, production_page, reader, scansion_strips, theme as t, translation_window)
+                            mnemotype_page, production_page, reader, reader_notes, scansion_strips, theme as t, translation_window)
 pairs = []
 def on(least, back, **texts):
     pairs.extend((name, color, back, least) for name, color in texts.items())
@@ -58,6 +58,13 @@ for back in (t.SELECT_BG, bookview.HIT_BG, bookview.FLASH_BG, reader.DRAG_BG, li
     on(6, back, TEXT=t.TEXT)
 on(4, t.SELECT_BG, **{f"level {i}": c for i, c in enumerate(vocab.LEVEL_COLORS) if c})
 on(6, library_shelf.DROP_BG, ON_ACCENT=t.ON_ACCENT)
+for name, back in reader_notes.PAINT.items():               # highlighted words, in whatever colour they have
+    on(6, back, TEXT=t.TEXT, TEXT_DIM=t.TEXT_DIM)
+    on(3.5, back, **{f"level {i}": c for i, c in enumerate(vocab.LEVEL_COLORS) if c}, **vocab.CASE_COLORS,
+       **vocab.POS_COLORS)
+    on(3, back, **{f"the line under {name}": reader_notes.STRONG[name]})
+    on(3, t.BG, **{f"the {name} dot": reader_notes.STRONG[name]})           # (a mark, not text)
+    on(3, t.SURFACE, **{f"the {name} dot": reader_notes.STRONG[name]})
 on(4.5, t.BG, **{f"typing {k}": c for k, c in mnemotype_page.COLORS.items() if k != "wrong"}, gold=mnemotype_page.GOLD)
 on(3.5, t.BG, **{"typing wrong": mnemotype_page.COLORS[mnemotype_page.mt.WRONG]})
 on(2.5, t.BG, untyped=mnemotype_page.DIM)
@@ -65,7 +72,8 @@ on(4.5, t.BG, other_foot=scansion_strips.OTHER_FOOT, **scansion_strips.FOOT_COLO
 on(3, t.SURFACE, **{f"bar {i}": c for i, c in enumerate(library_details.BAR_COLORS)})
 print(json.dumps({"pairs": pairs, "sets": {"levels": [*vocab.LEVEL_COLORS[:-1], t.TEXT],
                   "cases": [*vocab.CASE_COLORS.values(), t.TEXT], "parts of speech": list(vocab.POS_COLORS.values()),
-                  "marks": list(mnemotype_page.COLORS.values())}}))
+                  "marks": list(mnemotype_page.COLORS.values()), "highlights": [t.BG, *reader_notes.PAINT.values()],
+                  "dots": list(reader_notes.STRONG.values())}}))
 """
 
 

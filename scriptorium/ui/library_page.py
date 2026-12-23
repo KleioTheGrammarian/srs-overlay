@@ -1,7 +1,7 @@
-"""The Library page of the manager, with three tabs: Texts, the Greek and Latin texts and how much
+"""The Library page of the manager, with four tabs: Texts, the Greek and Latin texts and how much
 of each one's vocabulary you know, with the window for importing more; Saved Quotes, what
-you've picked out of them (library_quotes.py); and Cutouts, what you've cut out of their
-manuscripts' pages (library_cutouts.py)."""
+you've picked out of them (library_quotes.py); Notes, your highlights and notes in them
+(library_notes.py); and Cutouts, what you've cut out of their manuscripts' pages (library_cutouts.py)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -13,11 +13,13 @@ from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
 from scriptorium.texts import old_copies, own
 from scriptorium.texts.library import work_names
+from scriptorium.ui.finished_dialog import FinishedDialog
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.library_cutouts import CutoutsTab
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.library_details import TextDetails
 from scriptorium.ui.library_list import TextList
+from scriptorium.ui.library_notes import NotesTab
 from scriptorium.ui.library_quotes import QuotesTab
 from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
@@ -34,8 +36,8 @@ GOT_BACK = {old_copies.SPEECHES: "the speeches it left out of plays", old_copies
 class LibraryPage:
     """The Library page. On its Texts tab, the list of texts (`list`, a TextList), and at its right the one
     chosen (`details`, a TextDetails); words and levels not yet known are worked out a text at a time, so the
-    window never waits. Its Saved Quotes tab is `quotes`, a QuotesTab, and its Cutouts tab `cutouts`, a CutoutsTab.
-    `tab` is the one showing: "texts", "quotes" or "cutouts"."""
+    window never waits. The other tabs are `quotes`, a QuotesTab, `notes`, a NotesTab, and `cutouts`, a CutoutsTab.
+    `tab` is the one showing: "texts", "quotes", "notes" or "cutouts"."""
 
     def __init__(self, mgr, parent):
         self.mgr, self.app = mgr, mgr.app
@@ -45,7 +47,7 @@ class LibraryPage:
         self.covs = {}
         self.cores: dict[str, set[str]] = {}
         self.grades: dict[str, dict | None] = {}
-        self._todo: list[tuple[str, str]] = []
+        self.finished: dict[str, float] = {}    # how much you've finished of each text you've finished any of
         self._todo: list[tuple[str, str]] = []  # ("count" | "grade", urn): work still to do, one per tick
         self._gen = 0
         whole = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
@@ -55,7 +57,8 @@ class LibraryPage:
         top.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
         tk.Label(top, text="Library", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
         self.tab_chips = {}
-        for key, name in (("texts", "Texts"), ("quotes", "Saved Quotes"), ("cutouts", "Cutouts")):
+        for key, name in (("texts", "Texts"), ("quotes", "Saved Quotes"), ("notes", "Notes"),
+                          ("cutouts", "Cutouts")):
             c = self.tab_chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
                                            padx=int(12 * s), pady=int(5 * s))
             c.pack(side="left", padx=(0, 4), pady=(4, 0))
@@ -110,6 +113,7 @@ class LibraryPage:
         self.details = TextDetails(self, f)
 
         self.quotes = QuotesTab(self, whole)
+        self.notes = NotesTab(self, whole)
         self.cutouts = CutoutsTab(self, whole)
         self.tab = self.app.store.setting("library_tab")
         self._raise_tab()
@@ -118,7 +122,8 @@ class LibraryPage:
     def _raise_tab(self):
         if self.tab not in self.tab_chips:
             self.tab = "texts"
-        frames = {"texts": self.texts, "quotes": self.quotes.frame, "cutouts": self.cutouts.frame}
+        frames = {"texts": self.texts, "quotes": self.quotes.frame, "notes": self.notes.frame,
+                  "cutouts": self.cutouts.frame}
         for key, chip in self.tab_chips.items():
             chip.set(key == self.tab)
             if key == self.tab:
@@ -127,7 +132,7 @@ class LibraryPage:
                 frames[key].grid_remove()
 
     def show_tab(self, key: str):
-        """Show the "texts", the "quotes" or the "cutouts". It's remembered."""
+        """Show the "texts", the "quotes", the "notes" or the "cutouts". It's remembered."""
         self.tab = key
         self.app.store.set_setting("library_tab", key)
         self._raise_tab()
@@ -139,6 +144,33 @@ class LibraryPage:
         self.tab_chips["quotes"].config(text=f"Saved Quotes · {n}" if n else "Saved Quotes")
         if self.tab == "quotes":
             self.quotes.refresh()
+
+    def notes_changed(self):
+        """A highlight or a note was made, changed or removed in a text: count them again on the tab, and show it if the
+        notes are showing."""
+        n = len(self.notes.mine())
+        self.tab_chips["notes"].config(text=f"Notes · {n}" if n else "Notes")
+        if self.tab == "notes":
+            self.notes.refresh()
+
+    def _count_finished(self):
+        done = self.app.finished
+        self.finished = {u: done.share(self.app.library, u) for u in done.texts() & set(self.works)}
+
+    def reading_changed(self):
+        """Something was marked as finished, or its mark taken back: show it, if the texts are showing."""
+        if self.tab == "texts":
+            before = self.finished
+            self._count_finished()
+            for u in {*before, *self.finished}:
+                if before.get(u) != self.finished.get(u) and self.list.tree.exists(u):
+                    self.list.tree.item(u, values=self.list.row(u))
+            self.details.show_finished()
+
+    def mark_finished(self):
+        """Open the window for marking the chosen text, or some of its books, as finished."""
+        if self.selected in self.works:
+            return FinishedDialog(self.app, self.mgr.top, self.selected)
 
     def cutouts_changed(self):
         """A cutout was saved, changed or removed: count them again on the tab, and show it if the cutouts are
@@ -206,8 +238,9 @@ class LibraryPage:
         study, their levels, and how much of each you know; what has to be counted is left for after the page
         is drawn."""
         self.quotes_changed()
+        self.notes_changed()
         self.cutouts_changed()
-        if self.tab in ("quotes", "cutouts"):
+        if self.tab != "texts":
             return
         lib = self.app.library
         langs = self.app.store.languages()
@@ -224,6 +257,7 @@ class LibraryPage:
         vocab = self.app.vocab
         vocab.refresh()
         self.works = {w["urn"]: w for w in works}
+        self._count_finished()
         # texts counted before are quick; the rest are counted one per tick, so the
         # window draws at once and stays responsive (a cold start after a reboot is slow)
         self.covs = {u: vocab.coverage(u) for u in self.works if vocab.counted(u)}

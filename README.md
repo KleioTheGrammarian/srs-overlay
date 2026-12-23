@@ -12,6 +12,7 @@ which words your cards already cover.
 - **A reader** for Greek and Latin texts from Perseus and First1KGreek, each graded by
   how many of its words your cards cover. Click any word for its dictionary entry.
   Verse is scanned. Save passages as quotes, sort them into categories and search them.
+  Highlight and write notes, mark what you've finished, and print a page to work on by hand.
   Many texts open with an English translation beside them, and you can add texts of your own.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin
   Dictionary*. **Grammars**: Smyth and Allen & Greenough.

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from scriptorium.core.vocab import KNOWN_FROM
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn, sort_key
+from scriptorium.texts.finished import percent
 from scriptorium.texts.library import work_names
 from scriptorium.ui.library_shelf import ShelfList
 
@@ -20,8 +21,8 @@ class TextList(ShelfList):
     COLUMNS = (("author", "Author", 215, False, False), ("title", "Title", 280, True, False),
                ("level", "Level", 118, False, False), ("words", "Words", 70, False, True),
                ("known", "Known", 64, False, True), ("cards", "In cards", 70, False, True),
-               ("running", "Running text", 96, False, True))
-    SPARE, LAST = ("running", "cards", "words"), ("known", "level")
+               ("running", "Running text", 96, False, True), ("finished", "Finished", 76, False, True))
+    SPARE, LAST = ("running", "cards", "words", "finished"), ("known", "level")
     LEAST = {"title": 170, "author": 116, "level": 102, "known": 54}
     NAME, SUMMARY, FROM_A = "author", "title", ("author", "title")
     ONE, MANY, EXAMPLES = "text", "texts", "Plato, Year 2, Poetry"
@@ -46,10 +47,13 @@ class TextList(ShelfList):
         w, c = self.page.works[item], self.page.covs.get(item)
         author, title = work_names(w)
         author = self.spaces(item, indent) + author
+        share = self.page.finished.get(item, 0.0)
+        title += "  ✓" if share == 1 else ""            # (there isn't always room for the last column)
+        done = "✓" if share == 1 else percent(share) if share else ""
         if c is None:
-            return (author, title, self._level(item), "…", "", "", "")
+            return (author, title, self._level(item), "…", "", "", "", done)
         return (author, title, self._level(item), f"{c.unique:,}", f"{c.pct(KNOWN_FROM):.0f}%", f"{c.pct(1):.0f}%",
-                f"{c.pct(1, tokens=True):.0f}%")
+                f"{c.pct(1, tokens=True):.0f}%", done)
 
     def sort_value(self, item: str):
         """What a text is sorted by, for the column in `sort`: its name, its level or a count."""
@@ -57,6 +61,8 @@ class TextList(ShelfList):
         author, title = (sort_key(x) for x in work_names(w))
         if self.sort == "level":
             return grade.level(self.page.grades.get(item)) or 0, title
+        if self.sort == "finished":
+            return self.page.finished.get(item, 0.0), title
         if c is None and self.sort not in ("author", "title"):
             return -1 if self.sort != "known" else (-1, -1)
         return {"author": (author, title), "title": title,
@@ -78,9 +84,10 @@ class TextList(ShelfList):
         self.page.read()
 
     def add_to_menu(self, m, item: str):
-        """Read, and Pre-read deck…, at the top of a text's menu."""
+        """Read, Pre-read deck… and What you've finished…, at the top of a text's menu."""
         m.add_command(label="Read", command=self.page.read)
         m.add_command(label="Pre-read deck…", command=self.page.preread)
+        m.add_command(label="What you've finished…", command=self.page.mark_finished)
 
     def add_to_menu_end(self, m, item: str):
         """Remove from library…, at the bottom of a text's menu."""

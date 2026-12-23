@@ -138,7 +138,7 @@ class BarTest(unittest.TestCase):
         x, y, w, h = r.text.bbox(f"1.0+{r.spans[k][0]}c")
         event = type("E", (), {"x": x + 2, "y": y + 2, "x_root": 0, "y_root": 0})()
         r._right_click(event)
-        self.menus[-1].click("Find every form of λόγος in this text")
+        self.menus[0].click("Find every form of λόγος in this text")
         self.assertEqual(len(r.find_bar.hits), 2)
 
     def test_it_is_quick_in_a_long_text(self):

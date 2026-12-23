@@ -328,7 +328,7 @@ def by_itself(quote: Quote) -> list[tuple[int, str, str, str, list]]:
 
 # ---------------------------------------------------------------- search and filters
 
-def _wanted(text: str) -> list[str]:
+def wanted(text: str) -> list[str]:
     """The words of a search, without their marks or the punctuation around them."""
     return [b for b in (bare(w.strip(".,;:·!?…“”\"()[]")) for w in text.split()) if b]
 
@@ -337,14 +337,14 @@ def matches(quote: Quote, text: str) -> bool:
     """Whether every word of a search is in a quote, whatever the accents and capitals: in its words as they
     stand, in their headwords (λόγος finds λόγου), in its author or title, or as the start of its place."""
     return all(b in quote._words_bare or b in quote._names_bare or quote.cite.startswith(b)
-               for b in _wanted(text))
+               for b in wanted(text))
 
 
 def found_words(quote: Quote, text: str) -> list[tuple[int, int]]:
     """Where the words a search found are in the quote, to light them up: [(start, end)]."""
-    wanted = _wanted(text)
+    looked_for = wanted(text)
     return [(s, e) for s, e, headword in quote.words
-            if any(b in bare(quote.text[s:e]) or b in bare(headword) for b in wanted)]
+            if any(b in bare(quote.text[s:e]) or b in bare(headword) for b in looked_for)]
 
 
 def narrow(quotes: Iterable[Quote], text: str = "", lang: str = "all", author: str = "", urn: str = "",
