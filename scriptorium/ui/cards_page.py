@@ -11,6 +11,7 @@ from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY
 from scriptorium.core.store import pretty_deck, short_deck
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.forget_button import ForgetButton
+from scriptorium.ui.parts_button import PartsButton
 from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, HOVER, MUTED, OFF_FG, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, WARN, Chip, FitLabel, FlatButton,
@@ -102,6 +103,7 @@ class CardsPage:
         self.tree.bind("<Button-1>", self._click)
         self.tree.bind("<Configure>", lambda e: self._fit_columns(e.width))
         self.tree.bind("<space>", lambda e: (self.toggle_selected(), "break")[1])
+        bind_shortcut(self.tree, "<Control-a>", lambda e: (self.tree.selection_set(self.tree.get_children()), "break")[1])
         self.empty = tk.Label(table, bg=SURFACE, fg=MUTED, font=ui_font(10, "italic"))
 
         self.editor = Editor(self, f)
@@ -323,6 +325,7 @@ class Editor:
         self.find_note = tk.Label(row, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
                                   wraplength=int(290 * s))
         self.find_unit, self.find_why = "", ""
+        self.parts = PartsButton(self.app, row, pady=4)     # there when the card is a Greek verb alone
         for w in (self.front, self.back):
             bind_shortcut(w, "<Control-s>", lambda e: (self.save(), "break")[1])
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
@@ -370,6 +373,7 @@ class Editor:
         FlatButton(many, "Reset progress", lambda: self.reset(), pady=4).grid(
             row=4, column=0, sticky="w", pady=(18, 6))
         FlatButton(many, "Delete", lambda: self.page.delete(), pady=4).grid(row=5, column=0, sticky="w")
+        self.many_parts = PartsButton(self.app, many, pady=4)
 
     def _show(self, which):
         for w in (self.empty, self.one, self.many):
@@ -415,6 +419,10 @@ class Editor:
         if len(ids) > 1:
             self.loaded = None
             self.many_lbl.config(text=f"{len(ids)} cards selected")
+            if self.many_parts.show_for(ids):
+                self.many_parts.button.grid(row=7, column=0, sticky="w", pady=(18, 0))
+            else:
+                self.many_parts.button.grid_forget()
             self.move_deck.config(values=decks)
             self._show(self.many)
             return
@@ -442,6 +450,10 @@ class Editor:
             self.forget.button.pack(side="left", padx=(6, 0))
         else:
             self.forget.button.pack_forget()
+        if self.parts.show_for([card.id]):
+            self.parts.button.pack(anchor="w", pady=(8, 0))
+        else:
+            self.parts.button.pack_forget()
         if self.note_for != card.id:
             self.forget_note.grid_forget()
         self._show(self.one)

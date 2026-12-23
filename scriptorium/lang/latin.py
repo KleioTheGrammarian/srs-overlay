@@ -150,3 +150,57 @@ TENSES = {("Past", "Imp"): "imperfect", ("Past", "Perf"): "perfect", ("Past", No
           ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect", ("Pqp", "Perf"): "pluperfect"}
 POS_NAMES = {"DET": "adjective"}        # no article: hic, omnis
 CASES = ("Nom", "Gen", "Dat", "Acc", "Abl", "Voc", "Loc")       # in the order a grammar lists them
+
+
+# ---------------------------------------------------------------- names (texts/names.py)
+
+# how a name can end in its other cases (Greek ones too), by how it ends in the nominative, as bare() spells them
+_NAME_ENDINGS = [
+    ("eus", "ei eo ea eum eu eos eis"), ("ius", "ii i io ium iorum iis ios ie"), ("us", "i o um e orum is os untis unta"),
+    ("os", "i o on um e"), ("um", "i o a orum is"), ("on", "i o ona onis onem one ones onas onta ontis"),
+    ("aes", "ae"), ("as", "ae am an a antis anti anta antem ante adis adi ada ade adas adum"),
+    ("es", "is i em en e ae a um ibus etis eti etem ete"),
+    ("is", "is i im em in e idis idi ida idem ide idos ides idas idum inis ini inem ine es ium ibus"),
+    ("ys", "yis yi yn ym ye yos"), ("ae", "arum is as um"), ("a", "ae am as arum is an"), ("e", "es en ae am a"),
+    ("o", "onis oni onem one ones inis ini inem ine us"), ("i", "orum is os"),
+    ("er", "ri ro rum ros eri ero erum eris erem ere ris rem re"), ("or", "oris ori orem ora ore"),
+    ("x", "cis ci cem ce ces cum cas ca gis gi gem ge ga ges gum gas"), ("ns", "ntis nti ntem nte ntes ntium ntum"),
+    ("rs", "rtis rti rtem rte"), ("al", "alis ali alem ale"), ("ar", "aris ari arem are"),
+    ("n", "nis ni nem ne na nas nes num"),
+]
+_OF_A_PLACE = ("ius", "eus", "anus", "inus", "icus")            # an adjective, so feminine too
+
+
+def name_forms(name: str) -> set[str]:
+    """How a name can look in its other cases, as bare() spells it: Pallās → {pallantis, pallante, …}. By its ending
+    alone, so some of them don't exist."""
+    b = bare(name)
+    end, others = next((x for x in _NAME_ENDINGS if b.endswith(x[0])), ("", ""))
+    return {b[:len(b) - len(end)] + o for o in others.split()} | (
+        {b[:-2] + o for o in ("a", "ae", "am", "as", "arum")} if b.endswith(_OF_A_PLACE) else set())
+
+
+FIRST_NAMES = {"A": "Aulus", "App": "Appius", "C": "Gāius", "Cn": "Gnaeus", "D": "Decimus", "K": "Kaesō", "L": "Lūcius",
+               "M": "Mārcus", "Mam": "Māmercus", "N": "Numerius", "P": "Pūblius", "Q": "Quīntus", "S": "Sextus",
+               "Ser": "Servius", "Sex": "Sextus", "Sp": "Spurius", "T": "Titus", "Ti": "Tiberius", "Tib": "Tiberius"}
+# after a first name comes a surname, or: L. et Q. Cicerones, M. f. ("son of Marcus")
+_SURNAME = re.compile(rf"\.\s*(?:[{LATIN_LETTER}]?[{LATIN_LETTER}]\.\s*)?(?:[A-ZÀ-ÖØ-Þ][{LATIN_LETTER}{COMBINING}]{{2,}}"
+                      r"|(?:et|ac|atque|que|filius|filii|filio|f)\b)")
+
+
+def spelled_out(form: str, after: str) -> str:
+    """The first name an abbreviation in a text stands for, by what comes after it: ("M", ". Tullius Cicero") →
+    'Mārcus'. "" when it's none: the C of a hundred, or the S. of S. P. D. (salūtem plūrimam dīcit)."""
+    return FIRST_NAMES[form] if form in FIRST_NAMES and _SURNAME.match(after) else ""
+
+
+_NUMERAL = re.compile(r"(M*)(CM|CD|D?C{0,4})(XC|XL|L?X{0,4})(IX|IV|V?I{0,4})")
+_WORTH = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def numeral(form: str) -> int | None:
+    """The number a word is, written in letters: XV → 15, XIIII → 14. None if it isn't one."""
+    if not form or not _NUMERAL.fullmatch(form):
+        return None
+    worth = [_WORTH[c] for c in form]
+    return sum(-a if a < b else a for a, b in zip(worth, worth[1:] + [0]))

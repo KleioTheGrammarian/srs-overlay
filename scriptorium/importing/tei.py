@@ -13,7 +13,8 @@ TEI = "{http://www.tei-c.org/ns/1.0}"
 # (Plato's 173b–d inside a speech that starts at 173a); before, only the first was kept.
 # 3 keeps what stands beside a division (the speeches of a scene with a song in it) and around verse quoted in
 # prose, and the numbers of sections that are marked inside a chapter (Sallust's 1.5) and of lines inside a section
-PARSER = 3
+# 4 reads an abbreviation and what it stands for (C., Gaium) once
+PARSER = 4
 SKIP = {"note", "bibl", "speaker", "head", "rdg", "sic", "orig", "del", "fw", "ref",
         "figure", "label"}
 PARAGRAPHS = {"p", "ab", "quote", "q", "sp", "lg"}
@@ -24,6 +25,9 @@ def text_of(el, sections: bool = False) -> str:
     """Text of an element, leaving out notes, apparatus readings etc. (but keeping
     the text that follows them). sections: mark where each section milestone is
     ("\x00173b\x01"), for split_sections."""
+    whole = el.find(f"{TEI}expan") if el.tag == f"{TEI}abbr" else None
+    if whole is not None:
+        return text_of(whole, sections)
     parts = [el.text or ""]
     for ch in el:
         tag = ch.tag.replace(TEI, "") if isinstance(ch.tag, str) else ""
@@ -31,7 +35,7 @@ def text_of(el, sections: bool = False) -> str:
             parts.append(" … ")
         elif sections and tag == "milestone" and (ch.get("unit") or "").lower() == "section" and ch.get("n"):
             parts.append(f"\x00{ch.get('n').strip()}\x01")
-        elif tag not in SKIP:
+        elif tag not in SKIP and not (tag == "abbr" and el.find(f"{TEI}expan") is not None):
             if tag == "l" and next((p for p in reversed(parts) if p), " ")[-1] not in " \t\n“‘«([":
                 parts.append(" ")               # between the words of two lines of verse quoted in prose
             parts.append(text_of(ch, sections))

@@ -1,0 +1,1524 @@
+# Who the people and places in Latin texts are, written for Scriptorium.
+#
+# A line is:  name | who     or, for some texts only:  name | texts | who
+# README.md says what else can be done here. A line that starts with # is a note.
+
+# Gods and powers
+
+Iuppiter, Diespiter | Jupiter (Jove), king of the gods, god of the sky; the Greek Zeus
+Iuno, Saturnia | Juno, queen of the gods, sister and wife of Jupiter; the Greek Hera
+Saturnius | of Saturn, or his child: Jupiter, Juno, Neptune or Pluto
+Saturnus | Saturn, father of Jupiter, king in the golden age, later god of Latium
+Venus | Venus, goddess of love, mother of Aeneas and of Cupid; the Greek Aphrodite
+Cytherea, Cythereia, Cythereius | Venus, called after the island of Cythera, near which she was born from the sea
+Erycina, Erycinus | of Mount Eryx in Sicily: Venus, who had a temple there
+Mars, Mavors, Gradivus | Mars, god of war, father of Romulus
+Mavortius, Martius | of Mars, the god of war; Mārtius is also the month of March
+Minerva | Minerva, goddess of wisdom, war and crafts; the Greek Athena
+Tritonia, Tritonis | Minerva, called after a lake Triton near which she was born
+Pallas | Pallas: Minerva (genitive Palladis), or a hero (genitive Pallantis)
+Pallas | phi0690.phi003 | Pallas: Evander's young son, killed by Turnus (Pallantis); or Minerva (Palladis)
+Palladius | of Pallas (Minerva)
+Palladium | the Palladium, the statue of Minerva that kept Troy safe
+Apollo | Apollo, god of light, prophecy, music and healing
+Phoebus | Phoebus, "the bright one": Apollo, often as the sun
+Phoebe | Phoebe: Diana as the moon; also a sister of Leda, or a Titan, Diana's grandmother
+Phoebeus, Phoebeius | of Phoebus (Apollo)
+Diana, Trivia, Delia | Diana, goddess of the hunt and the moon; the Greek Artemis
+Delius | of Delos, the island where Apollo and Diana were born; Apollo
+Latona | Latona (Leto), mother of Apollo and Diana
+Latous, Latoius, Latonius | of Latona: her child Apollo
+Latonia, Latois | the daughter of Latona: Diana
+Cynthia | Cynthia: Diana, born on Mount Cynthus in Delos
+Cynthia | phi0620 | Cynthia, the woman Propertius loves and writes about
+Cynthus | Mount Cynthus on Delos, birthplace of Apollo and Diana
+Cynthius | Apollo, born on Mount Cynthus
+Mercurius | Mercury, messenger of the gods, god of trade and thieves; the Greek Hermes
+Cyllenius | of Mount Cyllene in Arcadia: Mercury, who was born there
+Cyllene | Cyllene, a mountain in Arcadia, birthplace of Mercury
+Atlantiades | the descendant of Atlas: Mercury, his grandson, or Hermaphroditus
+Neptunus | Neptune, god of the sea; the Greek Poseidon
+Neptunius | of Neptune, god of the sea
+Iunonius | of Juno, queen of the gods
+Volcanius, Vulcanius | of Vulcan, god of fire
+Volcanus, Vulcanus, Mulciber | Vulcan, god of fire and smith of the gods; the Greek Hephaestus
+Ignipotens | "lord of fire": Vulcan
+Bacchus, Lyaeus, Iacchus, Bromius, Lenaeus, Euhius, Thyoneus | Bacchus, god of wine; the Greek Dionysus
+Liber | Liber, an old Italian god of wine, the same as Bacchus
+Ceres | Ceres, goddess of grain; the Greek Demeter
+Cerealis | of Ceres, goddess of grain
+Proserpina, Persephone | Proserpina, daughter of Ceres, carried off by Pluto; queen of the underworld
+Pluto, Dis | Pluto (Dīs), god of the underworld
+Orcus | Orcus, the underworld or its god
+Vesta | Vesta, goddess of the hearth; her sacred fire at Rome never went out
+Vestalis | of Vesta: a Vestal, one of the virgin priestesses who kept her fire
+Ianus | Janus, two-faced god of doors and beginnings
+Cupido, Amor | Cupid, god of love, son of Venus
+Hymen, Hymenaeus | Hymen, god of weddings; also the wedding song
+Quirinus | Quirinus, the name of Romulus as a god
+Faunus | Faunus, god of woods and herds, like Pan; father of King Latinus
+Pan | Pan, goat-footed god of shepherds
+Silvanus | Silvanus, god of woods and fields
+Priapus | Priapus, god of gardens and fertility
+Vertumnus | Vertumnus, god of the changing seasons, who loved Pomona
+Pomona | Pomona, goddess of fruit
+Flora | Flora, goddess of flowers
+Aurora, Eos | Aurora, goddess of the dawn
+Eous | of the dawn, of the east; the morning star
+Lucifer | the morning star, "bringer of light" (the planet Venus)
+Hesperus, Vesper | the evening star; the evening, the west
+Luna | the moon, as a goddess
+Sol | the sun, as a god
+Titan | a Titan, one of the gods before Jupiter; often the sun
+Titania, Titanis | the Titan's daughter: Circe, Diana, Latona or Pyrrha
+Hyperion | Hyperion, father of the sun, or the sun himself
+Iris | Iris, goddess of the rainbow, messenger of the gods
+Thaumantias, Thaumantis | the daughter of Thaumas: Iris
+Oceanus | Ocean, the great sea or river round the world, and its god
+Tethys | Tethys, a sea goddess, wife of Ocean; the sea
+Nereus | Nereus, an old sea god, father of the Nereids; the sea
+Nereis, Nereides, Nerine, Panopea, Panope, Cymothoe, Deiopea | a Nereid, one of the fifty sea nymphs, daughters of Nereus
+Thetis | Thetis, a sea nymph, mother of Achilles
+Triton | Triton, a sea god, son of Neptune, who blows a shell
+Proteus | Proteus, a sea god who changes his shape and knows the future
+Glaucus | Glaucus: a fisherman who became a sea god; also a Lycian hero and others
+Portunus | Portunus, god of harbours
+Palaemon | Palaemon, a sea god, once the boy Melicertes, son of Ino
+Leucothea, Leucothoe | Leucothea, a sea goddess, once Ino; Leucothoe, a girl whom the Sun loved
+Galatea | Galatea, a sea nymph, loved by Polyphemus
+Aeolus | Aeolus, king of the winds
+Aeolius | of Aeolus, king of the winds, or of the Aeolian Greeks (such as Sappho)
+Aeolia | Aeolia, the island of Aeolus, king of the winds
+Boreas, Aquilo | the north wind
+Auster, Notus | the south wind, which brings rain
+Zephyrus, Favonius | the west wind, the mild wind of spring
+Eurus | the east or southeast wind
+Africus | the southwest wind, "from Africa"
+Corus, Caurus | the northwest wind
+Apeliotes | the east wind
+Musa | a Muse, one of the nine goddesses of poetry and the arts
+Camena | a Camena, a Roman name for a Muse
+Pieris, Pierides, Pierius | of Pieria, the home of the Muses: a Muse, or the nine daughters of Pierus who challenged them
+Calliope | Calliope, Muse of epic poetry, mother of Orpheus
+Clio | Clio, Muse of history
+Melpomene | Melpomene, Muse of tragedy
+Thalia | Thalia, Muse of comedy; also a sea nymph or a Grace
+Polyhymnia | Polyhymnia, Muse of hymns
+Terpsichore | Terpsichore, Muse of dance
+Euterpe | Euterpe, Muse of flute music
+Erato | Erato, Muse of love poetry
+Urania | Urania, Muse of astronomy
+Gratia, Gratiae | the Graces, three goddesses of charm
+Parca, Parcae | the Fates, three goddesses who spin the thread of each life
+Clotho | Clotho, the Fate who spins the thread of life
+Lachesis | Lachesis, the Fate who measures the thread of life
+Atropos | Atropos, the Fate who cuts the thread of life
+Eumenides, Furia, Furiae, Dirae, Erinys | the Furies, goddesses of revenge
+Allecto | Allecto, the Fury whom Juno sends to start the war in Latium
+Tisiphone | Tisiphone, one of the Furies
+Megaera | Megaera, one of the Furies
+Bellona | Bellona, Roman goddess of war
+Discordia | Discord, strife as a goddess
+Fortuna | Fortune, luck as a goddess
+Fama | Rumour, as a monster with many eyes and tongues
+Victoria | Victory, as a goddess
+Concordia | Concord, as a goddess; her temple was by the Forum
+Fides | Faith, good faith as a goddess
+Nemesis, Rhamnusia | Nemesis, goddess who punishes pride (worshipped at Rhamnus)
+Themis | Themis, goddess of justice and of an old oracle
+Astraea | Astraea, goddess of justice, the last to leave the earth
+Lucina | Lucina, goddess of childbirth: Juno or Diana
+Hebe, Iuventas | Hebe, goddess of youth, wife of Hercules in heaven
+Hecate | Hecate, goddess of magic and crossroads, a form of Diana
+Hecateius, Hecateis | of Hecate, goddess of magic
+Cybele, Cybebe, Berecyntia | Cybele, the Great Mother, a goddess from Phrygia
+Berecyntius | of Berecyntus, a mountain in Phrygia: Phrygian, or of Cybele
+Attis | Attis, the young follower of Cybele who castrated himself
+Isis | Isis, the great goddess of Egypt
+Anubis | Anubis, the dog-headed Egyptian god
+Serapis, Sarapis, Osiris | an Egyptian god, husband of Isis
+Harpocrates | Harpocrates, the Egyptian god of silence
+Ammon, Hammon | Ammon, an African god seen as Jupiter, with ram's horns
+Lar, Lares | the Lar or Lares, gods who guard a house or place
+Penates | the Penates, gods of a household or state, and so "home"
+Paean | Paean, god of healing: Apollo; a song of praise to him
+Manes | the shades, the spirits of the dead
+Indiges, Indigetes | a native god of the country; Aeneas as a god
+Stator | "the Stayer", Jupiter who stops an army's flight; his temple was in Rome
+Feretrius | Jupiter Feretrius, to whom the arms of a defeated commander were given
+Tarpeius | of the Tarpeian rock or the Capitol at Rome; Jupiter who is worshipped there
+Aesculapius | Aesculapius, god of medicine
+Libitina | Libitina, goddess of funerals; death
+Pales | Pales, goddess of shepherds
+Feronia | Feronia, an Italian goddess with a grove near Tarracina
+Marica | Marica, a nymph of the river Liris; in Vergil, the mother of Latinus
+Egeria | Egeria, a nymph, adviser of King Numa
+Carmentis | Carmentis, a prophetess, mother of Evander
+Iuturna | Juturna, water nymph, sister of Turnus
+Venilia | Venilia, a nymph, mother of Turnus
+Somnus | Sleep, as a god
+Morpheus | Morpheus, a god of dreams, who takes human shape
+Chaos | Chaos, the shapeless mass before the world; the underworld
+Coeus | Coeus, a Titan, father of Latona
+Iapetus | Iapetus, a Titan, father of Atlas and Prometheus
+Prometheus | Prometheus, who stole fire for mankind and was chained to the Caucasus
+Epimetheus | Epimetheus, brother of Prometheus
+Atlas | Atlas, the Titan who holds up the sky; the mountain in north Africa
+Enceladus | Enceladus, a giant buried under Mount Etna
+Typhoeus, Typhon | Typhoeus, a huge monster struck down by Jupiter and buried under a volcano
+Tityos | Tityos, a giant whose liver is eaten for ever in the underworld
+Gigas, Gigantes | the Giants, who fought the gods
+Giganteus | of the Giants
+Gyas, Gyes, Gyges | Gyas or Gyges, a hundred-armed giant; also a companion of Aeneas, or a king of Lydia
+Gyas | phi0690.phi003 | Gyas, a companion of Aeneas, captain in the boat race
+Briareus, Aegaeon | Briareus (Aegaeon), a giant with a hundred arms
+Aloidae | the sons of Aloeus, Otus and Ephialtes, giants who attacked heaven
+Harpyia, Harpyiae | the Harpies, bird-women who steal and foul food
+Celaeno | Celaeno, the Harpy who prophesies to the Trojans
+Siren, Sirenes | the Sirens, whose song lures sailors to death
+Gorgo, Medusa | the Gorgon Medusa, with snakes for hair, whose look turned people to stone
+Gorgoneus, Medusaeus | of the Gorgon Medusa
+Scylla | Scylla: the sea monster opposite Charybdis; also Nisus' daughter, who betrayed her city
+Charybdis | Charybdis, the whirlpool opposite Scylla
+Chimaera | the Chimaera, a fire-breathing monster, lion, goat and snake; in the Aeneid, also a ship
+Hydra, Lernaeus | the Hydra of Lerna, a many-headed water snake killed by Hercules
+Sphinx | the Sphinx, the monster of Thebes with the riddle
+Python | the Python, the great snake Apollo killed at Delphi
+Cerberus | Cerberus, the three-headed dog of the underworld
+Pegasus | Pegasus, the winged horse
+Cyclops, Cyclopes | a Cyclops, a one-eyed giant; they make Jupiter's thunderbolts
+Polyphemus | Polyphemus, the Cyclops blinded by Ulysses
+Centaurus, Centauri | a Centaur, half man and half horse; in the Aeneid, also a ship
+Lapitha, Lapithae | the Lapiths, a people of Thessaly who fought the Centaurs
+Nais, Naias, Naiades | a Naiad, a water nymph
+Dryas, Dryades, Hamadryas | a Dryad, a nymph of the trees
+Oreas | an Oread, a mountain nymph
+Satyrus | a satyr, a wild companion of Bacchus, with goat's legs
+Silenus | Silenus, the old drunken companion of Bacchus
+Maenas, Bacche, Thyias, Thyiades, Bacchantes | a maenad, a woman in the ecstasy of Bacchus
+Echo | Echo, a nymph who lost all but her voice, for love of Narcissus
+
+# The underworld
+
+Styx | the Styx, a river of the underworld, by which the gods swear
+Stygius | of the Styx: of the underworld, deadly
+Acheron | the Acheron, a river of the underworld; the underworld
+Acherontia, Acheronteus | of the Acheron, of the underworld
+Cocytus | the Cocytus, the river of wailing in the underworld
+Phlegethon | the Phlegethon, the burning river of the underworld
+Lethe, Lethaeus | of Lethe, the river of forgetting in the underworld
+Avernus | Lake Avernus near Naples, an entrance to the underworld; the underworld
+Tartarus, Tartarum, Tartara | Tartarus, the lowest place in the underworld, for punishment
+Tartareus | of Tartarus, of the underworld
+Erebus | Erebus, darkness, the underworld
+Elysium, Elysius | Elysium, the place of the blessed dead
+Charon | Charon, who ferries the dead over the Styx
+Minos | Minos, king of Crete, then judge of the dead
+Rhadamanthus | Rhadamanthus, brother of Minos, judge of the dead
+Aeacus | Aeacus, king of Aegina, grandfather of Achilles and Ajax, judge of the dead
+Sisyphus | Sisyphus, who must roll a stone uphill for ever
+Tantalus | Tantalus, who can never reach the food and water near him; father of Pelops and Niobe
+Ixion | Ixion, tied for ever to a turning wheel
+
+# Troy and the Trojans
+
+Troia, Ilion, Ilium, Pergama, Pergamum | Troy (also Ilium, and Pergama, its citadel), the city the Greeks destroyed
+Troianus, Troius, Troicus, Iliacus, Ilius, Troiugena, Pergameus, Dardanius, Iliades | Trojan, of Troy
+Dardanus | Dardanus, son of Jupiter and ancestor of the Trojan kings; also "Trojan"
+Dardanides, Dardanidae, Dardani, Dardania, Dardanis | the descendants of Dardanus: the Trojans, or Aeneas; Dardania: Troy
+Tros, Troes, Troas, Troades | a Trojan (man or woman); Trōs, a king who gave Troy its name
+Teucer, Teucri | the Trojans, called after Teucer, an early king; also a Greek archer, brother of Ajax
+Teucer | phi0893 | Teucer, Greek archer, brother of Ajax, banished from Salamis, who founded another in Cyprus
+Phryx, Phryges, Phrygius | Phrygian: of Phrygia, the land round Troy, and so Trojan
+Phrygia | Phrygia, a country in Asia Minor; the land of Troy
+Aeneas | Aeneas, son of Venus and Anchises, who escapes from Troy to found the Roman people
+Aeneius | of Aeneas
+Aeneadae, Aeneades | the people of Aeneas: the Trojans, and later the Romans
+Anchises | Anchises, father of Aeneas, carried out of burning Troy on his son's back
+Anchisiades | the son of Anchises: Aeneas
+Ascanius, Iulus | Ascanius, also called Iulus, son of Aeneas, ancestor of the Julian family
+Creusa | Creusa, Aeneas' wife, lost in the fall of Troy; also the princess of Corinth whom Jason married
+Priamus | Priam, the old king of Troy, killed by Pyrrhus
+Priameius, Priamides | of Priam, king of Troy, or his son or daughter
+Hecuba, Hecabe | Hecuba, queen of Troy, wife of Priam
+Hector | Hector, son of Priam, Troy's best fighter, killed by Achilles
+Hectoreus | of Hector; Trojan
+Andromache | Andromache, widow of Hector, later wife of Helenus
+Astyanax | Astyanax, the small son of Hector, thrown from the wall of Troy
+Paris, Alexander | phi0690 phi0959 phi0893 phi0620 | Paris, the prince of Troy who carried off Helen
+Paris | Paris, the prince of Troy who carried off Helen
+Helenus | Helenus, son of Priam, a prophet, later a king in Epirus
+Deiphobus | Deiphobus, son of Priam, who married Helen after Paris died
+Cassandra | Cassandra, daughter of Priam, a prophet whom nobody believes
+Polydorus | Polydorus, Priam's youngest son, murdered in Thrace for his gold
+Polyxena | Polyxena, daughter of Priam, killed at the tomb of Achilles
+Polites | Polites, a son of Priam, killed before his father's eyes
+Laocoon | Laocoon, the priest who warned against the wooden horse and was killed by snakes
+Sinon | Sinon, the Greek who tricked the Trojans into taking in the wooden horse
+Laomedon | Laomedon, father of Priam, who cheated Apollo and Neptune over the walls of Troy
+Laomedonteus, Laomedontiades | of Laomedon, or his descendant: Priam, or a Trojan
+Assaracus | Assaracus, a king of Troy, great-grandfather of Aeneas
+Ilus | Ilus, founder of Troy; also the first name of Ascanius
+Ganymedes | Ganymede, the Trojan boy whom Jupiter's eagle carried off
+Tithonus | Tithonus, the husband of Aurora, who grew old for ever
+Memnon | Memnon, son of Aurora, king of the Ethiopians, killed at Troy
+Capys | Capys, a Trojan, who gave Capua its name; also a king of Alba
+Panthus | Panthus, a Trojan priest of Apollo
+Coroebus | Coroebus, who fought for Troy out of love for Cassandra
+Ripheus, Rhipeus | Ripheus, "the most just of the Trojans", killed when the city fell
+Hypanis, Dymas | a Trojan killed in the fall of the city; Hypanis is also a river
+Antenor | Antenor, the Trojan who founded Padua
+Rhesus | Rhesus, king of Thrace, killed by Diomedes in his first night at Troy
+Sarpedon | Sarpedon, king of Lycia, son of Jupiter, killed at Troy
+Dolon | Dolon, the Trojan spy killed by Diomedes and Ulysses
+Aesacus | Aesacus, son of Priam, who became a diving bird
+Xanthus | Xanthus, a river at Troy, one in Lycia, and one of Achilles' horses
+Simois | the Simois, a river at Troy
+Scamander | the Scamander, a river at Troy, also called Xanthus
+Ida | Ida: the mountain near Troy; also one in Crete, where Jupiter grew up
+Idaeus | of Mount Ida, near Troy or in Crete; also a Trojan's name
+Sigeus, Sigeum, Rhoeteus, Rhoeteius, Rhoeteum | of Sigeum or Rhoeteum, capes near Troy: Trojan
+Tenedos | Tenedos, the island near Troy where the Greek ships hid
+Scaea, Scaeae | the Scaean gate, the great western gate of Troy
+Achates | Achates, Aeneas' faithful companion
+Mnestheus | Mnestheus, a leading Trojan with Aeneas, captain in the boat race
+Sergestus | Sergestus, a Trojan captain, whose ship runs onto the rocks in the race
+Cloanthus | Cloanthus, a Trojan captain, winner of the boat race
+Serestus | Serestus, a Trojan captain with Aeneas
+Cydon, Latagus, Halius, Alcander, Noemon, Prytanis, Cretheus, Helenor, Caedicus, Larides, Thymber, Antores, Chromis, Pholus | phi0690.phi003 | a fighter in the Aeneid
+Ilioneus | Ilioneus, the oldest of the Trojan captains, their speaker; also a son of Niobe
+Orontes | Orontes: a Lycian captain drowned in the storm; also a river in Syria
+Palinurus | Palinurus, Aeneas' helmsman, who falls overboard asleep
+Misenus | Misenus, Aeneas' trumpeter, drowned near Cumae
+Nisus | Nisus: friend of Euryalus, who dies trying to save him; also a king of Megara
+Euryalus | Euryalus, the beautiful young Trojan who dies with his friend Nisus
+Acestes | Acestes, king in Sicily, of Trojan descent, who welcomes Aeneas
+Acesta | Acesta (Segesta), a town in Sicily founded by Aeneas' people
+Entellus | Entellus, the old Sicilian boxer who beats Dares
+Dares | Dares, the Trojan boxer beaten by old Entellus
+Salius | Salius, a runner in the games in the Aeneid; Saliī: the leaping priests of Mars
+Helymus | Helymus, a young Sicilian runner
+Aletes | Aletes, an old Trojan captain
+Nautes | Nautes, an old Trojan who advises Aeneas
+Caieta | Caieta, Aeneas' nurse, and the town (Gaeta) named after her
+Beroe | Beroe, an old woman whose shape a goddess takes
+Corynaeus | Corynaeus, a Trojan priest or fighter
+Pandarus | Pandarus: a tall Trojan who opens the camp gate; in Homer, the archer who broke the truce
+Bitias | Bitias, a tall Trojan, brother of Pandarus; also a noble at Dido's court
+Achaemenides | Achaemenides, a Greek whom Ulysses left behind with the Cyclops
+Menoetes | phi0690.phi003 | Menoetes, the old helmsman thrown overboard in the boat race
+Acoetes | phi0690.phi003 | Acoetes, the old friend who walks beside the dead Pallas
+Hyrtacides | phi0690.phi003 | the son of Hyrtacus: Nisus, or Hippocoon, a runner or archer
+Diores | phi0690.phi003 | Diores, a runner in the games, of Priam's family
+Eurytion | phi0690.phi003 | Eurytion, the archer who hits the dove
+Aconteus | phi0690.phi003 | Aconteus, a Latin killed by a rider's charge
+Tiburtus | phi0690.phi003 | Tiburtus, founder of Tibur
+Cisseis | Cisseus' daughter: Hecuba, queen of Troy
+Phorcus, Phorcys | Phorcus, an old sea god, father of the Gorgons
+Troilus | Troilus, the young son of Priam killed by Achilles
+Machaon | Machaon, a Greek doctor at Troy
+Epeus | Epeus, who built the wooden horse
+Ucalegon | Ucalegon, an old Trojan whose house burns next to that of Aeneas' father
+Automedon | Automedon, Achilles' charioteer
+Penthilus, Periphas | a Greek at Troy
+Harpalyce | Harpalyce, a fast-running girl of Thrace
+Byrsa | the Byrsa, the citadel of Carthage
+Aeaeus, Aeaea | of Aeaea, the island of Circe
+Grynius, Gryneus | of Grynium in Asia Minor, where Apollo had a grove; also a centaur
+Lycius | phi0690.phi003 | Lycian, of Lycia in Asia Minor; of Apollo
+Atys | phi0690.phi003 | Atys, a Trojan boy, friend of Ascanius
+Thersilochus, Medon, Glaucus | phi0690.phi003 | a Trojan or ally killed in the war
+Corythus | Corythus (Cortona), a town in Etruria, from which Dardanus came
+Lamus | Lamus, an old king of the Laestrygonians, founder of Formiae
+Rhamnes | Rhamnes, an Italian king and prophet killed asleep
+Rhoebus | Rhoebus, Mezentius' horse
+Aethon | Aethon, name of a horse: Pallas' own, or one of the Sun's
+Actor, Abas, Thymoetes, Clytius, Asilas, Lycus, Phegeus, Idmon, Clonius, Hyllus, Butes | phi0690.phi003 | a fighter in the Aeneid
+
+# The Greeks at Troy
+
+Danaus, Danai | Greek; the Danai: the Greeks at Troy
+Danaus | phi0893 | Danaus, king of Argos, whose fifty daughters killed their husbands
+Achivus, Achivi, Achaicus, Argivus, Argivi, Graius, Grai, Graiugena, Pelasgus, Pelasga, Pelasgi, Pelasgicus, Inachius | Greek; the Greeks
+Argolicus, Argolis | of Argos or the Argolid, the land round it; Greek
+Agamemnon | Agamemnon, king of Mycenae, leader of the Greeks at Troy
+Agamemnonius | of Agamemnon, leader of the Greeks at Troy
+Atrides, Atridae | the son of Atreus: Agamemnon or Menelaus
+Atreus | Atreus, king of Mycenae, who served his brother's sons as a meal
+Thyestes | Thyestes, whose brother Atreus fed him his own sons
+Menelaus | Menelaus, king of Sparta, husband of Helen
+Helena | Helen, the most beautiful of women, carried off from Sparta to Troy
+Achilles | Achilles, the greatest Greek fighter at Troy
+Achilleus | of Achilles
+Pelides | the son of Peleus: Achilles
+Aeacides | the descendant of Aeacus: Achilles, Peleus, or Pyrrhus
+Peleus | Peleus, king in Thessaly, husband of Thetis and father of Achilles
+Patroclus | Patroclus, Achilles' dear friend, killed by Hector
+Pyrrhus, Neoptolemus | Pyrrhus or Neoptolemus, son of Achilles, who killed Priam
+Pyrrhus | phi0474 phi0588 phi0914 phi0631 | Pyrrhus, king of Epirus, who fought Rome (280–275 BC)
+Ulixes, Ithacus | Ulysses (Odysseus), king of Ithaca, the cunning Greek
+Ithaca | Ithaca, the island of Ulysses
+Laertes, Laertiades, Laertius | Laertes, father of Ulysses; "Laertes' son": Ulysses
+Penelope | Penelope, Ulysses' faithful wife
+Telemachus | Telemachus, son of Ulysses
+Telegonus | Telegonus, son of Ulysses and Circe, founder of Tusculum
+Circe, Circaeus | Circe, the witch who turned men into animals; "of Circe"
+Calypso | Calypso, the nymph who kept Ulysses for seven years
+Phaeax, Phaeaces, Alcinous | the Phaeacians, a sea people; Alcinous was their king
+Antiphates, Laestrygon, Laestrygones | the Laestrygonians, giants who ate men; Antiphates was their king
+Macareus | Macareus, a companion of Ulysses who stayed in Italy
+Eurylochus | Eurylochus, the companion of Ulysses who escaped from Circe
+Aiax | Ajax: the son of Telamon, who killed himself; or the son of Oileus, who dragged off Cassandra
+Oileus | Oileus, father of the lesser Ajax
+Telamon | Telamon, father of Ajax and Teucer
+Telamonius, Telamoniades | the son of Telamon: Ajax
+Diomedes, Tydides | Diomedes, son of Tydeus, a great Greek fighter, who later settled in Italy
+Tydeus | Tydeus, father of Diomedes
+Nestor | Nestor, the wise old king of Pylos
+Idomeneus | Idomeneus, king of Crete
+Meriones | Meriones, a Cretan fighter at Troy
+Sthenelus | Sthenelus, charioteer of Diomedes; also a king of the Ligurians and others
+Palamedes, Naupliades | Palamedes, the Greek whom Ulysses had killed by a trick
+Philoctetes | Philoctetes, who owned Hercules' bow and was left behind with a snake bite
+Calchas, Thestorides | Calchas, the Greek prophet at Troy
+Thersites | Thersites, the ugliest and rudest Greek at Troy
+Protesilaus | Protesilaus, the first Greek to land at Troy, and to die there
+Androgeos, Androgeus | Androgeos: a Greek killed at Troy; also Minos' son, killed at Athens
+Myrmidones | the Myrmidons, Achilles' people
+Dolopes | the Dolopians, a people of Thessaly, with Achilles' son at Troy
+Iphigenia | Iphigenia, daughter of Agamemnon, sacrificed for a wind to Troy
+Clytaemnestra | Clytemnestra, who murdered her husband Agamemnon
+Aegisthus | Aegisthus, lover of Clytemnestra
+Orestes | Orestes, who killed his mother to avenge Agamemnon
+Pylades | Pylades, loyal friend of Orestes
+Hermione | Hermione, daughter of Helen, wanted by both Pyrrhus and Orestes
+Briseis | Briseis, the captive woman taken from Achilles
+Chryseis | Chryseis, the captive daughter of a priest of Apollo
+
+# Italy in the Aeneid
+
+Turnus | Turnus, prince of the Rutulians, Aeneas' great enemy in Italy
+Rutulus, Rutuli, Rutula | the Rutulians, the people of Turnus, at Ardea in Latium
+Latinus | Latin, of Latium
+Latinus | phi0690.phi003 phi0959.phi006 | Latinus, king of Latium, father of Lavinia; or "Latin"
+Latinus | phi1318 phi1294 | Latin; also Latinus, a comic actor under Domitian
+Lavinia | Lavinia, daughter of King Latinus, whom Aeneas marries
+Lavinium, Lavinius | Lavinium, the town Aeneas founds and names after Lavinia
+Amata | Amata, wife of King Latinus, who wants Turnus for her daughter
+Laurens, Laurentes, Laurentum, Laurentius | of Laurentum, the city of King Latinus: Laurentine, Latin
+Laurentinus, Laurentinum | of Laurentum, on the coast near Rome; Pliny's seaside villa there
+Mezentius | Mezentius, the cruel Etruscan king who despises the gods, father of Lausus
+Lausus | Lausus, son of Mezentius, who dies protecting his father
+Lausus | phi0959 phi0914 | Lausus, son of Numitor (in Vergil, the son of Mezentius)
+Camilla | Camilla, the swift warrior girl of the Volscians
+Euander, Euandrus | Evander, the Arcadian king on the site of Rome, ally of Aeneas and father of Pallas
+Pallanteum, Pallanteus | Pallanteum, Evander's town where Rome later stood
+Messapus | Messapus, son of Neptune, a tamer of horses who fights beside Turnus
+Tarchon | Tarchon, leader of the Etruscans who help Aeneas
+Aventinus | the Aventine, one of Rome's hills; in the Aeneid, also a son of Hercules
+Drances | Drances, a Latin who hates Turnus and wants peace
+Arruns | Arruns, the Etruscan who kills Camilla; at Rome, a son of Tarquin
+Acca | Acca, friend of Camilla; also the nurse of Romulus
+Opis | Opis, a nymph of Diana, who avenges Camilla
+Metabus | Metabus, father of Camilla
+Virbius | Virbius, son of Hippolytus, or Hippolytus himself brought back to life
+Tolumnius | Tolumnius, a prophet who breaks the truce; also a king of Veii
+Venulus | Venulus, whom Turnus sends to Diomedes for help
+Metiscus | Metiscus, charioteer of Turnus
+Numanus, Remulus | Numanus Remulus, who mocks the Trojans and is shot by Ascanius; Remulus, also a king of Alba
+Halaesus | Halaesus, a Greek who fights for Turnus
+Ufens | Ufens, a fighter on Turnus' side; a river in Latium
+Lucagus, Liger | phi0690 | Lucagus or Liger, brothers killed by Aeneas
+Volcens | Volcens, the Latin captain who kills Euryalus
+Silvia | Silvia: Tyrrhus' daughter, whose tame stag Ascanius shoots; Rhea Silvia, mother of Romulus
+Tyrrhus, Tyrrhidae | Tyrrhus, the king's herdsman, and his sons
+Almo | Almo, the first to die in the war in Latium; also a stream at Rome
+Galaesus | Galaesus, an old man killed trying to make peace; a river at Tarentum
+Caeculus | Caeculus, founder of Praeneste, a son of Vulcan
+Cacus | Cacus, the fire-breathing robber on the Aventine killed by Hercules
+Picus | Picus, son of Saturn, a king of Latium turned into a woodpecker
+Pilumnus | Pilumnus, an old Italian god, ancestor of Turnus
+Daunus | Daunus, a king in Apulia, father of Turnus
+Daunius, Daunia, Daunias | of Daunus: Apulian, Rutulian, or Italian
+Sibylla | the Sibyl, the prophetess of Cumae who leads Aeneas to the underworld
+Deiphobe | Deiphobe, the Sibyl of Cumae
+Dido, Elissa, Phoenissa | Dido (Elissa), queen and founder of Carthage, who loved Aeneas
+Anna | Anna, sister of Dido
+Sychaeus | Sychaeus, Dido's murdered husband
+Pygmalion | Pygmalion, king of Tyre, who murdered his sister Dido's husband
+Pygmalion | phi0959.phi006 | Pygmalion, the sculptor whose statue came to life
+Iarbas | Iarbas, an African king whom Dido refused
+Belus | Belus, an old king of the East: father of Dido, or of Danaus
+Iopas | Iopas, the singer at Dido's court
+Barce | Barce, the old nurse of Sychaeus
+
+# Heroes and heroines of myth
+
+Hercules | Hercules, the strongest of heroes, son of Jupiter and Alcmena
+Alcides, Amphitryoniades, Tirynthius | Hercules, called after his grandfather Alceus, his stepfather Amphitryon, or the town of Tiryns
+Herculeus | of Hercules
+Alcmena | Alcmena, mother of Hercules
+Amphitryon | Amphitryon, husband of Hercules' mother Alcmena
+Eurystheus | Eurystheus, the king who gave Hercules his labours
+Deianira | Deianira, wife of Hercules, who killed him by mistake with a poisoned robe
+Nessus | Nessus, the centaur whose poisoned blood killed Hercules
+Nesseus | of Nessus, the centaur
+Lichas | Lichas, the servant who brought Hercules the poisoned robe
+Iole | Iole, a princess whom Hercules captured
+Iolaus | Iolaus, nephew and helper of Hercules
+Hyllus | Hyllus, son of Hercules
+Geryon, Geryones | Geryon, the giant with three bodies, whose cattle Hercules took
+Antaeus | Antaeus, a giant who drew strength from the earth, killed by Hercules
+Busiris | Busiris, a king of Egypt who sacrificed strangers
+Eurytus | Eurytus: father of Iole; also a centaur, and others
+Theseus | Theseus, hero-king of Athens, who killed the Minotaur and left Ariadne
+Aegides | the son of Aegeus: Theseus
+Aegeus | Aegeus, king of Athens, father of Theseus
+Aegaeus | Aegean: the sea between Greece and Asia Minor
+Ariadna, Ariadne, Minois | Ariadne of Crete, daughter of Minos, who helped Theseus and was left on an island
+Cressa, Cresius | Cretan; "the Cretan woman": Ariadne or Phaedra
+Minotaurus | the Minotaur, half man and half bull, in the Labyrinth of Crete
+Pasiphae | Pasiphae, queen of Crete, mother of the Minotaur
+Phaedra | Phaedra, wife of Theseus, who fell in love with her stepson Hippolytus
+Hippolytus | Hippolytus, son of Theseus, killed through his stepmother's lie
+Pirithous | Pirithous, king of the Lapiths, friend of Theseus
+Hippolyte, Hippolyta | Hippolyta, queen of the Amazons
+Penthesilea | Penthesilea, queen of the Amazons, who fought for Troy
+Amazon, Amazones | an Amazon, one of a people of warrior women
+Pittheus | Pittheus, king of Troezen, grandfather of Theseus
+Daedalus | Daedalus, the inventor who built the Labyrinth and made wings
+Icarus | Icarus, Daedalus' son, who flew too near the sun and fell into the sea
+Icarius, Icaria | of Icarus: the sea where he fell; Icaria, an island
+Perseus | Perseus, son of Jupiter and Danae, who killed Medusa and saved Andromeda
+Perseus, Perses | phi0474 phi0631 phi0588 phi0914 | Perseus, last king of Macedonia, beaten by Rome in 168 BC
+Abantiades | the descendant of Abas: Perseus, or Acrisius
+Danae | Danae, mother of Perseus, whom Jupiter visited as a shower of gold
+Acrisius | Acrisius, king of Argos, father of Danae
+Andromeda | Andromeda, chained to a rock for a sea monster and saved by Perseus
+Cepheus | Cepheus, king of Ethiopia, father of Andromeda; a constellation
+Cassiope | Cassiope, mother of Andromeda; a constellation
+Phineus | Phineus: Andromeda's uncle, who fought Perseus; also a blind prophet tormented by the Harpies
+Polydectes | Polydectes, king of Seriphos, who sent Perseus for Medusa's head
+Bellerophon | Bellerophon, who rode Pegasus and killed the Chimaera
+Proetus | Proetus, king of Argos or Tiryns, brother and enemy of Acrisius
+Iason, Aesonides | Jason, leader of the Argonauts, who won the golden fleece
+Aeson | Aeson, father of Jason, made young again by Medea
+Medea, Colchis, Phasias | Medea, the witch from Colchis who helped Jason and killed her own children
+Aeetes, Aeetias | Aeetes, king of Colchis; his daughter, Medea
+Colchus, Colchi, Colchicus | of Colchis, at the east end of the Black Sea, home of Medea
+Pelias | Pelias, Jason's wicked uncle, killed by his own daughters through Medea's trick
+Argo | the Argo, the ship of Jason and the Argonauts
+Minyae, Argonautae | the Minyans: the Argonauts, who sailed with Jason
+Calais, Zetes | Calais or Zetes, the winged sons of the north wind
+Hylas | Hylas, the boy whom Hercules loved, pulled into a spring by nymphs
+Tiphys | Tiphys, helmsman of the Argo
+Meleager, Meleagros | Meleager, who killed the boar of Calydon and died when his mother burned a log
+Althaea | Althaea, mother of Meleager
+Oeneus | Oeneus, king of Calydon, father of Meleager and Deianira
+Atalanta, Schoeneia | Atalanta, the fast runner and huntress, beaten in a race by three golden apples
+Hippomenes | Hippomenes, who won Atalanta with three golden apples
+Ancaeus | Ancaeus, killed by the boar of Calydon
+Orpheus | Orpheus, the singer who went to the underworld for his wife Eurydice
+Eurydice | Eurydice, wife of Orpheus, lost when he looked back
+Amphion | Amphion, whose lyre moved the stones of Thebes' walls; husband of Niobe
+Arion | Arion, the singer saved by a dolphin
+Linus | Linus, a singer of myth, son of Apollo
+Cadmus | Cadmus, founder of Thebes, who sowed the dragon's teeth
+Cadmeus, Cadmeis | of Cadmus: Theban; his daughter
+Harmonia | Harmonia, wife of Cadmus
+Agenor | Agenor, king of Phoenicia, father of Cadmus and Europa
+Agenorides, Agenoreus | the son of Agenor: Cadmus
+Europa | Europa, whom Jupiter carried off as a bull; the continent of Europe
+Semele | Semele, mother of Bacchus, burned up by Jupiter's lightning
+Semeleius | of Semele: Bacchus, her son
+Ino, Inous | Ino, daughter of Cadmus, who became a sea goddess
+Athamas | Athamas, husband of Ino, driven mad by Juno
+Agave | Agave, who tore her son Pentheus apart
+Pentheus, Echionides | Pentheus, king of Thebes, torn apart for refusing Bacchus
+Echion | Echion, one of the men born from the dragon's teeth, father of Pentheus; also an Argonaut
+Actaeon | Actaeon, the hunter whom Diana turned into a stag, torn by his own dogs
+Autonoe | Autonoe, mother of Actaeon
+Tiresias | Tiresias, the blind prophet of Thebes, who had been both man and woman
+Oedipus, Oedipodes | Oedipus, king of Thebes, who killed his father and married his mother
+Laius | Laius, father of Oedipus
+Eteocles, Polynices | Eteocles or Polynices, sons of Oedipus who killed each other
+Adrastus | Adrastus, king of Argos, one of the Seven against Thebes
+Amphiaraus | Amphiaraus, the prophet swallowed by the earth at Thebes
+Capaneus | Capaneus, struck by lightning on the walls of Thebes
+Zethus | Zethus, brother of Amphion, builder of Thebes' walls
+Niobe | Niobe, who boasted of her children, saw them all killed and turned to stone
+Pelops | Pelops, son of Tantalus, who gave the Peloponnese its name
+Io, Inachis | Io, turned into a cow by Jupiter and driven to Egypt
+Inachus | Inachus, river god of Argos, father of Io
+Inachides | the descendant of Inachus: Epaphus, or Perseus
+Epaphus | Epaphus, son of Io and Jupiter
+Argus | Argus, the guard with a hundred eyes; "Argive"; also other men
+Danaides, Belides | the fifty daughters of Danaus, who killed their husbands and must fill a leaking jar
+Hypermestra | Hypermestra, the one daughter of Danaus who spared her husband
+Phaethon | Phaethon, the Sun's son, who could not control his father's chariot
+Clymene | Clymene, mother of Phaethon; also a sea nymph
+Heliades | the Heliads, daughters of the Sun, sisters of Phaethon, who became poplars
+Cycnus, Cygnus | Cycnus, name of several men who became swans; one was killed by Achilles
+Epidaurius | of Epidaurus, a city in Greece with a temple of Aesculapius
+Merops | Merops, king of Ethiopia, husband of Phaethon's mother; others
+Deucalion | Deucalion, who alone, with Pyrrha, survived the flood and made people from stones
+Pyrrha | Pyrrha, wife of Deucalion, who survived the flood
+Pyrrha | phi0893 | Pyrrha, a golden-haired girl in one of Horace's odes
+Lycaon | Lycaon, the king of Arcadia turned into a wolf
+Lycaonia, Callisto | Callisto, daughter of Lycaon, turned into a bear and then the stars of the Great Bear
+Daphne, Peneis, Peneius | Daphne, daughter of the river Peneus, who became a laurel to escape Apollo
+Syrinx | Syrinx, the nymph who became reeds, from which Pan made his pipe
+Narcissus | Narcissus, who fell in love with his own reflection
+Pyramus | Pyramus, who killed himself thinking Thisbe was dead
+Thisbe | Thisbe, who loved Pyramus and died with him; also a town in Boeotia
+Clytie | Clytie, whom the Sun left, and who became a flower
+Salmacis | Salmacis, the nymph joined to Hermaphroditus in one body
+Hermaphroditus | Hermaphroditus, son of Mercury and Venus, joined to a nymph in one body
+Arachne | Arachne, the weaver who challenged Minerva and became a spider
+Marsyas | Marsyas, the satyr who lost a music contest to Apollo and was skinned
+Tereus | Tereus, king of Thrace, who raped Philomela and cut out her tongue
+Procne, Progne | Procne, wife of Tereus, who killed their son in revenge and became a swallow
+Philomela | Philomela, raped by Tereus, who became a nightingale
+Itys | Itys, the son whom Procne killed to punish Tereus
+Pandion | Pandion, king of Athens, father of Procne and Philomela
+Pandionius | of Pandion, king of Athens: Athenian
+Erechtheus, Erichthonius, Erechtheius | Erechtheus or Erichthonius, early kings of Athens
+Cecrops, Cecropides | Cecrops, first king of Athens
+Aglauros, Herse, Pandrosos | a daughter of Cecrops, king of Athens
+Orithyia | Orithyia, princess of Athens carried off by the north wind
+Cephalus | Cephalus, who killed his wife Procris by mistake
+Procris | Procris, wife of Cephalus, killed by his spear by mistake
+Aeolides | the descendant of Aeolus: Sisyphus, Cephalus, Athamas, Ulysses and others
+Phocus | Phocus, half-brother of Peleus and Telamon, who killed him
+Codrus | Codrus, the last king of Athens, who died for his city
+Triptolemus | Triptolemus, who taught farming to mankind
+Erysichthon | Erysichthon, punished with endless hunger for cutting Ceres' tree
+Philemon | Philemon, the poor old man who welcomed Jupiter with his wife Baucis
+Baucis | Baucis, the poor old woman who welcomed Jupiter with her husband Philemon
+Byblis | Byblis, who loved her brother Caunus and became a spring
+Caunus | Caunus, loved by his sister Byblis; also a town in Caria
+Dryope | Dryope, turned into a tree with her baby in her arms
+Iphis | Iphis, the girl brought up as a boy; also a young man who hanged himself for love
+Ianthe | Ianthe, the girl who marries Iphis
+Telethusa | Telethusa, mother of Iphis
+Hyacinthus | Hyacinthus, the boy Apollo loved and killed by accident; the flower
+Cyparissus | Cyparissus, the boy who became a cypress
+Adonis | Adonis, the beautiful young man Venus loved, killed by a boar
+Myrrha | Myrrha, who loved her father Cinyras; mother of Adonis
+Cinyras | Cinyras, king of Cyprus, father of Myrrha and of Adonis
+Cinyreius | of Cinyras: his son Adonis
+Midas | Midas, king of Phrygia, who turned all he touched to gold
+Hesione | Hesione, sister of Priam, saved from a sea monster by Hercules
+Ceyx | Ceyx, king of Trachis, drowned at sea, husband of Alcyone
+Alcyone | Alcyone, wife of Ceyx, who became a kingfisher with him
+Daedalion | Daedalion, brother of Ceyx, who became a hawk
+Chione | Chione, daughter of Daedalion, killed for boasting
+Caeneus, Caenis | Caeneus, a Lapith whom no weapon could hurt, once a girl called Caenis
+Cyllarus | Cyllarus, a handsome centaur
+Hylonome | Hylonome, a centaur, wife of Cyllarus
+Chiron | Chiron, the wise centaur, teacher of Achilles
+Pholus, Rhoetus | Pholus or Rhoetus, a centaur (Rhoetus is also a giant and others)
+Acis | Acis, the boy Galatea loved, crushed by Polyphemus
+Anaxarete | Anaxarete, who became stone for having no pity
+Anius | Anius, king and priest of Apollo on Delos
+Cipus | Cipus, a Roman general who grew horns and refused to be king
+Pythagoras | Pythagoras, the philosopher of Samos who taught that souls move to new bodies
+Hyrie | Hyrie, a woman who became a lake; also the lake
+Lycurgus | Lycurgus: a king of Thrace who attacked Bacchus; also the lawgiver of Sparta
+Pierus | Pierus, whose nine daughters challenged the Muses
+Phorbas, Dorylas, Pelates, Hodites, Echemmon, Melaneus, Crantor, Petraeus, Helops, Astyages | phi0959.phi006 | a fighter in one of the brawls in the Metamorphoses
+Alcithoe, Minyeias | Alcithoe, daughter of Minyas, who scorned Bacchus and became a bat
+Acmon, Lycabas, Opheltes, Dictys, Melanthus, Libys, Lycormas | phi0959.phi006 | a sailor or fighter in the Metamorphoses
+Admetus | Admetus, king of Thessaly, whose cattle Apollo kept
+Alcestis | Alcestis, who died in place of her husband Admetus
+Laodamia | Laodamia, who could not live without her dead husband Protesilaus
+Evadne | Evadne, who jumped onto her husband's funeral fire
+Leda | Leda, mother of Helen, Castor and Pollux, whom Jupiter visited as a swan
+Tyndareus, Tyndaris, Tyndaridae | Tyndareus, king of Sparta; his daughter Helen, or his sons Castor and Pollux
+Castor | Castor, twin brother of Pollux, horseman and helper of sailors
+Pollux | Pollux, twin brother of Castor, the boxer
+Hero, Leander | Hero or Leander: he swam the Hellespont each night to see her
+Endymion | Endymion, the sleeping young man whom the moon loved
+Orion | Orion, the giant hunter, and the constellation
+Pleias, Pleiades, Vergiliae | the Pleiades, seven sisters who became a group of stars
+Hyades | the Hyades, a group of stars that brings rain
+Arctos, Arcturus, Bootes, Triones, Ursa, Helice | the Bear, or the stars near it, in the north; the north
+Sirius, Canicula | Sirius, the Dog Star, which brings the summer heat
+Haedi | the Kids, stars that bring storms
+Phoenix | Phoenix: Achilles' old teacher; also the bird reborn from its ashes; a Phoenician
+Telephus | Telephus, king of Mysia, wounded and then healed by Achilles' spear
+Iphitus | Iphitus, a man of Troy, or a prince killed by Hercules
+Mopsus, Ampycides | Mopsus, a prophet, one of the Argonauts
+Melampus | Melampus, a prophet and healer who understood animals
+Neleus, Neleius | Neleus, king of Pylos, father of Nestor
+Idas | Idas, a hero who fought Castor and Pollux; also a town or person in Crete
+Lelex | Lelex, an old hero of Troezen, who tells the story of Baucis
+Acastus | Acastus, son of Pelias, king of Iolcus
+Triopas | Triopas, a king of Thessaly, father of Erysichthon
+Myrtilus | Myrtilus, the charioteer who helped Pelops cheat
+Amycus | Amycus, a king who made strangers box with him; also a Trojan and a centaur
+Eurypylus | Eurypylus, a Greek at Troy; also a king of Cos
+Aegipan | a goatish god of the woods
+Trachin, Trachinius, Trachinia | of Trachis, a town near Thermopylae, the home of Ceyx
+Astraeus | Astraeus, the Titan who is father of the winds
+Isse | Isse, a girl whom Apollo tricked as a shepherd
+Lycus | Lycus: a river, a king of Thebes, a Trojan or a centaur
+Molossus | Molossian, of a people in Epirus, known for their dogs
+Eumolpus | Eumolpus, a Thracian singer, founder of the mysteries of Eleusis
+Autolycus | Autolycus, a famous thief, grandfather of Ulysses
+Hesperis, Hesperides, Hesperius | western; the Hesperides, who guard golden apples in the far west
+Tarpeia | Tarpeia, who betrayed the Capitol to the Sabines; also a companion of Camilla
+
+# Places and peoples of Italy
+
+Roma | Rome
+Romanus, Romani | Roman
+Italia, Ausonia, Hesperia | Italy (Ausonia and Hesperia, "the western land", are poets' names)
+Italus, Itali, Italicus, Ausonius, Ausonides, Ausones | Italian, of Italy
+Latium | Latium, the plain round Rome, home of the Latins
+Latius | of Latium, Latin; Roman
+Latinae | the Latin festival, held each year on the Alban Mount
+Quiris, Quirites | citizens of Rome; Roman citizens
+Aborigines | the first people of Latium
+Alba | Alba Longa, the town founded by Ascanius, mother city of Rome
+Albanus, Albani | of Alba Longa: Alban; also the mountain, lake and wine there
+Etruria | Etruria (Tuscany), the country north of Rome
+Etruscus, Etrusci, Tuscus, Tusci, Tyrrhenus, Tyrrheni | Etruscan, of the people north of Rome; Tyrrhenian
+Tyrrhenus | phi0959.phi006 | Tyrrhenian: Etruscan, or of the pirates whom Bacchus turned into dolphins
+Maeonia, Maeonius, Maeonides | of Maeonia, that is, Lydia; so Etruscan, or Homer's
+Sabinus, Sabini, Sabina | Sabine, of the people in the hills northeast of Rome; also a man's name
+Sabinus | phi0448 | Sabinus (Q. Titurius), Caesar's officer, killed by Ambiorix in 54 BC
+Sabinum | Horace's farm in the Sabine hills
+Volscus, Volsci | the Volscians, a people of southern Latium
+Aequi, Aequiculi | the Aequi, a hill people east of Rome
+Hernici | the Hernici, a people of Latium
+Aurunci, Auruncus | the Auruncans, an old people of southern Latium or Campania
+Sicani, Sicanus, Sicania | the Sicanians, an old people of Italy and Sicily; Sicania: Sicily
+Marsus, Marsi | the Marsi, a people of central Italy known for snakes and good soldiers
+Samnis, Samnites, Samnium | the Samnites, a hill people who long fought Rome
+Umber, Umbria, Umbri | Umbria, a district east of Etruria; an Umbrian
+Campania, Campanus | Campania, the rich country round Capua and Naples
+Apulia, Apulus | Apulia, the southeast of Italy
+Calabria, Calaber | Calabria, in Roman times the heel of Italy
+Lucania, Lucanus | Lucania, a hilly district of south Italy; also Lucan, the poet
+Bruttii, Bruttius | the Bruttians, in the toe of Italy
+Picenum, Picens, Picentes | Picenum, a district on the Adriatic coast of Italy
+Liguria, Ligus, Ligures, Ligur | Ligurian, of the coast round Genoa
+Venetia, Venetus, Veneti | the Veneti: a people round Padua and Venice; also one in Brittany
+Venetia, Venetus, Veneti | phi0448 | the Veneti, a seafaring people of Brittany, beaten by Caesar in 56 BC
+Lavicum, Gabii, Collatia, Nomentum, Fidenae, Cora, Pometia, Bola, Lanuvium, Aricia, Corioli | an old town of Latium
+Ardea | Ardea, the city of the Rutulians in Latium
+Tibur | Tibur (Tivoli), a town by a waterfall near Rome
+Tiburtus, Tiburs | of Tibur (Tivoli), near Rome; Tiburtus, its founder
+Praeneste, Praenestinus | Praeneste (Palestrina), a hill town near Rome
+Tusculum, Tusculanus | Tusculum, a hill town near Rome with rich men's villas
+Antium | Antium (Anzio), a town on the coast of Latium
+Ostia, Ostiensis | Ostia, the port of Rome at the mouth of the Tiber
+Cures | Cures, chief town of the Sabines
+Caere, Caeres | Caere, an Etruscan city near Rome
+Veii, Veiens | Veii, an Etruscan city that Rome destroyed in 396 BC
+Tarquinii | Tarquinii, a great Etruscan city; also the Tarquins, kings of Rome
+Clusium | Clusium (Chiusi), an Etruscan city
+Faesulae, Faesulanus | Faesulae (Fiesole), a town above Florence, where Catiline's men gathered
+Arretium | Arretium (Arezzo), a town in Etruria
+Capua | Capua, the chief city of Campania
+Cumae, Cumaeus | Cumae, a Greek town near Naples, home of the Sibyl
+Baiae, Baianus | Baiae, a fashionable bathing resort near Naples
+Misenum | Misenum, a cape near Naples, later a base of the fleet
+Neapolis, Parthenope | Naples
+Pompeii | Pompeii, a town near Naples buried by Vesuvius in 79 AD
+Vesuvius, Vesuvium | Vesuvius, the volcano that buried Pompeii in 79 AD
+Stabiae, Herculaneum | a town near Vesuvius, buried in 79 AD
+Tarentum | Tarentum (Taranto), a Greek city in the south of Italy
+Tarentinus | of Tarentum, a Greek city in the south of Italy
+Brundisium | Brundisium (Brindisi), the port for Greece
+Croto, Crotona | Croton, a Greek city in the south of Italy
+Sybaris | Sybaris, a rich Greek city in south Italy; in Horace, a young man
+Cannae, Cannensis | Cannae, in Apulia, where Hannibal destroyed a Roman army in 216 BC
+Arpi, Arpinum, Venusia, Canusium | a town in Apulia or Latium (Venusia was Horace's birthplace, Arpinum Cicero's)
+Beneventum | Beneventum (Benevento), a town in Samnium
+Formiae, Formianus | Formiae, a town on the coast of Latium
+Mantua | Mantua, a town in the north of Italy, near which Vergil was born
+Verona, Veronensis | Verona, the home town of Catullus
+Brixia | Brixia (Brescia), a town in the north of Italy
+Patavium, Patavinus | Patavium (Padua), a city in the north of Italy
+Comum, Comensis | Comum (Como), Pliny's home town
+Mediolanum, Mediolanensis | Mediolanum (Milan)
+Sirmio | Sirmio, the peninsula on Lake Garda where Catullus had a house
+Larius | Lake Como
+Benacus | Lake Garda
+Ravenna | Ravenna, a town on the Adriatic and base of the fleet
+Ariminum | Ariminum (Rimini), a town on the Adriatic
+Aquileia | Aquileia, a town at the top of the Adriatic
+Placentia, Cremona, Mutina, Bononia | a town in the Po valley
+Cisalpinus | on the Italian side of the Alps
+Transalpinus | beyond the Alps
+Transpadanus | beyond the river Po, of the far north of Italy
+Alpis, Alpes, Alpinus | the Alps
+Appenninus, Apenninus | the Apennines, the mountains down the middle of Italy
+Tiberis, Thybris, Tiberinus, Albula | the Tiber, the river of Rome, or its god
+Padus, Eridanus | the Po, the great river of north Italy (in poetry the Eridanus)
+Anio | the Anio, a river that falls at Tibur and joins the Tiber
+Aufidus | the Aufidus, a river in Apulia near Horace's birthplace
+Arnus, Metaurus, Rubico, Trebia, Ticinus, Mincius, Liris, Volturnus, Clitumnus, Velinus, Nar, Numicus, Amasenus | a river of Italy
+Trasumenus, Trasimenus | Lake Trasimene, where Hannibal beat the Romans in 217 BC
+Soracte | Soracte, a mountain north of Rome
+Gaurus, Massicus | Massicus, a hill in Campania, and its wine
+Falernus, Falernum | Falernian, the best wine of Italy, from Campania
+Caecubus, Caecubum | Caecuban, a fine wine from Latium
+Algidus | Algidus, a cold mountain near Tusculum
+Garganus | Garganus, a mountain on the coast of Apulia
+Pomptinus | Pomptine, of the marshes southeast of Rome
+Capitolium, Capitolinus | the Capitol, the hill of Rome with the temple of Jupiter
+Palatium, Palatinus | the Palatine, the hill of Rome where the emperors lived; the palace
+Esquiliae, Esquilinus, Quirinalis, Viminalis | a hill of Rome
+Ianiculum | the Janiculum, the hill across the Tiber from Rome
+Subura | the Subura, a crowded, noisy quarter of Rome
+Mulvius | the Mulvian Bridge over the Tiber, north of Rome
+Lupercal | the Lupercal, the cave where the wolf fed Romulus and Remus
+Appia, Appius | Appius, a first name of the Claudii; the Appian Way, the road to the south
+Sicilia, Trinacria, Trinacrius | Sicily
+Siculus, Siculi | Sicilian, of Sicily
+Aetna, Aetnaeus | Mount Etna, the volcano in Sicily
+Syracusae, Syracusanus, Syracosius | Syracuse, the greatest Greek city in Sicily
+Pelorus, Pachynum, Pachynus, Lilybaeum | a cape at a corner of Sicily
+Eryx | Eryx, a mountain in Sicily with a temple of Venus; a boxer, her son
+Arethusa | Arethusa, a nymph who became a spring at Syracuse
+Ortygia | Ortygia, the island part of Syracuse; also a name of Delos
+Henna, Himera, Agrigentum, Agragas, Gela, Messana, Zancle, Selinus, Drepanum, Catina | a city in Sicily
+Sardinia, Sardus, Sardi | Sardinia; a Sardinian
+Corsica | Corsica, the island, a place of exile
+Hadria, Hadriaticus, Adria | the Adriatic, the sea east of Italy
+Liburnus, Liburni | Liburnian, of the coast of Croatia; a light, fast ship
+
+# Greece and the islands
+
+Graecia | Greece
+Graecus, Graeci | Greek
+Achaia | Achaea: a district of Greece; as a Roman province, Greece
+Athenae | Athens
+Atheniensis, Athenienses, Atticus, Actaeus, Cecropius, Cecropis | Athenian, of Athens or Attica
+Atticus | phi0474 phi0588 | Atticus (T. Pomponius), Cicero's rich and closest friend; also "of Attica"
+Attica | Attica, the country round Athens
+Lacedaemon, Sparta, Lacedaemonius, Lacedaemonii, Spartanus, Laco, Lacaena, Laconicus | Sparta; Spartan. Lacaena, "the Spartan woman", is often Helen
+Corinthus | Corinth, a rich trading city destroyed by Rome in 146 BC
+Corinthius | Corinthian, of Corinth; also a kind of bronze
+Thebae, Thebanus, Thebani | Thebes in Boeotia, city of Cadmus and Oedipus; Theban
+Argos, Argi | Argos, the old city in the northeast Peloponnese
+Mycenae, Mycenaeus | Mycenae, the city of Agamemnon
+Delphi | Delphi, where Apollo had his great oracle
+Delphicus, Pythius | of Delphi or its oracle; Apollo
+Olympia, Olympiacus, Pisa, Pisaeus | Olympia (at Pisa in Elis), where the Olympic games were held
+Pylos, Pylius | Pylos, the city of Nestor
+Elis, Eleus | Elis, the district of Olympia
+Arcadia | Arcadia, the mountain country in the middle of the Peloponnese
+Arcas, Arcades, Arcadius, Parrhasius, Parrhasis | Arcadian; Arcas, son of Callisto; in the Aeneid, Evander's people
+Boeotia, Boeotus, Aonia, Aonius, Aonides | Boeotia, the country round Thebes and Mount Helicon, home of the Muses
+Phocis, Phocaicus | Phocis, the district of Delphi
+Thessalia, Thessala, Thessalus, Thessalicus, Haemonia, Haemonius, Emathia | Thessaly, in northern Greece, known for horses and witches
+Epirus | Epirus, in the northwest of Greece
+Chaonia, Chaonius | Chaonia, a part of Epirus where Helenus ruled; Epirot
+Macedonia, Macedo, Macedones | Macedonia, the kingdom of Philip and Alexander; a Macedonian
+Thracia, Thracius, Threicius, Thrax, Threissa, Odrysius, Edonus, Edoni, Bistonis, Sithonius | Thrace, the wild country north of the Aegean; Thracian
+Aetolia, Aetolus, Aetoli, Calydon, Calydonius | Aetolia, a part of western Greece, with the city of Calydon
+Acarnania, Acarnan | Acarnania, a part of western Greece
+Locri, Locrus | the Locrians, a people of Greece; Locri, their town in south Italy
+Euboea, Euboicus, Chalcidicus | Euboea, the long island beside Boeotia
+Troezen, Epidaurus, Tegea, Tiryns, Sicyon, Megara, Nemea, Lerna, Cenchreae, Patrae | a town of the Peloponnese or near it
+Isthmus | the Isthmus, the neck of land at Corinth
+Piraeus | the Piraeus, the harbour of Athens
+Marathon | Marathon, where Athens beat the Persians in 490 BC
+Thermopylae | Thermopylae, the pass where the Spartans stood against the Persians in 480 BC
+Pharsalus, Pharsalicus, Pharsalia | Pharsalus in Thessaly, where Caesar beat Pompey in 48 BC
+Philippi | Philippi in Macedonia, where Brutus and Cassius were beaten in 42 BC
+Actium, Actius, Actiacus | Actium, where Octavian beat Antony and Cleopatra in 31 BC
+Olympus | Mount Olympus, home of the gods; heaven
+Parnasus, Parnassus, Parnasius | Mount Parnassus above Delphi, sacred to Apollo and the Muses
+Helicon | Mount Helicon in Boeotia, home of the Muses
+Cithaeron | Mount Cithaeron near Thebes, where Bacchus was worshipped
+Pindus | the Pindus, the mountains between Thessaly and Epirus
+Pelion, Ossa | a mountain in Thessaly; the giants piled Pelion on Ossa to reach heaven
+Peliacus | of Mount Pelion in Thessaly
+Othrys, Oeta, Oete, Oetaeus | a mountain in or near Thessaly; Hercules burned himself on Oeta
+Haemus, Rhodope, Rhodopeius | a mountain range in Thrace
+Athos | Mount Athos, in the north of the Aegean
+Erymanthus, Lycaeus, Maenalus, Maenala, Taygetus, Taygeta | a mountain in Arcadia or Laconia
+Hymettus | Hymettus, a mountain near Athens known for honey
+Tempe | Tempe, the lovely valley of the river Peneus in Thessaly
+Peneus | the Peneus, the river of Thessaly; its god, father of Daphne
+Achelous | the Achelous, the largest river in Greece, and its god
+Alpheus | the Alpheus, the river at Olympia, whose god loved Arethusa
+Enipeus, Spercheus, Sperchios, Apidanus, Amphrysus | a river in Thessaly
+Eurotas | the Eurotas, the river of Sparta
+Cephisus, Cephisos | the Cephisus, a river in Boeotia or Attica
+Ismenus, Ismenis | the Ismenus, a river at Thebes; Theban woman
+Ilissus, Asopus, Ladon | a river in Greece
+Hebrus | the Hebrus, a river in Thrace; in Horace, a young man
+Strymon, Strymonius | the Strymon, a river in Thrace
+Aganippe, Hippocrene, Castalia | a spring sacred to the Muses
+Creta, Crete | Crete, the great island south of Greece
+Cretaeus, Cretensis, Cretes, Cres, Dictaeus, Cnosius, Gnosius, Gortynius, Gortyniacus | Cretan, of Crete
+Dicte | Dicte, a mountain in Crete, where Jupiter was brought up
+Cyprus | Cyprus, the island of Venus
+Cypros, Cyprius | of Cyprus, the island of Venus
+Paphus, Paphos, Amathus, Idalium, Idalia, Idalius, Golgi | a town in Cyprus sacred to Venus
+Cythera | Cythera, an island south of Greece, sacred to Venus
+Delos | Delos, the island where Apollo and Diana were born
+Cyclades | the Cyclades, the ring of islands round Delos
+Naxos, Dia, Paros, Parius, Andros, Tenos, Seriphos, Gyaros, Gyarus, Ceos, Cea, Ceus, Melos, Anaphe, Astypalaea, Scyros, Scyrus, Donusa, Olearos | an island in the Aegean
+Rhodos, Rhodius, Rhodii | Rhodes, a rich island off Asia Minor
+Lesbos, Lesbius, Lesbous | Lesbos, the island of Sappho and Alcaeus
+Mytilene, Mytilenae | Mytilene, chief city of Lesbos
+Chios, Chius | Chios, an island known for its wine
+Samos, Samius | Samos, an island sacred to Juno
+Lemnos, Lemnius, Lemnias | Lemnos, the island of Vulcan
+Cos, Cous, Icaros | an island off Asia Minor
+Aegina, Oenopia | Aegina, an island near Athens, the kingdom of Aeacus
+Salamis, Salaminius | Salamis: the island near Athens, home of Ajax; a city in Cyprus
+Same, Dulichium, Zacynthus, Leucas, Leucadius, Neritos | an island west of Greece, near Ithaca
+Strophades | the Strophades, islands where the Trojans met the Harpies
+Ionius, Ionium | Ionian: the sea between Italy and Greece; of Ionia
+Myrtous, Carpathius | the sea round certain Greek islands (Carpathian, Myrtoan)
+
+# Asia, Africa and the East
+
+Asia | Asia: Asia Minor, a Roman province there, or the continent
+Ionia, Aeolis, Caria, Galatia, Cappadocia, Paphlagonia, Pamphylia, Cilicia, Mysia | a country in Asia Minor
+Bithynia, Bithynus, Bithyni, Bithynis, Bithynicus | Bithynia, on the north coast of Asia Minor, the province Pliny governed
+Pontus | Pontus: the Black Sea, or the country on its south shore, kingdom of Mithridates
+Ponticus | of the Black Sea or Pontus; also a poet, friend of Ovid and Propertius
+Lycia, Lycius, Lycii | Lycia, in the southwest of Asia Minor; Lycian
+Lydia | Lydia, a country in Asia Minor, once ruled by Croesus
+Lydia | phi0893 | Lydia, a woman in Horace's odes; also the country in Asia Minor
+Lydus, Lydi, Lydius | Lydian, of Lydia in Asia Minor; so also Etruscan
+Mysus, Mysi, Cares, Car, Cilix, Cilices, Cappadox, Galatae | a people of Asia Minor
+Ephesus | Ephesus, a great city on the coast of Asia Minor
+Miletus | Miletus, a Greek city in Asia Minor; also its founder
+Smyrna, Zmyrna | Smyrna, a Greek city in Asia Minor; in Catullus, the title of a poem
+Sardes, Sardis | Sardis, capital of Lydia
+Pergamenus | of Pergamum, a royal city in Asia Minor
+Halicarnassus, Cnidus, Cnidos, Patara, Phocaea, Clazomenae, Lampsacus, Abydus, Sestus, Sestos, Cyzicus | a town on or near the coast of Asia Minor
+Nicomedia, Nicomedenses, Nicomedensis | Nicomedia, chief city of Bithynia
+Nicaea, Nicaeensis, Nicaeenses | Nicaea, a city in Bithynia
+Prusa, Prusensis, Prusenses | Prusa (Bursa), a city in Bithynia
+Amisus, Amiseni, Amastris, Sinope, Sinopenses, Heraclea, Byzantium, Byzantii, Iuliopolis, Claudiopolis, Apamea | a town on or near the Black Sea
+Tmolus | Tmolus, a mountain in Lydia
+Sipylus, Mycale, Dindymus, Dindyma, Mimas | a mountain in Asia Minor (Dindymus was sacred to Cybele)
+Maeander | the Maeander, a winding river in Asia Minor
+Hermus, Pactolus, Caicus, Caystrus | a river in the west of Asia Minor (the Pactolus carried gold)
+Halys, Phasis, Thermodon | a river flowing to the Black Sea
+Taurus | Taurus, a mountain range in Asia Minor; a man's name
+Hellespontus | the Hellespont (Dardanelles), the strait near Troy
+Bosporus, Propontis | the strait or the sea between the Aegean and the Black Sea
+Caucasus | the Caucasus, mountains between the Black Sea and the Caspian
+Armenia, Armenius | Armenia, a kingdom east of Asia Minor
+Scythia, Scythes, Scytha, Scythae, Scythicus | Scythia, the steppe north of the Black Sea; a Scythian
+Sarmata, Sarmatae, Sauromatae, Geloni, Agathyrsi, Massagetae, Alani | a wandering people of the steppe
+Getae, Geta, Geticus, Dacus, Daci, Dacia, Dacicus | the Getae or Dacians, on the lower Danube
+Parthus, Parthi, Parthia, Parthicus | the Parthians, Rome's great enemy in the East, known for shooting as they fled
+Medus, Medi, Medicus, Media | the Medes: Persians or Parthians
+Persa, Persae, Persicus, Persis | Persian
+Achaemenius, Achaemenes | Persian, from Achaemenes, first of the Persian kings
+Bactra, Bactrius | Bactra, a city in the far east of Persia (Afghanistan)
+Hyrcani, Hyrcanus, Hyrcania | the Hyrcanians, by the Caspian, known for tigers
+Caspius, Caspium | the Caspian Sea
+Assyrius, Assyria | Assyrian; often just "eastern"
+Babylon, Babylonius | Babylon, on the Euphrates; its astrologers were famous
+Syria, Syrus, Syri, Syrius | Syria; a Syrian
+Phoenice, Phoenices, Phoenicius, Poeniceus | Phoenicia, the coast of Lebanon; a Phoenician
+Tyrus, Tyros | Tyre, the Phoenician city Dido came from
+Tyrius, Tyrii | of Tyre: Phoenician or Carthaginian; purple
+Sidon, Sidonius, Sidonis | of Sidon in Phoenicia: Phoenician, Carthaginian; purple
+Iudaea, Iudaeus, Iudaei | Judaea; a Jew
+Hierosolyma | Jerusalem
+Arabia, Arabs, Arabes, Arabicus, Sabaeus, Sabaei | Arabia, the land of incense; an Arab
+India, Indus, Indi, Indicus | India; an Indian; the river Indus
+Ser, Seres, Sericus | the Chinese, who sold silk
+Euphrates | the Euphrates, the river at Rome's eastern border; in Pliny, also a philosopher
+Tigris | the Tigris, a river of Mesopotamia; a tiger
+Ganges | the Ganges, the river of India
+Tanais | the Tanais, the river Don
+Hister, Ister, Danubius, Danuvius | the Danube
+Aegyptus, Aegyptius | Egypt; Egyptian; also Danaus' brother
+Alexandria, Alexandrea, Alexandrinus | Alexandria, the great city of Egypt
+Nilus | the Nile
+Memphis, Canopus, Pharos, Pharius, Syene, Meroe | a place in Egypt or beyond it
+Aethiops, Aethiopes, Aethiopia | an Ethiopian, a Black African
+Africa | Africa: the Roman province (Tunisia), or the continent
+Afer, Afri, Africanus | African; Āfricānus is also the title of the two Scipios
+Libya, Libycus, Libys, Libystis | Libya: north Africa; African
+Carthago, Karthago | Carthage, Rome's great rival in north Africa, destroyed in 146 BC
+Carthaginiensis, Karthaginiensis, Karthaginienses, Poenus, Poeni, Punicus | Carthaginian
+Numidia, Numida, Numidae, Numidicus, Nomas, Nomades | Numidia (Algeria), land of horsemen; a Numidian
+Mauretania, Maurus, Mauri, Mauritania | Mauretania (Morocco); a Moor
+Gaetulus, Gaetuli | the Gaetulians, a people of the African desert
+Garamantes, Garamas, Nasamones, Massyli, Massylus, Massylius, Masaesyli | a people of north Africa
+Syrtis, Syrtes | the Syrtes, dangerous sandbanks off the coast of Libya
+Cyrene, Cyrenae, Cyrenaicus | Cyrene, a Greek city in Libya
+Utica, Hadrumetum, Zama, Leptis, Cirta | a city in north Africa (Scipio beat Hannibal near Zama)
+
+# The North and West
+
+Hispania, Hiberia, Iberia | Spain
+Baleares, Balearicus, Balearis | the Balearic Islands, known for their slingers
+Hispanus, Hispani, Hiberus, Hiberi, Iberus | Spanish; a Spaniard; the river Ebro
+Baetica, Baeticus | Baetica, the south of Spain
+Lusitania, Lusitani | Lusitania (Portugal)
+Celtiberia, Celtiber, Celtiberi, Cantaber, Cantabri, Vaccaei | a people of Spain
+Numantia, Numantinus | Numantia, a town in Spain destroyed by Rome in 133 BC
+Saguntum, Gades, Gaditanus, Tarraco, Corduba, Bilbilis, Nova | a city in Spain
+Tagus, Baetis | a river in Spain (the Tagus carried gold)
+Pyrenaeus | the Pyrenees, between Spain and Gaul
+Sequana | the Seine
+Garumna, Garonna | the Garonne
+Rhodanus | the Rhone
+Liger | the Loire
+Arar, Araris | the Saône, a slow river that joins the Rhone
+Matrona | the Marne
+Mosa | the Meuse (Maas)
+Mosella | the Moselle
+Rhenus | the Rhine, the border between Gaul and Germany
+Axona | the Aisne
+Sabis | the Sambre
+Scaldis | the Scheldt
+Elaver | the Allier
+Dubis | the Doubs
+Tamesis | the Thames
+Lemannus, Lemanus | Lake Geneva
+Iura | the Jura, mountains between Gaul and Switzerland
+Vosegus | the Vosges, mountains in eastern Gaul
+Cevenna | the Cevennes, mountains in southern Gaul
+Arduenna | the Ardennes, the great forest of northern Gaul
+Hercynia, Hercynius | the Hercynian forest, the vast woods of Germany
+Britannia | Britain
+Britannus, Britanni, Britannicus | a Briton, British; Britannicus, son of the emperor Claudius
+Hibernia | Ireland
+Mona | the Isle of Man, or Anglesey
+Cantium | Kent
+Caledonia | Caledonia (Scotland)
+Orcades, Thule | the islands in the far north
+Germania | Germany, the land beyond the Rhine
+Germanus, Germani | German; the Germans
+Germanicus | Germanicus, the popular general, nephew of Tiberius; a title for beating Germans
+Raetia, Raetus, Raeti, Vindelicus, Vindelici, Noricus, Noricum, Norici | a people or land in the eastern Alps
+Pannonia, Pannonius, Dalmatia, Dalmata, Moesia, Illyria, Illyricus, Illyricum | a land between the Adriatic and the Danube
+
+# Caesar's Gallic War
+
+Gallia | Gaul: France, Belgium and the north of Italy
+Gallus, Galli | a Gaul; also a Roman surname (and gallus, a cock)
+Gallicus | of Gaul, Gallic
+Celtae | the Celts, the people of central Gaul
+Belgae, Belga | the Belgians, the people of northern Gaul, "the bravest of them all"
+Belgium | the land of the Belgae, in northern Gaul
+Aquitania, Aquitani, Aquitanus | Aquitania, the southwest of Gaul; its people
+Provincia | the Province: Provence, the part of Gaul that was Roman already
+Aedui, Haedui, Aeduus, Haeduus | the Aedui, a powerful Gallic people round Autun, old friends of Rome
+Sequani, Sequanus | the Sequani, a Gallic people west of the Jura, rivals of the Aedui
+Arverni, Arvernus | the Arverni, a powerful people of the Auvergne, led by Vercingetorix
+Helvetii, Helvetius, Helvetia | the Helvetii, a people of Switzerland who set out to move to Gaul in 58 BC
+Tigurinus, Tigurini, Verbigenus | a district of the Helvetii
+Tulingi, Latobrigi, Rauraci, Raurici | a people near the Helvetii, who joined their march
+Allobrox, Allobroges, Allobrogicus | the Allobroges, a people between the Rhone and Isère, under Rome
+Allobrox, Allobroges | phi0474 phi0631 | the Allobroges, a people of Gaul whose envoys gave Catiline's plot away
+Remi, Remus, Rema | phi0448 | the Remi, a Belgian people round Reims, loyal to Caesar
+Bellovaci | the Bellovaci, the strongest of the Belgae, round Beauvais
+Nervii, Nervius, Nervicus | the Nervii, the fiercest of the Belgae, who nearly beat Caesar in 57 BC
+Suessiones | the Suessiones, a Belgian people round Soissons
+Ambiani | the Ambiani, a Belgian people round Amiens
+Atrebates, Atrebas | the Atrebates, a Belgian people round Arras; Commius was one
+Morini | the Morini, a people on the coast near Boulogne
+Menapii | the Menapii, a people of the marshes near the mouth of the Rhine
+Eburones | the Eburones, a people by the Meuse, who destroyed a Roman army under Ambiorix
+Aduatuci, Atuatuci, Atuatucus | the Aduatuci, a people by the Meuse, descended from the Cimbri
+Aduatuca, Atuatuca | Aduatuca, a fort of the Eburones where Roman soldiers were wiped out
+Condrusi, Caerosi, Paemani, Segni, Caleti, Veliocasses, Viromandui, Ceutrones, Grudii, Levaci, Pleumoxii, Geidumni | phi0448 | a people of northern Gaul
+Treveri, Treverus | the Treveri, a people on the Moselle, round Trier, strong in cavalry
+Mediomatrici, Leuci, Lingones, Mandubii, Segusiavi, Ambarri, Ambivareti, Brannovices, Blannovii | a people of eastern Gaul
+Boii | the Boii, a Celtic people; some joined the Helvetii and were settled among the Aedui
+Senones | the Senones, a people round Sens
+Carnutes | the Carnutes, a people round Chartres and Orléans, whose land was the Druids' meeting place
+Bituriges | the Bituriges, a people round Bourges, who burned their own towns to starve Caesar
+Parisii | the Parisii, the people round Paris
+Aulerci, Cenomani, Eburovices, Diablintes, Namnetes, Osismi, Coriosolites, Curiosolites, Esubii, Esuvii, Redones, Venelli, Venetici, Lexovii, Aremorici, Armoricae, Andes, Andi, Turoni, Turones, Ambiliati, Ambibarii, Ambivariti, Baiocasses | phi0448 | a people of northwestern Gaul
+Pictones, Santones, Santoni, Santonus, Lemovices, Cadurci, Cadurcus, Nitiobriges, Petrocorii, Ruteni, Gabali, Vellavii, Eleuteti | phi0448 | a people of southwestern or central Gaul
+Sotiates, Vocates, Tarusates, Elusates, Tarbelli, Bigerriones, Ptianii, Gates, Ausci, Garumni, Sibusates, Cocosates | phi0448 | a people of Aquitania, in southwestern Gaul
+Nantuates, Veragri, Seduni, Graioceli, Caturiges, Vocontii, Helvii, Volcae, Tectosages, Arecomici, Tolosates | phi0448 | a people of the Alps or southern Gaul
+Suebi, Suebus | the Suebi, the largest and most warlike of the German peoples
+Ubii | the Ubii, a German people on the Rhine, friendly to Caesar
+Sugambri, Sygambri, Usipetes, Tencteri, Harudes, Marcomani, Triboci, Vangiones, Nemetes, Sedusii, Cherusci, Batavi, Batavus, Chatti, Chauci, Bructeri | a people of Germany
+Cimbri, Teutoni, Teutones, Cimber | the Cimbri and Teutones, who invaded from the north and were beaten by Marius (102–101 BC)
+Cimber | phi0474 phi0631 | Cimber (Gabinius), one of Catiline's men; the Cimbri, a northern people
+Trinobantes, Trinovantes, Cenimagni, Segontiaci, Ancalites, Bibroci, Cassi | phi0448 | a people of southeastern Britain
+Druides, Druidae | the Druids, priests and judges of the Gauls
+Transrhenanus, Cisrhenanus | from beyond the Rhine, or on this side of it
+Bibracte | Bibracte (Mont Beuvray), chief town of the Aedui
+Bibrax | Bibrax, a town of the Remi
+Gergovia | Gergovia, the hill town of the Arverni where Vercingetorix threw Caesar back
+Alesia | Alesia, where Caesar surrounded and beat Vercingetorix in 52 BC
+Avaricum | Avaricum (Bourges), stormed by Caesar in 52 BC, with great slaughter
+Cenabum | Cenabum (Orléans), where the Romans' murder began the rising of 52 BC
+Uxellodunum | Uxellodunum, a hill town in the southwest, the last to hold out against Caesar
+Lutetia | Lutetia (Paris), then a town on an island in the Seine
+Agedincum | Agedincum (Sens), a town of the Senones
+Noviodunum | Noviodunum, "new fort", name of several Gallic towns
+Vesontio | Vesontio (Besançon), chief town of the Sequani
+Samarobriva | Samarobriva (Amiens)
+Nemetocenna | Nemetocenna (Arras)
+Genava, Narbo, Tolosa, Carcaso, Matisco, Cabillonum, Durocortorum, Lemonum, Metiosedum, Vellaunodunum, Gorgobina, Decetia, Octodurus, Bratuspantium, Magetobriga, Nemausus, Lugudunum, Lugdunum | a town in Gaul
+Massilia | Massilia (Marseille), a Greek city in the south of Gaul
+Vienna, Viennensis | Vienna (Vienne), a town on the Rhone
+Orgetorix | Orgetorix, the rich Helvetian who planned their great move and to be king
+Divico | Divico, an old leader of the Helvetii, sent to Caesar
+Diviciacus, Divitiacus | Diviciacus, the Aeduan Druid, loyal friend of Caesar, brother of Dumnorix
+Dumnorix | Dumnorix, the ambitious Aeduan who hated Rome, brother of Diviciacus
+Liscus | Liscus, chief magistrate of the Aedui
+Casticus, Catamantaloedes | a leader of the Sequani in Orgetorix's plan, or his father
+Ariovistus | Ariovistus, king of the German Suebi, driven back over the Rhine by Caesar in 58 BC
+Procillus, Troucillus, Mettius | phi0448 | Caesar's interpreter or friend, taken prisoner by Ariovistus
+Iccius | Iccius, a leader of the Remi; in Horace, a friend who leaves philosophy for war
+Galba | phi0448 | Galba: king of the Suessiones; or Servius Galba, Caesar's officer in the Alps
+Boduognatus | Boduognatus, leader of the Nervii
+Viridovix | Viridovix, leader of the Venelli
+Adiatunnus | Adiatunnus, king of the Sotiates in Aquitania
+Commius | Commius, king of the Atrebates, first Caesar's envoy to Britain, then his enemy
+Cassivellaunus | Cassivellaunus, the British king who led the fight against Caesar in 54 BC
+Mandubracius | Mandubracius, a young British prince who fled to Caesar
+Indutiomarus | Indutiomarus, leader of the Treveri against Rome, killed in 53 BC
+Cingetorix | Cingetorix, a friend of Rome among the Treveri, rival of Indutiomarus
+Ambiorix | Ambiorix, king of the Eburones, who tricked and destroyed a Roman army in 54 BC
+Catuvolcus | Catuvolcus, old king of the Eburones, who poisoned himself
+Tasgetius, Cavarinus, Moritasgus | phi0448 | a king whom Caesar set over a people of Gaul
+Acco | Acco, leader of the Senones, put to death by Caesar
+Vertico | Vertico, a Nervian who helped the Romans under siege
+Vercingetorix | Vercingetorix, the young Arvernian who united the Gauls against Caesar in 52 BC
+Celtillus | Celtillus, father of Vercingetorix
+Gobannitio | Gobannitio, uncle of Vercingetorix
+Vercassivellaunus | Vercassivellaunus, cousin of Vercingetorix, a leader of the relief of Alesia
+Critognatus | Critognatus, the Arvernian who told the people in Alesia to eat the old
+Lucterius | Lucterius, a leader of the Cadurci, ally of Vercingetorix
+Litaviccus | Litaviccus, the Aeduan who tried to turn his people against Caesar with lies
+Eporedorix, Viridomarus | a young Aeduan noble who went over to the Gauls' side in 52 BC
+Convictolitavis, Cotus | an Aeduan who claimed to be chief magistrate in 52 BC
+Camulogenus | Camulogenus, the old leader who defended Paris against Labienus
+Teutomatus | Teutomatus, king of the Nitiobriges
+Correus | Correus, leader of the Bellovaci in 51 BC
+Drappes | Drappes, a leader of the Senones, held at Uxellodunum
+Dumnacus | Dumnacus, leader of the Andes in 51 BC
+Duratius | Duratius, a friend of Rome among the Pictones
+Gutruatus | Gutruatus, a leader of the Carnutes, executed in 51 BC
+Epasnactus | Epasnactus, an Arvernian friendly to Rome
+Labienus | Labienus, Caesar's best officer in Gaul, who later fought for Pompey
+Titurius | Titurius Sabinus, Caesar's officer, killed with his army by Ambiorix in 54 BC
+Cotta | Cotta, a Roman surname; in Caesar, the officer killed with Sabinus in 54 BC
+Aurunculeius | Aurunculeius Cotta, Caesar's officer, killed with Sabinus in 54 BC
+Volusenus | Volusenus, a young officer of Caesar's, sent to look at Britain
+Trebonius | Trebonius, an officer of Caesar's in Gaul, later one of his murderers
+Caninius | Caninius Rebilus, an officer of Caesar's in Gaul
+Caninius | phi1318 | Caninius Rufus, Pliny's friend at Como
+Rebilus | Rebilus (C. Caninius), an officer of Caesar's in Gaul
+Fabius | phi0448 | Fabius (Gaius), an officer of Caesar's in Gaul
+Plancus | Plancus, an officer of Caesar's, later consul; Horace wrote him an ode
+Vorenus, Pullus, Pullo | phi0448 | Vorenus and Pullo, two centurions, rivals who save each other's lives
+Baculus | Baculus, a brave centurion of Caesar's
+Considius | Considius, an experienced officer who sent Caesar a false report
+Petrosidius, Balventius, Lucanius | phi0448 | a brave soldier of Caesar's
+Terrasidius, Trebius, Velanius, Silius | phi0448 | an officer of Caesar's held by the Veneti
+Basilus | Basilus, an officer of Caesar's cavalry
+Arpineius, Iunius | phi0448 | a Roman sent to talk with Ambiorix
+Antistius, Sextius, Reginus, Rutilus, Pedius | phi0448 | an officer of Caesar's in Gaul
+Nasua, Cimberius | phi0448 | a brother leading the Suebi to the Rhine
+Itius | the harbour from which Caesar sailed to Britain, near Boulogne
+
+# Romans of the Republic
+
+Caesar | Caesar: Gaius Julius Caesar (100–44 BC); later, any emperor
+Caesar | phi1318 phi1351 phi1348 phi1294 | Caesar: the emperor, or a prince of his house
+Caesar | phi0690 phi0959 phi0893 | Caesar: Julius Caesar, or Augustus, his adopted son
+Caesareus, Caesarianus | of Caesar, or of the emperor
+Iulius, Iulia | Julius or Julia, the family name of Caesar and Augustus; the month of July
+Pompeius | Pompey the Great (Gnaeus Pompeius), general, Caesar's rival, killed in 48 BC
+Pompeius | phi1318 | Pompeius: in Pliny, a man of that family, such as Pompeius Falco or Saturninus
+Crassus | Crassus, the richest Roman, partner of Caesar and Pompey, killed by the Parthians in 53 BC
+Crassus | phi0448 | Crassus: Publius, Caesar's young officer; his brother Marcus; or their rich father
+Cicero, Tullius | Cicero (Marcus Tullius), the great orator, consul in 63 BC
+Cicero | phi0448 | Cicero (Quintus), the orator's brother, Caesar's officer, besieged by the Nervii
+Tullius | phi0448 | Tullius: Quintus Cicero, or another of that family
+Tullia | Tullia, a woman of the Tullii: Cicero's daughter, or the wicked queen of early Rome
+Tiro | Tiro, Cicero's freedman and secretary; also a surname
+Catilina | Catiline (Lucius Sergius), who plotted against the state in 63 BC
+Sergius | Sergius, Catiline's family name; also another man of it
+Catilinarius | of Catiline
+Lentulus | Lentulus (Publius Cornelius), leader of Catiline's plot in the city, executed in 63 BC
+Cethegus | Cethegus, a hot-headed member of Catiline's plot, executed in 63 BC
+Statilius | Statilius, a member of Catiline's plot, executed in 63 BC
+Gabinius | Gabinius Capito, a member of Catiline's plot; also the consul of 58 BC
+Gabinius | phi0448 phi1318 | Gabinius, a Roman family name; one was consul in 58 BC
+Caeparius | Caeparius, a member of Catiline's plot, executed in 63 BC
+Cassius | Cassius, a Roman family name: one was in Catiline's plot, another murdered Caesar
+Cassius | phi0448 | Cassius, the consul killed by the Helvetii in 107 BC
+Manlius | Manlius, a Roman family name; in 63 BC, Catiline's commander in Etruria
+Manlianus | of Manlius, Catiline's commander
+Autronius | Autronius, one of Catiline's men
+Laeca, Porcius | phi0474 phi0631 | Laeca (Marcus Porcius), at whose house Catiline's men met; Porcius is also Cato's family name
+Porcius | Porcius, the family name of the Catos
+Vargunteius | Vargunteius, a senator in Catiline's plot, sent to kill Cicero
+Curius | Curius, a member of Catiline's plot, whose mistress Fulvia gave it away; also an old hero
+Fulvia | Fulvia, mistress of Curius, who told Cicero of Catiline's plot; also Antony's wife
+Volturcius | Volturcius, one of Catiline's men, caught at the Mulvian Bridge, who told all
+Umbrenus | Umbrenus, a freedman who tried to win the Allobroges for Catiline
+Orestilla | Orestilla (Aurelia), Catiline's beautiful wife
+Aurelia, Aurelius | Aurelius or Aurelia, a Roman family name
+Sempronia | Sempronia, a clever, daring woman in Catiline's plot
+Petreius | Petreius, the officer who beat Catiline's army
+Marcius | Marcius, a Roman family name; Ancus Marcius, fourth king of Rome
+Silanus | Silanus, consul-elect in 63 BC; others of that surname
+Murena | Murena, consul in 62 BC, defended by Cicero; others of that surname
+Tongilius, Publicius, Minucius, Munatius | phi0474 | one of Catiline's young friends
+Metellus | Metellus, a surname of many consuls; Metellus Celer held the north in 63 BC
+Pomptinus, Flaccus | phi0474 phi0631 | one of the two praetors who arrested Catiline's men at the Mulvian Bridge
+Sanga | Sanga, patron of the Allobroges
+Septimius, Annius, Bestia, Fulvius, Nobilior | phi0631 | a member of Catiline's plot
+Sulla | phi0631 | Sulla, the dictator (82–79 BC); or one of the two Sullas in Catiline's plot
+Sulla | Sulla, the dictator (82–79 BC) who had his enemies killed
+Sullanus | of Sulla, the dictator
+Marius | Marius, the general who beat Jugurtha and the Cimbri, seven times consul, enemy of Sulla
+Marius | phi1318 | Marius Priscus, governor of Africa, tried by Pliny for cruelty and greed
+Cinna | Cinna: consul and tyrant of Rome in the 80s BC; also a poet, friend of Catullus
+Cato | Cato: the Elder, stern censor (234–149 BC); the Younger, who died rather than obey Caesar
+Cato | phi0472 | Cato, a friend of Catullus, perhaps Valerius Cato the poet
+Brutus | Brutus: he who drove out the kings; or Marcus Brutus, Caesar's murderer
+Brutus | phi0448 | Brutus (Decimus), Caesar's young officer, who beat the Veneti at sea; later his murderer
+Antonius | Antonius: Mark Antony, rival of Octavian; or his uncle, consul with Cicero in 63 BC
+Antonius | phi0474 phi0631 | Antonius, Cicero's fellow consul in 63 BC, sent against Catiline
+Antonius | phi1318 | Antonius, a Roman family name; often Arrius Antoninus, whose Greek verses Pliny admired
+Lepidus | Lepidus, a surname of the Aemilii; one shared power with Antony and Octavian
+Aemilius | Aemilius, a Roman family name
+Cornelius | Cornelius, the family name of the Scipios, Sulla, Lentulus and others
+Cornelia | Cornelia, a woman of the Cornelii: the best known was mother of the Gracchi
+Cornelius | phi0472 | Cornelius Nepos, the historian to whom Catullus gave his book
+Cornelius | phi1318 | Cornelius: often Tacitus, the historian
+Nepos | Nepos, a surname; Cornelius Nepos, writer of lives
+Scipio | Scipio, surname of two generals called Africanus: one beat Hannibal, the other destroyed Carthage
+Gracchus | Gracchus: Tiberius or Gaius, tribunes killed for their land laws (133 and 121 BC)
+Sempronius | Sempronius, a Roman family name, that of the Gracchi
+Opimius | Opimius, the consul who had Gaius Gracchus killed
+Fabius | Fabius, a Roman family name; the best known wore Hannibal down by delay
+Marcellus | Marcellus: the general who took Syracuse; or Augustus' nephew, who died young
+Paulus, Paullus | Paullus, a surname of the Aemilii; one died at Cannae, another beat Macedonia
+Regulus | Regulus, the general who went back to Carthage to be tortured to death, to keep his word
+Regulus | phi1318 | Regulus (M. Aquilius), a greedy, showy lawyer and informer whom Pliny hated
+Atilius | Atilius, a Roman family name, that of Regulus
+Attilius, Atilius | phi1318 | Atilius Crescens, a scholar and friend of Pliny
+Fabricius | Fabricius, an old Roman who was honest and poor
+Camillus | Camillus, who took Veii and saved Rome from the Gauls
+Torquatus | Torquatus, a surname of the Manlii; one executed his own son for disobeying
+Decius | Decius, name of a father and son who gave their lives to win battles
+Drusus | Drusus: stepson of Augustus who fought in Germany; others of that name
+Claudia | Claudia, a woman of the Claudii
+Claudius | Claudius, a proud Roman family; also the emperor (41–54 AD)
+Clodius | Clodius, a violent politician, enemy of Cicero, killed in 52 BC
+Camerius | Camerius, a friend Catullus cannot find
+Thallus | Thallus, a thief in Catullus
+Clodia, Lesbia | Lesbia, the woman Catullus loves and hates in his poems (probably Clodia)
+Nero | Nero: the emperor (54–68 AD); earlier, a surname of the Claudii
+Flaminius | Flaminius, the consul killed at Lake Trasimene in 217 BC
+Flamininus | Flamininus, who declared Greece free in 196 BC and demanded Hannibal
+Varro | Varro: the consul beaten at Cannae; the scholar; or a poet
+Servilius | Servilius, a Roman family name
+Ahala | Ahala, who killed a man for wanting to be king
+Maelius | Maelius, killed in 439 BC for wanting to be king
+Saturninus | Saturninus, a tribune killed in 100 BC
+Saturninus | phi1318 | Saturninus (Pompeius), a writer and friend of Pliny
+Glaucia | Glaucia, a praetor killed with Saturninus in 100 BC
+Lucullus | Lucullus, a general known later for his luxury
+Lucretius | Lucretius: the poet of "On the Nature of Things"; a Roman family name
+Lucretia | Lucretia, whose rape by a prince ended the kings at Rome
+Sertorius | Sertorius, the Roman rebel in Spain (80–72 BC)
+Spartacus | Spartacus, the gladiator who led a slave revolt (73–71 BC)
+Hortensius, Hortalus | Hortensius, a great orator, rival of Cicero
+Memmius | Memmius, governor of Bithynia, whom Catullus served and disliked; Lucretius' patron
+Piso | Piso, a surname of the Calpurnii
+Piso | phi0448 | Piso: consul in 58 BC, Caesar's father-in-law; or an officer
+Calpurnius, Calpurnia | Calpurnius or Calpurnia: a Roman family name; Pliny's wife
+Licinius | Licinius, a Roman family name; Licinius Calvus, a poet and friend of Catullus
+Domitius | Domitius, a Roman family name
+Valerius | Valerius, a Roman family name
+Valerius | phi0448 | Valerius: Procillus, Caesar's interpreter, or another of that family
+Valeria | Valeria, a woman of the Valerii
+Caecilius | Caecilius, a Roman family name
+Caelius | Caelius, a Roman family name
+Sulpicius | Sulpicius, a Roman family name
+Iunius | Junius, a Roman family name; the month of June
+Furius | Furius, a Roman family name; in Catullus, a hard-up friend and target
+Terentius | Terentius, a Roman family name: Terence, writer of comedies
+Fannius | Fannius, a Roman family name
+Herennius | Herennius, a Roman family name
+Horatius | Horatius: the poet Horace (65–8 BC); or the hero who held the bridge
+Octavius, Octavianus | Octavius, the first name of the emperor Augustus
+Octavia | Octavia, sister of Augustus, wife of Antony
+Livius, Livia | Livius: Livy the historian; Livia: wife of Augustus
+Maecenas | Maecenas, friend of Augustus, patron of Horace and Vergil
+Agrippa | Agrippa, Augustus' best general
+Agrippina | Agrippina: the wife of Germanicus; or her daughter, mother of Nero
+Agricola | Agricola, governor of Britain, father-in-law of Tacitus
+Pollio | Pollio (Asinius), politician, historian and founder of Rome's first library
+Messalla, Messala | Messalla, a surname; a general and patron of poets under Augustus
+Cleopatra | Cleopatra, last queen of Egypt, who died in 30 BC
+Mithridates | Mithridates, king of Pontus, Rome's enemy for 25 years
+Iugurtha | Jugurtha, king of Numidia, beaten by Marius in 105 BC
+Iuba | Juba, a king of Numidia or Mauretania
+Phraates, Pacorus, Tiridates | a prince or king of the Parthians
+Hannibal | Hannibal, the Carthaginian general who crossed the Alps and nearly beat Rome (247–183 BC)
+Hamilcar, Barca | Hamilcar Barca, Hannibal's father
+Hasdrubal | Hasdrubal: Hannibal's brother, or his brother-in-law
+Mago | Mago, a brother of Hannibal
+Hanno | Hanno, a Carthaginian name
+Maharbal | Maharbal, Hannibal's cavalry commander
+Antiochus | Antiochus, name of the kings of Syria; the Great, Hannibal's host, lost to Rome in 190 BC
+Eumenes | Eumenes, king of Pergamum, ally of Rome against Hannibal
+Attalus | Attalus, name of kings of Pergamum
+Prusias, Prusia | Prusias, king of Bithynia, with whom Hannibal ended his life
+Cyrus | Cyrus: the Great, founder of the Persian empire; or a prince who fought his brother for it
+Croesus | Croesus, the rich king of Lydia
+Darius | Darius, name of three kings of Persia
+Xerxes | Xerxes, the Persian king who invaded Greece in 480 BC
+Philippus | Philip: father of Alexander the Great; or Philip V of Macedonia, beaten by Rome
+Alexander | Alexander the Great, king of Macedonia (336–323 BC)
+Romulus | Romulus, founder and first king of Rome
+Remus | Remus, twin brother of Romulus, who killed him
+Romuleus, Romulidae | of Romulus: Roman
+Numitor | Numitor, king of Alba, grandfather of Romulus
+Rhea, Ilia | Rhea Silvia or Ilia, mother of Romulus and Remus; Rhea is also the mother of Jupiter
+Numa | Numa, second king of Rome, who set up its religion
+Numa | phi0690.phi003 | Numa, second king of Rome; also a Rutulian
+Tullus | Tullus Hostilius, the warlike third king of Rome
+Ancus | Ancus Marcius, fourth king of Rome
+Tarquinius | Tarquin: the fifth king of Rome; or Tarquin the Proud, the last king, driven out
+Servius | Servius: Servius Tullius, sixth king of Rome; a first name
+Porsenna, Porsena | Porsenna, king of Clusium, who besieged Rome for the Tarquins
+Cocles, Scaevola, Cloelia | a hero of early Rome in the war with Porsenna
+Tatius | Tatius, king of the Sabines, who ruled beside Romulus
+Mettus, Mettius | phi0690 phi0914 | Mettus, leader of Alba, torn apart by horses for treachery
+Coriolanus | Coriolanus, who marched against his own city
+Cincinnatus | Cincinnatus, called from his plough to save Rome
+Verginia, Verginius | Verginia, killed by her father to save her from Appius Claudius
+Silvius | Silvius, name of the kings of Alba after Aeneas
+Sibyllinus | of the Sibyl: the prophetic books kept at Rome
+
+# Poets and their friends
+
+Vergilius | Vergil (70–19 BC), poet of the Aeneid
+Ovidius, Naso | Ovid (43 BC–17 AD), poet of the Metamorphoses
+Catullus | Catullus, the poet (about 84–54 BC)
+Catulus | Catulus, a leading senator; an orator and poet
+Calvus | Calvus (Licinius), poet and orator, friend of Catullus
+Propertius | Propertius, the love poet (about 50–15 BC)
+Tibullus, Albius | Tibullus, the love poet (died 19 BC)
+Ennius | Ennius, father of Latin poetry (239–169 BC)
+Plautus | Plautus, writer of comedies (died 184 BC)
+Naevius, Pacuvius, Accius | an early Latin poet
+Martialis | Martial, poet of epigrams (about 40–104 AD)
+Statius, Silius, Persius, Iuvenalis | a poet of the first century AD
+Homerus, Homericus | Homer, poet of the Iliad and Odyssey
+Hesiodus, Ascraeus | Hesiod, the early Greek poet of Ascra
+Sappho | Sappho, the poet of Lesbos
+Alcaeus | Alcaeus, the poet of Lesbos, Horace's model
+Anacreon, Teius | Anacreon of Teos, a Greek poet of love and wine
+Pindarus | Pindar, the Greek poet of victory songs
+Simonides | Simonides of Ceos, a Greek poet
+Stesichorus, Archilochus, Callimachus, Battiades | a Greek poet (Battiades is Callimachus)
+Sophocles, Euripides, Aeschylus | a Greek writer of tragedies
+Menander | Menander, the Greek writer of comedies
+Aristophanes | Aristophanes, the Greek writer of comedies
+Aesopus, Aesopius | Aesop, the Greek teller of fables, said to be a slave
+Demosthenes | Demosthenes, the greatest Greek orator
+Aeschines, Isaeus, Lysias, Isocrates, Hyperides | a Greek orator
+Isaeus | phi1318 | Isaeus, a Greek speaker whom Pliny admired
+Socrates, Socraticus | Socrates, the philosopher of Athens
+Plato | Plato, the philosopher, pupil of Socrates
+Aristoteles | Aristotle, the philosopher
+Demetrius | Demetrius: a king of Macedonia; or Demetrius of Phalerum, ruler and scholar
+Dionysius | Dionysius, name of two tyrants of Syracuse, and of others
+Musonius | Musonius Rufus, a Stoic philosopher at Rome
+Polyclitus | Polyclitus: a great Greek sculptor; in Pliny, a freedman of Nero
+Epicurus | Epicurus, who taught that quiet pleasure is the good
+Democritus, Panaetius, Chrysippus, Zeno, Archytas | a Greek philosopher
+Varus, Alfenus, Quintilius | phi0472 phi0893 | a friend of the poet
+Varus, Quintilius | Varus (Quintilius), destroyed with three legions in Germany in 9 AD
+Mamurra, Mentula | Mamurra, Caesar's rich officer, insulted by Catullus
+Veranius, Fabullus | a friend of Catullus; he and the other went to Spain together
+Furius, Aurelius | phi0472 | a friend and target of Catullus, often paired with the other
+Egnatius | phi0472 | Egnatius, who is always showing his white teeth in Catullus
+Suffenus | Suffenus, a bad poet in Catullus
+Volusius | Volusius, a bad poet in Catullus
+Caesius | Caesius, a bad poet in Catullus; a Roman name
+Gellius | Gellius, attacked by Catullus; also the author of the "Attic Nights"
+Iuventius | Juventius, a boy to whom Catullus writes love poems
+Ipsithilla, Ipsitilla, Ameana, Aufillena, Aufilena | a woman in Catullus' poems
+Acme, Septimius | phi0472 | Acme and Septimius, the happy lovers in Catullus 45
+Asinius | Asinius, a Roman family name; in Catullus, a napkin thief
+Torquatus, Manlius | phi0472 | Manlius Torquatus, whose wedding Catullus sings
+Vinia, Iunia, Aurunculeia | phi0472 | the bride of Manlius Torquatus
+Allius | Allius, who lent Catullus a house to meet Lesbia
+Arrius | Arrius, who says "hambush" for ambush in Catullus
+Rufus | Rufus, a common surname; in Catullus, a friend who betrayed him
+Rufus | phi1318 | Rufus, a surname of several friends of Pliny; Verginius Rufus was his guardian
+Naso | phi0472 | Naso, a man teased by Catullus
+Postumus | Postumus, the friend to whom Horace writes "the years slip by"
+Leuconoe, Lalage, Chloe, Glycera, Phyllis, Lyce, Lyde, Pholoe, Neaera, Cinara, Tyndaris, Damalis, Asterie, Galatea, Neobule, Barine, Phidyle, Licymnia, Myrtale | phi0893 | a woman in Horace's odes
+Telephus, Gyges, Ligurinus, Lycidas, Thaliarchus, Calais, Hebrus, Xanthias, Phyllius | phi0893 | a young man in Horace's odes
+Lamia | Lamia, a surname; a friend of Horace
+Sestius | Sestius, to whom Horace writes his spring ode; also Cicero's friend
+Dellius, Grosphus, Lollius, Censorinus, Pompeius, Septimius, Numida, Iccius, Valgius, Sallustius | phi0893 | a friend to whom Horace writes an ode
+Bandusia | Bandusia, the spring praised by Horace
+Corinna | Corinna, the woman in Ovid's love poems
+Phaedrus | Phaedrus, writer of fables in verse; a friend of Socrates
+Eutychus, Particulo, Philetus | phi0975 | a patron of Phaedrus
+Pisistratus | Pisistratus, tyrant of Athens in the 500s BC
+Seianus | Sejanus, the powerful minister of Tiberius, who punished Phaedrus
+
+# The Empire and Pliny
+
+Augustus | Augustus, the first emperor (27 BC–14 AD); a title of every emperor; the month
+Tiberius | Tiberius, the second emperor (14–37 AD); a first name
+Caligula | Caligula, emperor (37–41 AD)
+Galba | Galba, emperor in 68–69 AD; a surname
+Otho, Vitellius | an emperor in 69 AD, the year of four emperors
+Vespasianus | Vespasian, emperor (69–79 AD)
+Titus | Titus, emperor (79–81 AD); a first name
+Domitianus | Domitian, emperor (81–96 AD), a tyrant in Pliny's eyes
+Nerva | Nerva, emperor (96–98 AD), who adopted Trajan
+Traianus | Trajan, emperor (98–117 AD), to whom Pliny wrote from Bithynia
+Hadrianus | Hadrian, emperor (117–138 AD)
+Plinius | Pliny: the Elder, who died at Vesuvius; the Younger, his nephew, writer of the letters
+Secundus | phi1318 | Secundus, the surname of Pliny
+Tacitus | Tacitus, the historian, friend of Pliny
+Suetonius, Tranquillus | Suetonius Tranquillus, writer of the lives of the Caesars, friend of Pliny
+Quintilianus | Quintilian, the teacher of speaking, whose pupil Pliny was
+Seneca | Seneca, the philosopher, teacher of Nero; his father wrote on speeches
+Verginius, Virginius | phi1318 | Verginius Rufus, who refused to be emperor, Pliny's guardian
+Corellius, Corellia, Hispulla | Corellius Rufus, whom Pliny looked up to, or a woman of his family
+Spurinna | Spurinna (Vestricius), whose well-ordered old age Pliny admires
+Fannia | Fannia, widow of Helvidius, brave under Domitian
+Arria | Arria, who stabbed herself first and told her husband "Paetus, it doesn't hurt"
+Paetus | Paetus: Arria's husband, who had to die under Claudius; Thrasea, killed by Nero
+Thrasea | Thrasea Paetus, the senator put to death by Nero for his independence
+Helvidius | Helvidius Priscus, a Stoic senator killed by Vespasian; or his son, killed by Domitian
+Mauricus | Mauricus (Junius), brother of Arulenus Rusticus, exiled by Domitian
+Rusticus, Arulenus | Arulenus Rusticus, a Stoic killed by Domitian for praising Thrasea
+Senecio | Senecio, killed by Domitian for his life of Helvidius; also Trajan's friend Sosius Senecio
+Certus | phi1318 | Certus (Publicius), the senator Pliny attacked for ruining Helvidius
+Massa | Massa (Baebius), governor of Baetica, tried by Pliny and Senecio
+Baebius | Baebius, a Roman family name: Baebius Massa, or Baebius Macer
+Classicus | Classicus, governor of Baetica, who plundered it and died before his trial
+Priscus | Priscus, a surname: Helvidius Priscus, Marius Priscus, Javolenus Priscus and others
+Norbanus | Norbanus, accused in the trial of Classicus
+Bassus | Bassus (Julius), governor of Bithynia, defended by Pliny
+Varenus | Varenus (Rufus), governor of Bithynia, accused by the province and defended by Pliny
+Polyaenus, Fonteius, Magnus | phi1318 | a spokesman of the Bithynians in the case of Varenus
+Archippus | Archippus (Flavius), a philosopher of Prusa accused of an old crime
+Dio, Dion | Dio: the orator of Prusa in Bithynia; also a ruler of Syracuse
+Dion | phi1318 | Dio of Prusa, called Golden-mouth, the orator, in a quarrel over a building
+Harpocras, Arpocras, Harpocrates | phi1318 | Harpocras, the Egyptian doctor or therapist for whom Pliny asked citizenship
+Euphrates | phi1318 | Euphrates, a Stoic philosopher from Syria, praised by Pliny
+Artemidorus | Artemidorus, a philosopher whom Pliny helped
+Zosimus, Encolpius, Hermes, Eurythmus | phi1318 | a freedman or slave
+Larcius, Macedo | phi1318 | Larcius Macedo, a cruel master attacked by his slaves in the bath
+Quadratilla, Quadratus | Quadratilla (Ummidia), an old lady who kept dancers, and her grandson Quadratus
+Avitus, Iunius, Septicius, Fuscus, Servianus, Sosius, Tiro, Falco, Maximus, Catilius, Severus, Cornutus, Tertullus, Calestrius, Minicius, Fundanus, Acilianus, Titinius, Capito, Lupercus, Nonius, Celer, Macer, Restitutus, Triarius, Arrianus, Maturus, Genitor, Erucius, Clarus, Bruttius, Praesens, Statilia, Fabatus, Prisca, Ursus, Hispanus, Paternus, Cerialis, Annius, Catius, Lepidus, Pontius, Allifanus, Venator, Colonus, Sura, Valerianus, Paulinus, Mustius, Firminus, Salvius, Brocchus, Firmanus, Velius, Voconius, Vibius | phi1318 | a friend, relation or colleague of Pliny
+Romanus | phi1318 | Roman; also Romanus (Voconius), an old friend of Pliny
+Pallas | phi1318 phi1351 phi1348 | Pallas, the rich and powerful freedman of the emperor Claudius
+Fabatus | Fabatus (Calpurnius), the grandfather of Pliny's wife
+Licinianus | phi1318 | Licinianus, a senator exiled for an affair with a Vestal, who taught speaking in Sicily
+Sabinianus | Sabinianus, whom Pliny asks to forgive a freedman
+Rosianus, Geminus | phi1318 | Rosianus Geminus, Pliny's quaestor and friend
+Aquilius | phi1318 | Regulus (M. Aquilius), a greedy, showy lawyer and informer whom Pliny hated
+Veiento | Vejento, a powerful senator under Domitian
+Nymphidius | Nymphidius Lupus, an old army friend of Pliny
+Frontinus | Frontinus, writer on aqueducts, twice consul
+Fronto | Fronto, a surname; an orator
+Caepio, Attius, Theophanes, Homullus, Pomponius, Gallicanus | phi1318 | a senator or lawyer in Pliny's letters
+Attia, Antonia, Rectina, Casta, Fadilla, Statoria, Pompeia, Celerina, Plotina, Verania, Gratilla | phi1318 | a woman in Pliny's letters
+Gemellinus | phi1318 | Gemellinus, a financial officer under Trajan
+Christianus, Christiani | a Christian; Pliny asked Trajan how to deal with them
+Christus, Iesus | Christ, Jesus
+Germanicus | phi1318 | Germanicus, "victor over the Germans", a title of the emperors
+Aelius | Aelius, a Roman family name
+Flavius | Flavius, the family name of Vespasian, Titus and Domitian
+Iustinus, Hieronymus, Augustinus | a Christian writer
+
+# First names and other surnames
+
+Gaius | Gaius, a common first name (written C.)
+Gnaeus, Cnaeus | Gnaeus, a first name (written Cn.)
+Lucius | Lucius, a common first name (written L.)
+Marcus | Marcus, a common first name (written M.)
+Publius | Publius, a common first name (written P.)
+Quintus | Quintus, a common first name (written Q.)
+Titus | phi0448 phi0474 phi0631 phi0588 phi0472 phi0914 | Titus, a common first name (written T.)
+Aulus | Aulus, a first name (written A.)
+Decimus | Decimus, a first name (written D.)
+Sextus | Sextus, a first name (written Sex.)
+Spurius | Spurius, a first name (written Sp.)
+Servius | phi0448 phi0631 phi1318 | Servius, a first name (written Ser.)
+Tiberius | phi0448 phi0474 phi0631 phi0588 phi0914 | Tiberius, a first name (written Ti.)
+Macer, Celsus, Firmus, Flaccus, Longus, Niger, Strabo, Balbus, Rufinus, Marcianus, Marcellinus, Severus, Probus, Largus, Lupus, Geminus, Clemens, Capito, Proculus, Celer, Pudens, Crispus, Crispinus, Fuscus, Maximus, Magnus, Clarus, Iustus, Candidus, Modestus, Robustus, Liberalis, Tertullus, Carus, Paternus, Gallicanus, Caelianus, Bruttianus, Quintianus, Attianus, Subur, Suburanus, Libo, Asper, Aper, Vindex, Iulianus | a Roman surname
+Nigrinus, Lucceius, Iavolenus, Claudianus, Gavius, Titius, Cottius, Calvisius, Curianus, Nonius, Avidius, Virdius, Vettius, Cluvius, Mustius, Acilius, Aquilius, Sallustius, Plautius, Pontius, Fulvius, Fufius, Roscius, Laberius, Carvilius, Atrius, Attius, Annaeus, Cominius, Catius, Satrius, Afranius, Titinius, Laetorius, Rutilius, Postumius, Quintius, Quinctius, Egnatius, Genucius, Veturius, Papirius, Popilius, Sicinius, Hostilius, Numicius, Menenius | a Roman family name
+Allia | the Allia, a stream near Rome where the Gauls beat the Romans in 390 BC
+
+# The calendar
+
+Kalendae, Calendae | the Kalends, the first day of the month
+Nonae | the Nones, the 5th day of the month (the 7th in March, May, July and October)
+Idus | the Ides, the 13th day of the month (the 15th in March, May, July and October)
+Ianuarius | January; of January
+Februarius | February; of February
+Aprilis | April; of April
+Maius | May; of May
+Quintilis | July, before it was renamed after Julius Caesar
+Sextilis | August, before it was renamed after Augustus
+September | September; of September
+October | October; of October
+November | November; of November
+December | December; of December
+Saturnalia | the Saturnalia, the merry festival of Saturn in December
+Circenses, Circensis | the races in the Circus
+
+# More names from the test texts
+
+Pristis | phi0690.phi003 | the Pristis, "Sea-monster", a ship in the boat race
+Dares, Dareta | phi0690.phi003 | Dares, the Trojan boxer beaten by old Entellus
+Lacinia, Lacinius | of Cape Lacinium in south Italy, with a temple of Juno
+Capreae | Capri, the island near Naples
+Cicones | the Cicones, a people of Thrace, whose women killed Orpheus
+Messenius, Messenia | Messenia, a district of the Peloponnese
+Vicetini, Vicetinus | the people of Vicetia (Vicenza)
+Iuliopolitani, Narnienses, Amastriani, Hispellates | phi1318 | the people of a town named in Pliny's letters
+Camers, Camertes | from Camerinum, a town in Umbria
+Larisaeus | of Larisa in Thessaly; Achilles is "the Larisaean"
+Doricus, Dorius | Dorian; Greek
+Mygdonides, Mygdonius | of Mygdon: Phrygian; Coroebus was his son
+Antandrus, Antandros | Antandros, the town near Troy where Aeneas built his ships
+Aulis | Aulis, the harbour from which the Greeks sailed for Troy
+Amyclae, Amyclaeus | Amyclae, a town near Sparta; also one in Latium
+Ledaeus | of Leda: her children Helen, Castor or Pollux
+Thoas | Thoas: a king of Lemnos, or of the Taurians; a Greek at Troy
+Hippotades | the grandson of Hippotes: Aeolus, king of the winds
+Thestias, Thestiades | the child of Thestius: Althaea, mother of Meleager, or her brothers
+Pagasaeus, Pagasae | of Pagasae, the harbour the Argo sailed from
+Lyrnesius | of Lyrnesus, a town near Troy, home of Briseis
+Lapitheius, Lapithaeus | of the Lapiths, a people of Thessaly
+Perrhaebus | of the Perrhaebi, a people of Thessaly
+Pheneus | Pheneus, a town in Arcadia
+Musaeus | Musaeus, a singer of myth
+Electra | Electra: Dardanus' mother, daughter of Atlas; or Agamemnon's daughter
+Labyrinthus | the Labyrinth, the maze in Crete that held the Minotaur
+Sallentini | the Sallentines, a people in the heel of Italy
+Crinisus | the Crinisus, a river in Sicily; its god, father of Acestes
+Gabinus | of Gabii, an old town of Latium
+Sabelli, Sabellus, Sabellicus | the Sabellians: Sabines and Samnites
+Agylla, Agyllinus | Agylla (Caere), an Etruscan city
+Oscus, Osci | the Oscans, an old people of Campania
+Fescenninus | Fescennine: of rude songs sung at weddings
+Asylum | the Asylum, the place where Romulus took in runaways

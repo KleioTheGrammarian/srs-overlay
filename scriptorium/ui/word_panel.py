@@ -11,11 +11,13 @@ from scriptorium.core.vocab import LEVEL_NAMES, norm_form, parse_unit, should_sp
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
 from scriptorium.lang.parses import describe_morph
+from scriptorium.texts.names import who
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.grammar_tab import GrammarTab
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.platform import shortcut_held
+from scriptorium.ui.terms_window import ParseLine
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, GOLD, LINE, MUTED, SURFACE,
                                   SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, ui_font, ui_semibold)
 
@@ -121,9 +123,8 @@ class WordPanel:
         self.w_lemma = tk.Label(head, bg=SURFACE, fg=TEXT_DIM, font=(self.family, 13), anchor="w",
                                 justify="left", wraplength=wl)
         self.w_lemma.pack(fill="x")
-        self.w_parse = tk.Label(head, bg=SURFACE, fg=MUTED, font=F_UI, anchor="w", justify="left",
-                                wraplength=wl)
-        self.w_parse.pack(fill="x", pady=(2, 0))
+        self.w_parse = ParseLine(self.app, head, self.lang, F_UI)
+        self.w_parse.pack(fill="x", padx=(2, 0), pady=(2, 0))
         self.w_gloss = tk.Label(head, bg=SURFACE, fg=TEXT, font=ui_font(11), anchor="w",
                                 justify="left", wraplength=wl)
         self.w_gloss.pack(fill="x", pady=(6, 0))
@@ -200,9 +201,8 @@ class WordPanel:
             self.w_form.config(text="")
             self.w_lemma.config(text=f"Click a word in {self.r.TEXT}.")
             big = self.lex.part(self.lang)
-            self.w_parse.config(text=f"Right-click it to open {big.DICTS[big.BIG]}, add it to your cards, or "
-                                     f"count a form like {UI[self.lang].example_form} as a word "
-                                     "of its own.")
+            self.w_parse.say(f"Right-click it to open {big.DICTS[big.BIG]}, add it to your cards, or count "
+                             f"a form like {UI[self.lang].example_form} as a word of its own.")
             self.w_gloss.config(text="")
             self.w_dot.config(fg=SURFACE)
             self.w_status.config(text="")
@@ -214,8 +214,9 @@ class WordPanel:
         same = match_key(lemma) == match_key(info["form"])
         mine = "   (your choice)" if info["fixed"] else ""
         self.w_lemma.config(text=("" if same else f"from  {lemma}") + (mine if not same else mine.strip()))
-        self.w_parse.config(text=describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else "")
-        self.w_gloss.config(text=self.lex.gloss(lemma) if info["pos"] != "X" else "")
+        self.w_parse.say(describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else "")
+        self.w_gloss.config(text=self.r.about_name(info) if info["kind"] == "name"
+                            else self.lex.gloss(lemma) if info["pos"] != "X" else "")
         buttons = []
         if self.r.can_fix and info["kind"] in ("word", "name", "unrec"):
             self.fix_btn.config(text=self.FIX[info["kind"]])
@@ -370,6 +371,6 @@ class WordPanel:
         self.r.clear_selection()
         self.w_form.config(text=word)
         self.w_lemma.config(text="")
-        self.w_parse.config(text="")
-        self.w_gloss.config(text=self.lex.gloss(word))
+        self.w_parse.say("")
+        self.w_gloss.config(text=(who(word, self.lex) if word[:1].isupper() else "") or self.lex.gloss(word))
         self.show_dict(word, self.dict_name)

@@ -11,6 +11,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Undo an answer](#undo-an-answer)
 - [How many new cards a day](#how-many-new-cards-a-day)
 - [Review seen cards and practice](#review-seen-cards-and-practice)
+- [Catching up after a break](#catching-up-after-a-break)
 - [The 1–10 scale and how cards are scheduled](#the-110-scale-and-how-cards-are-scheduled)
 - [The manager window](#the-manager-window)
   - [Pictures on cards](#pictures-on-cards)
@@ -20,6 +21,9 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [The decks it comes with](#the-decks-it-comes-with)
 - [Reading Greek and Latin texts](#reading-greek-and-latin-texts)
   - [The reader](#the-reader)
+  - [People and places](#people-and-places)
+  - [Grammar terms](#grammar-terms)
+  - [Finding words in the text](#finding-words-in-the-text)
   - [Saved quotes](#saved-quotes)
   - [Texts and grammars](#texts-and-grammars)
   - [Translations](#translations)
@@ -127,6 +131,22 @@ in practice comes back first, then the ones practised longest ago (or never), th
 due first. Like Review now, it uses the deck picked in the sidebar, and skips cards and decks
 that are turned off.
 
+## Catching up after a break
+
+When a lot of cards are waiting (60 or more, and at least two days' worth), the sidebar says so under **Review seen
+cards**: *418 waiting · Spread them out…*. Click it to choose how many to do a day; each choice says about how
+many days it takes, and until when. Then only that many come up each day, those that have waited longest first,
+until you've caught up. **Statistics** has the same button beside *Due in the next 14 days*.
+
+- New cards wait until you've caught up, unless you tick **Bring up new cards too**. Practice pop-ups wait as well.
+- When the day's share is done, Scriptorium tells you. To do some more, click the button in the sidebar
+  and then **… more today**.
+- Cards you miss come back the same day, on top of the day's share.
+- **Stop and bring them all up** ends it. It ends by itself when you've caught up. **Not now** hides the offer for a week.
+
+It only limits how many come up in a day. No card's date or history changes, so the cards that wait are simply
+late, as they were before.
+
 ## The 1–10 scale and how cards are scheduled
 
 Cards are scheduled with **FSRS-6**, the memory model Anki uses, with its default
@@ -224,7 +244,11 @@ Click the tray icon (or right-click → Manage cards) to open it.
   forgotten* above). Select several to move, reset, turn off or delete them together. Cards you keep
   forgetting (3+ lapses, or difficulty 9 or more) are *Struggling* and show in orange;
   cards that are off, in grey. **Find in texts** lists every sentence in your texts with
-  the card's word in it; double-click one to read it in its place.
+  the card's word in it; double-click one to read it in its place. **Add principal parts** appears
+  on a card with a Greek verb that has no principal parts yet: λαμβάνω becomes *λαμβάνω, λήψομαι, ἔλαβον, εἴληφα,
+  εἴλημμαι, ἐλήφθην*. Select several cards (`Ctrl+A` for all that are listed) to do them together. Straight after,
+  the button is **Undo**. Only the front changes, not when the card is due. New cards you make from a text have them
+  already. There are parts for the 420 commonest verbs and for their compounds.
 - **Dictionaries**: every dictionary the app has: LSJ and Middle Liddell for Greek, Lewis
   & Short and Lewis's *Elementary Latin Dictionary* for Latin. Open one to browse it from
   beginning to end, or search it: type Greek, or Beta Code if you have no Greek keyboard
@@ -240,7 +264,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   `§ 216`, `124 D`) jumps straight there; words (`genitive absolute`, or a phrase in
   quotes, `"potential optative"`) list every section that has them, with the words
   highlighted. Every section reference (Cp. 1738) is a link; click a Greek or Latin word
-  to see what it means and open it in either dictionary. *Hide contents* gives wide
+  to see what it means and open it in either dictionary. **Grammar terms…** explains the terms themselves in
+  plain English (see [Grammar terms](#grammar-terms)). *Hide contents* gives wide
   paradigm tables more room (Shift+wheel scrolls a table sideways). Sections also lead
   into your texts, and words in your texts lead to sections: see *Texts and grammars*.
 - **Statistics**: what's due today, your streak, how often you remembered cards when
@@ -486,7 +511,8 @@ goes on to the next, and the reader remembers it:
 
 - **Hover** a word for its headword, parse and gloss (bottom bar).
 - **Click** it for its dictionary entry on the right: Middle Liddell, or switch to LSJ;
-  for Latin, Lewis, or switch to Lewis & Short. The box at the top looks up any word.
+  for Latin, Lewis, or switch to Lewis & Short. The box at the top looks up any word. A name also says
+  [who or what it is](#people-and-places), and a term in the parse says [what it means](#grammar-terms).
   A Greek word in an entry, and a word of a Latin quotation, is a link to its own entry.
 - **Grammar**, next to the dictionaries, shows what the grammar has on the word instead:
   see *Texts and grammars* below.
@@ -506,7 +532,9 @@ goes on to the next, and the reader remembers it:
 - **Re-read**: a text that an older version imported can have something missing. Version
   1.0.0 kept only the first section letter of a paragraph (424a, but not 424b–e). Versions up
   to 1.2.2 left out the speeches next to a choral song in Greek plays (about a third of the
-  *Medea*), and the numbers of some lines and sections (Sallust's 1.5, Horace's *Satires*).
+  *Medea*), and the numbers of some lines and sections (Sallust's 1.5, Horace's *Satires*). Versions up to 1.4.0
+  had some Latin words twice, where the text's file has both an abbreviation and what it stands for: *L. Lucio Sulla*
+  in Cicero's speeches against Catiline, *GaiumC.* in Nepos, *exercituru's exerciturus es* in Plautus.
   Updating the app doesn't change texts you already have: open one and click **Re-read**
   over the text, or use **Re-read** on the Library page for all of them at once. Your cards,
   headword fixes, saved quotes and place in the text stay, and move along with the words
@@ -527,6 +555,7 @@ goes on to the next, and the reader remembers it:
   Plato's 343a in whichever book it is, `103` is line 103 of the book you're in, `2.3` the
   start of chapter 3 of book 2, and `343` the start of page 343. If the text doesn't mark that
   number, it goes to the nearest one before it and says so at the bottom.
+- `Ctrl+F` finds a word in the whole text: see [Finding words in the text](#finding-words-in-the-text).
 - **Only this**, beside that box, shows only the line or section you go to and hides the rest of
   its page. The arrows (◀ ▶ and `←`/`→`) then go from one line or section to the next, and the
   word counts, the Grammar tab and **Pre-read** are about what's showing. Untick it, or
@@ -537,6 +566,39 @@ goes on to the next, and the reader remembers it:
   (**Transl.**, **MS**).
 - **Translation** (only for texts that have one) opens an English translation beside the reader, and
   **Manuscript** (only for texts that have one online) opens the text in a manuscript: see below.
+
+### People and places
+
+Click a name, and the panel says who or what it is before the dictionary entry: *Agamemnon, king of Mycenae, leader of
+the Greeks at Troy*. The bottom bar says it too when you point at the name.
+
+- It knows which text you're in where that matters: Ἀλέξανδρος is Paris in the *Iliad* and Alexander the Great in
+  Arrian, and Κῦρος is one man in Herodotus and another in the *Anabasis*.
+- Where a name could be one of several people and the text doesn't settle it, the line gives the likeliest ones.
+- Latin first names that are shortened (*L.*, *M.*, *Cn.*) are written out: Lucius, Marcus, Gnaeus.
+
+The names are in two lists written for Scriptorium, and they cover about nine in ten of the names you meet in the starter
+texts. A name that isn't in them shows only its dictionary entry, as before. If you find a mistake, you can put it right
+yourself: the lists are plain text files (see [their README](../resources/names/README.md)).
+
+### Grammar terms
+
+Point at a term in a word's parse, such as *aorist*, *ablative* or *deponent*, for a short explanation in plain English with
+an example. Click it, or **Grammar terms…** at the top of the Grammars page, for all of them in one window, by
+subject. They're explanations to get you started; Smyth and Allen & Greenough have the rest.
+
+### Finding words in the text
+
+`Ctrl+F` in the reader opens a bar under the text. Type a word, part of one, or several words together. Every place on
+the page is marked, and **Next** (`Enter`) and **Previous** (`Shift+Enter`) go through the whole text, turning the pages. The
+bar says how many there are and which one you're at.
+
+- Accents, breathings, capitals and macrons don't matter, nor do u and v or i and j in Latin.
+- **Every form of the word** finds λόγου and λόγοις when you type λόγος. It works with one word at a time.
+- Right-click a word and choose **Find every form of … in this text** to look for it straight away.
+- `Escape` closes the bar.
+
+To look in all your texts at once, use **Find in texts** on the Cards page.
 
 ### Saved quotes
 
@@ -575,6 +637,19 @@ Keep the passages you want to find again.
 - **Filters**: the language (with quotes in both), author, text, verse or prose, and when you
   saved it. They work together and with the search; categories with nothing to show are
   hidden meanwhile. **Clear** takes them all off.
+
+**Export…**, at the top right, saves quotes in a file for a paper. Choose which: all that are listed (so what your search and
+filters leave), the category you've selected, or the one quote. Then choose the kind of file:
+
+- **For Word** (.html): each quote set in, with its author, title and place. Open the file in Word, or in a
+  browser to copy from it.
+- **Plain text** (.txt).
+- **BibTeX** (.bib), for LaTeX or Zotero: an entry for each text, with your quotes from it as its notes.
+
+They come in your order, under your categories. At the end is a list of the printed editions the texts were made from, with
+editor, publisher and year: *Plato, Apology. In Platonis Opera, vol. 1, edited by John Burnet. Oxford: Clarendon Press, 1905.*
+Scriptorium knows them for 832 texts so far; for the others it names only the digital text. They come from the texts' own
+files, which have some mistakes in them, so check a reference before you hand it in.
 
 Quotes are kept in `cards.db` with your cards, so **Back up now** covers them. Each keeps its
 own copy of the words: it stays if you remove its text from the library, and **Open in text**

@@ -1,0 +1,128 @@
+"""Make resources/editions/printed.tsv: the printed book each text of the collections was made from, by the header of
+its file. Saved quotes are exported with it (texts/editions.py).
+
+    python maintenance/list_editions.py <folder of the collections' XML files> [<another>…]
+
+Only the headers are read, so the first part of each file is enough. What's in the list already stays, unless a file
+says something else."""
+from __future__ import annotations
+
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from scriptorium.texts import editions                                          # noqa: E402
+from scriptorium.texts.editions import Printed                                  # noqa: E402
+
+_HEADER = re.compile(r"<teiHeader.*?</teiHeader>", re.S)
+_EDITION = re.compile(r"urn:cts:(?:greekLit|latinLit):([\w-]+\.[\w-]+\.[\w-]+)")
+_SOURCE = re.compile(r"<sourceDesc.*?</sourceDesc>", re.S)
+_OCT = re.compile("scriptorum classicorum|oxford classical texts", re.I)
+# a header's slips, and one name for each thing
+AS = {"Oxonii": "Oxford", "Lipsiae": "Leipzig", "Oxford, UK": "Oxford", "Paris, France": "Paris",
+      "Cambridge, Mass.": "Cambridge, MA", "Cambridge, Massachusetts, USA": "Cambridge, MA", "Clarendon": "Clarendon Press",
+      "e Typographeo Clarendoniano": "Clarendon Press", "William Heinemann, Ltd.": "William Heinemann Ltd.",
+      "London: William Heinemann": "William Heinemann", "University Press": "Cambridge University Press",
+      "Lost information": "", "B.G. Teubner": "Teubner", "B. G. Teubner": "Teubner",
+      "Harper and Brothers, Franklin Square": "Harper and Brothers", "Henry Barclay Swete D.D": "Henry Barclay Swete",
+      "Grēgorios N.Vernardakēs": "Grēgorios N. Vernardakēs", "Gregorius N. Bernardakis": "Grēgorios N. Vernardakēs",
+      "Leopold Cohn Paul Wendland": "Leopold Cohn; Paul Wendland", "Carolus Müller Karl Müller": "Karl Müller",
+      "Carolus Müllerus Karl Müller": "Karl Müller", "Louise Claude Purser": "Louis Claude Purser",
+      "Maximilianus Bonnet": "Maximilian Bonnet", "Syndenham Society": "Sydenham Society", "FRAGMENTA": "Fragmenta",
+      "C. Iuli Commentarii Rerum in Gallia Gestarum VII A. Hirti Commentarius VII":
+          "C. Iuli Caesaris Commentarii Rerum in Gallia Gestarum VII, A. Hirti Commentarius VIII"}
+# editors that no header names, by the book's title and volume
+EDITORS = {("Lives of Eminent Philosophers", ""): "R. D. Hicks", ("Claudian", "2"): "Maurice Platnauer",
+           ("The Attic Nights of Aulus Gellius", ""): "John C. Rolfe", ("Ammianus Marcellinus", "1–3"): "John C. Rolfe",
+           ("The New Testament in the original Greek", ""): "Brooke Foss Westcott; Fenton John Anthony Hort",
+           ("Aeschylus", "2"): "Herbert Weir Smyth", ("Xenophontis opera omnia", "1"): "Edgar Carew Marchant"}
+
+
+def _said(el) -> str:
+    return " ".join("".join(el.itertext()).split()) if el is not None else ""
+
+
+def _put_right(text: str) -> str:
+    return AS.get(text, text)
+
+
+def read(xml: str) -> tuple[str, Printed] | None:
+    """(the edition's name, the book it's from), from a file or its beginning. None if it doesn't say."""
+    source, body = _SOURCE.search(xml), xml.find("<text")
+    name = _EDITION.search(xml, max(0, body))
+    if source is None or name is None:
+        return None
+    try:
+        root = ET.fromstring(re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#)\w+;", " ", source.group()))
+    except ET.ParseError:
+        return None
+    books = [b for b in root.iter("biblStruct") if b.find("monogr") is not None] or list(root.iter("bibl"))
+    if not books:
+        return None
+    book, volumes = books[0] if books[0].tag == "bibl" else books[0].find("monogr"), []
+    for b in books:                                 # one work in several volumes of the same edition
+        if _said(next(b.iter("title"), None)) == _said(book.find("title")):
+            volumes += [_said(v) for v in b.iter("biblScope") if v.get("unit") in ("volume", "vol")]
+    titles = [t for t in book.findall("title") if t.get("type") != "sub" and _said(t)]
+    editors = [re.sub(r"[,;.\s]+$", "", _said(e)) for e in book.findall("editor") if e.get("role") != "translator"]
+    imprint = book if book.tag == "bibl" else book.find("imprint")
+    if imprint is None or not titles or not _said(imprint.find("publisher")):
+        return None
+    dates = [d for d in imprint.findall("date") if re.search(r"\d{4}", _said(d))]
+    dates.sort(key=lambda d: d.get("type") == "reprint")
+    links = [r for r in books[0].iter("ref") if (r.get("target") or "").startswith("http")]
+    links.sort(key=lambda r: r.get("type") == "login_restricted")
+    series = next((_said(s) for s in books[0].iter("series") if _said(s)), "")
+    return name.group(1), Printed(
+        _put_right(_said(titles[0])), "–".join(dict.fromkeys(v.replace("-", "–") for v in volumes[:1] + volumes[-1:])),
+        tuple(dict.fromkeys(e for said in editors for e in _put_right(said).split("; ") if e)),
+        _put_right(_said(imprint.find("pubPlace")).split(";")[0].strip(" :,"))
+        or ("London" if "London" in _said(imprint.find("publisher")) else ""),
+        "Clarendon Press" if (publisher := _put_right(_said(imprint.find("publisher")).split(";")[0].strip(" :,")))
+        == "Oxford" else publisher,
+        re.search(r"\d{4}(?:\s*[-–]\s*\d{2,4})?", _said(dates[0])).group().replace("-", "–") if dates else "",
+        "Oxford Classical Texts" if _OCT.search(series) else series,
+        re.sub(r"^https?(?=https?:)", "", links[0].get("target").strip()) if links else "")
+
+
+def files(folders: list[str]) -> Iterator[str]:
+    """Every XML file in these folders and those inside them."""
+    for folder in folders:
+        for where, _, names in os.walk(folder):
+            yield from (os.path.join(where, n) for n in sorted(names) if n.endswith(".xml"))
+
+
+def main(folders: list[str]) -> None:
+    """Read them all and write the list."""
+    have, silent = dict(editions.the_list()), []
+    for path in files(folders):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            found = read(f.read(400_000))
+        if found:
+            have[found[0]] = found[1]
+        else:
+            silent.append(os.path.basename(path))
+    have = {name: book for name, book in have.items() if book.publisher}
+    named = {}                                      # some headers leave the editor out: another volume's text has it
+    for book in have.values():
+        if book.editors:
+            named.setdefault((book.title, book.volume), set()).add(book.editors)
+    for name, book in have.items():
+        said = named.get((book.title, book.volume), set())
+        if not book.editors:
+            editors = next(iter(said)) if len(said) == 1 else tuple(
+                e for e in EDITORS.get((book.title, book.volume), "").split("; ") if e)
+            have[name] = book._replace(editors=editors)
+    os.makedirs(os.path.dirname(editions.PATH), exist_ok=True)
+    with open(editions.PATH, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# made by maintenance/list_editions.py: " + ", ".join(("edition", *Printed._fields)) + "\n")
+        for name, book in sorted(have.items()):
+            f.write("\t".join((name, *("; ".join(v) if isinstance(v, tuple) else v for v in book))) + "\n")
+    print(f"{len(have)} editions; {len(silent)} files don't say: {', '.join(silent[:40])}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -16,6 +16,7 @@ from scriptorium.grammar import books as grammar, links as grammar_links
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.ui.bookview import (History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card,
                                      write_section)
+from scriptorium.ui.terms_window import TermsWindow
 from scriptorium.ui.theme import (BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FitLabel, FlatButton,
                                   entry, greek_family, ui_font, ui_semibold)
 
@@ -89,6 +90,7 @@ class GrammarPage:
         head = tk.Frame(self.shelf, bg=BG)
         head.pack(fill="x")
         tk.Label(head, text="Grammars", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left")
+        FlatButton(head, "Grammar terms…", lambda: TermsWindow.show(self.app, self.frame)).pack(side="right")
         hint = tk.Label(self.shelf, text="Reference grammars of Ancient Greek and Latin. Section numbers (§) "
                                          "are links to the section; click any Greek or Latin word to see what "
                                          "it means and open it in the dictionaries.",

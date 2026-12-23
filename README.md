@@ -66,7 +66,8 @@ The Greek Top 1000 and Latin Top 1000 decks (`resources/decks/`), and the meanin
 Greek deck (`maintenance/greek_top1000_meanings.tsv`), are under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) instead, as they're made
 from Dickinson College Commentaries' CC BY-SA lists. So are the list of English translations
-(`resources/translations/translations.json`) and the list of manuscripts
+(`resources/translations/translations.json`), the lists of names (`resources/names/`), principal parts
+(`resources/principal_parts/`) and printed editions (`resources/editions/`), and the list of manuscripts
 (`resources/manuscripts/manuscripts.json`); the manuscripts' pictures belong to the libraries that
 hold them, under each library's own terms, and where most of its entries say a text is in a
 manuscript comes from the libraries' own descriptions (the Vatican Library's and Heidelberg

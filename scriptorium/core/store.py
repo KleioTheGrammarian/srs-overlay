@@ -16,9 +16,9 @@ import secrets
 import sqlite3
 import time
 from collections import defaultdict
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
-from scriptorium.core import fitting, scheduler
+from scriptorium.core import catch_up, fitting, scheduler
 from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY, CardState, day_start_after
 from scriptorium.lang.languages import LANGUAGES, lang_of_card
 
@@ -163,6 +163,8 @@ DEFAULT_SETTINGS = {
     "new_by_language": "0",     # 1 = each language you study has a limit of its own instead
     "new_limits": "",           # those limits: JSON, {"grc": 5, "la": 5} ("" = new_per_day shared out)
     "new_order": "added",       # added | random
+    "catch_up": "",             # catching up after a break: so many cards a day (catch_up.CatchUp.to_text; "" = not)
+    "catch_up_waved": "0",      # when you last said Not now to it, or stopped (unix time)
     "seeded": "0",              # welcome deck added on first run
     "shipped_decks": "",        # JSON list of the decks in decks/ already added (shipped_decks.py)
     "reader_font": "17",        # reader text size (points)
@@ -170,6 +172,7 @@ DEFAULT_SETTINGS = {
                                 # 0 = not
     "reader_scansion": "1",     # mark long and short syllables over verse
     "reader_alone": "0",        # 1 = show only the line or section gone to, not the rest of its page
+    "find_forms": "0",          # 1 = Ctrl+F in the reader finds every form of a word
     "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere
     "translation_window": "",   # and the translation window
     "translation_font": "13",   # its text size (points)
@@ -210,6 +213,8 @@ FILTERS = {
 }
 
 
+# a card you've answered today that comes back the same day (the ? is when today began)
+AGAIN_TODAY = "(state IN ('learning', 'relearning') AND COALESCE(last_review, 0) >= ?)"
 SIDES = ("front", "back")        # a card's sides, as card_pictures and card_images call them
 # what a card asks for. "word": an ordinary card, for a word or a phrase; "form": a form of a word, or what a form is;
 # "gap": the word missing from a sentence. Only a card of the first kind makes a word one you know (vocab.py).
@@ -424,7 +429,7 @@ class Store:
         self._commit()
 
     def due_with(self, memory: scheduler.Memory, now: float) -> int:
-        """How many studied cards would be due now with that memory (seen_due_count() is how many are)."""
+        """How many studied cards would be due now with that memory (waiting() is how many are)."""
         retention, retry = self.retention(), self.setting_int("popup_minutes")
         active = {r[0] for r in self.q(f"SELECT id FROM cards WHERE state != 'new' AND {ACTIVE}")}
         return sum(scheduler.replay([(r["ts"], r["rating"]) for r in since], retention, retry, card["id"], memory
@@ -474,6 +479,9 @@ class Store:
         """How many more new cards there can be today: (which cards, as SQL with its args, how many), once for
         all of them or for each language."""
         limits, every = self.new_limits(), self.setting_int("new_per_day")
+        plan = self.catching_up()
+        if plan and not plan.new_too:
+            return [("1=1", [], 0)]
         if not limits:
             return [("1=1", [], max(0, every - self.new_seen_today(now)))]
         rooms = [("cards.lang = ?", [l], max(0, n - self.new_seen_today(now, l))) for l, n in limits.items()]
@@ -532,6 +540,13 @@ class Store:
         self.q("UPDATE cards SET word = CASE WHEN front = ? THEN word ELSE NULL END, "
                "front=?, back=?, deck=?, lang=? WHERE id=?",
                (front.strip(), front.strip(), back.strip(), clean_deck(deck), lang_of_card(front, back), card_id))
+        self._commit()
+
+    def set_texts(self, texts: list[tuple[int, str, str]]) -> None:
+        """Change the two sides of many cards at once: [(id, front, back)]. Their schedules stay, and the words they
+        teach: this is for writing the same word differently."""
+        self.db.executemany("UPDATE cards SET front=?, back=? WHERE id=?",
+                            [(front.strip(), back.strip(), i) for i, front, back in texts])
         self._commit()
 
     def delete(self, card_ids: list[int]) -> None:
@@ -775,6 +790,83 @@ class Store:
         if pairs:
             self._commit()
 
+    # catching up after a break (catch_up.py) -------------------------------
+    def catching_up(self) -> catch_up.CatchUp | None:
+        """How you're catching up, or None when you aren't."""
+        return catch_up.from_text(self.setting("catch_up"))
+
+    def start_catching_up(self, per_day: int, new_too: bool, now: float) -> None:
+        """From now on, bring up so many of the cards waiting each day, till none are left over. With new_too, new
+        cards come up as well."""
+        plan = self.catching_up()
+        since = plan.since if plan else now             # (changing the pace: today's answers still count)
+        self.set_setting("catch_up", catch_up.CatchUp(per_day, since, new_too).to_text())
+
+    def stop_catching_up(self, now: float, done: bool = False) -> None:
+        """Bring up everything that's due again. Unless you're done, it isn't offered again for a week."""
+        self.set_setting("catch_up", "")
+        self.set_setting("catch_up_waved", "0" if done else int(now))
+
+    def more_today(self, now: float) -> int:
+        """How many cards More today adds: half a day's share, or as many as are left over."""
+        plan = self.catching_up()
+        return min(max(10, plan.per_day // 2), self.held_back(now)) if plan else 0
+
+    def add_more_today(self, now: float) -> None:
+        """Bring up that many more today."""
+        plan, day = self.catching_up(), day_start_after(now, 0)
+        if plan:
+            more = plan.share(day) - plan.per_day + self.more_today(now)
+            self.set_setting("catch_up", replace(plan, more=more, more_day=day).to_text())
+
+    def caught_up(self, now: float) -> bool:
+        """Whether you've been catching up and nothing is left over any more."""
+        return self.catching_up() is not None and not self.held_back(now)
+
+    def held_back(self, now: float, deck: str | None = None) -> int:
+        """How many cards that are due wait for another day, as you're catching up."""
+        return self.waiting(now, deck) - self.seen_due_count(now, deck)
+
+    def usual_day(self, now: float) -> float:
+        """How many answers you give on a day you study, by the last 90 days. 0 when there are none."""
+        start = day_start_after(now, 0)
+        n, days = self.q("SELECT COUNT(*), COUNT(DISTINCT CAST((ts - ?) / 86400 AS INTEGER)) FROM reviews "
+                         "WHERE marked = 0 AND ts >= ?", (start - 90 * 86400, start - 90 * 86400)).fetchone()
+        return n / days if days else 0.0
+
+    def offers_catching_up(self, now: float) -> bool:
+        """Whether so much is waiting that it's worth offering, and you haven't said no in the last week."""
+        if self.catching_up():
+            return False
+        since_no = now - self.setting_int("catch_up_waved")
+        return not 0 <= since_no < catch_up.ASK_AGAIN and catch_up.is_big(self.waiting(now), self.usual_day(now))
+
+    def ways_to_catch_up(self, now: float, new_too: bool, pace: int = 0) -> list[tuple[int, int | None]]:
+        """The paces to choose from: [(cards a day, about how many days it takes)], and `pace` with them if it's
+        given. None for the days: longer than two months."""
+        cards = [(c.id, c.sched) for c in map(_row_to_card, self.q(
+            f"SELECT * FROM cards WHERE state != 'new' AND {ACTIVE}"))]
+        new = (self.new_pace(), self.new_waiting()) if new_too else (0, 0)
+
+        def needed(per_day):
+            return catch_up.days_needed(cards, per_day, now, self.retention(), self.setting_int("popup_minutes"),
+                                        self.memory(), new)
+        ways = dict(catch_up.choices(self.waiting(now), needed))
+        if pace and pace not in ways:
+            ways[pace] = needed(pace)
+        return sorted(ways.items())
+
+    def _share_left(self, now: float) -> int | None:
+        """How many more of the cards waiting come up today. None: all of them, as you aren't catching up."""
+        plan = self.catching_up()
+        if plan is None:
+            return None
+        day = day_start_after(now, 0)
+        done = self.q("SELECT COUNT(DISTINCT card_id) FROM reviews WHERE ts >= ? AND marked = 0 AND card_id NOT IN "
+                      "(SELECT card_id FROM reviews WHERE ts >= ? AND prev_state = 'new')",
+                      (max(day, plan.since), day)).fetchone()[0]
+        return max(0, plan.share(day) - done)
+
     # due cards ----------------------------------------------------------
     def new_seen_today(self, now: float, lang: str | None = None) -> int:
         """New cards answered for the first time today (a card you reset counts again), in one language or all."""
@@ -788,11 +880,7 @@ class Store:
         (capped by the daily limit, or each language's). Cards and decks you turned off are skipped."""
         cond, args = _in_deck(deck)
         active = ACTIVE
-        rows = self.q(
-            f"SELECT * FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {active} "
-            "ORDER BY CASE WHEN state IN ('learning','relearning') THEN 0 ELSE 1 END, due LIMIT ?",
-            [now, *args, limit]).fetchall()
-        cards = [_row_to_card(r) for r in rows]
+        cards = self._due_again(now, limit, deck)
         if len(cards) < limit:
             shuffled, new = self.setting("new_order") == "random", []
             for which, which_args, room in self._new_room(now):
@@ -804,17 +892,30 @@ class Store:
             cards += new[:limit - len(cards)]
         return cards
 
+    def _due_again(self, now: float, limit: int, deck: str | None) -> list[Card]:
+        """The studied cards to show now, failed ones first, then those waiting longest. Catching up, only today's
+        share of them, besides the ones you've failed today."""
+        cond, args = _in_deck(deck)
+        left = self._share_left(now)
+
+        def rows(which: str, which_args: list, most: int) -> list[Card]:
+            return [_row_to_card(r) for r in self.q(
+                f"SELECT * FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {ACTIVE} AND {which} "
+                "ORDER BY CASE WHEN state IN ('learning','relearning') THEN 0 ELSE 1 END, due LIMIT ?",
+                [now, *args, *which_args, most])]
+        if left is None:
+            return rows("1=1", [], limit)
+        today = [day_start_after(now, 0)]
+        cards = rows(AGAIN_TODAY, today, limit)
+        return cards + rows(f"NOT {AGAIN_TODAY}", today, min(left, limit - len(cards)))
+
     def seen_cards(self, now: float, limit: int, deck: str | None = None) -> list[Card]:
         """Cards you've studied, never new ones (Review seen cards; pop-ups when nothing is
         due): the ones due first, as reviews (failed cards first). Then, to fill the batch,
         ones not due yet, as practice (card.practice): one you missed in practice first,
         then the ones practised longest ago, or never, the nearest to due first."""
         cond, args = _in_deck(deck)
-        rows = self.q(
-            f"SELECT * FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {ACTIVE} "
-            "ORDER BY CASE WHEN state IN ('learning','relearning') THEN 0 ELSE 1 END, due LIMIT ?",
-            [now, *args, limit]).fetchall()
-        cards = [_row_to_card(r) for r in rows]
+        cards = self._due_again(now, limit, deck)
         if len(cards) < limit:
             rows = self.q(
                 f"SELECT cards.* FROM cards LEFT JOIN practice p ON p.card_id = cards.id "
@@ -827,11 +928,21 @@ class Store:
                 cards.append(card)
         return cards
 
-    def seen_due_count(self, now: float, deck: str | None = None) -> int:
-        """Studied cards due now (what Review seen cards has to review, before practice)."""
+    def waiting(self, now: float, deck: str | None = None) -> int:
+        """Studied cards that are due, those held back while you catch up too."""
         cond, args = _in_deck(deck)
         return self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? AND {cond} AND {ACTIVE}",
                       [now, *args]).fetchone()[0]
+
+    def seen_due_count(self, now: float, deck: str | None = None) -> int:
+        """Studied cards to review now (what Review seen cards has, before practice)."""
+        n, left = self.waiting(now, deck), self._share_left(now)
+        if left is None:
+            return n
+        cond, args = _in_deck(deck)
+        again = self.q(f"SELECT COUNT(*) FROM cards WHERE due <= ? AND {cond} AND {ACTIVE} AND {AGAIN_TODAY}",
+                       [now, *args, day_start_after(now, 0)]).fetchone()[0]
+        return again + min(left, n - again)
 
     def has_seen(self, deck: str | None = None) -> bool:
         """Is there a studied card that can come up (for practice)?"""
@@ -854,12 +965,11 @@ class Store:
         return tuple(row) if row else None
 
     def due_count(self, now: float, deck: str | None = None) -> int:
-        """How many cards are waiting: the ones due, and as many new ones as today still has room for. Cards
+        """How many cards there are to do: the ones due, and as many new ones as today still has room for. Cards
         turned off and paused decks don't count."""
         cond, args = _in_deck(deck)
         active = ACTIVE
-        reviews = self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? "
-                         f"AND {cond} AND {active}", [now, *args]).fetchone()[0]
+        reviews = self.seen_due_count(now, deck)
         new = sum(min(room, self.q(f"SELECT COUNT(*) FROM cards WHERE state='new' AND {cond} AND {active} "
                                    f"AND {which}", [*args, *which_args]).fetchone()[0])
                   for which, which_args, room in self._new_room(now))
@@ -983,10 +1093,8 @@ class Store:
                              "AND due < ?", [*args, start + 14 * 86400]):
             forecast[max(0, int((due - start) // 86400))] += 1
 
-        review_due = self.q(f"SELECT COUNT(*) FROM cards WHERE state != 'new' AND due <= ? "
-                            f"AND {cond} AND {ACTIVE}", [now, *args]).fetchone()[0]
         return {
-            "review_due": review_due,
+            "review_due": self.seen_due_count(now, deck), "held_back": self.held_back(now, deck),
             "total": sum(counts.values()),
             "new": counts.get("new", 0), "learning": counts.get("learning", 0),
             "review": counts.get("review", 0),

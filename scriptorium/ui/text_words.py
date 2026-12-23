@@ -12,6 +12,7 @@ from scriptorium.core.vocab import level_colors
 from scriptorium.lang.languages import LANGUAGES, lang_of, lang_of_urn, match_key
 from scriptorium.lang.lemmafix import possible_parse, shared_feats
 from scriptorium.lang.parses import case_of, word_class
+from scriptorium.texts import names
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate, sentence_around, shorten
 from scriptorium.ui.reader_dialogs import AddWordDialog, FixHeadwordDialog
@@ -97,6 +98,17 @@ class TextWords:
         else:
             info["tag"] = {"name": "name", "unrec": "unrec"}.get(kind, "unk")
         return info
+
+    def about_name(self, info: dict) -> str:
+        """Who or what a name in the text is (texts/names.py). If nothing says, what it means as an ordinary word: some
+        words with a capital aren't names."""
+        lemma = info["lemma"] or info["form"]
+        after = self.passages[info["pidx"]][3][info["end"]:info["end"] + 40]
+        said = names.who(lemma, self.lex, info["form"], self.urn or self.work.get("urn") or "", after)
+        if said or not lemma[:1].isupper():
+            return said or self.lex.gloss(lemma)
+        word = self.lex.gloss(lemma)
+        return f"as an ordinary word: {word}" if word else ""
 
     def find(self, pidx, start) -> int | None:
         """Which word starts at this place in this passage, as its number in `spans`, or None."""

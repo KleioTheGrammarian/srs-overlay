@@ -27,6 +27,7 @@ from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of, lang_of_urn, match_key
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import NOT_WORDS, Library
+from scriptorium.texts.principal_parts import principal_parts
 
 WORDS_VERSION = "4"     # bump when card_word changes, so the cards' words are worked out again
 LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
@@ -108,6 +109,7 @@ PREVERBS = sorted(["αμφι", "αμφ", "αντι", "αντ", "ανα", "αν",
                    "υπο", "υπ", "υφ"], key=len, reverse=True)
 ARTICLE = {"Masc": "ὁ", "Fem": "ἡ", "Neut": "τό"}
 _GREEK = re.compile(f"[{GREEK_LETTER}]")
+_ONE_GREEK_WORD = re.compile(f"[{GREEK_LETTER}\u0300-\u036f]+")
 
 
 def lemma_unit(key: str) -> str:
@@ -541,7 +543,7 @@ class Vocab:
 
 def dictionary_form(lemma: str, pos: str, feats: str = "", gender: str = "",
                     lexicon: Lexicon | None = None) -> str:
-    """'ὁ ἀγρός', 'ἀγαθός, -ή, -όν', 'rēx, rēgis, m.', or just the headword."""
+    """'ὁ ἀγρός', 'ἀγαθός, -ή, -όν', 'λύω, λύσω, ἔλυσα, …', 'rēx, rēgis, m.', or just the headword."""
     return DICTIONARY_FORM[lang_of(lemma)](lemma, pos, feats, gender, lexicon)
 
 
@@ -550,7 +552,20 @@ def _latin_form(lemma: str, pos: str, feats: str, gender: str, lexicon: Lexicon 
     return part.card_front(lemma) if part is not None and part.available else lemma
 
 
+def with_parts(front: str, back: str) -> tuple[str, str] | None:
+    """A card's two sides with the principal parts of the Greek verb it's about, if one side is that verb and nothing
+    else; otherwise None."""
+    for k, side in enumerate((front, back)):
+        word = side.strip()
+        parts = principal_parts(word) if _ONE_GREEK_WORD.fullmatch(word) else ""
+        if parts and parts != word:
+            return (parts, back) if k == 0 else (front, parts)
+    return None
+
+
 def _greek_form(lemma: str, pos: str, feats: str, gender: str, lexicon: Lexicon | None) -> str:
+    if pos in ("VERB", "AUX"):
+        return principal_parts(lemma) or lemma
     ends, art = lexicon.lsj_forms(lemma) if lexicon and lexicon.available else ([], "")
     if pos in ("NOUN",):
         g = gender or dict(p.split("=", 1) for p in feats.split("|") if "=" in p).get("Gender", "")

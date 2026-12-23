@@ -65,6 +65,14 @@ class PassagesTest(unittest.TestCase):
         self.assertEqual(citation_units(ET.fromstring(PROSE)), ["section"])
         self.assertEqual(citation_units(ET.fromstring(VERSE)), ["book", "line"])
 
+    def test_an_abbreviation_and_what_it_stands_for(self):
+        """Nepos has both, "Gaium" and "C.": read as they stand they'd be one word, GaiumC."""
+        for both in ("<choice><expan>Gaium</expan><abbr>C.</abbr></choice>", "<choice><abbr>C.</abbr><expan>Gaium</expan></choice>",
+                     "<abbr><expan>Gaium</expan>C.</abbr>"):
+            body = f'<div type="textpart" subtype="chapter" n="4"><p>ferretur, {both} Flaminium et <abbr>L.</abbr> Paulum vicit.</p></div>'
+            self.assertEqual(parse_tei(tei(body, '<refState unit="chapter"/>'), lang="la"),
+                             [("4", "p", "ferretur, Gaium Flaminium et L. Paulum vicit.")])
+
     def test_clean(self):
         self.assertEqual(clean("  ἀλλ'  ἐγὼ\n δ᾽ οὖν "), "ἀλλ’ ἐγὼ δ’ οὖν")
 

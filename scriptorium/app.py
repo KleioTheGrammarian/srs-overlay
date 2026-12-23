@@ -223,7 +223,8 @@ class App:
             return
         # nothing due: practice, if you asked for it (Settings: studied cards keep coming)
         practice = (self.store.due_count(now) == 0)
-        if practice and not (self.store.setting("practice_popups") == "1" and self.store.has_seen()):
+        if practice and (self.store.setting("practice_popups") != "1" or not self.store.has_seen()
+                         or self.store.catching_up()):              # (you're doing less a day for now)
             return
         if self.typing:
             self.held_back = "a typing test is running"
@@ -378,6 +379,8 @@ class App:
         cards = self.store.due_cards(now, self.store.setting_int("batch_size"), deck)
         if cards:
             self.overlay.present(cards, engage=engage, prev_fg=prev_fg)
+        elif not quiet and (held := self.store.held_back(now, deck)):
+            self.shell.balloon("That's today's share", f"{held:,} more can wait. To do some more today, open Scriptorium.")
         elif not quiet:
             nxt = self.store.next_due()
             when = (f"Next card in {scheduler.format_gap(nxt - now)}."
@@ -482,6 +485,9 @@ class App:
             self._library_seen = self.library.stamp
             carry_over(self.store, self.library)
         now = time.time()
+        if self.store.caught_up(now):
+            self.store.stop_catching_up(now, done=True)
+            self.shell.balloon("You've caught up", "Cards come up as they always did, new ones too.")
         due = self.store.due_count(now)
         seen = self.store.seen_due_count(now)
         if self.is_paused():

@@ -103,7 +103,7 @@ class OwnSchedule(tk.Frame):
             text += f"\n\nA card that's always Good would come back after {_days(yours)} days, not {_days(usual)}."
         else:
             text += "\n\nA card that's always Good would come back as before: the gaps after Hard or Forgot change."
-        is_now, would_be = store.seen_due_count(now), store.due_with(memory, now)
+        is_now, would_be = store.waiting(now), store.due_with(memory, now)
         text += (f" {is_now:,} of your studied cards {'is' if is_now == 1 else 'are'} due now; with yours it would "
                  f"be {would_be:,}." if would_be != is_now else " As many of your cards would be due now as already are.")
         return text + " Your cards are copied first, and you can go back to the standard schedule at any time."

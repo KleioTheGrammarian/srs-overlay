@@ -34,7 +34,8 @@ from scriptorium.texts.scansion import text_metres
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window, within_screen
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
-from scriptorium.ui.platform import bind_right_click, bind_shortcut
+from scriptorium.ui.find_bar import FOUND, FOUND_NOW, FindBar
+from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
 from scriptorium.ui.scansion_strips import ScansionStrips
 from scriptorium.ui.text_words import TextWords, word_at
@@ -54,7 +55,8 @@ POS_SHORT = {"NOUN": "Noun", "PROPN": "Name", "PRON": "Pron.", "ADJ": "Adj.", "D
 OUTDATED = {old_copies.LETTERS: "kept only the first section letter of each paragraph (a, but not b, c…)",
             old_copies.SPEECHES: "can have left out some of its speeches",
             old_copies.PASSAGES: "left out some of it",
-            old_copies.NUMBERS: "left out some of its line or section numbers"}
+            old_copies.NUMBERS: "left out some of its line or section numbers",
+            old_copies.TWICE: "has some words in it twice (an abbreviation, then what it stands for)"}
 
 
 class Reader(TextWords):
@@ -89,9 +91,10 @@ class Reader(TextWords):
         self._build_legend()
         self._build_old_bar()
         self._build_body()
+        self.find_bar = FindBar(self, top, row=4, column=0, sticky="ew")
         self.status = tk.Label(top, bg=SURFACE, fg=TEXT_DIM, font=F_UI, anchor="w",
                                padx=int(16 * s), pady=int(6 * s))
-        self.status.grid(row=4, column=0, sticky="ew")
+        self.status.grid(row=5, column=0, sticky="ew")
         self._hinted = None                 # the hint, while that's what it says
         self.status.bind("<Configure>", lambda e: self.hint() if self.status.cget("text") == self._hinted else None)
         self.hint()
@@ -104,6 +107,7 @@ class Reader(TextWords):
         bind_shortcut(top, "<Control-plus>", lambda e: self.zoom(1))
         bind_shortcut(top, "<Control-minus>", lambda e: self.zoom(-1))
         bind_shortcut(top, "<Control-g>", lambda e: self.line_box.box.focus_set())
+        bind_shortcut(top, "<Control-f>", lambda e: (self.find_bar.open(), "break")[1])
         bind_shortcut(top, "<Control-w>", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.clear_selection())
 
@@ -132,6 +136,7 @@ class Reader(TextWords):
         self._set_out()
         self.loc.config(values=self.labels)
         self.line_box.new_text()
+        self.find_bar.new_text()
         self.panel.grammar.new_text()
         self.show_page(self.page)
         if w := self._beside("translation_window"):
@@ -148,7 +153,7 @@ class Reader(TextWords):
             if work is None or not wrong:
                 self.old_bar.grid_remove()
                 return
-            text = f"An older version of Scriptorium imported this copy, and {OUTDATED[wrong]}."
+            text = f"An older version of Scriptorium imported this copy, and it {OUTDATED[wrong]}."
             if can_read_again(self.app, work):
                 self.old_btn.pack(side="right", padx=(int(14 * self.s), 0), before=self.old_lbl)
             else:
@@ -414,6 +419,8 @@ class Reader(TextWords):
         # the newline ending a strip's row is set tiny, so the row is as tall as the strip
         t.tag_configure("scanrow", font=ui_font(2), spacing1=int(size * 0.75 * s), spacing3=0)
         t.tag_configure("glow", selectforeground="")        # the line gone to (line_box.py): under the next three
+        t.tag_configure("found", background=FOUND)          # what Ctrl+F found (find_bar.py)
+        t.tag_configure("found_now", background=FOUND_NOW, foreground=TEXT)
         t.tag_configure("hover", background=SURFACE_HI)
         t.tag_configure("selw", background=SELECT_BG)
         t.tag_raise("hover")
@@ -581,6 +588,7 @@ class Reader(TextWords):
                 prev_parts = with_section(cite, marks[-1][1]).split(".")
         t.configure(state="disabled")
         self._legend()
+        self.find_bar.mark()
         if self.sel:
             k = self.find(self.sel["pidx"], self.sel["start"])
             if k is not None:
@@ -701,7 +709,7 @@ class Reader(TextWords):
                 bits.append(f"“{g}”")
             bits.append(LEVEL_NAMES[info["level"]])
         elif info["kind"] == "name":
-            bits.append("(name: not counted)")
+            bits.append(self.about_name(info) or "(name: not counted)")
         else:
             bits.append("(no dictionary has this headword: right-click to choose it)")
         if info["fixed"]:
@@ -717,7 +725,8 @@ class Reader(TextWords):
         big = self.lex.part(self.lang)
         keys = f"go to the next {self.PAGE.split()[-1]}" if self.alone else "turn pages"
         says = ["Click a word for its dictionary entry", f"right-click for {big.DICTS[big.BIG]}, cards and more",
-                "drag over text and right-click it to save a quote", f"←/→ {keys}", "Ctrl +/− text size"]
+                "drag over text and right-click it to save a quote", f"←/→ {keys}",
+                f"{CTRL}+F finds words", "Ctrl +/− text size"]
         room = self.status.winfo_width() - 2 * int(str(self.status.cget("padx")))
         font = tkfont.Font(root=self.status, font=self.status.cget("font"))
         while len(says) > 1 and 0 < room < font.measure(" · ".join(says)):
@@ -928,6 +937,10 @@ class Reader(TextWords):
         if k is not None:
             self.select(k)
             self.word_menu(m, self.sel)
+            lemma = self.sel["lemma"]
+            if lemma:
+                m.add_command(label=f"Find every form of {lemma} in this text",
+                              command=lambda: self.find_bar.open(lemma, every=True))
         if part is not None:                # one word (double-clicked): its own menu comes first
             m.add_separator()
             self._quote_menu(m, part)

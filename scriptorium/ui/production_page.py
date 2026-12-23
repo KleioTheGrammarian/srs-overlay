@@ -25,6 +25,7 @@ from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, match_key, w
 from scriptorium.production import (accents as production_accents, gloss as production_gloss, model,
                                     words as production_words)
 from scriptorium.production.sentence_reader import SentenceReader
+from scriptorium.texts import names
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.toolrun import tool_command
 from scriptorium.ui.bookview import GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
@@ -645,8 +646,8 @@ class ProductionPage:
 
     def meaning(self, w) -> str:
         """A word's meaning for the gloss, or nothing if no dictionary has one."""
-        if w.pos == "PROPN" and not self.app.lexicon.known(w.lemma):
-            return "(a name)"
+        if w.pos == "PROPN":
+            return names.who(w.lemma, self.app.lexicon, w.form) or self.app.lexicon.gloss(w.lemma) or "(a name)"
         if bare(w.lemma) == "τισ" and w.key not in production_words.INTERROGATIVE:
             return "someone, something"             # the dictionary has τίς and τις together
         return self.app.lexicon.gloss(w.lemma) or ""

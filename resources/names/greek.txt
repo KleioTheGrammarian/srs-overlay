@@ -1,0 +1,2133 @@
+# Who the people and places in Greek texts are, written for Scriptorium.
+#
+# A line is:  name | who     or, for some texts only:  name | texts | who
+# README.md says what else can be done here. A line that starts with # is a note.
+
+# Gods, and beings more than human
+
+Ζεύς | Zeus, king of the gods, lord of the sky and of justice; son of Cronus
+Ἥρα | Hera, queen of the gods, wife and sister of Zeus
+Ποσειδῶν, Ποσειδάων, Ποσειδέων | Poseidon, god of the sea, earthquakes and horses; brother of Zeus
+Δημήτηρ | Demeter, goddess of grain and the harvest, mother of Persephone
+Ἀθηνᾶ, Ἀθήνη, Ἀθηναία, Ἀθηναίη | Athena, goddess of wisdom, craft and war; daughter of Zeus and patron of Athens
+Παλλάς | Pallas, a name of Athena
+Τριτογένεια | Tritogeneia, a title of Athena; its meaning was already disputed in antiquity
+Ἀτρυτώνη | Atrytone, a title of Athena: "the unwearied"
+Προναία, Προνηίη | Athena Pronaia, "before the temple": her sanctuary at Delphi
+Ἀπόλλων | Apollo, god of prophecy, music, healing and plague; son of Zeus and Leto
+Φοῖβος | Phoebus, "the bright one": Apollo
+Λοξίας | Loxias, Apollo as the giver of oracles
+Λυκηγενής | Lycegenes, a title of Apollo: "born in Lycia", or "born of light"
+Πύθιος | Pythian: Apollo as god of Delphi, or something of Delphi
+Πυθία | the Pythia, Apollo's priestess at Delphi, who spoke his oracles
+Παιήων, Παιάν | Paean: the healer of the gods in Homer; later a title of Apollo, and the hymn sung to him
+Ἄρτεμις | Artemis, goddess of the hunt, wild animals and childbirth; twin sister of Apollo
+Ἀφροδίτη | Aphrodite, goddess of love; daughter of Zeus and Dione, or born from the sea foam
+Κύπρις | Cypris, "the Cyprian": Aphrodite
+Κυθέρεια | Cytherea: Aphrodite, after the island of Cythera
+Ἄρης | Ares, god of war, son of Zeus and Hera
+Ἐνυάλιος | Enyalius, a name of Ares; elsewhere a war god of his own
+Ἐνυώ | Enyo, a goddess of war, companion of Ares
+Ἥφαιστος | Hephaestus, god of fire and metalwork; the lame smith of the gods
+Ἑρμῆς, Ἑρμείας, Ἑρμέης, Ἑρμέας | Hermes, messenger of the gods, god of travellers and thieves, guide of the dead
+Ἀργειφόντης | Argeiphontes, a title of Hermes: usually taken as "slayer of Argus"
+Κυλλήνιος | Cyllenian: Hermes, born on Mount Cyllene in Arcadia
+Διόνυσος, Διώνυσος | Dionysus, god of wine, ecstasy and the theatre; son of Zeus and Semele
+Βάκχος | Bacchus, a name of Dionysus; also one of his worshippers
+Βάκχειος | Bacchic, of Dionysus
+Ἴακχος | Iacchus, the god called on in the procession to Eleusis; often taken for Dionysus
+Ἑστία, Ἱστίη | Hestia, goddess of the hearth
+Ἅιδης, Ἀίδης, Ἀϊδωνεύς, Ἄϊς | Hades, god of the dead and brother of Zeus; also his kingdom, the underworld
+Πλούτων | Pluto, "the rich one": a name of Hades
+Περσεφόνη, Περσεφόνεια, Φερσεφόνη, Φερσέφασσα | Persephone, queen of the dead, daughter of Demeter
+Κόρη | Kore, "the Girl": Persephone
+Ἑκάτη | Hecate, goddess of crossroads, night and magic
+Ἥβη | Hebe, goddess of youth, daughter of Zeus and Hera; the wife of Heracles on Olympus
+Ἶρις | Iris, goddess of the rainbow and messenger of the gods
+Λητώ | Leto, mother of Apollo and Artemis
+Διώνη | Dione, in Homer the mother of Aphrodite; worshipped with Zeus at Dodona
+Μαῖα | Maia, mother of Hermes, daughter of Atlas
+Θέμις | Themis, goddess of what is right and customary
+Δίκη | Dike, Justice, daughter of Zeus and Themis
+Νέμεσις | Nemesis, goddess of retribution
+Νίκη | Nike, goddess of victory
+Ἔρως | Eros, god of love; in Hesiod one of the first beings of all
+Ἔρις | Eris, goddess of strife
+Ἄτη | Ate, Delusion: the ruinous blindness that leads people into disaster
+Τύχη | Tyche, Fortune
+Ὕπνος | Hypnos, Sleep, brother of Death
+Θάνατος | Thanatos, Death
+Νύξ | Nyx, Night
+Ἠώς, Ἕως | Eos, goddess of the dawn
+Ἥλιος, Ἠέλιος | Helios, the Sun, who sees and hears everything
+Σελήνη | Selene, the Moon
+Οὐρανός | Uranus, the Sky: the first king of the gods, overthrown by his son Cronus
+Γῆ, Γαῖα | Gaia, the Earth, mother of the Titans
+Κρόνος | Cronus, king of the Titans and father of Zeus, who overthrew him
+Κρονίων, Κρονίδης | son of Cronus: Zeus
+Ῥέα, Ῥείη, Ῥεία | Rhea, wife of Cronus and mother of Zeus
+Τιτάν, Τιτῆνες | one of the Titans, the gods before the Olympians, children of Sky and Earth
+Ὠκεανός | Oceanus, the river that runs round the world, and its god
+Ὠκεανίνη | an Oceanid, one of the daughters of Oceanus
+Τηθύς | Tethys, wife of Oceanus and mother of the rivers
+Ἰαπετός, Ἰάπετός | Iapetus, a Titan, father of Prometheus and Atlas
+Ἰαπετιονίδης, Ἰαπετιονίδη | son of Iapetus: Prometheus
+Ὑπερίων | Hyperion, a Titan, father of the Sun; in Homer often the Sun himself
+Κοῖος | Coeus, a Titan, father of Leto
+Μνημοσύνη | Mnemosyne, Memory, mother of the Muses
+Ἄτλας | Atlas, the Titan who holds up the sky; also the mountain in north-west Africa
+Ἀτλαντίς | daughter of Atlas; in Plato, Atlantis, the island that sank
+Προμηθεύς | Prometheus, the Titan who stole fire for mankind
+Ἐπιμηθεύς | Epimetheus, slow-witted brother of Prometheus, who took in Pandora
+Πανδώρα | Pandora, the first woman, sent to men with a jar of evils
+Τυφωεύς, Τυφῶν, Τυφάων | Typhoeus or Typhon, the monster Zeus struck down; Greeks used his name for the Egyptian god Seth
+Οὐρανίωνες | the heavenly ones: the gods
+Ὀλύμπιος | Olympian: of Mount Olympus, home of the gods; often Zeus himself
+Ἐννοσίγαιος, Ἐνοσίχθων | the Earth-shaker: Poseidon
+Ἀμφιτρίτη | Amphitrite, wife of Poseidon
+Νηρεύς | Nereus, the old man of the sea, father of the Nereids
+Νηρηίς, Νηρηίδες | a Nereid, one of the fifty sea nymphs, daughters of Nereus
+Θέτις | Thetis, a sea nymph, mother of Achilles
+Γαλάτεια | Galatea, a sea nymph; the Cyclops loved her
+Τρίτων | Triton, a sea god, son of Poseidon; also a river and a lake in Libya
+Τριτωνίς | Tritonis, a lake in Libya, linked with the birth of Athena
+Πρωτεύς, Πρωτέα | Proteus: the shape-changing old man of the sea; in Herodotus, a king of Egypt who kept Helen safe
+Φόρκυς | Phorcys, an old sea god, father of the Gorgons; in the Iliad also a Phrygian captain
+Κητώ | Ceto, a sea monster, wife of Phorcys and mother of the Gorgons
+Σκύλλα | Scylla, a six-headed monster in a sea cave
+Χάρυβδις | Charybdis, the whirlpool facing Scylla
+Σειρήν, Σειρῆνες | the Sirens, whose song lured sailors to their death
+Κίρκη | Circe, the enchantress who turned Odysseus' men into pigs
+Καλυψώ | Calypso, the nymph who kept Odysseus on her island for seven years
+Κύκλωψ, Κύκλωπες | a Cyclops, one of the one-eyed giants; in the Odyssey usually Polyphemus
+Πολύφημος | Polyphemus, the Cyclops blinded by Odysseus; also an Argonaut
+Γοργώ, Γοργών | the Gorgon, whose look turns people to stone
+Γοργώ | tlg0016 | Gorgo, daughter of Cleomenes and wife of Leonidas of Sparta; or a Gorgon
+Μέδουσα | Medusa, the mortal Gorgon, killed by Perseus
+Χίμαιρα | the Chimaera, part lion, part goat, part snake; killed by Bellerophon
+Κέρβερος | Cerberus, the dog that guards the underworld
+Ὕδρα | the Hydra, the many-headed snake of Lerna, killed by Heracles
+Σφίγξ, Φίξ | the Sphinx, who killed those who couldn't answer her riddle; Oedipus did
+Γηρυόνης, Γηρυών, Γηρυονεύς | Geryon, a giant with three bodies, whose cattle Heracles took
+Κένταυρος, Κένταυροι | a Centaur, half man and half horse
+Χείρων, Χίρων | Chiron, the wise Centaur who taught Achilles
+Βριάρεως | Briareus, a giant with a hundred arms, who helped Zeus
+Ἐρινύς | an Erinys or Fury, an avenger of murder and broken oaths, above all within a family
+Εὐμενίδες | the Eumenides, "the kindly ones": the Furies, called by a safer name
+Μοῖρα, Μοῖραι | Fate, or the Fates, who spin, measure and cut the thread of life
+Μοῦσα, Μοῦσαι | a Muse, one of the nine goddesses of poetry, music and learning
+Χάρις, Χάριτες | a Grace, one of the goddesses of beauty and charm
+Ὧραι | the Hours, goddesses of the seasons, who keep the gates of heaven
+Εἰλείθυια | Eileithyia, goddess of childbirth
+Ἀσκληπιός | Asclepius, the healer; first a hero, later the god of medicine
+Πάν | Pan, the goat-footed god of shepherds and wild places, from Arcadia
+Σάτυρος | a satyr, one of the wild followers of Dionysus
+Σειληνός, Σιληνός | Silenus, an old satyr, companion of Dionysus
+Κυβέλη, Κυβήβη | Cybele, the Great Mother, a goddess of Asia Minor
+Ἄδωνις | Adonis, the beautiful youth loved by Aphrodite
+Ἄμμων | Ammon, the Egyptian god Amun, with a famous oracle in the Libyan desert; for Greeks, Zeus
+Ἶσις | Isis, Egyptian goddess, whom Greeks matched with Demeter
+Ὄσιρις, Ὀσίριος | Osiris, Egyptian god of the dead, whom Greeks matched with Dionysus
+Ὧρος | Horus, Egyptian god, son of Isis and Osiris; for Greeks, Apollo
+Βουτοῦς, Βουτώ | Buto, a town in the Nile delta and its goddess, whom Greeks matched with Leto; it had an oracle
+Ἆπις | Apis, the sacred bull of Memphis, a living god of the Egyptians
+Ἔπαφος | Epaphus, son of Zeus and Io; Greek name for the bull god Apis
+Μύλιττα | Mylitta, the Assyrian name for Aphrodite, according to Herodotus
+Ἀλιλάτ | Alilat, an Arabian goddess
+Κάβειροι | the Cabiri, mystery gods worshipped on Samothrace
+Στύξ | the Styx, river of the underworld, by which the gods swear
+Ἀχέρων | the Acheron, a river of the underworld; also a real one in Epirus
+Κωκυτός | the Cocytus, "river of wailing" in the underworld
+Λήθη | Lethe, the river of forgetting in the underworld
+Τάρταρος | Tartarus, the pit below Hades, where the Titans are locked up
+Ἔρεβος | Erebus, the darkness below the earth
+Ἠλύσιον | Elysium, where the favoured live after death
+Χάρων | Charon, the ferryman of the dead
+Πήγασος | Pegasus, the winged horse
+Βορέας, Βορέης, Βορρᾶς | Boreas, the north wind
+Ζέφυρος | Zephyrus, the west wind
+Νότος | Notus, the south wind
+Εὖρος | Eurus, the east wind
+Αἴολος, Αἰόλος | Aeolus: keeper of the winds; also the ancestor of the Aeolians
+Πλειάδες, Πληιάδες | the Pleiades, a star cluster; its rising and setting marked the farmer's year
+Ὑάδες | the Hyades, a star cluster linked with rain
+Ὠρίων, Ὠαρίων | Orion, a giant hunter, and his constellation
+Σείριος | Sirius, the Dog Star, of the hottest days
+
+# Heroes and heroines of myth
+
+Ἡρακλῆς, Ἡρακλέης, Ἡρακλέας | Heracles (Hercules), son of Zeus and Alcmene, the hero of the twelve labours
+Ἡράκλειος | of Heracles; Ἡράκλειαι στῆλαι, the Pillars of Heracles, are the Strait of Gibraltar
+Ἡρακλεῖδαι, Ἡράκλειδαι, Ἡρακλείδης | the Heraclids, descendants of Heracles, ancestors of the Spartan kings
+Ἀλκμήνη | Alcmene, mother of Heracles
+Ἀμφιτρύων | Amphitryon, husband of Alcmene, who brought up Heracles as his son
+Εὐρυσθεύς | Eurystheus, king of Tiryns or Mycenae, who set Heracles his labours
+Ὕλλος | Hyllus, eldest son of Heracles
+Δηιάνειρα | Deianira, wife of Heracles, who killed him with a poisoned robe by mistake
+Ἰόλαος, Ἰόλεως | Iolaus, nephew and helper of Heracles
+Περσεύς | Perseus, son of Zeus and Danae, who killed Medusa
+Δανάη | Danae, mother of Perseus; Zeus came to her as a shower of gold
+Ἀκρίσιος | Acrisius, king of Argos, father of Danae; Perseus killed him by accident
+Ἀνδρομέδη, Ἀνδρομέδα | Andromeda, princess saved from a sea monster by Perseus
+Κηφεύς | Cepheus, father of Andromeda; also a king of Tegea
+Βελλεροφῶν, Βελλεροφόντης | Bellerophon, who tamed Pegasus and killed the Chimaera
+Σίσυφος | Sisyphus, king of Corinth, a trickster, condemned to push a rock uphill for ever
+Τάνταλος | Tantalus, king in Lydia, father of Pelops, condemned to eternal hunger and thirst
+Πέλοψ | Pelops, son of Tantalus, who gave the Peloponnese its name; grandfather of Agamemnon
+Ἱπποδάμεια | Hippodamia: wife of Pelops; also the wife of Pirithous, and others
+Οἰνόμαος | Oenomaus: king of Pisa, who lost a chariot race to Pelops; in the Iliad, two warriors of that name
+Ἰξίων | Ixion, who tried to seduce Hera, and was tied to a wheel of fire
+Θησεύς | Theseus, king of Athens, who killed the Minotaur
+Αἰγεύς | Aegeus, king of Athens, father of Theseus
+Πιτθεύς | Pittheus, king of Troezen, grandfather of Theseus
+Πιτθεύς | tlg0059 | of Pitthus, a district of Attica
+Αἴθρα, Αἴθρη | Aethra, mother of Theseus
+Πειρίθοος, Πειρίθους | Pirithous, king of the Lapiths, friend of Theseus
+Λαπίθαι | the Lapiths, a people of Thessaly who fought the Centaurs
+Ἱππόλυτος | Hippolytus, son of Theseus, killed through the love of his stepmother Phaedra
+Φαίδρα | Phaedra, wife of Theseus, who fell in love with her stepson Hippolytus
+Ἀριάδνη | Ariadne, daughter of Minos, who helped Theseus out of the labyrinth
+Μίνως | Minos, king of Crete, later a judge of the dead
+Μινώταυρος | the Minotaur, half man and half bull, kept in the labyrinth
+Πασιφάη | Pasiphae, wife of Minos, mother of the Minotaur
+Ῥαδάμανθυς | Rhadamanthys, brother of Minos, known for his justice; a judge of the dead
+Αἰακός | Aeacus, king of Aegina, grandfather of Achilles and Ajax; a judge of the dead
+Εὐρώπη | Europa, carried off by Zeus as a bull; and Europe, the continent
+Εὐρώπη | tlg0016 tlg0032 tlg0003 tlg0010 tlg0014 | Europe, the continent; also Europa, the princess carried off to Crete
+Δαίδαλος | Daedalus, the craftsman who built the labyrinth, father of Icarus
+Ἴκαρος | Icarus, son of Daedalus, who flew too near the sun; also an island
+Ἰάσων, Ἰήσων | Jason, leader of the Argonauts, who fetched the Golden Fleece
+Ἰάσων, Ἰήσων | tlg0006.tlg003 | Jason, leader of the Argonauts, who leaves Medea for the princess of Corinth
+Μήδεια, Μηδείη | Medea, princess of Colchis and sorceress, who helped Jason win the Golden Fleece
+Αἰήτης | Aeetes, king of Colchis, father of Medea, keeper of the Golden Fleece
+Πελίας | Pelias, king of Iolcus, who sent Jason for the Golden Fleece
+Πελιάδες, Πελιάδαι | the daughters of Pelias, tricked by Medea into killing their father
+Ἀργώ | the Argo, Jason's ship
+Ἀργοναῦται | the Argonauts, who sailed with Jason
+Ὀρφεύς | Orpheus, the Thracian singer who charmed animals and trees, and went down to Hades for his wife
+Εὐρυδίκη | Eurydice: wife of Orpheus; in Antigone, the wife of Creon
+Κάστωρ | Castor, brother of Helen, twin of Polydeuces
+Πολυδεύκης | Polydeuces (Pollux), brother of Helen, a great boxer; twin of Castor
+Διόσκουροι, Διόσκοροι | the Dioscuri, Castor and Polydeuces, twin sons of Zeus who help sailors
+Τυνδάρεως, Τυνδάρεος | Tyndareus, king of Sparta, husband of Leda
+Λήδα | Leda, mother of Helen, Clytemnestra, Castor and Polydeuces
+Μελέαγρος | Meleager, son of Oeneus, who killed the Calydonian boar
+Οἰνεύς | Oeneus, king of Calydon, father of Meleager and Tydeus
+Ἀταλάντη | Atalanta, the huntress and runner
+Κάδμος | Cadmus, the Phoenician who founded Thebes and brought the alphabet to Greece
+Ἁρμονία | Harmonia, wife of Cadmus, daughter of Ares and Aphrodite
+Σεμέλη | Semele, daughter of Cadmus, mother of Dionysus
+Ἰνώ | Ino, daughter of Cadmus, who jumped into the sea with her child and became the goddess Leucothea
+Πενθεύς | Pentheus, king of Thebes, torn apart by the Bacchants
+Ἀγαυή | Agave: mother of Pentheus; also the name of a Nereid
+Λάιος | Laius, king of Thebes, killed by his son Oedipus
+Οἰδίπους, Οἰδιπόδης, Οἰδίπος | Oedipus, king of Thebes, who killed his father and married his mother without knowing it
+Ἰοκάστη, Ἐπικάστη | Jocasta, mother and wife of Oedipus
+Ἀντιγόνη | Antigone, daughter of Oedipus, who buried her brother against Creon's orders
+Ἰσμήνη | Ismene, sister of Antigone
+Ἐτεοκλῆς | Eteocles, son of Oedipus, who defended Thebes and died fighting his brother
+Πολυνείκης | Polynices, son of Oedipus, who attacked Thebes and died fighting his brother
+Κρέων | Creon, king of Thebes, brother of Jocasta
+Κρέων | tlg0006.tlg003 | Creon, king of Corinth, whose daughter Jason marries
+Αἵμων | Haemon, son of Creon, betrothed to Antigone; in the Iliad, other men
+Μενοικεύς | Menoeceus, father of Creon and Jocasta
+Λαβδακίδης, Λαβδακίδαι | descendant of Labdacus: the family of Laius and Oedipus
+Τειρεσίας, Τειρεσίης | Tiresias, the blind prophet of Thebes
+Μεγαρεύς | tlg0011 | Megareus, son of Creon, who died for Thebes
+Ἄδραστος, Ἄδρηστος | Adrastus, king of Argos, leader of the Seven against Thebes
+Ἄδραστος, Ἄδρηστος | tlg0016 | Adrastus: the Phrygian who killed Croesus' son; or the king of Argos who led the Seven
+Τυδεύς | Tydeus, one of the Seven against Thebes, father of Diomedes
+Καπανεύς | Capaneus, one of the Seven against Thebes, struck down by Zeus for boasting
+Ἀμφιάραος, Ἀμφιάρεως | Amphiaraus, prophet and one of the Seven against Thebes; he had an oracle near Oropus
+Μελάμπους, Μελάμπης | Melampus, a prophet who understood animals
+Νιόβη | Niobe, whose many children were killed by Apollo and Artemis; she turned to stone, weeping
+Ἰώ | Io, loved by Zeus, turned into a cow and driven to Egypt
+Ἴναχος | Inachus, a river of Argos and its god, father of Io
+Δαναός | Danaus, king of Argos, who fled from Egypt with his fifty daughters
+Αἴγυπτος | tlg0085 | Aegyptus, brother of Danaus, whose fifty sons pursued Danaus' daughters
+Δευκαλίων | Deucalion: survivor of the great flood; also a king of Crete, father of Idomeneus
+Ἕλλην | tlg0020 | Hellen, son of Deucalion, ancestor of the Greeks; or, a Greek
+Δῶρος | Dorus, ancestor of the Dorians
+Ἐρεχθεύς | Erechtheus, early king of Athens, worshipped on the Acropolis
+Κέκροψ | Cecrops, first king of Athens, half man and half snake
+Κόδρος | Codrus, last king of Athens, who gave his life for the city
+Πανδίων | Pandion, early king of Athens
+Ὠρείθυια | Orithyia, Athenian princess carried off by the north wind
+Τηρεύς | Tereus, king of Thrace, turned into a hoopoe
+Ἀθάμας | Athamas, king in Boeotia, father of Phrixus and Helle
+Φρίξος | Phrixus, who flew to Colchis on the ram with the golden fleece
+Ἐνδυμίων | Endymion, the beautiful sleeper loved by the Moon
+Τιθωνός | Tithonus, husband of the Dawn; he was given immortality but not youth
+Τήλεφος | Telephus, king of Mysia, wounded and healed by Achilles' spear
+Μαρσύας, Μαρσύης | Marsyas, a satyr flayed by Apollo after a musical contest; also a river in Phrygia
+Μίδας, Μίδης | Midas, king of Phrygia; the one of legend turned everything to gold
+Ἀμαζών, Ἀμαζόνες | an Amazon, one of the warrior women of the Black Sea
+Ἴφιτος | Iphitus: a Phocian Argonaut; also the man who gave Odysseus his bow
+Τροφώνιος | Trophonius, a hero with an underground oracle at Lebadea in Boeotia
+Ἄδμητος | Admetus, king of Pherae, whose wife Alcestis died in his place
+Ἄλκηστις | Alcestis, who died in place of her husband Admetus
+Τριπτόλεμος | Triptolemus, a hero of Eleusis, who taught men to grow grain
+Τυρώ | Tyro, mother of Pelias and Neleus by Poseidon
+Γανυμήδης | Ganymede, a Trojan prince taken to Olympus to pour the gods' wine
+Ἐριχθόνιος | Erichthonius: in Homer an early king of Troy, rich in horses; at Athens an early king born from the earth
+Ἄργος | tlg0085 | Argos, the city in the Peloponnese; or Argus, the giant with a hundred eyes who guarded Io
+
+# Homer: the Greeks
+
+Ἀχιλλεύς, Ἀχιλεύς | Achilles, son of Peleus and Thetis, the greatest Greek fighter at Troy
+Πηλείδης, Πηληιάδης, Πηλείων, Πηληϊάδης | son of Peleus: Achilles
+Πηλεύς | Peleus, king of Phthia, father of Achilles, husband of the sea nymph Thetis
+Πηλιάς | of Mount Pelion: Achilles' great ash spear
+Αἰακίδης | descendant of Aeacus: Achilles, his grandson, or Peleus, his son
+Αἰακίδης, Αἰακίδαι | tlg0016 | descendant of Aeacus; the Aeacidae are the heroes of Aegina, such as Peleus, Telamon and Ajax
+Πάτροκλος, Πατροκλέης, Πατροκλῆς | Patroclus, Achilles' dearest friend, killed by Hector
+Μενοίτιος | Menoetius, father of Patroclus
+Μενοιτιάδης | son of Menoetius: Patroclus
+Μυρμιδόνες, Μυρμιδών | the Myrmidons, Achilles' people, from Phthia in Thessaly
+Φοῖνιξ | Phoenix, the old man who brought up Achilles; elsewhere a Phoenician, or a palm tree
+Φοῖνιξ | tlg0016 tlg0003 tlg0032 | a Phoenician, from the coast of what is now Lebanon
+Βρισηίς | Briseis, the captive woman Agamemnon took from Achilles
+Βρισεύς | Briseus, father of Briseis
+Χρυσηίς | Chryseis, the priest's daughter Agamemnon refused to give back
+Χρύσης | Chryses, priest of Apollo and father of Chryseis, whose prayer brought the plague
+Χρύση | Chryse, a town near Troy with a temple of Apollo
+Ἀγαμέμνων | Agamemnon, king of Mycenae, leader of the Greeks at Troy
+Ἀγαμεμνόνεος | of Agamemnon
+Ἀτρεύς | Atreus, king of Mycenae, father of Agamemnon and Menelaus
+Ἀτρείδης, Ἀτρεΐδης, Ἀτρεΐων, Ἀτρείων | son of Atreus: Agamemnon or his brother Menelaus
+Μενέλαος, Μενέλεως, Μενέλας | Menelaus, king of Sparta, husband of Helen and brother of Agamemnon
+Ἑλένη | Helen, wife of Menelaus, whom Paris took to Troy
+Κλυταιμνήστρα, Κλυταιμήστρα | Clytemnestra, wife and murderer of Agamemnon
+Αἴγισθος | Aegisthus, lover of Clytemnestra, who helped to kill Agamemnon
+Ὀρέστης | Orestes, son of Agamemnon, who avenged his father; in the Iliad also two warriors
+Ἠλέκτρα | Electra, daughter of Agamemnon, sister of Orestes
+Ἰφιγένεια | Iphigenia, daughter of Agamemnon, sacrificed to get wind for Troy
+Ἑρμιόνη | Hermione, daughter of Menelaus and Helen; also a town in the Argolid
+Χρυσόθεμις | Chrysothemis, a daughter of Agamemnon
+Ἰφιάνασσα | Iphianassa, a daughter of Agamemnon
+Ὀδυσσεύς, Ὀδυσεύς | Odysseus (Ulysses), king of Ithaca, the cleverest of the Greeks
+Λαερτιάδης | son of Laertes: Odysseus
+Λαέρτης | Laertes, father of Odysseus
+Πηνελόπη, Πηνελόπεια | Penelope, the faithful wife of Odysseus
+Τηλέμαχος | Telemachus, son of Odysseus
+Εὔμαιος | Eumaeus, Odysseus' loyal swineherd
+Εὐρύκλεια | Eurycleia, Odysseus' old nurse, who knew him by his scar
+Ἀντίνοος | Antinous, the worst of Penelope's suitors
+Εὐρύμαχος | Eurymachus, one of Penelope's leading suitors
+Εὐρύμαχος | tlg0016 | Eurymachus, a Theban who led the attack on Plataea and was killed there
+Ἀλκίνοος | Alcinous, king of the Phaeacians, who sent Odysseus home
+Ἀρήτη | Arete, queen of the Phaeacians
+Ναυσικάα | Nausicaa, Phaeacian princess who helped the shipwrecked Odysseus
+Φαίακες, Φαίηξ | the Phaeacians, a seafaring people of legend, who took Odysseus home
+Δημόδοκος | Demodocus, the blind singer of the Phaeacians
+Μέντωρ | Mentor, old friend of Odysseus; Athena often takes his shape
+Μέντης | Mentes, whose shape Athena takes to visit Telemachus; in the Iliad a leader of the Cicones
+Μελάνθιος | Melanthius, Odysseus' disloyal goatherd; others in the Iliad and Herodotus
+Αἴας | Ajax: usually Telamon's son, the best Greek after Achilles; or the lesser Ajax, Oileus' son
+Αἴας | tlg0011 | Ajax, son of Telamon, who killed himself after losing Achilles' armour to Odysseus
+Τελαμών | Telamon, king of Salamis, father of Ajax and Teucer
+Τελαμώνιος, Τελαμωνιάδης | son of Telamon: the greater Ajax, or sometimes Teucer
+Ὀϊλεύς, Ὀιλεύς | Oileus, father of the lesser Ajax
+Ὀιλιάδης, Ὀϊλιάδης | son of Oileus: the lesser Ajax
+Τεῦκρος, Τευκρός | Teucer, the archer, half-brother of Ajax; the Teucrians are the Trojans
+Τευκρός, Τεῦκρος, Τευκροί | tlg0016 | a Teucrian, one of the old people of Troy
+Διομήδης | Diomedes, son of Tydeus, king of Argos, one of the best Greek fighters
+Τυδείδης, Τυδεΐδης | son of Tydeus: Diomedes
+Νέστωρ | Nestor, old king of Pylos, full of advice and stories
+Γερήνιος | Gerenian: a title of Nestor, perhaps from a town where he grew up
+Νηλεύς | Neleus, king of Pylos, father of Nestor
+Νηληιάδης, Νηλείδης, Νηλῆος | son of Neleus: Nestor
+Νεστορίδης | son of Nestor: Antilochus or Thrasymedes
+Ἀντίλοχος | Antilochus, son of Nestor and friend of Achilles, a fast runner
+Θρασυμήδης | Thrasymedes, a son of Nestor
+Πεισίστρατος | Pisistratus, tyrant of Athens in the 500s BC; in Homer, a son of Nestor
+Πεισίστρατος | tlg0012 | Pisistratus, youngest son of Nestor, who travels with Telemachus
+Πύλιος | from Pylos, Nestor's city
+Ἰδομενεύς | Idomeneus, king of Crete and grandson of Minos
+Μηριόνης | Meriones, companion of Idomeneus from Crete
+Μενεσθεύς | Menestheus, leader of the Athenians at Troy
+Εὐρύπυλος | Eurypylus, a Greek leader from Thessaly, wounded and treated by Patroclus; others in other stories
+Εὐαιμονίδης | son of Euaemon: Eurypylus
+Εὐαίμων, Εὐαίμονος | Euaemon, father of Eurypylus
+Σθένελος | Sthenelus, son of Capaneus, charioteer of Diomedes; also a son of Perseus
+Καπανήιος, Καπανηιάδης | son of Capaneus: Sthenelus
+Εὐρύαλος | Euryalus, companion of Diomedes; in the Odyssey a young Phaeacian
+Μαχάων | Machaon, son of Asclepius, healer and warrior
+Ποδαλείριος | Podalirius, son of Asclepius, a healer like his brother Machaon
+Ἀσκληπιάδης, Ἀσκληπιάδαι | son of Asclepius: Machaon or Podalirius, doctors at Troy; later, any doctor
+Κάλχας | Calchas, the Greeks' prophet at Troy
+Θεστορίδης | son of Thestor: Calchas, or another man
+Θερσίτης | Thersites, the ugliest man at Troy, who insults the kings and is beaten by Odysseus
+Ταλθύβιος | Talthybius, Agamemnon's herald, honoured at Sparta as a hero
+Εὐρυβάτης | Eurybates, a herald; in Herodotus, an athlete from Argos
+Αὐτομέδων | Automedon, charioteer of Achilles
+Ἀλκιμέδων | Alcimedon, a leader of the Myrmidons
+Ἄλκιμος, Ἀλκίμεδος | Alcimus, a companion of Achilles
+Ἑκαμήδη | Hecamede, the captive woman who mixes Nestor's drinks
+Φιλοκτήτης | Philoctetes, the archer with Heracles' bow, left on Lemnos because of a snake bite
+Πρωτεσίλαος, Πρωτεσίλεως | Protesilaus, the first Greek to land at Troy, and the first killed
+Ποδάρκης | Podarces, brother of Protesilaus
+Λεοντεύς | Leonteus, a Lapith leader at Troy
+Πολυποίτης | Polypoetes, son of Pirithous, a Lapith leader at Troy
+Μέγης | Meges, leader of the men of Dulichium, son of Phyleus
+Φυλείδης | son of Phyleus: Meges
+Φυλεύς | Phyleus, father of Meges
+Θόας | Thoas, leader of the Aetolians; also a king of Lemnos, and others
+Ἀνδραίμων | Andraemon, father of Thoas
+Πηνέλεως | Peneleus, a leader of the Boeotians at Troy
+Λήϊτος | Leitus, a leader of the Boeotians at Troy
+Ἀρκεσίλαος | Arcesilaus, a leader of the Boeotians at Troy; in Herodotus, a king of Cyrene
+Ἀρκεσίλεως, Ἀρκεσίλαος | tlg0016 | Arcesilaus, the name of several kings of Cyrene in Libya
+Προθοήνωρ | Prothoenor, a leader of the Boeotians at Troy
+Κλονίος | Clonius, a leader of the Boeotians at Troy
+Ἀσκάλαφος | Ascalaphus, son of Ares, a leader from Orchomenus
+Ἰάλμενος | Ialmenus, son of Ares, a leader from Orchomenus
+Σχεδίος | Schedius, a leader of the Phocians at Troy
+Ἐλεφήνωρ | Elephenor, leader of the Abantes of Euboea
+Ἄβαντες | the Abantes, the people of Euboea in Homer
+Χαλκωδοντιάδης | son of Chalcodon: Elephenor
+Τληπόλεμος | Tlepolemus, son of Heracles, leader of the Rhodians at Troy
+Νιρεύς | Nireus, from Syme, the handsomest Greek at Troy after Achilles
+Ἀγαπήνωρ | Agapenor, leader of the Arcadians at Troy
+Ἀμφίμαχος | Amphimachus, a leader of the Epeans; also a Carian leader on the Trojan side
+Θάλπιος | Thalpius, a leader of the Epeans at Troy
+Διώρης | Diores, a leader of the Epeans at Troy; also the father of Automedon
+Ἀμαρυγκείδης | son of Amarynceus: Diores
+Πολύξεινος, Πολύξενος | Polyxenus, a leader of the Epeans at Troy
+Ἐπειός | an Epean, one of the people of Elis; also Epeius, who built the wooden horse
+Εὔμηλος | Eumelus, son of Admetus, with the fastest horses at Troy
+Φηρητιάδης | descendant of Pheres: Eumelus
+Πρόθοος | Prothous, leader of the Magnesians at Troy
+Εὔδωρος | Eudorus, a leader of the Myrmidons, son of Hermes
+Μενέσθιος | Menesthius: a leader of the Myrmidons; another, from Arne
+Ἐπειγεύς | Epeigeus, a Myrmidon killed by Hector
+Στιχίος | Stichius, an Athenian leader killed by Hector
+Λυκομήδης | Lycomedes, a Greek fighter at Troy; also the king of Scyros with whom Achilles hid
+Μηκιστεύς | Mecisteus, a companion of Teucer; also the father of Euryalus
+Τεῦθρας | Teuthras, a Greek killed by Hector; also a king of Mysia
+Κρήθων | Crethon, twin killed by Aeneas along with his brother Orsilochus
+Ὀρσίλοχος, Ὀρτίλοχος | Orsilochus: a Greek killed by Aeneas; his grandfather; a Trojan
+Διοκλῆς, Διοκλέης | Diocles, lord of Pherae, father of Crethon and Orsilochus; a common name later
+Ταλαϊονίδης | son of Talaus: Mecisteus
+Ἀκτορίων | one of the two Moliones, called sons of Actor
+Μολίων | one of the Moliones, twin fighters of Elis; also a Trojan squire
+Ἄκτωρ | Actor, the name of several fathers in the Iliad
+Αὐγείας, Αὐγέας | Augeas, king of Elis, whose stables Heracles cleaned
+Ἐρευθαλίων | Ereuthalion, an Arcadian giant whom Nestor killed when young
+Λυκοῦργος | tlg0012 | Lycurgus: a king who attacked Dionysus and was blinded; also an Arcadian hero
+Λυκοῦργος | Lycurgus: the lawgiver of Sparta; also an Athenian orator, and others
+Δρύας | Dryas, a Lapith; also the father of Lycurgus
+Περίφας | Periphas, the name of a Greek and of a Trojan in the Iliad
+Περιφήτης | Periphetes: a Greek killed by Hector; another man, a Trojan
+Εὔνηος | Euneus, son of Jason, king of Lemnos, who sold wine to the Greeks
+Ἀχαιός, Ἀχαιοί | an Achaean: in Homer, a Greek; later, someone from Achaea in the Peloponnese
+Ἀχαιός, Ἀχαιοί | tlg0016 tlg0032 tlg0003 tlg0543 | an Achaean, from Achaea in the northern Peloponnese, or from southern Thessaly
+Παναχαιοί | all the Achaeans: all the Greeks
+Ἀχαιίς, Ἀχαιΐς | Achaean: the Greeks' land, or a Greek woman
+Ἀχαιικός, Ἀχαϊκός | Achaean: in Homer, Greek
+Ἀργεῖος, Ἀργεῖοι | an Argive: in Homer, any Greek; otherwise someone from Argos
+Ἀργεῖος, Ἀργεῖοι | tlg0016 tlg0032 tlg0003 tlg0011 tlg0006 tlg0543 | an Argive, from Argos in the Peloponnese
+Δαναοί, Δαναός | tlg0012 | the Danaans: in Homer, the Greeks
+Δαναοί | the Danaans, a name for the Greeks, after Danaus of Argos
+Πανέλληνες | all the Greeks together
+Καδμεῖος, Καδμείωνες | Cadmean: a Theban, descendant of Cadmus
+
+# Homer: the Trojans and their allies
+
+Τρώς, Τρῶες | a Trojan; also Tros, the king who gave Troy its name
+Τρωιός, Τρῷος, Τρωικός, Τρώιος | Trojan, of Troy; τὰ Τρωικά, the Trojan War
+Τρωιάς, Τρῳάς | Trojan, or a Trojan woman; also the Troad, the land around Troy
+Δάρδανος | Dardanus, son of Zeus, ancestor of the Trojan kings; also a town, and one of the Dardanians
+Δαρδάνιος | Dardanian, Trojan: the Dardanians were the people of Aeneas
+Δαρδανίδης | descendant of Dardanus: in the Iliad, usually Priam
+Δαρδανίς | a Dardanian or Trojan woman
+Δαρδανεύς | a man of Dardanus, a town on the Hellespont
+Πρίαμος | Priam, old king of Troy, father of Hector and Paris
+Πριαμίδης | son of Priam: usually Hector
+Ἑκάβη | Hecuba, queen of Troy, wife of Priam
+Ἕκτωρ | Hector, son of Priam, the greatest Trojan fighter, killed by Achilles
+Ἑκτόρεος | of Hector
+Ἀνδρομάχη | Andromache, wife of Hector
+Ἀστυάναξ | Astyanax, the small son of Hector and Andromache
+Σκαμάνδριος | Scamandrius: the name Hector gave his son Astyanax; also a Trojan hunter
+Ἠετίων | Eetion, king of Thebe and father of Andromache; also other men
+Ἠετίων | tlg0016 | Eetion, father of Cypselus, tyrant of Corinth
+Πάρις | Paris, son of Priam, also called Alexander, who carried off Helen
+Δύσπαρις | "evil Paris", Hector's insult to his brother
+Ἀλέξανδρος | Alexander the Great, king of Macedon (356–323 BC), or another man of that name
+Ἀλέξανδρος | tlg0012 | Alexander: in Homer, the usual name of Paris, who carried off Helen
+Ἀλέξανδρος | tlg0016 | Alexander: usually Alexander I, king of Macedon in the Persian Wars; also Paris of Troy
+Ἀλέξανδρος | tlg4089 | Alexander, bishop of Alexandria, who opposed Arius; or Alexander of Constantinople
+Δηίφοβος, Δηΐφοβος | Deiphobus, a son of Priam, whose shape Athena takes to trick Hector
+Ἕλενος | Helenus, a son of Priam, the Trojans' best prophet
+Κασσάνδρα, Κασσάνδρη | Cassandra, daughter of Priam, a prophet no one believed
+Πολυξένη | Polyxena, daughter of Priam, sacrificed at Achilles' tomb
+Λαοδίκη | Laodice: a daughter of Priam; also a daughter of Agamemnon; later the name of several queens
+Πολύδωρος | Polydorus, youngest son of Priam
+Λυκάων | Lycaon: a son of Priam killed by Achilles; also the father of Pandarus
+Τρωίλος, Τρώιλος | Troilus, a son of Priam
+Κεβριόνης | Cebriones, a son of Priam, charioteer of Hector
+Πάμμων | Pammon, a son of Priam
+Γοργυθίων | Gorgythion, a son of Priam, whose head droops like a poppy as he dies
+Αἰνείας, Αἰνέας | Aeneas, son of Aphrodite and Anchises, a leading Trojan; later the ancestor of the Romans
+Αἰνείας, Αἰνέας | tlg0032 | Aeneas of Stymphalus, an Arcadian officer
+Ἀγχίσης | Anchises, father of Aeneas by Aphrodite
+Ἀγχισιάδης | son of Anchises: Aeneas
+Πουλυδάμας, Πολυδάμας | Polydamas, the Trojan who gives Hector good advice
+Πάνθοος, Πάνθους | Panthous, a Trojan elder, father of Polydamas and Euphorbus
+Πανθοίδης, Πανθοΐδης | son of Panthous: Polydamas, Euphorbus or Hyperenor
+Εὔφορβος | Euphorbus, the Trojan who first wounded Patroclus
+Ἀντήνωρ | Antenor, a wise Trojan elder, who wanted to give Helen back
+Ἀντηνορίδης | son of Antenor
+Θεανώ | Theano, wife of Antenor and priestess of Athena
+Ἀγήνωρ | Agenor, son of Antenor, who dares to face Achilles; also a king of Phoenicia
+Ἰφιδάμας | Iphidamas, son of Antenor, killed by Agamemnon
+Κόων | Coon, son of Antenor, who wounds Agamemnon
+Ἀκάμας | Acamas: a son of Antenor; a leader of the Thracians
+Ἀρχέλοχος | Archelochus, a son of Antenor
+Ἰδαῖος | Idaeus, herald of the Trojans; also Zeus of Mount Ida, or "of Ida"
+Δόλων | Dolon, a Trojan spy caught by Odysseus and Diomedes
+Ἄσιος | Asius, son of Hyrtacus, who drove his chariot at the Greek wall; others too
+Ὑρτακίδης | son of Hyrtacus: Asius
+Ὕρτακος | Hyrtacus, father of Asius
+Ἀσιάδης | son of Asius
+Ἀλκάθοος | Alcathous, brother-in-law of Aeneas, killed by Idomeneus
+Ὀθρυονεύς | Othryoneus, who hoped to marry Cassandra, killed by Idomeneus
+Ἱππασίδης | son of Hippasus
+Ἱκετάων | Hicetaon, a Trojan elder, brother of Priam
+Λάμπος | Lampus, a Trojan elder, brother of Priam; also the name of a horse
+Κλυτίος | Clytius, a Trojan elder, brother of Priam; others too
+Θυμοίτης | Thymoetes, a Trojan elder
+Λαομέδων | Laomedon, king of Troy, father of Priam, who cheated Poseidon and Apollo
+Λαομεδοντιάδης | son of Laomedon: Priam
+Ἶλος | Ilus, founder of Troy (Ilium); his tomb stood on the plain
+Ἀσσάρακος | Assaracus, brother of Ilus, great-grandfather of Aeneas
+Ἐρύμας | Erymas, the name of two Trojans
+Θόων | Thoon, the name of several Trojans
+Χρομίος, Χρόμιος | Chromius, the name of several men in the Iliad, one a son of Priam
+Μέδων | Medon, half-brother of the lesser Ajax; in the Odyssey, a herald
+Πείσανδρος | Pisander, the name of two Trojans and a Myrmidon
+Ἱππόλοχος | Hippolochus: the father of Glaucus of Lycia; a Trojan killed by Agamemnon
+Ἱππόθοος | Hippothous, a leader of the Pelasgians; also a son of Priam
+Πύλαιος | Pylaeus, a leader of the Pelasgians
+Σαρπηδών | Sarpedon, son of Zeus, leader of the Lycians, killed by Patroclus
+Γλαῦκος | Glaucus: a Lycian leader who swapped armour with Diomedes; other men elsewhere
+Γλαῦκος | tlg0016 | Glaucus: a craftsman of Chios; or the Spartan who asked Delphi if he could cheat; or the Lycian
+Λυκίη, Λύκιοι, Λύκιος | the Lycians, from the south-west of what is now Turkey, allies of Troy
+Πάνδαρος | Pandarus, the archer who broke the truce by shooting Menelaus
+Ῥῆσος | Rhesus, king of Thrace, killed in his sleep for his white horses
+Πυλαιμένης | Pylaemenes, leader of the Paphlagonians
+Πυραίχμης | Pyraechmes, leader of the Paeonians
+Ἀστεροπαῖος | Asteropaeus, a Paeonian who could throw with both hands, killed by Achilles
+Πηλεγών | Pelegon, father of Asteropaeus
+Πείροος, Πείρως | Peirous, a leader of the Thracians
+Εὔφημος | Euphemus, a leader of the Cicones
+Κίκονες | the Cicones, a Thracian people, raided by Odysseus on his way home
+Νάστης | Nastes, a leader of the Carians
+Μέσθλης | Mesthles, a leader of the Maeonians
+Ἄντιφος | Antiphus: a son of Priam; a Maeonian leader; a Greek leader from Cos
+Ὀδίος | Odius, a leader of the Halizones; also a Greek herald
+Ἐπίστροφος | Epistrophus, the name of several leaders in the Iliad
+Ἔννομος | Ennomus, a Mysian leader who read omens from birds
+Ἀσκάνιος | Ascanius, a leader of the Phrygians; later, the son of Aeneas
+Ἄδρηστος, Ἄδραστος | tlg0012 | Adrastus: a king of Argos and Sicyon; also the name of some Trojans
+Ἄμφιος | Amphius, a leader on the Trojan side
+Μέροψ, Μέροπος | Merops of Percote, a prophet whose two sons died at Troy
+Παιονίδης | son of Paeon: Agastrophus
+Ἀγέλαος | Agelaus: a Trojan, a Greek; in the Odyssey, one of the suitors
+Λαόγονος | Laogonus, the name of two Trojans
+Ἄλτης | Altes, king of the Leleges, grandfather of Lycaon
+Λαοθόη | Laothoe, mother of Lycaon
+Ἰλιονεύς | Ilioneus, a Trojan; in Vergil, a companion of Aeneas
+Φαῖνοψ, Φαίνοπος | Phaenops, a rich friend of Hector from Abydus
+Εὐμήδης, Εὐμήδεος | Eumedes, a Trojan herald, father of Dolon
+Ἀρχεπτόλεμος | Archeptolemus, a charioteer of Hector
+Βουκολίων | Bucolion, a son of Laomedon
+Ἀπισάων | Apisaon, the name of two men killed in the Iliad
+Ἀμφιδάμας | Amphidamas, the name of several men in the Iliad
+Φηγεύς | Phegeus, son of the Trojan priest of Hephaestus
+Μούλιος | Mulius, the name of several men in the Iliad
+Ὀφέλτιος | Opheltius, the name of a Trojan and a Greek
+Ὀφελέστης | Ophelestes, a Trojan; also a Paeonian
+Θερσίλοχος | Thersilochus, a Paeonian killed by Achilles
+Ἔχεκλος | Echeclus, the name of two Trojans
+Ἐχίος | Echius, the name of several men in the Iliad
+Δηίπυρος | Deipyrus, a Greek killed by Helenus
+Κλυμένη | Clymene, a servant of Helen; also a sea nymph
+Εὐρυνόμη | Eurynome, a sea goddess who sheltered Hephaestus; in the Odyssey, Penelope's housekeeper
+Πασιθέη | Pasithea, one of the Graces, promised to Sleep
+Λέλεγες | the Leleges, an early people of Asia Minor and Greece
+Καύκωνες | the Caucones, an early people of Asia Minor and Greece
+Σόλυμοι | the Solymi, a warlike people of Lycia
+Ξάνθος | Xanthus: the river of Troy, also called Scamander; a river of Lycia; and one of Achilles' horses
+Βαλίος | Balius, one of Achilles' two immortal horses
+Πήδασος | Pedasus: a town near Troy; one near Pylos; and a horse of Achilles
+Αἴθων | Aethon, the name of a horse; also the false name of Odysseus in the Odyssey
+Αἴθη | Aethe, a mare of Agamemnon
+
+# Homer: places
+
+Τροία, Τροίη | Troy, the city on the Hellespont that the Greeks besieged for ten years
+Τροίανδε, Τροίηνδε | to Troy
+Ἴλιος, Ἴλιον | Ilium: Troy
+Ἰλιόθι | at Troy (Ilium)
+Ἰλιάς | the Iliad; or, of Troy
+Ὀδύσσεια | the Odyssey
+Πέργαμος, Πέργαμον | Pergamus: the citadel of Troy; later also the great city of Pergamum in Mysia
+Σκαιαί, Σκαιός | the Scaean Gates of Troy, facing the battlefield
+Σκάμανδρος | the Scamander, the main river of Troy, also called Xanthus, and its god
+Σιμόεις | the Simois, a river of Troy
+Ἴδη | Mount Ida: near Troy, where Zeus watched the war; another in Crete
+Γάργαρος, Γάργαρον | Gargarus, the highest peak of Mount Ida near Troy
+Σατνιόεις, Σατνιόεντος | the Satnioeis, a river near Troy
+Αἴσηπος | the Aesepus, a river near Troy; also a Trojan
+Γρήνικος, Γράνικος | the Granicus, a river near Troy, where Alexander later beat the Persians
+Τένεδος | Tenedos, an island just off Troy
+Ἴμβρος | Imbros, an island near Troy
+Ἴμβριος | from Imbros; also Imbrius, a son-in-law of Priam
+Λῆμνος | Lemnos, an island in the north Aegean, dear to Hephaestus
+Λήμνιος | from Lemnos, an island in the north Aegean
+Σαμοθρᾴκη, Σαμοθρηίκη | Samothrace, an island in the north Aegean, famous for its mysteries
+Λυρνησσός | Lyrnessus, a town near Troy sacked by Achilles, home of Briseis
+Θήβη | Thebe, Andromache's home town near Troy; also Thebes in Greece
+Κίλλα | Cilla, a town near Troy with a temple of Apollo
+Πλάκος, Πλάκῳ | Placus, a wooded mountain above Thebe, Andromache's home
+Ζέλεια | Zelea, a town near Troy, home of Pandarus
+Ἀρίσβη, Ἀρίσβηθεν | Arisbe, a town on the Hellespont, home of Asius
+Περκώτη, Περκώσιος | Percote, a town on the Hellespont; its people are Percosians
+Σηστός | Sestos, on the European side of the Hellespont, opposite Abydos
+Ἄβυδος | Abydos, on the Asian side of the Hellespont, where Xerxes built his bridge
+Ὄλυμπος | Mount Olympus, home of the gods, on the border of Thessaly and Macedonia
+Πήλιον | Mount Pelion in Thessaly, home of the Centaurs
+Ὄσσα | Mount Ossa in Thessaly; also Rumour, a messenger of Zeus
+Φθία, Φθίη | Phthia, Achilles' homeland in Thessaly
+Φθῖος | a Phthian, from Phthia in Thessaly
+Μυκῆναι, Μυκήνη | Mycenae, Agamemnon's city in the Argolid
+Μυκηναῖος | from Mycenae
+Ἰθάκη | Ithaca, the island home of Odysseus
+Κεφαλλήν, Κεφαλλῆνες | the Cephallenians, Odysseus' people, from Ithaca and the islands round it
+Κεφαλληνία | Cephallenia (Kefalonia), a large island next to Ithaca
+Δουλίχιον | Dulichium, an island near Ithaca
+Ζάκυνθος | Zacynthus (Zakynthos), an island off the west of the Peloponnese
+Σχερία, Σχερίη | Scheria, the land of the Phaeacians
+Ὠγυγία, Ὠγυγίη | Ogygia, Calypso's island
+Πύλος | Pylos, Nestor's city in the south-west Peloponnese
+Τίρυνς | Tiryns, a town near Argos with giant walls
+Ἐφύρα, Ἐφύρη | Ephyra, an old name of Corinth; also other towns
+Καλυδών | Calydon, a town in Aetolia, scene of the boar hunt
+Πλευρών | Pleuron, a town in Aetolia
+Βουπράσιον | Buprasium, a town in Elis
+Σελλήεις | the Selleis, the name of rivers near Troy and in western Greece
+Ἰαωλκός, Ἰωλκός, Ἰωλκία | Iolcus, a town in Thessaly from which the Argo sailed
+Φηραί, Φεραί | Pherae, a town in Thessaly; also one in Messenia
+Κρῖσα | Crisa, a town below Delphi
+Κνωσός, Κνωσσός | Cnossus, the chief city of Crete, home of Minos
+Λύκτος | Lyctus, a town in Crete
+Γόρτυν, Γόρτυνα | Gortyn, a city in Crete
+Λάρισα | Larisa, the name of several towns, the best known in Thessaly
+Ἐχῖναι, Ἐχινάδες | the Echinades, islands off the mouth of the Achelous
+Αἰγαί, Αἰγάς | Aegae, a place in Achaea sacred to Poseidon; also the old capital of Macedonia
+Νῦσα, Νύσα | Nysa, a mountain where Dionysus was brought up, placed in many countries
+Σκῦρος | Scyros, an island in the Aegean, where Achilles' son grew up
+Ἀλήιον | the Aleian plain in Cilicia, where Bellerophon wandered alone
+Ἀξιός | the Axius (Vardar), a river of Macedonia
+Ἀμυδών | Amydon, a town of the Paeonians on the Axius
+
+# Peoples and places: Greece
+
+Ἕλλην, Ἕλληνες | a Greek
+Ἑλλάς | Greece; as an adjective, Greek
+Ἑλλάς | tlg0012 | Hellas: in Homer, a district of Thessaly ruled by Peleus, not yet all of Greece
+Ἑλληνικός | Greek
+Ἑλληνίς | a Greek woman; or, Greek
+Ἑλλήνιος | of the Greeks: a title of Zeus; the Hellenium was the Greeks' shared temple at Naucratis
+Ἴων, Ἴωνες | an Ionian, one of the Greeks of the central coast of Asia Minor and the islands; also Ion, their ancestor
+Ἴων | tlg0059 | Ion of Ephesus, a performer of Homer who talks with Socrates; or an Ionian
+Ἰωνία, Ἰωνίη | Ionia, the Greek cities on the central west coast of Asia Minor
+Ἰωνικός, Ἰάς, Ἰόνιος | Ionian; the Ionian Sea lies between Greece and Italy
+Δωριεύς, Δωριέες | a Dorian, one of the Greeks of Sparta, Argos, Corinth, Crete and elsewhere
+Δωριεύς | tlg0016 | a Dorian; or Dorieus, half-brother of King Cleomenes of Sparta, who died in Sicily
+Δωρικός, Δωρίς | Dorian; Doris is a small district of central Greece
+Αἰολεύς, Αἰολέες | an Aeolian, one of the Greeks of the north-west coast of Asia Minor and Lesbos
+Αἰολίς, Αἰολίη | Aeolis, the Aeolian Greek coast in the north-west of Asia Minor
+Πελασγός, Πελασγοί | a Pelasgian, one of the people said to have lived in Greece before the Greeks
+Πελασγικός | Pelasgian, of the people before the Greeks
+Ἀθῆναι | Athens
+Ἀθηναῖος | an Athenian
+Ἀθήνησι, Ἀθήνηθεν, Ἀθήναζε | in, from or to Athens
+Ἀττικός, Ἀττική | Attic: of Attica, the land of Athens; ἡ Ἀττική, Attica
+Ἀκρόπολις | the Acropolis, the citadel of Athens
+Πειραιεύς, Πειραεύς | the Piraeus, the harbour town of Athens
+Φάληρον, Φαληρεύς | Phalerum, the old harbour of Athens; or a man from there
+Ἐλευσίς | Eleusis, a town near Athens, where the Mysteries of Demeter were held
+Ἐλευσίνιος | of Eleusis; τὰ Ἐλευσίνια, the Eleusinian Mysteries
+Μαραθών | Marathon, on the coast of Attica, where the Athenians beat the Persians in 490 BC
+Σαλαμίς | Salamis, the island off Attica where the Greeks beat the Persian fleet in 480 BC; also a city in Cyprus
+Σαλαμίνιος | from Salamis
+Ψυττάλεια | Psyttaleia, a small island in the strait of Salamis
+Σούνιον | Sunium, the cape at the southern tip of Attica
+Ὑμησσός, Ὑμηττός | Mount Hymettus, near Athens, known for its honey
+Δεκέλεια, Δεκελέη | Decelea, a village in the north of Attica, held by Sparta in the later Peloponnesian War
+Λαύρειον, Λαύριον | Laurium, the silver mines of Attica
+Κεραμεικός | the Ceramicus, the potters' quarter and cemetery of Athens
+Ἄρειος | of Ares: ὁ Ἄρειος πάγος, the Areopagus, is the hill and the old council of Athens
+Ἄρειος | tlg0012 | of Ares, warlike; ἀρείων is "better"
+Ἄρειος | tlg4089 | Arius, the priest of Alexandria who taught that the Son was created; or of Ares
+Βραυρών | Brauron, a town in Attica with a sanctuary of Artemis
+Λακεδαίμων | Lacedaemon: Sparta, or the country round it
+Λακεδαιμόνιος | a Lacedaemonian, a Spartan
+Λάκων, Λάκαινα | a Laconian, a Spartan man or woman
+Λακωνικός, Λακωνική | Laconian, Spartan; ἡ Λακωνική, Laconia, the land of Sparta
+Σπάρτη | Sparta
+Σπαρτιάτης | a Spartiate, a full citizen of Sparta
+Εἵλως, Εἵλωτες | a helot, one of the people the Spartans kept as serfs
+Εὐρώτας | the Eurotas, the river of Sparta
+Ταΰγετος, Ταΰγετον, Ταύγετον | Mount Taygetus, above Sparta
+Ταίναρος, Ταίναρον | Taenarum, the cape at the south of Laconia, where a cave led to Hades
+Κύθηρα | Cythera, an island off the south of the Peloponnese, sacred to Aphrodite
+Θυρέα, Θυρέη | Thyrea, a district that Sparta and Argos fought over
+Πελοπόννησος | the Peloponnese, the southern part of Greece
+Πελοποννήσιος | a Peloponnesian
+Ἄργος | Argos, a city in the north-east Peloponnese
+Ἄργος | tlg0012 | Argos: the city, or all of Greece; also Argus, the old dog of Odysseus
+Ἀργολίς | the Argolid, the land of Argos
+Κόρινθος | Corinth, the city on the Isthmus
+Κορίνθιος | a Corinthian
+Ἰσθμός | the Isthmus of Corinth
+Ἴσθμια | the Isthmian Games, held near Corinth
+Νεμέα | Nemea, a valley in the Argolid: home of the lion Heracles killed, and of the Nemean Games
+Σικυών | Sicyon, a city near Corinth
+Σικυώνιος | from Sicyon, near Corinth
+Φλειοῦς, Φλιοῦς | Phlius, a small city south of Corinth
+Φλειάσιος, Φλιάσιος | from Phlius, south of Corinth
+Μέγαρα | Megara, a city between Athens and Corinth
+Μεγαρεύς | a Megarian, from Megara, between Athens and Corinth
+Μεγαρίς, Μεγαρικός | of Megara; ἡ Μεγαρίς, its land
+Ἐπίδαυρος | Epidaurus, a city in the Argolid with the great sanctuary of Asclepius
+Ἐπιδαύριος | from Epidaurus in the Argolid
+Τροιζήν, Τροζήν | Troezen, a city in the Argolid, where Theseus was born
+Τροιζήνιος, Τροζήνιος | from Troezen in the Argolid
+Ἑρμιών, Ἑρμιονεύς, Ἑρμιονέες | from Hermione, a town in the Argolid
+Αἴγινα | Aegina, an island near Athens, long its rival at sea
+Αἰγινήτης, Αἰγιναῖος | an Aeginetan, from the island of Aegina
+Ἀρκαδία, Ἀρκαδίη | Arcadia, the mountain country in the middle of the Peloponnese
+Ἀρκάς, Ἀρκάδες, Ἀρκαδικός | an Arcadian, from the middle of the Peloponnese
+Τεγέα, Τεγέη | Tegea, a city in Arcadia
+Τεγεάτης, Τεγεήτης | from Tegea in Arcadia
+Μαντινεύς, Μαντίνεια | Mantinea, a city in Arcadia, or a man from there
+Ὀρχομενός | Orchomenus: a rich old city in Boeotia, and another city in Arcadia
+Ὀρχομένιος, Ὀρχομενίος | from Orchomenus, in Boeotia or in Arcadia
+Στύμφαλος, Στυμφάλιος | Stymphalus, a town in Arcadia, whose man-eating birds Heracles drove off; or a man from there
+Παρράσιος | a Parrhasian, from western Arcadia
+Μεθυδριεύς | from Methydrium in Arcadia
+Λουσιεύς, Λουσιάτης | from Lusi in Arcadia
+Κυλλήνη | Cyllene: a mountain in Arcadia where Hermes was born; also the harbour of Elis
+Λυκαῖος | Lycaean: of Mount Lycaeus in Arcadia, a title of Zeus; the Lycaea was his festival
+Ἦλις | Elis, the country in the north-west Peloponnese that ran the Olympic Games
+Ἠλεῖος | an Elean, from Elis in the north-west Peloponnese
+Ὀλυμπία, Ὀλυμπίη | Olympia, sanctuary of Zeus in Elis, where the Olympic Games were held
+Ὀλύμπια, Ὀλυμπιάς | the Olympic Games; an Olympiad is the four years between them
+Ὀλυμπιονίκης | a winner at the Olympic Games
+Ἀλφειός | the Alpheus, the river of Olympia
+Μεσσήνη, Μεσσηνία | Messenia, the south-west of the Peloponnese; or its city, Messene
+Μεσσήνιος | a Messenian, from the south-west Peloponnese
+Ἰθώμη | Ithome, a mountain fortress in Messenia; also a town in Thessaly
+Ἀχαΐα, Ἀχαία, Ἀχαιίη | Achaea, on the north coast of the Peloponnese; for the Romans, the province of Greece
+Σίφνος, Σίφνιος | Siphnos, an Aegean island with gold and silver mines; or a man from there
+Βοιωτία, Βοιωτίη | Boeotia, the country north-west of Attica; its chief city was Thebes
+Βοιωτός, Βοιώτιος | a Boeotian, from the country round Thebes
+Θῆβαι | Thebes, the chief city of Boeotia; also the great city of Upper Egypt
+Θῆβαι | tlg0016 | Thebes: the chief city of Boeotia, or the great city of Upper Egypt
+Θηβαῖος | a Theban, from Thebes in Boeotia, or from Thebes in Egypt
+Θηβαΐς, Θηβαίς | the land of Thebes; in Egypt, the Thebaid, the southern part of the country
+Πλάταια, Πλαταιαί, Πλαταιά | Plataea, a small city in Boeotia, ally of Athens, where the Persians were beaten in 479 BC
+Πλαταιεύς, Πλαταιίς, Πλαταιικός | of Plataea, a small city in Boeotia allied to Athens
+Θεσπιεύς, Θέσπεια, Θεσπιαί | Thespiae, a city in Boeotia, or a man from there; 700 of them died at Thermopylae
+Τάναγρα, Ταναγραῖος | Tanagra, a town in Boeotia
+Ἐρυθραί, Ἐρυθραῖος | Erythrae: a village near Plataea, and a city in Ionia
+Ὑσιαί | Hysiae, a village near Plataea
+Κιθαιρών | Mount Cithaeron, between Attica and Boeotia
+Ἑλικών | Mount Helicon in Boeotia, home of the Muses
+Ἀσωπός | the Asopus, a river in Boeotia and others of that name; also its god, father of Aegina
+Κηφισός, Κηφισσός | the Cephisus, the name of rivers in Attica and in Boeotia and Phocis
+Δελφοί | Delphi, Apollo's sanctuary and oracle on Mount Parnassus; also its people
+Δελφικός, Δελφίς | of Delphi
+Παρνασός, Παρνησός, Παρνασσός | Mount Parnassus, above Delphi
+Κασταλία, Κασταλίη | Castalia, the sacred spring at Delphi
+Φωκίς | Phocis, the country round Delphi
+Φωκεύς, Φωκεῖς, Φωκέες | a Phocian, from the country round Delphi
+Ἄβαι | Abae, a town in Phocis with an oracle of Apollo
+Ὑάμπολις | Hyampolis, a town in Phocis
+Ἀμφικτύονες, Ἀμφικτυών | the Amphictyons, the league of peoples who looked after Delphi and Thermopylae
+Λοκρός, Λοκροί | a Locrian, from Locris in central Greece, or from Locri in southern Italy
+Λοκρίς | Locris, a country of central Greece in two parts, east and west
+Αἰτωλός, Αἰτωλία | an Aetolian; Aetolia is in western Greece, north of the Gulf of Corinth
+Ἀκαρνανία, Ἀκαρνάν | Acarnania, in the west of Greece, or a man from there
+Ἀμπρακιώτης, Ἀμπρακία | Ambracia, a Corinthian colony in north-west Greece, or a man from there
+Ἀχελῷος | the Achelous, the biggest river of Greece, and its god
+Δωδώνη | Dodona, the oracle of Zeus in Epirus, where the oak trees spoke
+Δωδωναῖος | of Dodona, the oracle of Zeus in Epirus
+Θεσπρωτοί, Θεσπρωτός | the Thesprotians, a people of Epirus
+Μολοσσός, Μολοσσοί | a Molossian, from Epirus
+Ἤπειρος | Epirus, in the north-west of Greece; as a word, the mainland
+Κέρκυρα | Corcyra (Corfu), an island and Corinthian colony off the north-west of Greece
+Κερκυραῖος | from Corcyra (Corfu)
+Εὔβοια | Euboea, the long island off the coast of Attica and Boeotia
+Εὐβοεύς, Εὐβοέες, Εὐβοικός, Εὐβοϊκός | Euboean, from Euboea, the long island beside Attica
+Χαλκίς | Chalcis, a city in Euboea that founded many colonies
+Χαλκιδεύς, Χαλκιδεῖς, Χαλκιδέες | a Chalcidian: from Chalcis in Euboea, or from Chalcidice in the north
+Χαλκιδική | Chalcidice, the three-pronged peninsula in the north of Greece
+Ἐρέτρια | Eretria, a city in Euboea, burned by the Persians in 490 BC
+Ἐρετριεύς | from Eretria in Euboea
+Κάρυστος, Καρύστιος | Carystus, a town at the south of Euboea, or a man from there
+Ἱστίαια, Ἱστιαία, Ἑστίαια | Histiaea, a town at the north of Euboea
+Ἀρτεμίσιον | Artemisium, the cape of Euboea where the fleets fought in 480 BC; or a temple of Artemis
+Στυρέες, Στύρα | the people of Styra, a town in Euboea
+Θεσσαλία, Θετταλία, Θεσσαλίη | Thessaly, the great plain in the north of Greece, known for its horses
+Θεσσαλός, Θετταλός | a Thessalian, from the north of Greece
+Θεσσαλιῶτις, Ἱστιαιῶτις, Πελασγιῶτις | a district of Thessaly
+Θερμοπύλαι | Thermopylae, the pass where Leonidas and the 300 Spartans died in 480 BC
+Τραχίς, Τρηχίς | Trachis, a town near Thermopylae
+Τρηχίνιος, Τραχίνιος | of Trachis, near Thermopylae
+Οἴτη | Mount Oeta, near Thermopylae, where Heracles died
+Μηλιεύς, Μηλιέες, Μαλιεύς | a Malian, from the country round Thermopylae
+Μηλίς | Malis, the country round Thermopylae
+Σπερχειός | the Spercheus, a river near Thermopylae
+Ἀνόπαια | Anopaea, the path round Thermopylae that Ephialtes showed the Persians
+Πηνειός | the Peneus, the river of Thessaly
+Τέμπη, Τέμπεα | Tempe, the gorge between Olympus and Ossa, the way into Thessaly
+Μάγνης, Μάγνητες | a Magnesian, from the coast of Thessaly, or from one of the cities called Magnesia
+Μαγνησία, Μαγνησίη | Magnesia, the coast of Thessaly; also two cities in Asia Minor
+Περραιβοί, Περαιβοί | the Perrhaebians, a people of northern Thessaly
+Ἐνιῆνες, Αἰνιᾶνες | the Aenianians, a people of the upper Spercheus valley
+Δόλοπες, Δόλοψ | the Dolopians, a people of the Pindus mountains
+Δρύοπες, Δρυοπίς | the Dryopians, an early people of central Greece; Dryopis was their land
+Πίνδος | the Pindus, the mountain range between Thessaly and Epirus
+Σηπιάς | Sepias, a cape in Magnesia where a storm wrecked part of Xerxes' fleet
+Ἀφέται | Aphetae, the harbour in Thessaly where the Persian fleet lay before Artemisium
+Σκίαθος | Sciathos, an island off Thessaly
+Ἁλιάκμων | the Haliacmon, a river of Macedonia
+Μακεδονία, Μακεδονίη | Macedonia, the kingdom north of Thessaly
+Μακεδών, Μακεδόνες | a Macedonian
+Μακεδονικός | Macedonian
+Πιερία, Πιερίη | Pieria, the coast below Mount Olympus, home of the Muses
+Θεσσαλονίκη | Thessalonica, a city in Macedonia
+Πέλλα | Pella, capital of Macedonia
+Μυγδονία, Μυγδονίη | Mygdonia, a district of Macedonia
+Βοττιαίη, Βοττιαῖοι | Bottiaea, a district of Macedonia, or its people
+Κρηστωναῖοι, Κρηστωναῖος, Κρηστωνικός | the Crestonians, a people of the north Aegean
+Θέρμη, Θέρμα | Therma, a town on the site of Thessalonica
+Θερμαῖος | of Therma: the Gulf of Thessalonica
+Ποτείδαια, Ποτιδαία, Ποτίδαια | Potidaea, a Corinthian colony in Chalcidice; its revolt helped to start the Peloponnesian War
+Ποτιδαιάτης, Ποτειδαιάτης | from Potidaea in Chalcidice
+Ὄλυνθος, Ὀλύνθιος | Olynthus, a city in Chalcidice destroyed by Philip in 348 BC
+Παλλήνη | Pallene: one of the three prongs of Chalcidice; also a village in Attica
+Σιθωνία, Σιθωνίη | Sithonia, the middle prong of Chalcidice
+Ἄθως, Ἄθων | Mount Athos, on the eastern prong of Chalcidice; Xerxes cut a canal behind it
+Ἄκανθος, Ἀκάνθιος | Acanthus, a town near Mount Athos, or a man from there
+Τορώνη, Τορωναῖος | Torone, a town in Chalcidice
+Μένδη, Μενδαῖος | Mende, a town in Chalcidice known for its wine
+Σκιώνη, Σκιωναῖος | Scione, a town in Chalcidice
+Σάνη | Sane, a town by Xerxes' canal at Mount Athos
+Στρυμών | the Strymon, a river between Macedonia and Thrace
+Ἀμφίπολις | Amphipolis, an Athenian colony on the Strymon
+Μύρκινος | Myrcinus, a town on the Strymon that Darius gave to Histiaeus
+Πάγγαιον, Παγγαῖον | Mount Pangaeum in Thrace, with gold and silver mines
+Νέστος | the Nestus, a river of Thrace
+Ἔβρος | the Hebrus, the main river of Thrace
+Θρᾴκη, Θρῄκη | Thrace, the country north of the Aegean, up to the Black Sea
+Θρᾷξ, Θρῇξ, Θρῆιξ, Θρᾷκες | a Thracian
+Θρᾴκιος, Θρηίκιος, Θρῄκιος | Thracian
+Δορίσκος | Doriscus, a plain and fort in Thrace, where Xerxes counted his army
+Ἄβδηρα, Ἀβδηρίτης | Abdera, a Greek city on the coast of Thrace, home of Democritus; or a man from there
+Μαρώνεια | Maronea, a Greek city on the coast of Thrace
+Ἀψίνθιος, Ἀψίνθιοι | the Apsinthians, a people of Thrace
+Παίονες, Παίων, Παιονία, Παιονίη | the Paeonians, a people north of Macedonia
+Βρύγοι | the Brygians, a people of Thrace
+Σάτραι | the Satrae, an independent people of Thrace with an oracle of Dionysus
+Ἠδωνοί | the Edonians, a people of Thrace
+Τραυσοί | the Trausi, a people of Thrace who mourned at births
+Γέται, Γέτης | the Getae, a people on the lower Danube who believed they were immortal
+Ῥοδόπη | Rhodope, a mountain range in Thrace
+Αἷμος | Haemus, the Balkan mountains
+Ἰλλυριοί, Ἰλλυριός | the Illyrians, a people of the east coast of the Adriatic
+Ἰλλυρικός | Illyrian: of the east coast of the Adriatic
+Ἐνετοί, Ἑνετοί | the Veneti, a people at the head of the Adriatic; in Homer, a people of Paphlagonia
+Ἀδρίας | the Adriatic Sea
+
+# Peoples and places: the Aegean and the islands
+
+Αἰγαῖος | Aegean: the Aegean Sea
+Κυκλάς, Κυκλάδες | the Cyclades, the islands around Delos
+Δῆλος | Delos, the small island where Apollo and Artemis were born
+Δήλιος | of Delos: a Delian, or a title of Apollo; Delium is his temple in Boeotia
+Νάξος | Naxos, the largest of the Cyclades
+Νάξιος | from Naxos, the largest of the Cyclades
+Πάρος | Paros, an island in the Cyclades known for its marble
+Πάριος | from Paros, an island in the Cyclades
+Ἄνδρος, Ἄνδριος | Andros, an island next to Euboea, or a man from there
+Τῆνος, Τήνιος | Tenos, an island in the Cyclades, or a man from there
+Κέως, Κήιος, Κεῖος, Κέος | Ceos, an island near Attica, home of Simonides; or a man from there
+Σέριφος, Σερίφιος | Seriphos, a small island in the Cyclades; Greeks joked about how unimportant it was
+Μῆλος, Μήλιος | Melos, an island in the Cyclades, whose men the Athenians killed in 416 BC
+Θήρα, Θήρη | Thera (Santorini), an island in the Cyclades, which founded Cyrene
+Θηραῖος, Θηραῖοι | from Thera (Santorini), the island that founded Cyrene
+Σκύριος | from the island of Scyros
+Λέσβος | Lesbos, a large island off Asia Minor, home of Sappho and Alcaeus
+Λέσβιος, Λεσβίς | from Lesbos
+Μυτιλήνη, Μιτυλήνη | Mytilene, the chief city of Lesbos
+Μυτιληναῖος, Μιτυληναῖος | from Mytilene on Lesbos
+Μήθυμνα, Μηθυμναῖος | Methymna, a city on Lesbos, or a man from there
+Χίος | Chios, an island off Ionia
+Χῖος | a Chian, from the island of Chios off Ionia
+Σάμος | Samos, an island off Ionia, home of Polycrates and Pythagoras; in Homer, also Cephallenia or Samothrace
+Σάμιος | a Samian, from the island of Samos
+Ἰκαρία, Ἰκάριος | Icarian: of the sea round the island of Icaria, named after Icarus; also Icarius, father of Penelope
+Κῶς, Κῷος | Cos, an island off Caria, home of the doctor Hippocrates; or a man from there
+Ῥόδος | Rhodes, the big island at the south-east of the Aegean
+Ῥόδιος | from Rhodes
+Κάμειρος, Κάμιρος | Camirus, a city on Rhodes
+Λίνδος, Λίνδιος | Lindus, a city on Rhodes
+Κάρπαθος | Carpathos, an island between Crete and Rhodes
+Κρήτη | Crete
+Κρής, Κρῆτες | a Cretan
+Κρητικός | Cretan
+Κυδωνία, Κυδωνίη, Κυδώνιος | Cydonia, a city in the west of Crete, or a man from there
+Κύπρος | Cyprus
+Κύπριος | from Cyprus
+Πάφος, Πάφιος | Paphos, a city in Cyprus with a famous temple of Aphrodite
+Ἀμαθοῦς, Ἀμαθούσιος | Amathus, a city in Cyprus, or a man from there
+Σόλοι, Σόλιος | Soli, a city in Cyprus and another in Cilicia; or a man from there
+Κούριον, Κουριεύς | Curium, a city in Cyprus, or a man from there
+
+# Peoples and places: Asia Minor
+
+Ἀσία, Ἀσίη | Asia: the continent, or often just the part we call Turkey
+Ἀσιανός, Ἀσιανή | of Asia
+Μίλητος | Miletus, the greatest city of Ionia, destroyed by the Persians in 494 BC
+Μιλήσιος | from Miletus in Ionia
+Δίδυμα, Βράγχιδαι | Branchidae or Didyma, Apollo's oracle near Miletus, and the family who served it
+Λάδη | Lade, an island off Miletus, where the Persian fleet beat the Ionians in 494 BC
+Μυκάλη | Mycale, a cape opposite Samos, where the Greeks beat the Persians in 479 BC
+Πανιώνιον | the Panionium, the shared sanctuary of the Ionians on Mycale
+Πανιώνιος | tlg0016 | Panionius of Chios, who sold eunuchs, and met a cruel revenge; or, of all the Ionians
+Ἔφεσος | Ephesus, a city in Ionia with the great temple of Artemis
+Ἐφέσιος | from Ephesus in Ionia; Artemis of Ephesus
+Κολοφών, Κολοφώνιος, Κολοφωνίος | Colophon, a city in Ionia, or a man from there
+Σμύρνα, Σμύρνη, Ζμύρνα | Smyrna (Izmir), a city on the coast of Asia Minor
+Φώκαια, Φωκαίη | Phocaea, the northernmost city of Ionia, whose people founded Marseille
+Φωκαιεύς, Φωκαιέες | a Phocaean, from Phocaea in Ionia
+Τέως, Τήιος | Teos, a city in Ionia, or a man from there
+Κλαζομεναί, Κλαζομένιος | Clazomenae, a city in Ionia, or a man from there
+Πριήνη, Πριηνεύς, Πριηνέες | Priene, a city in Ionia, home of the wise man Bias; or a man from there
+Μυοῦς, Μυήσιος | Myus, a city in Ionia
+Κύμη, Κυμαῖος | Cyme, the largest Aeolian city in Asia Minor; also Cumae in Italy; or a man from there
+Ἀταρνεύς | Atarneus, a town on the coast opposite Lesbos
+Κάικος, Κάϊκος | the Caicus, a river of Mysia
+Ἕρμος | the Hermus, a river of Lydia
+Μαίανδρος | the Maeander, the winding river of Caria
+Λυδία, Λυδίη | Lydia, the rich kingdom in the west of Asia Minor, with its capital at Sardis
+Λυδός, Λυδοί, Λύδιος | a Lydian, from the kingdom of Croesus in the west of Asia Minor
+Σάρδεις, Σάρδιες | Sardis, the capital of Lydia, later of a Persian province
+Πακτωλός | the Pactolus, the river of Sardis that carried gold dust
+Τμῶλος | Mount Tmolus, above Sardis
+Μῄονες, Μηίονες, Μαίονες, Μῃονία | the Maeonians, an old name of the Lydians
+Μυσός, Μυσοί, Μύσιος, Μυσία | a Mysian, from Mysia in the north-west of Asia Minor
+Φρυγία, Φρυγίη | Phrygia, the country in the middle of Asia Minor
+Φρύξ, Φρύγες | a Phrygian, from the middle of Asia Minor; in tragedy often a Trojan
+Κελαιναί | Celaenae, a city in Phrygia, where the Maeander rises
+Κολοσσαί | Colossae, a city in Phrygia
+Καρία, Καρίη | Caria, the south-west corner of Asia Minor
+Κάρ, Κᾶρες | a Carian, from the south-west corner of Asia Minor
+Κάριος, Καρικός, Κάειρα | Carian, of the south-west corner of Asia Minor
+Ἁλικαρνησσός, Ἁλικαρνασσός | Halicarnassus (Bodrum), a Greek city in Caria, home of Herodotus
+Ἁλικαρνασσεύς, Ἁλικαρνησσεύς | from Halicarnassus (Bodrum), in Caria
+Κνίδος | Cnidus, a Greek city in Caria
+Κνίδιος | from Cnidus in Caria
+Καῦνος, Καύνιος | Caunus, a city in Caria, or a man from there
+Μύλασα, Μυλασσεύς | Mylasa, a town in Caria, or a man from there
+Μύνδος, Μύνδιος | Myndus, a town in Caria, or a man from there
+Καλύνδα, Καλυνδεύς, Καλυνδικός | Calynda, a town on the border of Caria and Lycia
+Πήδασα, Πηδασεύς | Pedasa, a town in Caria, or a man from there
+Λυκία | Lycia, on the south coast of Asia Minor
+Τελμησσεύς, Τελμησσέες | the people of Telmessus, famous for reading omens
+Μιλύας, Μιλύαι | Milyas, a district inland from Lycia, or its people
+Τερμίλαι | the Termilae, another name for the Lycians
+Παμφυλία, Πάμφυλος, Πάμφυλοι | Pamphylia, on the south coast of Asia Minor, or its people
+Πισίδης, Πίσιδος, Πισίδαι | the Pisidians, a mountain people in the south of Asia Minor
+Κιλικία, Κιλικίη | Cilicia, on the south-east coast of Asia Minor
+Κίλιξ, Κίλικες | a Cilician, from the south-east coast of Asia Minor
+Κίλισσα | the Cilician queen, Epyaxa, who brought Cyrus money for his army
+Ταρσός, Ταρσοί | Tarsus, the chief city of Cilicia
+Λυκαονία | Lycaonia, a district in the middle of Asia Minor
+Καππαδοκία, Καππαδοκίη | Cappadocia, in the east of Asia Minor
+Καππαδόκης, Καππάδοξ, Καππαδόκαι | the Cappadocians, in the east of Asia Minor, whom Greeks also called Syrians
+Ἅλυς, Ἄλυς | the Halys, the river between Lydia and the Median empire
+Πτερία, Πτερίη | Pteria, a place in Cappadocia where Croesus fought Cyrus
+Ματιηνός, Ματιηνοί | the Matieni, a people of western Iran or eastern Turkey
+Παφλαγών, Παφλαγόνες | a Paphlagonian, from the north coast of Asia Minor
+Παφλαγονία | Paphlagonia, on the north coast of Asia Minor
+Μαριανδυνός, Μαριανδυνοί | the Mariandyni, a people of the north coast of Asia Minor
+Βιθυνία | Bithynia, in the north-west of Asia Minor
+Βιθυνός, Βιθυνοί | a Bithynian, from the north-west of Asia Minor
+Θυνός, Θυνοί | the Thynians, a Thracian people on both sides of the Bosporus
+Νικομήδεια | Nicomedia (Izmit), capital of Bithynia
+Νίκαια, Νικαία | Nicaea (Iznik), a city in Bithynia; the great church council met there in 325 AD
+Χαλκηδών, Καλχηδών, Χαλκηδόνιος, Καλχηδόνιος, Καλχηδονία, Καλχηδόνιοι | Chalcedon, a city across the Bosporus from Byzantium, or a man from there
+Βυζάντιον | Byzantium (Istanbul), on the Bosporus
+Βυζάντιος, Βυζαντίῳ | from Byzantium (Istanbul)
+Κωνσταντινούπολις, Κωνσταντινουπόλις, Κωνσταντινουπόλεως | Constantinople, the new capital Constantine founded at Byzantium in 330 AD
+Βόσπορος | the Bosporus, the strait at Byzantium; also the Cimmerian Bosporus, by the Crimea
+Κυάνεαι | the Cyanean or Clashing Rocks at the mouth of the Black Sea
+Συμπληγάδες | the Symplegades, the Clashing Rocks at the mouth of the Black Sea
+Προποντίς | the Propontis, the Sea of Marmara
+Κύζικος, Κυζικηνός | Cyzicus, a city on the Sea of Marmara; or a man, or a gold coin, from there
+Προκόννησος, Προκοννήσιος | Proconnesus (Marmara), an island known for its marble
+Ἀρτάκη | Artace, the harbour of Cyzicus
+Πέρινθος, Περίνθιος | Perinthus, a Greek city on the Sea of Marmara, or a man from there
+Σηλυμβρία, Σηλυβρία | Selymbria, a Greek city on the Sea of Marmara
+Βισάνθη | Bisanthe, a town on the Sea of Marmara
+Χρυσόπολις | Chrysopolis, a town opposite Byzantium
+Ἑλλήσποντος | the Hellespont (Dardanelles), the strait between Europe and Asia
+Ἑλλησπόντιος, Ἑλλησποντιακός | of the Hellespont (Dardanelles)
+Λάμψακος, Λαμψακηνός | Lampsacus, a Greek city on the Hellespont, or a man from there
+Παρίον, Παριανός | from Parium, a Greek city on the Sea of Marmara
+Σίγειον, Σιγεῖος | Sigeum, a town at the mouth of the Hellespont, held by Athens
+Ἐλαιοῦς | Elaeus, a town at the tip of Gallipoli, with the tomb of Protesilaus
+Μάδυτος | Madytus, a town on the European side of the Hellespont
+Χερσόνησος, Χερρόνησος | the Chersonese: usually the peninsula of Gallipoli; the word means "peninsula"
+Χερσονησίτης, Χερσονησῖται | someone from the Chersonese (Gallipoli)
+Καρδία, Καρδίη | Cardia, a town on the Chersonese (Gallipoli)
+Δόλογκοι | the Dolonci, the Thracians of Gallipoli, who chose the elder Miltiades as their ruler
+Δασκύλειον | Dascylium, seat of the Persian governor of the north-west of Asia Minor
+Ἡρακλεώτης, Ἡράκλεια, Ἡρακλεῶται | Heraclea, usually the Greek city on the Black Sea, or a man from there
+Σινώπη | Sinope, a Greek city on the Black Sea
+Σινωπεύς | from Sinope on the Black Sea
+Τραπεζοῦς, Τραπεζούντιος | Trapezus (Trabzon), a Greek city on the Black Sea, or a man from there
+Κερασοῦς, Κερασούντιος | Cerasus, a Greek city on the Black Sea, or a man from there
+Κοτύωρα, Κοτυωρίτης | Cotyora, a Greek town on the Black Sea
+Κάλπη, Κάλπης | Calpe, a harbour on the Black Sea where the Ten Thousand camped
+
+# Peoples and places: the East and the Black Sea
+
+Πέρσης, Πέρσαι | a Persian
+Περσίς | Persian; ἡ Περσίς, Persia; also a Persian woman
+Περσικός | Persian; τὰ Περσικά, the Persian Wars
+Πέρσης | tlg0020 | Perses, Hesiod's brother, who cheated him over their inheritance; also a Titan
+Πασαργάδαι | the Pasargadae, the leading Persian tribe; also Cyrus the Great's capital
+Ἀχαιμενίδης, Ἀχαιμενίδαι | an Achaemenid, one of the Persian royal family
+Σοῦσα | Susa, a capital of the Persian kings, in the south-west of Iran
+Χοάσπης | the Choaspes, the river of Susa; the Persian king drank only its water
+Κίσσιος, Κίσσιοι, Κισσίη | Cissian: from the country round Susa
+Ἐκβάτανα, Ἀγβάτανα | Ecbatana (Hamadan), capital of the Medes
+Μῆδος, Μῆδοι | a Mede, from the north-west of Iran; Greeks often said "Medes" for the Persians
+Μηδικός, Μηδία, Μηδίη | Median, of the Medes; τὰ Μηδικά, the Persian Wars; ἡ Μηδία, Media
+Μηδίζω | "to take the Medes' side": to go over to the Persians
+Βαβυλών | Babylon, on the Euphrates
+Βαβυλώνιος | Babylonian
+Βαβυλωνία, Βαβυλωνίη | Babylonia
+Ἀσσυρία, Ἀσσυρίη | Assyria; Greeks often mean Babylonia too
+Ἀσσύριος, Ἀσσύριοι | an Assyrian; Greeks often mean Babylonians too
+Νίνος, Νῖνος | Nineveh, the capital of Assyria, on the Tigris; also Ninus, its founder in legend
+Χαλδαῖος, Χαλδαῖοι | a Chaldaean, a priest of Babylon; in Xenophon, one of a warlike people near the Black Sea
+Εὐφράτης, Εὐφρήτης | the Euphrates
+Τίγρης, Τίγρις | the Tigris
+Μεσοποταμία | Mesopotamia, the land between the Tigris and the Euphrates
+Συρία, Συρίη | Syria
+Σύριος, Σύρος, Σύροι | a Syrian; in Herodotus, often a Cappadocian
+Φοινίκη, Φοινικίη | Phoenicia, the coast of what is now Lebanon
+Φοινικικός, Φοινικήιος | Phoenician; φοινικήια γράμματα, "Phoenician letters", is the alphabet
+Σιδών | Sidon, a city in Phoenicia
+Σιδώνιος, Σιδονίηθεν, Σιδόνιος | from Sidon in Phoenicia
+Τύρος | Tyre, a city in Phoenicia
+Τύριος | from Tyre in Phoenicia
+Παλαιστίνη | Palestine
+Παλαιστῖνος | of Palestine
+Ἀσκάλων | Ascalon, a city on the coast of Palestine
+Γάζα, Γαζαῖος, Κάδυτις, Καδύτιος | Gaza, or a man from there; Herodotus' Cadytis is probably Gaza
+Ἀραβία, Ἀραβίη | Arabia
+Ἀράβιος, Ἄραψ, Ἄραβες | an Arab; Arabian
+Ἀρμενία, Ἀρμενίη | Armenia
+Ἀρμένιος, Ἀρμένιοι | an Armenian
+Καρδοῦχοι, Καρδούχος, Καρδοῦχος | the Carduchians, a mountain people of what is now south-east Turkey, who fought the Ten Thousand
+Τάοχοι, Τάοχος | the Taochi, a people of eastern Anatolia
+Χάλυψ, Χάλυβες | the Chalybes, a people near the Black Sea, known for iron
+Μάκρωνες | the Macrones, a people near Trapezus on the Black Sea
+Δρίλαι | the Drilae, a warlike people near Trapezus
+Μοσσύνοικοι, Μοσσύνοικος | the Mossynoeci, a people of the Black Sea who lived in wooden towers
+Τιβαρηνός, Τιβαρηνοί | the Tibareni, a people of the Black Sea coast
+Κόλχος, Κόλχοι | a Colchian, from the east end of the Black Sea, Medea's country
+Κολχίς | Colchis, at the east end of the Black Sea, Medea's country; or a Colchian woman
+Φᾶσις | the Phasis, the river of Colchis
+Καύκασος | the Caucasus mountains
+Κάσπιος, Κασπία, Κασπίη, Κάσπιοι | Caspian: of the Caspian Sea, or of a people near it
+Ὑρκάνιος, Ὑρκάνιοι | the Hyrcanians, a people south-east of the Caspian Sea
+Πάρθοι, Πάρθος | the Parthians, a people of north-east Iran; later rulers of a great empire
+Βάκτρα, Βακτρία, Βακτρίη | Bactria, in what is now northern Afghanistan; Bactra (Balkh) was its capital
+Βάκτριος, Βάκτριοι | a Bactrian, from what is now northern Afghanistan
+Σόγδοι | the Sogdians, a people of central Asia
+Χοράσμιοι | the Chorasmians, a people of central Asia
+Σάκαι, Σάκης | the Sacae, nomads of central Asia, whom the Persians counted as Scythians
+Μασσαγέται, Μασσαγέτης | the Massagetae, nomads east of the Caspian Sea, who killed Cyrus the Great
+Ἀράξης | the Araxes, a river; Herodotus seems to mix up several
+Σαράγγαι, Παρικάνιοι, Μύκοι, Οὔτιοι | a people of the Persian empire, in what is now Iran
+Σαγάρτιοι | the Sagartians, Persian nomads who fought with lassoes
+Μάρδοι | the Mardi, a nomadic Persian tribe
+Γανδάριοι | the Gandarians, from what is now northern Pakistan
+Δαδίκαι | the Dadicae, a people of the eastern Persian empire
+Ἰνδός, Ἰνδοί | an Indian; or the Indus river
+Ἰνδικός, Ἰνδική | Indian; ἡ Ἰνδική, India
+Νησαῖος, Νησαῖοι | Nesaean, from the Nesaean plain in Media, where the Persians' best horses were bred
+Εὔξεινος | the Euxine, "the sea kind to strangers": the Black Sea
+Πόντος | the Black Sea; also the kingdom of Pontus on its south coast
+Ποντικός | of the Black Sea
+Σκύθης, Σκύθαι | a Scythian, one of the nomads north of the Black Sea; at Athens, a policeman
+Σκυθικός, Σκυθίη, Σκυθία, Σκύθησις | Scythian; ἡ Σκυθική, Scythia, north of the Black Sea
+Κιμμέριοι | the Cimmerians, a people driven out by the Scythians; in the Odyssey, they live by the land of the dead
+Κιμμερικός, Κιμμέριος | Cimmerian; the Cimmerian Bosporus is the strait of Kerch
+Σαυρομάτης, Σαυρομάται | the Sauromatae, nomads east of the Don, said to descend from Scythians and Amazons
+Βουδῖνοι, Βουδῖνος, Βουδίνος | the Budini, a people north of Scythia
+Γελωνός, Γελωνοί | the Geloni, a people north of Scythia, partly Greek in origin; also their wooden city
+Νευροί, Νευρός, Νευρίς | the Neuri, a people north-west of Scythia, said to turn into wolves
+Ἀγάθυρσοι, Ἀγάθυρσος, Ἀγαθύρσος | the Agathyrsi, a people west of Scythia who loved gold; also their ancestor, son of Heracles
+Ἀνδροφάγοι, Ἀνδροφάγων | the Androphagi, "man-eaters", a people north of Scythia
+Μελάγχλαινοι, Μελαγχλαίνοι | the Melanchlaeni, "black-cloaks", a people north of Scythia
+Ἰσσηδόνες, Ἰσσήδονες, Ἰσσηδών | the Issedones, a people far to the north-east of Scythia
+Ἀριμασποί, Ἀριμασπός | the Arimaspi, one-eyed people of legend who steal gold from griffins
+Ὑπερβόρεοι, Ὑπερβόρεος | the Hyperboreans, a happy people of legend "beyond the north wind"
+Θυσσαγέται | the Thyssagetae, hunters north-east of Scythia
+Καλλιππίδαι | the Callippidae, half-Greek Scythians near Olbia
+Ταῦροι, Ταυρική, Ταῦρος | the Tauri, a people of the Crimea who sacrificed strangers; or the Taurus mountains
+Μαιῶτις, Μαιήτης, Μαιῆτις, Μαιώτης | Lake Maeotis, the Sea of Azov
+Τάναϊς | the Tanais, the river Don, border of Europe and Asia; also a town at its mouth
+Ἴστρος, Ἰστρίη | the Ister, the lower Danube; also a Greek city at its mouth
+Βορυσθένης | the Borysthenes, the river Dnieper; also the Greek city of Olbia near its mouth
+Βορυσθενεΐτης, Βορυσθενείτης, Βορυσθενεῖται | someone from Olbia, the Greek city at the mouth of the Dnieper
+Ὕπανις | the Hypanis, the river Bug
+Τύρης, Τύρας | the Tyras, the river Dniester
+Ὑλαία, Ὑλαίη | Hylaea, "the woodland", near the mouth of the Dnieper
+Γέρρος, Γέρροι | the Gerrhus, a river of Scythia, and the place where its kings were buried
+Ὑπάκυρις, Παντικάπης, Παντικάπη | a river of Scythia
+Ἐξαμπαῖος | Exampaeus, "Sacred Ways", a bitter spring in Scythia
+Θερμώδων | the Thermodon, a river of the Black Sea coast, home of the Amazons; also a stream in Boeotia
+Τέαρος, Τεάρος | the Tearus, a river of Thrace with healing springs
+
+# Peoples and places: Africa and the West
+
+Αἴγυπτος | Egypt; in Homer, also the river Nile
+Αἰγύπτιος | an Egyptian; in Homer, also an old man of Ithaca
+Νεῖλος | the Nile
+Μέμφις, Μέμφι | Memphis, the old capital of Egypt, near modern Cairo
+Μεμφίτης, Μέμφιος | from Memphis in Egypt
+Σάις, Σάι | Sais, a city in the Nile delta, seat of Amasis and his dynasty
+Σαΐτης, Σαΐτικός | of Sais in the Nile delta
+Βούβαστις, Βουβάστιος | Bubastis, a city in the Nile delta, and its cat goddess Bastet
+Βούσιρις | Busiris, a city in the Nile delta; also a cruel king of Egypt in legend
+Παπρήμις, Παπρημίτης | Papremis, a city in the Nile delta, where a mock battle was held each year
+Χέμμις | Chemmis, a city in Upper Egypt; also a floating island near Buto
+Μένδης, Μενδήσιος | Mendes, a city in the Nile delta, and its goat god
+Ἡλιούπολις, Ἡλιοπολίτης | Heliopolis, the city of the Sun near modern Cairo, or a man from there
+Ἐλεφαντίνη | Elephantine, an island at Egypt's southern border
+Ναύκρατις | Naucratis, the Greek trading city in the Nile delta
+Κάνωβος, Κάνωπος, Κανωβικός | Canobus, a town at the western mouth of the Nile
+Πηλούσιον, Πηλούσιος | Pelusium, a fortress at the eastern mouth of the Nile
+Δάφναι | Daphnae, a fort at the edge of the Nile delta
+Μοῖρις, Μοίριος | Moeris, a king of Egypt, and the great lake named after him
+Μαρέη, Μαρεώτης, Μαρεῶτις | Marea, a town and lake at the western edge of the Nile delta
+Κερκάσωρος, Κερκασώρος | Cercasorus, where the Nile splits at the top of the delta
+Ἀλεξάνδρεια, Ἀλεξανδρεία | Alexandria in Egypt, founded by Alexander the Great in 331 BC
+Ἀλεξανδρεύς | from Alexandria in Egypt
+Αἰθίοψ, Αἰθίοπες | an Ethiopian: in Homer, from the ends of the earth; later, from the country south of Egypt
+Αἰθιοπία, Αἰθιοπίη, Αἰθιοπικός | Ethiopia, the country south of Egypt
+Μερόη | Meroe, the capital of the Ethiopians on the upper Nile
+Ἰχθυοφάγοι, Ἰχθυοφάγων, Ἰχθυοφάγες | the Ichthyophagi, "fish-eaters", a people of the Red Sea coast
+Καλασίριες, Καλασιρῖος, Ἑρμοτύβιες, Ἑρμοτυβῖος | one of the two groups of Egypt's warrior class
+Λιβύη | Libya: north Africa west of Egypt, or all of Africa
+Λίβυς, Λίβυες | a Libyan, one of the native people of north Africa
+Λιβυκός | Libyan
+Κυρήνη | Cyrene, the great Greek city in Libya
+Κυρηναῖος | from Cyrene, the Greek city in Libya
+Βάρκη, Βαρκαῖος, Βαρκαῖοι | Barca, a Greek city in Libya, or its people
+Εὐεσπερίδες | Euesperides (Benghazi), a Greek city in Libya
+Ἀμμώνιος, Ἀμμώνιοι | the Ammonians, the people of the oasis of Siwa with its oracle of Ammon
+Νασαμών, Νασαμῶνες | the Nasamones, a people of the Libyan coast
+Ψύλλοι | the Psylli, a people of Libya destroyed by the south wind
+Γαράμαντες | the Garamantes, a people of the Libyan desert
+Αὐσέες, Μάχλυες, Μάξυες, Γινδᾶνες, Γιλιγάμαι, Ἀσβύσται, Αὐσχίσαι, Ἀδυρμαχίδαι, Μάκαι, Ἀτάραντες | a people of Libya described by Herodotus
+Λωτοφάγοι | the Lotus-Eaters, whose food makes people forget home
+Τρωγλοδύται | the Troglodytes, cave dwellers of Africa
+Σύρτις | Syrtis, the dangerous shallows off the coast of Libya
+Κῖνυψ | the Cinyps, a river in Libya with rich land
+Καρχηδών | Carthage, near modern Tunis
+Καρχηδόνιος | a Carthaginian
+Ταρτησσός, Ταρτήσσιος, Τάρτησσος | Tartessus, a rich kingdom in the south of Spain
+Ἴβηρ, Ἴβηρες | the Iberians, of Spain
+Κελτός, Κελτοί | the Celts
+Γαλάτης, Γαλάται, Γαλατός | a Gaul or Galatian; Galatia is in the middle of Turkey
+Γαλατία | Galatia, in the middle of Turkey; also Gaul (France)
+Λίγυες, Λίγυς | the Ligurians, of the coast round Genoa and Marseille
+Μασσαλία | Massalia (Marseille), founded by Phocaeans
+Κύρνος | Cyrnus, the island of Corsica; also the young man Theognis writes to
+Ἀλαλίη, Ἀλαλία | Alalia, a Phocaean colony on Corsica
+Σαρδώ | Sardinia
+Ἰταλία, Ἰταλίη | Italy; in early writers, just the south
+Ἰταλιώτης, Ἰταλιῶται | an Italiote, a Greek of southern Italy
+Τυρσηνός, Τυρρηνός, Τυρσηνοί, Τυρρήνιος | an Etruscan, from the west of Italy; Tyrsenians also lived in the north Aegean
+Τυρρηνία, Τυρσηνίη | Etruria, the country of the Etruscans in Italy
+Τάρας, Ταραντῖνος | Tarentum (Taranto), a Greek city in southern Italy, or a man from there
+Κρότων, Κροτωνιάτης, Κροτωνιήτης | Croton, a Greek city in southern Italy, or a man from there; known for doctors and athletes
+Σύβαρις, Συβαρίτης, Συβαριτικός | Sybaris, a Greek city in southern Italy famous for luxury, or a man from there
+Θούριοι | Thurii, a Greek city in southern Italy founded in 443 BC, where Herodotus settled
+Κρᾶθις | the Crathis, a river at Sybaris in Italy, named after one in Achaea
+Μεταπόντιον, Μεταποντῖνος, Μεταποντίνοι | Metapontum, a Greek city in southern Italy, or a man from there
+Ῥήγιον, Ῥηγῖνος | Rhegium (Reggio), at the toe of Italy, or a man from there
+Ἰηπυγίη, Ἰαπυγία, Ἰήπυγες | Iapygia, the heel of Italy
+Ἐλέα, Ὑέλη | Elea (Velia), a Greek city in Italy, home of Parmenides
+Σικελία, Σικελίη | Sicily
+Σικελός, Σικελοί, Σικελικός | Sicilian; the Sicels were the native people of eastern Sicily
+Σικελιώτης, Σικελιῶται | a Greek of Sicily
+Σικανία, Σικανίη, Σικανοί | Sicania, an old name of Sicily
+Συράκουσαι, Συρήκουσαι | Syracuse, the greatest Greek city of Sicily
+Συρακόσιος, Συρηκόσιος, Συρακούσιος | from Syracuse in Sicily
+Γέλα, Γέλη, Γελῷος | Gela, a Greek city in Sicily, or a man from there
+Ἀκράγας, Ἀκραγαντῖνος | Acragas (Agrigento), a Greek city in Sicily, or a man from there
+Καμάρινα, Καμαρίνη, Καμαριναῖος | Camarina, a Greek city in Sicily, or a man from there
+Σελινοῦς, Σελινούσιος, Σελινούντιος | Selinus, a Greek city in Sicily
+Ἔγεστα, Ἐγεσταῖος, Σεγεσταῖος | Segesta, a city in Sicily, which called Athens in against Syracuse; or a man from there
+Ἱμέρα, Ἱμεραῖος | Himera, a Greek city in Sicily, where Gelon beat the Carthaginians in 480 BC
+Ζάγκλη, Ζαγκλαῖος, Ζαγκλαῖοι | Zancle (Messina), a Greek city in Sicily, or its people
+Κάμικος | Camicus, the town in Sicily where Minos died
+Αἴτνη, Αἴτνα | Mount Etna
+Ὑβλαῖος, Ὕβλα | Hybla, a town in Sicily
+Ῥώμη | Rome
+Ῥωμαῖος, Ῥωμαϊκός | a Roman; in later Greek, a citizen of the empire
+Ἠριδανός | the Eridanus, a river of legend, later taken for the Po
+Κασσιτερίδες | the Tin Islands, probably Britain
+Θούλη | Thule, an island in the far north
+
+# Lydians, Medes and Persians
+
+Κροῖσος | Croesus, last king of Lydia (about 560–546 BC), famous for his wealth, beaten by Cyrus
+Γυγαίη | Gygaea: a lake near Sardis; also a Macedonian princess married to a Persian
+Γύγης | Gyges, who killed Candaules and became king of Lydia; in Plato, he had a ring that made him invisible
+Κανδαύλης | Candaules, the king of Lydia who had Gyges look at his wife naked, and died for it
+Ἄρδυς | Ardys, king of Lydia, son of Gyges
+Σαδυάττης | Sadyattes, king of Lydia, father of Alyattes
+Ἀλυάττης | Alyattes, king of Lydia, father of Croesus
+Μερμνάδαι | the Mermnads, the family of Gyges and Croesus
+Ἄτυς | Atys: the son of Croesus killed by accident in a boar hunt; also an early king of Lydia
+Γορδίης, Γορδίας, Γόρδιος | Gordias, king of Phrygia, father of Midas
+Πακτύης | Pactyes, the Lydian who led a revolt against Cyrus
+Πύθιος | tlg0016 | Pythian: of Delphi; or Pythius, the rich Lydian who asked Xerxes to spare one of his sons
+Κῦρος | Cyrus the Great, who founded the Persian empire (died 530 BC); also Cyrus the Younger (died 401 BC)
+Κῦρος | tlg0016 tlg0032.tlg007 tlg0032.tlg008 tlg0059 tlg0085 | Cyrus the Great, who founded the Persian empire (died 530 BC)
+Κῦρος | tlg0032.tlg006 tlg0032.tlg001 tlg0032.tlg003 tlg0003 | Cyrus the Younger, who marched against his brother King Artaxerxes and was killed at Cunaxa in 401 BC
+Ἀστυάγης | Astyages, last king of the Medes and grandfather of Cyrus the Great, who overthrew him
+Κυαξάρης | Cyaxares, king of the Medes, who took Nineveh; in Xenophon, the uncle of Cyrus the Great
+Δηιόκης | Deioces, the judge who became first king of the Medes
+Φραόρτης | Phraortes, king of the Medes, son of Deioces
+Μανδάνη | Mandane, daughter of Astyages, mother of Cyrus the Great
+Ἅρπαγος | Harpagus, the Mede ordered to kill the baby Cyrus, later Cyrus' general
+Ἀρτεμβάρης, Ἀρτεμβάρας | Artembares, a noble Mede whose son was beaten by the boy Cyrus
+Μιτραδάτης, Μιτριδάτης | Mitradates, the herdsman who brought up Cyrus the Great
+Μιθραδάτης, Μιθριδάτης | Mithradates (Mithridates), the name of several Persians and kings of Pontus
+Μιθραδάτης, Μιθριδάτης | tlg0032.tlg006 | Mithradates, a friend of Cyrus the Younger who went over to the king
+Καμβύσης | Cambyses, king of Persia (530–522 BC), son of Cyrus, who conquered Egypt; also Cyrus' father
+Κασσανδάνη | Cassandane, wife of Cyrus the Great, mother of Cambyses
+Φαρνάσπης | Pharnaspes, father of Cassandane
+Σμέρδις, Σμέρδι, Σμέρδιος | Smerdis, the brother Cambyses had murdered; and the Magus who pretended to be him
+Μάγος, Μάγοι | a Magus, one of the priests of the Medes and Persians
+Πατιζείθης | Patizeithes, the Magus who put his brother on the throne as "Smerdis"
+Πρηξάσπης | Prexaspes, the Persian who killed Smerdis for Cambyses
+Δαρεῖος | Darius, usually Darius I, king of Persia (522–486 BC), who sent the army beaten at Marathon
+Δαρεῖος | tlg0032 | Darius II, king of Persia (423–404 BC), father of Artaxerxes and Cyrus the Younger
+Ὑστάσπης | Hystaspes, father of Darius I
+Ὀτάνης | Otanes, the Persian who found out the false Smerdis, and argued for democracy
+Γωβρύης, Γοβρύης | Gobryas, one of the seven Persians who killed the Magi; father of Mardonius
+Ἰνταφρένης, Ἰνταφέρνης | Intaphernes, one of the seven who killed the Magi; Darius later had him put to death
+Μεγάβυζος | Megabyzus, one of the seven who killed the Magi; also his grandson, and a priest at Ephesus
+Ὑδάρνης | Hydarnes, one of the seven who killed the Magi; also his son, commander of the Immortals
+Ἀσπαθίνης, Ἀσπαθίνη | Aspathines, one of the seven Persians who killed the Magi
+Ἄτοσσα, Ἀτόσσα | Atossa, daughter of Cyrus, wife of Darius and mother of Xerxes
+Ἀρτυστώνη | Artystone, daughter of Cyrus, Darius' favourite wife
+Φαιδύμη | Phaedyme, daughter of Otanes, who found that the king had no ears
+Οἰβάρης | Oebares, Darius' groom, whose trick made him king
+Ὀροίτης | Oroetes, Persian governor of Sardis, who murdered Polycrates of Samos
+Μιτροβάτης | Mitrobates, Persian governor of Dascylium, killed by Oroetes
+Ζώπυρος | Zopyrus, the Persian who cut off his own nose and ears to take Babylon for Darius
+Ἀρυάνδης | Aryandes, Persian governor of Egypt under Cambyses and Darius
+Μεγάβαζος | Megabazus, Darius' general in Thrace
+Μεγαβάτης | Megabates, Persian commander in the failed attack on Naxos
+Ἀρταφρένης, Ἀρταφέρνης | Artaphernes: brother of Darius and governor of Sardis; also his son, a commander at Marathon
+Δᾶτις | Datis, the Mede who commanded the Persians at Marathon
+Δαυρίσης, Ὑμαίης | a Persian general, son-in-law of Darius, in the Ionian Revolt
+Σισάμνης | Sisamnes, a corrupt judge whom Cambyses had skinned
+Ξέρξης | Xerxes, king of Persia (486–465 BC), who invaded Greece in 480 BC
+Ἀρτάβανος | Artabanus, uncle of Xerxes, who advised him not to invade Greece
+Μαρδόνιος | Mardonius, Xerxes' cousin and general, killed at Plataea in 479 BC
+Ἀρταβαζάνης, Ἀρτοβαζάνης | Artobazanes, eldest son of Darius, passed over for Xerxes
+Ἀχαιμένης | Achaemenes: brother of Xerxes, governor of Egypt; also the ancestor of the Persian kings
+Ἀρταχαίης | Artachaees, the tallest of the Persians, who built the canal at Athos
+Ἄμηστρις | Amestris, the cruel wife of Xerxes
+Μασίστης | Masistes, brother of Xerxes, destroyed because of the king's love affairs
+Ἀρταΰντη, Ἀρταΰντης | Artaynte, whom Xerxes loved; Artayntes was a Persian admiral
+Μασίστιος | Masistius, Persian cavalry commander killed at Plataea
+Ἀρτάβαζος | Artabazus, the Persian who led part of the army home after Plataea
+Ἀρταΰκτης | Artayctes, Persian governor of Sestos, crucified for robbing Protesilaus' tomb
+Ἀρτύβιος | Artybius, Persian general killed in Cyprus
+Οἰόβαζος | Oeobazus, a Persian whose three sons Darius killed; also another Persian
+Τιγράνης, Τιγράνη | Tigranes, a commander in Xerxes' army; later the name of kings of Armenia
+Τριτανταίχμης | Tritantaechmes, one of Xerxes' commanders, who admired the Olympic Games
+Ἀρσάμης, Ἀριαράμνης, Τεΐσπης | an ancestor of Darius I
+Φαρνάκης | Pharnaces, father of Artabazus; later the name of kings of Pontus
+Σατάσπης | Sataspes, the Persian who failed to sail round Africa
+Βόγης | Boges, the Persian governor of Eion who burned himself rather than surrender
+Μασκάμης | Mascames, Persian governor of Doriscus, whom no one could drive out
+Σανδώκης | Sandoces, Persian commander whose ships were captured before Artemisium
+Ἰθαμίτρης | Ithamitres, a Persian admiral at Mycale
+Βουβάρης | Bubares, a Persian who married the king of Macedon's sister and helped dig the Athos canal
+Ἀριομάρδης, Ἀριόμαρδος, Ἀρτύφιος, Μαρδόντης, Φαρνούχης, Σιρομίτρης, Φαρανδάτης, Σμερδομένης, Ἀριαβίγνης | a commander in Xerxes' army or fleet
+Ἀρτοξέρξης, Ἀρταξέρξης | Artaxerxes, king of Persia: the First (465–424 BC), or the Second, whose brother Cyrus attacked him
+Ἀρταξέρξης | tlg0032.tlg006 | Artaxerxes II, king of Persia (404–358 BC), attacked by his brother Cyrus
+Παρύσατις, Παρυσάτιδος | Parysatis, queen of Persia, mother of Artaxerxes II and Cyrus the Younger, who favoured Cyrus
+
+# Others in Herodotus' East and Africa
+
+Τόμυρις | Tomyris, queen of the Massagetae, whose army killed Cyrus the Great
+Σπαργαπίσης | Spargapises, son of Queen Tomyris, captured through a trick with wine
+Νίτωκρις | Nitocris: a queen of Babylon who changed the course of the Euphrates; also a queen of Egypt
+Σεμίραμις | Semiramis, queen of Babylon in legend
+Λαβύνητος | Labynetus, the name Herodotus gives to kings of Babylon
+Συέννεσις | Syennesis, the title or name of the kings of Cilicia
+Ἄμασις | Amasis, king of Egypt (570–526 BC), a friend of the Greeks and of Polycrates
+Ἀπρίης, Ἀπρίας, Ἀπρῖος | Apries, king of Egypt, overthrown by Amasis
+Ψαμμήτιχος, Ψαμμίτιχος | Psammetichus, king of Egypt, who tested which language was the oldest
+Ψαμμήνιτος | Psammenitus, last king of free Egypt, beaten by Cambyses
+Νεκῶς | Necos (Necho), king of Egypt, whose sailors went round Africa
+Σέσωστρις, Σεσώστριος | Sesostris, a great conquering king of Egypt
+Χέοψ, Χέοπα | Cheops (Khufu), king of Egypt, who built the Great Pyramid
+Χεφρήν, Χεφρῆνα | Chephren (Khafre), king of Egypt, who built the second pyramid
+Μυκερῖνος, Μυκερίνος, Μυκερῖνον | Mycerinus (Menkaure), king of Egypt, who built the third pyramid
+Ῥαμψίνιτος | Rhampsinitus, the king of Egypt robbed by a clever thief
+Μίν, Μῖν | Min (Menes), the first king of Egypt
+Σαβακῶς, Σαβακοί | Sabacos (Shabaka), the Ethiopian who ruled Egypt
+Ἀμυρταῖος | Amyrtaeus, an Egyptian rebel against the Persians
+Ἰνάρως, Ἰνάρω | Inaros, a Libyan who led Egypt's revolt against Persia
+Ῥοδῶπις, Ῥοδώπιος | Rhodopis, a famous courtesan in Egypt, freed by Sappho's brother
+Ἰδάνθυρσος | Idanthyrsus, king of the Scythians when Darius invaded
+Ἀνάχαρσις | Anacharsis, a Scythian prince who travelled in Greece, known for his wisdom
+Σκύλης | Scyles, a Scythian king killed for living like a Greek
+Ἀριαπείθης | Ariapithes, king of the Scythians, father of Scyles
+Ὀκταμασάδης | Octamasades, who killed his brother Scyles and became king of the Scythians
+Σκώπασις | Scopasis, a Scythian leader against Darius
+Ταργίταος, Ταργιτάον | Targitaus, the first man in Scythia, according to the Scythians
+Κολάξαϊς, Κολάξαιν | Colaxais, ancestor of the Scythian kings
+Σάλμοξις, Ζάλμοξις | Zalmoxis, the god or teacher of the Getae, who promised them immortality
+Μανδροκλέης, Μανδροκλῆς, Μανδροκλέα | Mandrocles of Samos, who built Darius' bridge over the Bosporus
+Ἀριστέης, Ἀριστέας | Aristeas of Proconnesus, a poet who was said to vanish and come back after centuries
+Σιτάλκης | Sitalces, king of Thrace in the 400s BC, ally of Athens
+Βάττος | Battus, the stammerer from Thera who founded Cyrene; also later kings there
+Κορώβιος, Κορωβῖος | Corobius, the Cretan fisherman who guided the men of Thera to Libya
+Φερετίμη | Pheretime, queen of Cyrene, who took a terrible revenge on Barca
+Λαδίκη | Ladice, the woman of Cyrene who married King Amasis
+Ἐτέαρχος | Etearchus: a king of the Ammonians; also a king in Crete
+
+# Greeks of history, down to the Persian Wars
+
+Λυκοῦργος | tlg0016 | Lycurgus, the lawgiver of Sparta; also a political leader at Athens in the time of Pisistratus
+Σόλων | Solon, the Athenian lawgiver and poet (about 600 BC), one of the Seven Wise Men
+Πεισιστρατίδαι, Πεισιστρατίδης | the sons and family of Pisistratus, tyrants of Athens
+Ἱππίας | Hippias, tyrant of Athens, son of Pisistratus, who later guided the Persians to Marathon
+Ἱππίας | tlg0059 tlg0032 | Hippias of Elis, the sophist who claimed to know everything
+Ἵππαρχος | Hipparchus, son of Pisistratus, murdered in 514 BC by Harmodius and Aristogiton
+Ἁρμόδιος | Harmodius, who with Aristogiton killed Hipparchus, and was honoured as a hero of freedom
+Ἀριστογείτων | Aristogiton, who with Harmodius killed Hipparchus, and was honoured as a hero of freedom
+Μεγακλῆς, Μεγακλεής, Μεγακλέης | Megacles, the name of several leading Athenians of the Alcmaeonid family
+Ἀλκμεωνίδης, Ἀλκμεωνίδαι | an Alcmaeonid, one of the great Athenian family of Clisthenes and Pericles
+Ἀλκμέων, Ἀλκμαίων | Alcmaeon: ancestor of the Alcmaeonids, who filled his clothes with Croesus' gold; also a doctor of Croton
+Κλεισθένης | Clisthenes: the Athenian who founded democracy (508 BC); or his grandfather, tyrant of Sicyon
+Ἰσαγόρης, Ἰσαγόρας | Isagoras, rival of Clisthenes at Athens, backed by Sparta
+Ἀγαρίστη | Agariste: Clisthenes' daughter, whose suitors competed for a year; also Pericles' mother
+Ἱπποκλείδης | Hippoclides, who danced away his marriage, and said "Hippoclides doesn't care"
+Ἱπποκράτης | Hippocrates: tyrant of Gela, or the father of Pisistratus; elsewhere the famous doctor of Cos
+Μιλτιάδης | Miltiades, the Athenian general who won at Marathon; also his uncle, who ruled the Chersonese
+Κίμων | Cimon: the Athenian general who fought Persia in the 470s and 460s BC; also his grandfather
+Στησαγόρης, Στησαγόρας | Stesagoras, brother of Miltiades
+Καλλίμαχος | Callimachus, the Athenian polemarch who died at Marathon; later a poet of Alexandria
+Φειδιππίδης, Φιλιππίδης | Phidippides, the runner sent from Athens to Sparta before Marathon
+Κυνέγειρος, Κυναίγειρος | Cynegirus, brother of Aeschylus, whose hand was cut off at Marathon
+Θεμιστοκλῆς, Θεμιστοκλέης | Themistocles, the Athenian who built the fleet and won at Salamis
+Νεοκλῆς, Νεοκλέης | Neocles, father of Themistocles
+Σίκιννος | Sicinnus, the slave Themistocles sent to trick the Persians at Salamis
+Ἀριστείδης | Aristides "the Just", Athenian statesman, rival of Themistocles
+Λυσίμαχος | Lysimachus: father, or son, of Aristides; later a general of Alexander who ruled Thrace
+Ξάνθιππος | Xanthippus, Athenian commander at Mycale, father of Pericles
+Ἀρίφρων | Ariphron, father of Xanthippus and grandfather of Pericles
+Σωφάνης | Sophanes, the bravest Athenian at Plataea
+Μνησίφιλος | Mnesiphilus, the Athenian who told Themistocles to stay and fight at Salamis
+Ὀνομάκριτος | Onomacritus, caught forging oracles at Athens
+Μουσαῖος, Μουσαίος | Musaeus, a legendary singer whose oracles were collected
+Βάκις | Bacis, a legendary prophet of Boeotia
+Κλεομένης | Cleomenes, king of Sparta (about 520–490 BC), who drove out the tyrants of Athens and died mad
+Δημάρητος, Δημάρατος | Demaratus, exiled king of Sparta, who went with Xerxes and advised him
+Ἀναξανδρίδης | Anaxandridas, king of Sparta, father of Cleomenes and Leonidas
+Λεωνίδας, Λεωνίδης | Leonidas, king of Sparta, who died at Thermopylae with his 300 men
+Ἀρίστων | Ariston: king of Sparta, father of Demaratus; elsewhere the father of Plato, and other men
+Ἀρίστων | tlg0032 | Ariston, an Athenian among the Ten Thousand
+Λευτυχίδης, Λεωτυχίδης | Leotychidas, king of Sparta, who commanded at Mycale
+Παυσανίας, Παυσανίης, Παυσανία | Pausanias, the Spartan who commanded the Greeks at Plataea, and was later starved to death; others too
+Παυσανίας | tlg0525 | Pausanias, the travel writer of the 100s AD, or another of that name
+Εὐρυβιάδης | Eurybiades, the Spartan admiral of the Greek fleet at Salamis
+Κλεόμβροτος | Cleombrotus, brother of Leonidas, father of Pausanias; also later kings of Sparta
+Ἀριστόδημος | Aristodemus: the only one of the 300 to come back from Thermopylae; also an early king of Sparta
+Ἀμομφάρετος | Amompharetus, the Spartan officer who refused to retreat at Plataea
+Λίχης | Liches, the Spartan who found the bones of Orestes
+Χίλων, Χείλων | Chilon of Sparta, one of the Seven Wise Men
+Ἀστρόβακος | Astrobacus, a Spartan hero, said to have been the real father of Demaratus
+Σπερθίης, Βοῦλις | one of the two Spartans who offered their lives to Xerxes for the murdered heralds
+Ἀνήριστος | Aneristus, a Spartan; his son was put to death by the Athenians
+Προκλῆς, Προκλέης | Procles: ancestor of one of Sparta's two royal families; also a tyrant of Epidaurus
+Εὐρυσθένης | Eurysthenes, ancestor of one of Sparta's two royal families
+Ἀριστόμαχος, Κλεοδαῖος | a descendant of Heracles, ancestor of the Spartan kings
+Θέρας, Θήρας | Theras, the Spartan who settled the island of Thera
+Αὐτεσίων | Autesion, father of Theras
+Τισαμενός, Τισάμενος | Tisamenus, the prophet who won five battles for Sparta; also a son of Orestes
+Ἡγησίστρατος | Hegesistratus: the prophet who cut off his own foot to escape the Spartans; also a son of Pisistratus
+Κύψελος | Cypselus, tyrant of Corinth, saved as a baby in a chest
+Περίανδρος | Periander, tyrant of Corinth (about 600 BC), sometimes one of the Seven Wise Men
+Λυκόφρων | Lycophron, son of Periander, who refused to speak to his father; later a poet
+Μέλισσα | Melissa, wife of Periander, whom he killed; elsewhere, a bee
+Ἀρίων | Arion, the singer carried to land by a dolphin; also the name of a horse of legend
+Σωκλέης, Σωσικλέης | Socles of Corinth, who spoke against bringing back the tyrant of Athens
+Ἀδείμαντος | Adimantus: the Corinthian commander at Salamis; in Plato, Plato's brother
+Ἀδείμαντος | tlg0059 | Adimantus, brother of Plato
+Θρασύβουλος | Thrasybulus: tyrant of Miletus; or the Athenian who brought back democracy in 403 BC
+Ἱστιαῖος | Histiaeus, tyrant of Miletus, who stirred up the Ionian Revolt with a message on a slave's head
+Ἀρισταγόρης, Ἀρισταγόρας | Aristagoras, tyrant of Miletus, who began the Ionian Revolt in 499 BC
+Ἑκαταῖος | Hecataeus of Miletus, geographer and historian before Herodotus
+Θαλῆς, Θαλέης | Thales of Miletus, the first philosopher, one of the Seven Wise Men
+Βίας | Bias of Priene, one of the Seven Wise Men
+Πιττακός | Pittacus of Mytilene, one of the Seven Wise Men
+Πολυκράτης, Πολυκρατής, Πολυκράτεος | Polycrates, the lucky tyrant of Samos (about 535–522 BC), whose ring came back to him in a fish
+Πολυκράτης | tlg0032 | Polycrates, an Athenian officer among the Ten Thousand
+Μαιάνδριος | Maeandrius, secretary of Polycrates, who took over Samos after him
+Συλοσῶν | Syloson, brother of Polycrates, who gave his cloak to Darius and got Samos in return
+Χαρίλεως | Charilaus, the reckless brother of Maeandrius of Samos
+Αἰάκης | Aeaces, tyrant of Samos; the father of Polycrates had the same name
+Δημοκήδης, Δημοκηδής | Democedes of Croton, the doctor who healed Darius and tricked his way home
+Λύγδαμις | Lygdamis, tyrant of Naxos; also the father of Queen Artemisia
+Ἀρτεμισία, Ἀρτεμισίη | Artemisia, queen of Halicarnassus, who fought for Xerxes at Salamis
+Κώης | Coes of Mytilene, who advised Darius to keep the Danube bridge
+Ἑρμόλυκος | Hermolycus, the bravest Athenian at Mycale
+Ὀνήσιλος | Onesilus of Salamis in Cyprus, who led the island's revolt against Persia
+Εὐέλθων | Euelthon, king of Salamis in Cyprus, who sent a spindle instead of an army
+Φιλόκυπρος, Σίρωμος, Χέρσις, Γόργος | a king in Cyprus or Phoenicia
+Ἀμύντας, Ἀμύντης | Amyntas, the name of kings of Macedonia; one was the father of Alexander I, another of Philip II
+Περδίκκας, Περδίκκης | Perdiccas, the name of several kings of Macedonia; also a general of Alexander the Great
+Ἀλευάδαι, Ἀλεύης | the Aleuads, the ruling family of Larisa in Thessaly, who took the Persian side
+Γέλων | Gelon, tyrant of Syracuse, who beat the Carthaginians at Himera in 480 BC
+Ἱέρων | Hiero, tyrant of Syracuse (478–467 BC), brother of Gelon and patron of poets
+Θήρων | Theron, tyrant of Acragas, ally of Gelon
+Κλέανδρος | Cleander: the Spartan governor of Byzantium; also a tyrant of Gela, and others
+Κλέανδρος | tlg0016 | Cleander, tyrant of Gela in Sicily; or a prophet of Phigalia
+Ἀναξίλεως, Ἀναξίλας | Anaxilas, tyrant of Rhegium
+Κάδμος | tlg0016 | Cadmus: the Phoenician who founded Thebes; or the ruler of Cos who gave up his power
+Τηλίνης | Telines, ancestor of Gelon, who brought back exiles with holy objects alone
+Τήριλλος, Κρητίνης | a tyrant in Sicily who called in Carthage
+Ἀμίλκας | Hamilcar, the Carthaginian general beaten at Himera in 480 BC
+Τῆλυς | Telys, tyrant of Sybaris
+Φίλιππος | Philip: usually Philip II, king of Macedonia (359–336 BC), father of Alexander the Great
+Φίλιππος | tlg0031 | Philip, one of the twelve disciples; in Acts, one of the seven deacons
+Ἡρόδοτος | Herodotus of Halicarnassus, the historian of the Persian Wars
+Ὅμηρος | Homer, the poet of the Iliad and the Odyssey
+Ἡσίοδος | Hesiod of Ascra, poet of the Theogony and Works and Days
+Σαπφώ | Sappho, the poet of Lesbos
+Ἀλκαῖος | Alcaeus, a poet of Lesbos
+Ἀρχίλοχος | Archilochus of Paros, a poet famous for his sharp tongue
+Ἀνακρέων | Anacreon of Teos, a poet of wine and love
+Σιμωνίδης | Simonides of Ceos, a poet who wrote for the dead of the Persian Wars
+Πίνδαρος | Pindar of Thebes, who wrote odes for winners at the Games
+Θέογνις | Theognis of Megara, poet of advice in verse
+Τυρταῖος | Tyrtaeus, war poet of Sparta
+Στησίχορος | Stesichorus, a lyric poet from Himera in Sicily
+Αἴσωπος, Αἰσώπος | Aesop, the teller of fables, a slave on Samos in Herodotus
+Θέσπις | Thespis, said to have been the first actor
+Γλαῦκος | tlg0012 | Glaucus, a Lycian leader who swapped his gold armour for Diomedes' bronze
+Τιμησίθεος, Τιμασίθεος | Timesitheus, name of several men; in Xenophon, a friend of the Mossynoeci from Trapezus
+Κλεόβις, Κλέοβις | Cleobis, who with his brother Biton pulled their mother's cart, and died in his sleep
+Βίτων | Biton, who with his brother Cleobis pulled their mother's cart, and died in his sleep
+Τέλλος | Tellus of Athens, the happiest of men according to Solon
+Ἐφιάλτης | Ephialtes: the traitor who showed the Persians the path at Thermopylae; also an Athenian democrat
+Πυθέας, Πυθέης | Pytheas of Aegina, hacked to pieces fighting the Persians, who saved his life
+Κριός | Crius of Aegina, whose name means "ram"
+Νικόδρομος | Nicodromus of Aegina, who plotted to hand the island to Athens
+Ἕρμιππος | Hermippus, a messenger of Histiaeus; later a comic poet, and others
+Ἑρμότιμος | Hermotimus of Pedasa, who took revenge on the man who had castrated him
+Τιμηγενίδης | Timagenidas, a leader of the Thebans on the Persian side
+Λεοντιάδης | Leontiades, a Theban commander
+Μουρυχίδης | Murychides, who carried Mardonius' last offer of peace to Athens
+Λυκίδης | Lycides, the Athenian stoned for saying they should hear Mardonius' offer
+Δαμία, Αὐξησία | a goddess of growth, whose statues Athens and Aegina fought over
+Κλεινίας | Clinias, father of Alcibiades; also others of his family
+Ἀμεινίας, Ἀμεινία | Aminias, the Athenian who first rammed a Persian ship at Salamis
+Τιμώ | Timo, a priestess on Paros who helped Miltiades
+Βακχιάδαι | the Bacchiads, the family who ruled Corinth before Cypselus
+Ἰαμίδαι | the Iamids, a family of prophets at Olympia
+Γεφυραῖος, Γεφυραῖοι | the Gephyraeans, a family of Phoenician origin at Athens, to which Harmodius belonged
+Κύλων | Cylon, an Athenian who tried to become tyrant; his friends were killed at an altar
+Δράκων | Draco, who wrote Athens' first laws, famous for being harsh
+
+# Xenophon's Anabasis
+
+Ξενοφῶν, Ξενοφῶς | Xenophon of Athens, who led the Ten Thousand home and wrote about it; pupil of Socrates
+Κλέαρχος | Clearchus, the Spartan exile who commanded Cyrus' Greeks until he was seized and killed
+Χειρίσοφος | Chirisophus, the Spartan general who led the Ten Thousand with Xenophon
+Πρόξενος | Proxenus of Boeotia, the general who invited Xenophon; pupil of Gorgias
+Μένων | Meno of Thessaly, one of the generals of the Ten Thousand; also in Plato
+Μένων | tlg0059 | Meno, the rich young Thessalian who asks Socrates whether virtue can be taught
+Σωκράτης | Socrates of Athens, the philosopher, put to death in 399 BC
+Σωκράτης | tlg0032.tlg006 | Socrates of Achaea, one of the generals; or the philosopher, whom Xenophon asked for advice
+Ἀγίας | Agias of Arcadia, one of the generals of the Ten Thousand
+Κλεάνωρ | Cleanor of Orchomenus, an older general of the Ten Thousand
+Τιμασίων | Timasion of Dardanus, a general of the Ten Thousand
+Ξανθικλῆς | Xanthicles, a general of the Ten Thousand
+Φιλήσιος | Philesius, a general of the Ten Thousand
+Σοφαίνετος | Sophaenetus of Stymphalus, a general of the Ten Thousand
+Ἀγασίας, Ἀγασία | Agasias of Stymphalus, a brave captain of the Ten Thousand
+Φρυνίσκος | Phryniscus, a general of the Ten Thousand
+Νέων | Neon of Asine, who took over from Chirisophus
+Ἐπισθένης | Episthenes of Amphipolis, commander of light troops; also an Olynthian
+Λύκιος | tlg0032 | Lycius, name of two men of the Ten Thousand; or, a Lycian
+Λύκων | tlg0032 | Lycon of Achaea, a troublemaker among the Ten Thousand
+Λύκων | Lycon, one of the three accusers of Socrates; in the Iliad, a Trojan
+Καλλίμαχος | tlg0032 | Callimachus of Parrhasia, a brave captain of the Ten Thousand
+Εὐρύλοχος | Eurylochus: in the Odyssey, a disobedient companion of Odysseus; in Xenophon, a captain from Lusi
+Ἀριστώνυμος | Aristonymus of Methydrium, a brave captain of the Ten Thousand
+Δέξιππος | Dexippus, the Spartan who ran off with a ship
+Κοιρατάδας | Coeratadas of Thebes, a would-be general looking for an army
+Σιλανός | Silanus of Ambracia, Cyrus' Greek prophet, who gave away Xenophon's plans
+Φαλῖνος | Phalinus, the Greek whom the king sent to demand the Greeks' weapons
+Θεόπομπος | Theopompus: a man in Xenophon; elsewhere a historian of the 300s BC, or a king of Sparta
+Τολμίδης | Tolmides of Elis, herald of the Ten Thousand; also an Athenian general
+Κτησίας | Ctesias, the Greek doctor of King Artaxerxes, who wrote a history of Persia
+Τισσαφέρνης | Tissaphernes, Persian governor in the west, who tricked and killed the Greek generals
+Ἀριαῖος | Ariaeus, Cyrus' Persian second-in-command, who later changed sides
+Ὀρόντας, Ὀρόντης | Orontas, a Persian who betrayed Cyrus three times
+Ἀβροκόμας | Abrocomas, a commander of the Persian king
+Τιρίβαζος | Tiribazus, Persian governor of western Armenia
+Φαρνάβαζος | Pharnabazus, Persian governor of the lands by the Hellespont
+Σπιθριδάτης | Spithridates, a Persian officer under Pharnabazus
+Ἀσιδάτης | Asidates, a rich Persian whom Xenophon captured at the end of the Anabasis
+Ἐπύαξα | Epyaxa, queen of Cilicia, who brought Cyrus money
+Σεύθης | Seuthes, the Thracian prince who hired the Ten Thousand and was slow to pay
+Μηδοσάδης | Medosades, the messenger of Seuthes
+Μήδοκος | Medocus, king of the Odrysian Thracians
+Ἡρακλείδης | tlg0032 | Heraclides of Maronea, who cheated the Greeks for Seuthes
+Τήρης | Teres, king of the Odrysian Thracians
+Ὀδρύσης, Ὀδρύσαι | the Odrysians, the most powerful people of Thrace
+Ἀναξίβιος | Anaxibius, the Spartan admiral at Byzantium who broke his promises to the Greeks
+Ἀρίσταρχος | Aristarchus, Spartan governor of Byzantium; elsewhere the great editor of Homer at Alexandria
+Θίβρων, Θίμβρων | Thibron, the Spartan general who took on the Ten Thousand at the end
+Χαρμῖνος | Charminus, a Spartan sent by Thibron
+Ἐτεόνικος | Eteonicus, a Spartan officer
+Εὐκλείδης | Euclides: in Xenophon, a prophet from Phlius; in Plato, a philosopher of Megara; elsewhere Euclid
+Ἀρίστιππος | Aristippus: a Thessalian friend of Cyrus; elsewhere a philosopher from Cyrene who praised pleasure
+Τιμησίθης, Τιμασῖος, Μηδόσας | a man in Xenophon's Anabasis
+
+# Greeks of history, after the Persian Wars
+
+Περικλῆς | Pericles, the leading statesman of Athens until his death in 429 BC
+Ἀσπασία | Aspasia of Miletus, partner of Pericles, known for her wit
+Ἀλκιβιάδης | Alcibiades, the brilliant, reckless Athenian general, friend of Socrates
+Νικίας | Nicias, the cautious Athenian general who died in the disaster in Sicily in 413 BC
+Κλέων | Cleon, Athenian politician of the 420s BC, mocked by Aristophanes
+Δημοσθένης | Demosthenes, the greatest Athenian orator, who opposed Philip of Macedon
+Δημοσθένης | tlg0003 | Demosthenes, the Athenian general who took Pylos and died in Sicily
+Βρασίδας | Brasidas, the daring Spartan general who took Amphipolis
+Ἀρχίδαμος | Archidamus, king of Sparta at the start of the Peloponnesian War; also later kings
+Λύσανδρος | Lysander, the Spartan admiral who won the Peloponnesian War
+Ἀγησίλαος | Agesilaus, king of Sparta (about 400–360 BC), friend of Xenophon
+Ἆγις | Agis, the name of several kings of Sparta
+Γύλιππος | Gylippus, the Spartan general who saved Syracuse from Athens
+Ἑρμοκράτης | Hermocrates, the statesman of Syracuse who resisted Athens
+Λάμαχος | Lamachus, an Athenian general who died in Sicily
+Θηραμένης | Theramenes, an Athenian politician, one of the Thirty, put to death by Critias
+Κριτίας | Critias, leader of the Thirty Tyrants at Athens, once a companion of Socrates
+Θουκυδίδης | Thucydides, historian of the Peloponnesian War; also a politician, rival of Pericles
+Ὄλορος | Olorus, a king of Thrace; also the father of Thucydides
+Κόνων | Conon, an Athenian admiral
+Ἰφικράτης | Iphicrates, an Athenian general of the 300s BC
+Χαρίδημος, Χάρης | an Athenian general of the 300s BC
+Ἐπαμεινώνδας, Ἐπαμινώνδας | Epaminondas, the Theban general who broke the power of Sparta
+Πελοπίδας | Pelopidas, the Theban general, friend of Epaminondas
+Διονύσιος | Dionysius: usually one of the two tyrants of Syracuse; also many others
+Διονύσιος | tlg0016 | Dionysius of Phocaea, who tried to train the Ionian fleet at Lade
+Δίων | Dion of Syracuse, friend of Plato; or Dio, a later writer
+Τιμολέων | Timoleon of Corinth, who freed Syracuse from its tyrants
+Αἰσχίνης | Aeschines: the Athenian orator, enemy of Demosthenes; or a follower of Socrates
+Αἰσχίνης | tlg0059 | Aeschines of Sphettus, a follower of Socrates
+Ἰσοκράτης | Isocrates, the Athenian orator and teacher (436–338 BC)
+Λυσίας | Lysias, a speech-writer at Athens (about 445–380 BC)
+Ἀντιφῶν | Antiphon, an Athenian orator of the 400s BC; also a sophist
+Ἀνδοκίδης | Andocides, an Athenian orator
+Ὑπερείδης, Ὑπερίδης | Hyperides, an Athenian orator, contemporary of Demosthenes
+Ἐρατοσθένης | Eratosthenes: in Lysias, a man killed for adultery, or one of the Thirty; later a great scholar
+Ἐρατοσθένης | tlg0540.tlg001 | Eratosthenes, the seducer, whom the speaker, Euphiletus, killed
+Εὐφίλητος | Euphiletus, the husband who speaks in Lysias' speech on the murder of Eratosthenes
+Σώστρατος | Sostratus: in Lysias, the friend who dined with Euphiletus; others elsewhere
+Ἅρπαλος | Harpalus, Alexander's treasurer, who ran off with the money
+Ἀντίπατρος | Antipater, the general who ruled Macedonia for Alexander; others too
+Ἀντίγονος | Antigonus, "the One-Eyed", a general of Alexander who became king; others too
+Πτολεμαῖος | Ptolemy, the name of the Macedonian kings of Egypt (305–30 BC)
+Σέλευκος | Seleucus, a general of Alexander who founded a kingdom in Syria and the East
+Ἀντίοχος | Antiochus, the name of many kings of Syria; also others
+Δημήτριος | Demetrius, "the Besieger", king of Macedonia, or another man of the name
+Κάσσανδρος | Cassander, son of Antipater, king of Macedonia
+Ἡφαιστίων | Hephaestion, closest friend of Alexander the Great
+Παρμενίων | Parmenio, the old general of Philip and Alexander
+Πύρρος | Pyrrhus: king of Epirus, who fought Rome; or Neoptolemus, son of Achilles
+Νεοπτόλεμος | Neoptolemus, son of Achilles, who killed Priam at the fall of Troy
+Κλεοπάτρα | Cleopatra, queen of Egypt; the name of many Macedonian queens; in the Iliad, the wife of Meleager
+Φωκίων | Phocion, an honest Athenian general of the 300s BC
+Λεωσθένης | Leosthenes, an Athenian general who rose against Macedonia
+Φειδίας | Phidias, the sculptor of the Parthenon's Athena and of Zeus at Olympia
+Πολύκλειτος | Polyclitus of Argos, a sculptor
+Πραξιτέλης | Praxiteles, an Athenian sculptor
+
+# Philosophers, poets, and the people round Socrates
+
+Πλάτων | Plato, the philosopher, pupil of Socrates (about 428–348 BC)
+Ἀριστοτέλης | Aristotle, the philosopher from Stagira, pupil of Plato (384–322 BC)
+Μέλητος, Μελήτης | Meletus, the young poet who brought the charge against Socrates
+Ἄνυτος | Anytus, a politician, the most powerful of Socrates' accusers
+Κρίτων | Crito, Socrates' old and rich friend, who wanted to help him escape
+Κριτόβουλος, Κριτοβούλος | Critobulus, son of Crito, in the circle of Socrates
+Εὐθύφρων | Euthyphro, an Athenian priest who prosecutes his own father
+Φαίδων | Phaedo of Elis, who tells of Socrates' last day
+Φαῖδρος | Phaedrus, an Athenian friend of Socrates who loved speeches
+Ἀπολλόδωρος | Apollodorus: the emotional follower of Socrates; or many other men
+Χαιρεφῶν | Chaerephon, the friend of Socrates who asked Delphi if anyone was wiser
+Σιμμίας | Simmias of Thebes, who talks with Socrates on his last day
+Κέβης | Cebes of Thebes, who talks with Socrates on his last day
+Ξανθίππη | Xanthippe, wife of Socrates
+Γλαύκων | Glaucon, brother of Plato, who talks with Socrates in the Republic
+Κέφαλος | Cephalus, a rich old man of the Piraeus, father of Lysias
+Πολέμαρχος | Polemarchus, son of Cephalus, killed by the Thirty; as a word, a general
+Θρασύμαχος | Thrasymachus, a sophist who says that justice is whatever suits the strong
+Χαρμίδης | Charmides, an uncle of Plato, handsome in his youth, later with the Thirty
+Λάχης | Laches, an Athenian general, who discusses courage with Socrates
+Ἀγάθων | Agathon, the tragic poet whose victory is celebrated in Plato's Symposium
+Ἀριστόδημος | tlg0059 tlg0032 | Aristodemus, a follower of Socrates who went barefoot
+Ἐρυξίμαχος | Eryximachus, a doctor in Plato's Symposium
+Διοτίμα | Diotima of Mantinea, who taught Socrates about love
+Πρωταγόρας | Protagoras of Abdera, the sophist who said that man is the measure of all things
+Γοργίας | Gorgias of Leontini, the sophist and master of style
+Πρόδικος | Prodicus of Ceos, a sophist who drew fine lines between words
+Εὔηνος | Evenus of Paros, a poet and sophist
+Καλλικλῆς | Callicles, who argues for the right of the stronger in Plato's Gorgias
+Πῶλος | Polus of Acragas, pupil of Gorgias
+Καλλίας, Καλλίης | Callias, the name of several rich Athenians; one spent a fortune on sophists
+Ἱππόνικος | Hipponicus, name of rich Athenians in the family of Callias
+Ἑρμογένης | Hermogenes, brother of Callias and friend of Socrates
+Θεαίτητος | Theaetetus, the young mathematician in Plato's dialogue
+Θεόδωρος | Theodorus: of Samos, a craftsman; of Cyrene, a mathematician; or another man
+Τίμαιος | Timaeus of Locri, who explains the universe in Plato's dialogue; also a historian
+Ἀναξαγόρας | Anaxagoras of Clazomenae, a philosopher who said the sun was a hot stone
+Ἡράκλειτος | Heraclitus of Ephesus, the philosopher of change
+Παρμενίδης | Parmenides of Elea, the philosopher who said that change is impossible
+Ζήνων | Zeno: of Elea, with his paradoxes; or of Citium, who founded the Stoics
+Ἐμπεδοκλῆς | Empedocles of Acragas, the philosopher of the four elements
+Δημόκριτος | Democritus of Abdera, the philosopher of atoms
+Πυθαγόρας, Πυθαγόρης | Pythagoras of Samos, the philosopher who taught that souls are reborn
+Πυθαγορικός, Πυθαγόρειος | a Pythagorean, a follower of Pythagoras
+Ξενοφάνης | Xenophanes of Colophon, philosopher and poet who criticised Homer's gods
+Διογένης | Diogenes of Sinope, the Cynic who lived in a jar
+Ἀντισθένης | Antisthenes, a follower of Socrates, seen as the first Cynic
+Ἐπίκουρος | Epicurus, the philosopher who taught that pleasure and calm are the goal of life
+Χρύσιππος | Chrysippus, a leading Stoic philosopher
+Ἐπίκτητος | Epictetus, a Stoic philosopher, once a slave (about 50–135 AD)
+Θεόφραστος | Theophrastus, pupil of Aristotle, who wrote on plants and characters
+Αἰσχύλος | Aeschylus, the tragic poet (about 525–456 BC)
+Σοφοκλῆς | Sophocles, the tragic poet (about 496–406 BC)
+Εὐριπίδης | Euripides, the tragic poet (about 480–406 BC)
+Ἀριστοφάνης | Aristophanes, the comic poet, who made fun of Socrates in the Clouds
+Μένανδρος | Menander, poet of Athenian comedies of everyday life (about 342–290 BC)
+Θεόκριτος | Theocritus of Syracuse, who wrote poems about shepherds
+Παλαμήδης | Palamedes, the clever Greek at Troy, put to death on a false charge by Odysseus
+Μουσαῖος | tlg0059 | Musaeus, a legendary singer, named beside Orpheus
+
+# The New Testament and the Hebrew Bible
+
+Ἰησοῦς | Jesus; in the Greek Old Testament, usually Joshua
+Χριστός | Christ, "the anointed one", the Greek for Messiah
+Μεσσίας | Messiah, "the anointed one"
+Χριστιανός | a Christian
+Μαρία, Μαριάμ, Μάρια | Mary: the mother of Jesus, Mary Magdalene, or the sister of Martha and Lazarus
+Μαγδαληνή | the Magdalene: Mary of Magdala, the first to see Jesus risen
+Ἰωσήφ | Joseph: the husband of Mary; Joseph of Arimathea; or the son of Jacob
+Ἰωάννης, Ἰωάνης, Ἰωάν(ν)ης, Ἰωάνη, Ἰωάνος, Ἰωάνου | John: the Baptist, or the disciple; later many others
+Πέτρος | Peter, "the rock": Simon, leader of the twelve disciples
+Κηφᾶς | Cephas, Aramaic for "rock": Peter
+Σίμων | Simon: usually Simon Peter, leader of the disciples
+Ἀνδρέας | Andrew, one of the disciples, brother of Peter
+Ἀνδρέας | tlg0016 | Andreas, an ancestor of the tyrants of Sicyon
+Ἰάκωβος | James: the son of Zebedee, or the brother of Jesus
+Ἰακώβ | Jacob, son of Isaac, ancestor of Israel
+Ζεβεδαῖος | Zebedee, father of the disciples James and John
+Θωμᾶς | Thomas, the disciple who doubted; also called Didymus, "twin"
+Δίδυμος | Didymus, "twin": the disciple Thomas
+Ναθαναήλ | Nathanael, a disciple from Cana
+Ματθαῖος, Μαθθαῖος | Matthew, the tax collector and disciple
+Μᾶρκος | Mark: the evangelist; or the Roman first name Marcus
+Λουκᾶς | Luke, the doctor and evangelist
+Ἰούδας | Judas: usually Judas Iscariot, who betrayed Jesus; also Judah, and others
+Ἰσκαριώτης, Ἰσκαριώθ | Iscariot: Judas, who betrayed Jesus
+Λάζαρος | Lazarus of Bethany, whom Jesus raised from the dead
+Μάρθα | Martha of Bethany, sister of Mary and Lazarus
+Νικόδημος | Nicodemus, the Pharisee who came to Jesus by night
+Πιλᾶτος, Πειλᾶτος | Pontius Pilate, Roman governor of Judaea, who sentenced Jesus
+Καϊάφας, Καιάφας | Caiaphas, the high priest at the trial of Jesus
+Ἅννας | Annas, a former high priest, father-in-law of Caiaphas
+Βαραββᾶς | Barabbas, the prisoner freed instead of Jesus
+Μάλχος | Malchus, the high priest's slave whose ear Peter cut off
+Ἡρῴδης | Herod: the Great, king of Judaea; or his son Antipas, or a grandson
+Παῦλος | Paul of Tarsus, the apostle; in church history also bishops of that name
+Βαρνάβας | Barnabas, who travelled with Paul
+Σίλας, Σιλουανός | Silas or Silvanus, companion of Paul
+Τιμόθεος | Timothy, companion of Paul; elsewhere other men, such as an Athenian general
+Τίτος | Titus, companion of Paul; also the Roman first name
+Στέφανος | Stephen, the first Christian martyr
+Μωυσῆς, Μωϋσῆς, Μωυσεύς, Μωσῆς | Moses, who led Israel out of Egypt and received the Law
+Ἀβραάμ | Abraham, ancestor of Israel
+Ἰσαάκ | Isaac, son of Abraham
+Δαυίδ, Δαυείδ, Δαβίδ | David, king of Israel
+Δαυϊτική, Δαυιτικός | of King David
+Σολομών | Solomon, king of Israel, son of David
+Ἠλίας, Ἠλείας | Elijah, the prophet
+Ἠσαΐας, Ἠσαία | Isaiah, the prophet
+Ἰερεμίας | Jeremiah, the prophet
+Ἀδάμ | Adam, the first man
+Ἰσραήλ | Israel: the people descended from Jacob
+Ἰσραηλίτης | an Israelite
+Ἰουδαῖος | a Jew; a Judaean
+Ἰουδαία | Judaea, the country round Jerusalem
+Ἑβραῖος | a Hebrew; Ἑβραϊστί, in Hebrew or Aramaic
+Φαρισαῖος | a Pharisee, one of a Jewish group strict about the Law
+Σαδδουκαῖος | a Sadducee, one of the priestly party among the Jews
+Λευίτης, Λευείτης | a Levite, who served in the Temple
+Σαμαρίτης, Σαμαρείτης, Σαμαρῖτις, Σαμαρεῖτις | a Samaritan, from the country between Judaea and Galilee
+Σαμάρεια, Σαμαρία | Samaria, the country between Judaea and Galilee
+Γαλιλαία | Galilee, in the north of the country, where Jesus grew up
+Γαλιλαῖος | a Galilean; Julian the emperor's name for Christians
+Ἱεροσόλυμα, Ἰεροσόλυμα, Ἱερουσαλήμ, Ἰερουσαλήμ | Jerusalem
+Ἱεροσολυμῖται | the people of Jerusalem
+Ναζαρέτ, Ναζαρέθ, Ναζωραῖος, Ναζαρηνός | Nazareth in Galilee, or a man from there: Jesus
+Βηθλέεμ | Bethlehem, near Jerusalem
+Βηθανία | Bethany, a village near Jerusalem
+Βηθσαϊδά | Bethsaida, a village on the Sea of Galilee
+Καφαρναούμ, Καπερναούμ | Capernaum, a town on the Sea of Galilee
+Κανά | Cana, the village in Galilee where water became wine
+Ἰορδάνης | the river Jordan
+Τιβεριάς | Tiberias, a city on the Sea of Galilee, or the sea itself
+Σιλωάμ | Siloam, a pool in Jerusalem
+Σατανᾶς | Satan, "the adversary"
+Βενιαμίν | Benjamin, son of Jacob
+Πάσχα | Passover; for Christians, Easter
+
+# Romans, emperors and the early Church
+
+Καῖσαρ | Caesar: Julius Caesar, or the title of the Roman emperor
+Αὔγουστος | Augustus, the first Roman emperor; later a title of every emperor
+Τιβέριος | Tiberius, Roman emperor (14–37 AD); also the first name
+Νέρων | Nero, Roman emperor (54–68 AD)
+Τραϊανός | Trajan, Roman emperor (98–117 AD)
+Ἀδριανός | Hadrian, Roman emperor (117–138 AD)
+Ἀντωνῖνος | Antoninus, name of several Roman emperors, such as Marcus Aurelius
+Ἀντώνιος | Antonius: Mark Antony; or Antony, the first monk of the Egyptian desert
+Πομπήιος | Pompey, the Roman general, rival of Caesar
+Κικέρων | Cicero, the Roman orator
+Κάτων | Cato, the name of two stern Roman statesmen
+Βροῦτος | Brutus: the first consul of Rome; or the murderer of Caesar
+Σύλλας, Σύλλα | Sulla, the Roman general and dictator
+Μάριος | Marius, the Roman general, rival of Sulla
+Κράσσος | Crassus, the rich Roman, killed by the Parthians
+Σκιπίων | Scipio, usually the Roman who beat Hannibal
+Ἀννίβας | Hannibal, the Carthaginian general who invaded Italy
+Ῥωμύλος | Romulus, founder of Rome
+Νουμᾶς | Numa, second king of Rome
+Λεύκιος, Λούκιος | Lucius, a Roman first name
+Γάϊος, Γάιος | Gaius, a Roman first name
+Πόπλιος | Publius, a Roman first name
+Κόιντος, Κόϊντος | Quintus, a Roman first name
+Γναῖος | Gnaeus, a Roman first name
+Ἰούλιος | Julius: of the family of Caesar; also a pope (337–352 AD)
+Κωνσταντῖνος, Κωνσταντίνος, Κωνοταντίνος, Κωνσταντίνου | Constantine the Great, the first Christian emperor (306–337 AD); also his son, Constantine II
+Κωνστάντιος, Κωνσταντῖος | Constantius II, Roman emperor (337–361 AD), who favoured the Arians
+Κώνστας | Constans, emperor in the West (337–350 AD), son of Constantine
+Ἑλένη | tlg4089 tlg2018 | Helena, mother of Constantine
+Ἰουλιανός | Julian "the Apostate", Roman emperor (361–363 AD), who went back to the old gods
+Ἰοβιανός | Jovian, Roman emperor (363–364 AD)
+Βαλεντινιανός | Valentinian, name of Roman emperors, the first in 364–375 AD
+Οὐάλης, Βάλης, Βάλεντος, Οὐάλεντος | Valens: Roman emperor in the East (364–378 AD); also an Arian bishop
+Γρατιανός | Gratian, Roman emperor (367–383 AD)
+Θεοδόσιος | Theodosius the Great, Roman emperor (379–395 AD)
+Λικίνιος | Licinius, Roman emperor beaten by Constantine
+Διοκλητιανός | Diocletian, Roman emperor (284–305 AD), who persecuted the Christians
+Σαβώρης, Σαβώρα, Σαπώρης | Shapur II, king of Persia, enemy of Rome
+Ἀθανάσιος | Athanasius, bishop of Alexandria (328–373 AD), driven out five times for opposing the Arians
+Ἀρειανός, Ἀρειανοί, Ἀρειανική | Arian: of Arius, who taught that the Son was created by the Father
+Εὐσέβιος | Eusebius: of Caesarea, the historian; of Nicomedia, friend of Arius; or another bishop
+Εὐστάθιος | Eustathius, bishop of Antioch, driven out by the Arians; others too
+Εὐδόξιος | Eudoxius, Arian bishop of Antioch and then of Constantinople
+Μελέτιος, Μελίτιος, Μελιτῖος | Meletius: bishop of Antioch; or Melitius, who split the church in Egypt
+Λιβέριος | Liberius, bishop of Rome (352–366 AD)
+Δάμασος | Damasus, bishop of Rome (366–384 AD)
+Παυλῖνος | Paulinus, bishop of one party in Antioch; also other bishops
+Φλαβιανός | Flavian, bishop of Antioch
+Ἀκάκιος | Acacius, Arian bishop of Caesarea; others too
+Ἀέτιος | Aetius, an extreme Arian teacher
+Εὐνόμιος | Eunomius, an extreme Arian, pupil of Aetius
+Κύριλλος | Cyril: bishop of Jerusalem, or of Alexandria
+Γρηγόριος | Gregory: of Nazianzus or of Nyssa, the theologians; or an Arian bishop of Alexandria
+Βασίλειος | Basil: the Great, bishop of Caesarea; or of Ancyra
+Γεώργιος | George, Arian bishop of Alexandria or of Laodicea
+Μάρκελλος | Marcellus, bishop of Ancyra, opponent of the Arians
+Λεόντιος | Leontius, Arian bishop of Antioch; others too
+Στέφανος | tlg4089 | Stephen, Arian bishop of Antioch
+Μάξιμος | Maximus: a usurping emperor (383–388 AD), a bishop of Jerusalem, or a philosopher
+Διόδωρος | Diodorus, bishop of Tarsus; elsewhere, a historian from Sicily
+Ἀμφιλόχιος | Amphilochius, bishop of Iconium
+Ἀμβρόσιος | Ambrose, bishop of Milan
+Ἀπολινάριος, Ἀπολλινάριος, Ἀπολλιναρῖος, Απολινάριος | Apollinaris, bishop of Laodicea, whose teaching on Christ was condemned
+Φώτιος, Φωτεινός | Photinus, bishop of Sirmium, condemned for his teaching on Christ
+Θεόγνιος, Θεογόνιος, Θέογνις | tlg4089 | Theognis, bishop of Nicaea, a friend of Arius
+Ὅσιος | Hosius, bishop of Cordoba, adviser of Constantine
+Οὐρσάκιος | Ursacius, an Arian bishop, partner of Valens
+Εὐζώιος, Εὐζώϊος | Euzoius, Arian bishop of Antioch
+Ἀφραάτης | Aphraates, a Persian monk at Antioch
+Λουκίφερ | Lucifer, bishop of Cagliari, an extreme opponent of the Arians
+Σιλβανός | Silvanus, bishop of Tarsus; others too
+Ἐλπίδιος, Εὐλόγιος, Ἐλεύσιος, Πρωτογένης, Πρωτογένη, Ἀσκληπᾶς, Ἀσκληπᾶ, Νάρκισσος, Μάρις, Φιλογόνιος, Ἰσίδωρος, Σεκοῦνδος, Φρουμέντιος, Ἀχιλλᾶς | a churchman of the 300s AD
+Νεκτάριος | Nectarius, bishop of Constantinople
+Ἀναστάσιος | Anastasius, name of a pope and of others
+Εὐάγριος | Evagrius: bishop of Antioch, or the monk and writer
+Ἀντιόχεια, Ἀντιοχεύς, Ἀντιόχειος, Ἀντιοχέες, Ἀντιοχαί | Antioch (Antakya), the great city of Roman Syria, or its people
+Λαοδίκεια, Λαοδικεία, Λαοδικεύς | Laodicea, the name of several cities, one on the coast of Syria
+Καισάρεια, Καισαρεύς | Caesarea: a port in Palestine, or a city in Cappadocia
+Ἔδεσσα | Edessa (Urfa), a Christian city in Mesopotamia
+Βέροια | Beroea: Aleppo in Syria, or Veria in Macedonia
+Σαμόσατα, Σαμοσατεύς | Samosata, a city on the Euphrates, or a man from there, such as Lucian
+Ἀπάμεια, Ἀπαμεύς | Apamea, a city in Syria
+Ἄγκυρα | Ancyra (Ankara), chief city of Galatia
+Σαρδική, Σαρδικός | Serdica (Sofia), where a church council met in 343 AD
+Ἀρίμινον, Ἀρίμηνος, Ἀριμήνῳ | Ariminum (Rimini), where a church council met in 359 AD
+Σελεύκεια | Seleucia, name of several cities, one on the coast of Cilicia
+Μεδιόλανον, Μεδιολάνῳς | Mediolanum (Milan)
+Κάρραι, Κάρρα | Carrhae (Harran), in Mesopotamia
+Νίσιβις | Nisibis, a fortress city between Rome and Persia
+Ἑῴα, Ἑῴας | the East, the eastern part of the empire
+Θηβαΐς | tlg4089 tlg2035 | the Thebaid, the southern part of Egypt, full of monks
+Παννονία | Pannonia, a Roman province on the middle Danube
+Δακία | Dacia, a country on the lower Danube
+Γαλλία, Γαλλίαι | Gaul, roughly modern France
+Βρεττανία, Βρεττανός | Britain
+Γερμανία, Γερμανός | Germany; a German
+Γότθος, Γότθοι | the Goths
+
+# Lucian
+
+Δημῶναξ | Demonax: a cheerful philosopher described by Lucian; in Herodotus, a lawgiver from Mantinea
+Λουκιανός | Lucian of Samosata, the satirist (about 125–180 AD)
+Σκίνθαρος | Scintharus, the old man living inside the whale in Lucian's True Story
+Τίμων | Timon of Athens, who hated all mankind; others too
+Ἡρώδης | Herodes Atticus, a very rich Athenian and orator of the 100s AD
+Φαβωρῖνος | Favorinus, a philosopher and speaker from Gaul
+Περεγρῖνος | Peregrinus, the Cynic who burned himself to death at Olympia
+
+# More from the Odyssey, tragedy and comedy
+
+Ἐλπήνωρ | Elpenor, Odysseus' companion who fell off Circe's roof
+Φήμιος | Phemius, the singer in Odysseus' house
+Φιλοίτιος | Philoetius, Odysseus' loyal cowherd
+Ἀμφίνομος | Amphinomus, the kindest of Penelope's suitors
+Θεοκλύμενος | Theoclymenus, a prophet who comes to Ithaca with Telemachus
+Αὐτόλυκος | Autolycus, a famous thief, grandfather of Odysseus; in Xenophon, a young athlete
+Ἀντίκλεια | Anticleia, mother of Odysseus
+Λαιστρυγών, Λαιστρυγόνες | the Laestrygonians, giants who ate Odysseus' men and wrecked his ships
+Μελανθώ | Melantho, a disloyal maid in Odysseus' house
+Ἶρος | Irus, the beggar whom Odysseus beats in a boxing match
+Πυλάδης | Pylades, loyal friend of Orestes
+Τέκμησσα | Tecmessa, the captive partner of Ajax
+Εὐρυσάκης | Eurysaces, the small son of Ajax
+Ἰόλη | Iole, the captive princess Heracles brought home
+Λίχας | Lichas, the herald who brought Heracles the poisoned robe
+Ξοῦθος | Xuthus, husband of Creusa, taken for the father of Ion
+Κρέουσα | Creusa: the mother of Ion; or the princess of Corinth whom Jason married
+Πολυμήστωρ | Polymestor, the Thracian king who murdered Priam's son for gold
+Ἱππολύτη | Hippolyta, queen of the Amazons
+Πρόκνη | Procne, wife of Tereus, who became a nightingale
+Φιλομήλα | Philomela, sister of Procne, who became a swallow
+Ἴτυς | Itys, the son whom Procne killed
+Ἀμφίων | Amphion, whose lyre moved the stones of Thebes' walls; the husband of Niobe
+Προῖτος | Proetus, king of Tiryns or Argos, who sent Bellerophon away to be killed
+Λαοδάμεια | Laodamia: mother of Sarpedon; also the wife of Protesilaus
+Πόλυβος | Polybus, king of Corinth, who brought up Oedipus; others in Homer
+Μερόπη | Merope, queen of Corinth, who brought up Oedipus
+Ἀκταίων | Actaeon, the hunter turned into a stag and torn apart by his own dogs
+Φαέθων | Phaethon, the Sun's son, who could not control his father's chariot
+Κινύρας | Cinyras, king of Cyprus; father of Adonis
+Μέμνων | Memnon, king of the Ethiopians, son of the Dawn, killed by Achilles
+Νεφέλη | Nephele, "Cloud", mother of Phrixus and Helle
+Ἕλλη | Helle, who fell from the golden ram into the Hellespont, named after her
+Αἴσων | Aeson, father of Jason
+Ἄψυρτος | Apsyrtus, brother of Medea, whom she killed
+Γλαύκη | Glauce, the princess of Corinth whom Jason married; also a Nereid
+Γλαύκη | tlg0012 tlg0020 | Glauce, a Nereid
+Σαλμυδησσός | Salmydessus, a dangerous coast on the Black Sea
+Λυσιστράτη | Lysistrata, who leads the women's strike for peace
+Στρεψιάδης | Strepsiades, the father in debt who goes to Socrates' school in the Clouds
+Φειδιππίδης | tlg0019 | Phidippides, the horse-mad son in the Clouds
+Δικαιόπολις | Dicaeopolis, who makes his own private peace in the Acharnians
+Ξανθίας | Xanthias, a usual name for a slave in comedy
+
+# More from the Iliad and Hesiod
+
+Θάσος | Thasos, an island in the north Aegean, rich in gold and wine
+Θάσιος | from Thasos, an island in the north Aegean
+Πετεώς | Peteos, father of the Athenian leader Menestheus
+Ἰησονίδης | son of Jason: Euneus of Lemnos
+Δευκαλίδης | son of Deucalion: Idomeneus
+Οἰνείδης | son of Oeneus: Tydeus or Meleager
+Φυλακίδης | descendant of Phylacus: Protesilaus or his family
+Αἱμονίδης | son of Haemon: Maeon of Thebes or Laerces
+Αἰσυήτης | Aesyetes, an old Trojan whose tomb was a lookout
+Ἀσκανίη | Ascania, a district of Phrygia
+Λῆθος, Λήθοιο | Lethus, a Pelasgian king
+Πολυδώρη | Polydora, daughter of Peleus
+Λαέρκης | Laerces: a goldsmith in the Odyssey; a grandfather among the Myrmidons
+Ἱπποτίων | Hippotion, father of Morys, or of Ascanius
+Μόρυς | Morys, a Trojan ally
+Φύλας | Phylas, a king defeated by Heracles
+Μόλος | Molus, father of Meriones
+Μολίονε | the two Moliones, twin fighters of Elis
+Σπειώ, Θόη, Ἀκταίη, Μελίτη, Πρωτώ, Φέρουσα, Δυναμένη, Ἰάνειρα, Εὐδώρη, Ψαμάθη, Δωτώ, Νησαίη, Κυμοθόη, Ποντοπόρεια | a Nereid, one of the sea nymphs
+Μινύαι, Μινύης | the Minyans, the early people of Orchomenus and Iolcus, or descendants of the Argonauts
+Κόττος, Γύης | a giant with a hundred arms, brother of Briareus
+Χρυσάωρ | Chrysaor, who sprang from Medusa with Pegasus; father of Geryon
+Χάος | Chaos, the gap that came into being first of all
+Ἕσπερος | Hesperus, the evening star
+Ἑσπερίδες | the Hesperides, nymphs of the far west who guard golden apples
+
+# More from Herodotus and Xenophon
+
+Ἡραῖον, Ἡραῖος | of Hera: τὸ Ἥραιον, her temple, above all the great one on Samos
+Σάσπειρες | the Saspeires, a people south of the Black Sea, between the Medes and Colchis
+Ἀριστόδικος | Aristodicus of Cyme, who would not hand over a suppliant
+Πλατέα | Platea, an island off Libya, the first settlement of the men of Thera
+Μαζάρης | Mazares, the Mede who put down the Lydian revolt for Cyrus
+Τάβαλος | Tabalus, the Persian Cyrus left in charge of Sardis
+Γύνδης | the Gyndes, the river Cyrus split into 360 channels as a punishment
+Ὦπις, Ὦπιν | Opis, a city on the Tigris; also a maiden from the Hyperboreans
+Σερβωνίς | Lake Serbonis, a marsh on the border of Egypt
+Ἰάδμων, Ἰάδμονος | Iadmon of Samos, owner of Aesop and Rhodopis
+Πατάρβημις | Patarbemis, an Egyptian whom King Apries mutilated
+Ἀριστέω | Ariston or Aristeas
+Πίγρης | Pigres: Cyrus the Younger's interpreter; a Paeonian; others
+Ἀγχιμόλιος | Anchimolius, the Spartan killed in the first attack on the tyrants of Athens
+Ἡγήσανδρος | Hegesander, father of Hecataeus of Miletus; also an officer in Xenophon
+Ζευξίδημος | Zeuxidemus, a prince of Sparta
+Τίσανδρος, Τείσανδρος, Τισάνδρος | Tisander, father of Isagoras or of Hippoclides
+Θέρσανδρος | Thersander: son of Polynices; also the man of Orchomenus who told Herodotus of a Persian feast
+Ὀθρυάδης | Othryades, the one Spartan left alive of 300 who fought for Thyrea
+Πανταλέων | Pantaleon, half-brother and rival of Croesus
+Ἀγυλλαῖος | from Agylla (Caere), an Etruscan city
+Ἀρχίας, Ἀρχία | Archias: founder of Syracuse; a Spartan hero; and others
+Γίλλος | Gillus, an exile of Tarentum who helped some Persians home
+Λυκάρητος | Lycaretus, brother of Maeandrius of Samos
+Λαοδάμας | Laodamas: son of Eteocles; a prince of the Phaeacians; others
+Φρονίμη | Phronima, the Cretan princess who was to be drowned; mother of Battus
+Αὔγιλα | Augila, an oasis in Libya
+Πρασιάς | Lake Prasias in Macedonia, where people lived on platforms over the water
+Μητίοχος | Metiochus, son of Miltiades, brought up by the Persians
+Κόβων | Cobon of Delphi, who bribed the Pythia for Cleomenes
+Μεγιστίας, Μεγιστίης | Megistias, the prophet who stayed to die at Thermopylae
+Σκυλλίας, Σκυλλίης | Scyllias, a famous diver who swam over to the Greeks
+Ἐπιάλτης | Ephialtes, who showed the Persians the path at Thermopylae
+Ἀντίκυρα, Ἀντικυρεύς | Anticyra, a town near Thermopylae, or a man from there
+Ὀπούντιος | from Opus, a city of the eastern Locrians
+Γεραιστός | Geraestus, the cape at the south of Euboea
+Ἁρμοκύδης | Harmocydes, commander of the Phocians at Plataea
+Γαργαφία, Γαργαφίη | Gargaphia, the spring at Plataea
+Λάμπων, Λάμπωνος | Lampon: an Aeginetan who wanted Mardonius' body impaled; at Athens, a prophet
+Εὐήνιος | Euenius, blinded for sleeping while the sheep were guarded, then made a prophet
+Ἀτταγῖνος, Ἀτταγῖν | Attaginus, a leader of the Thebans on the Persian side
+Ἀβρώνιχος | Abronichus, an Athenian who brought news from Thermopylae
+Ἀργανθώνιος | Arganthonius, king of Tartessus, who lived to 120
+Ἰσχένοος, Ἰσχενόος | Ischenous, father of the brave Aeginetan Pytheas
+Ἱπποκόων | Hippocoon, brother of Tyndareus of Sparta
+Εὐρυλέων | Euryleon, a companion of Dorieus in Sicily
+Τιμόξεινος, Τιμόξεν | Timoxenus of Scione, who shot messages on arrows to the Persians
+Ἀφιδναῖος | from Aphidna, a village in Attica
+Γέργις, Γέργιθες, Γέργιθαι | the Gergithae, a people of the Troad
+Γόννος | Gonnus, a town at the pass of Tempe
+Στρύμη | Stryme, a town on the coast of Thrace
+Ἀλπηνοί, Ἀλπηνός | Alpeni, the village at Thermopylae
+Πίερες | the Pierians, a people of Thrace and Macedonia
+Καστωλός | Castolus, a plain in Lydia where Persian troops gathered
+Ἰκόνιον | Iconium (Konya), a city in the middle of Asia Minor
+Ἰσσός, Ἰσσοί | Issus, a town in Cilicia, where Alexander later beat Darius III
+Γλοῦς | Glus, an Egyptian in Cyrus the Younger's army
+Ἀρταπάτης | Artapates, the servant who died on Cyrus the Younger's body
+Ἀρταγέρσης | Artagerses, commander of the king's cavalry, killed by Cyrus the Younger
+Δαμάρατος, Δαμαράτης | Damaratus: Demaratus, exiled king of Sparta
+Σκιλλοῦς | Scillus, near Olympia, where Xenophon later lived
+Ἑκατώνυμος | Hecatonymus, ambassador of Sinope
+Κορύλας | Corylas, ruler of Paphlagonia
+Γογγύλος | Gongylus, a Greek family lord in Mysia, under the Persians
+Κηφισόδωρος | Cephisodorus, an Athenian officer; a common name
+Ἁρμήνη | Harmene, the harbour of Sinope
+
+# More from Thucydides, the orators and Plutarch
+
+Σθενελαΐδας | Sthenelaidas, the Spartan ephor who called for war in 432 BC
+Πλειστοάναξ | Plistoanax, king of Sparta
+Φορμίων | Phormio, a brilliant Athenian admiral
+Εὐρυμέδων | Eurymedon: a river in Pamphylia where Cimon beat the Persians; also an Athenian general
+Φρύνιχος | Phrynichus: an Athenian general of 411 BC; also an early tragic poet and a comic one
+Πείσανδρος | tlg0003 tlg0032 tlg0019 tlg0540 | Pisander, an Athenian politician behind the revolution of 411 BC
+Ἀστύοχος | Astyochus, a Spartan admiral
+Ἀθηναγόρας | Athenagoras, a democratic leader of Syracuse
+Διόδοτος | Diodotus, who spoke against killing the men of Mytilene
+Κλεαρίδας | Clearidas, a Spartan commander at Amphipolis
+Δημάδης | Demades, an Athenian orator friendly to Macedonia
+Εὔβουλος | Eubulus, an Athenian statesman of the 300s BC
+Κτησιφῶν | Ctesiphon, who proposed a crown for Demosthenes; also a city on the Tigris
+Μειδίας | Midias, the rich Athenian who punched Demosthenes
+Κερσοβλέπτης | Cersobleptes, a king of Thrace
+Φιλοκράτης | Philocrates, the Athenian behind the peace with Philip in 346 BC
+Ἄρατος | Aratus: general of the Achaean League; or the poet of the stars
+Φιλοποίμην | Philopoemen, general of the Achaean League
+Κλεώνυμος | Cleonymus, name of a Spartan prince; at Athens, a fat coward in comedy
+Εὐμένης | Eumenes: secretary and general of Alexander; also kings of Pergamum
+Ἄτταλος | Attalus, name of kings of Pergamum, and of a Macedonian general
+Λεοννάτος, Κοῖνος, Νέαρχος | a general of Alexander the Great
+Κρατερός | Craterus, a general of Alexander the Great
+Κλεῖτος | Clitus, the officer Alexander killed when drunk
+Καλλισθένης | Callisthenes, historian of Alexander, who fell from favour
+Ῥωξάνη | Roxane, the Bactrian wife of Alexander the Great
+Πῶρος | Porus, the Indian king beaten by Alexander
+Βουκεφάλας | Bucephalas, Alexander's horse
+Ὀλυμπιάς | tlg0007 tlg0074 tlg0060 | Olympias, mother of Alexander the Great; or an Olympiad, four years
+Φάβιος | Fabius, usually the Roman who wore Hannibal down by delay
+Αἰμίλιος | Aemilius, a Roman family name; often Aemilius Paullus, who beat Macedonia
+Κορνήλιος | Cornelius, a Roman family name
+Οὐαλέριος | Valerius, a Roman family name
+Κλαύδιος | Claudius, a Roman family name; also the emperor (41–54 AD)
+Γράκχος | Gracchus: Tiberius or Gaius, Roman tribunes killed for their land laws
+Λούκουλλος, Λεύκολλος | Lucullus, the Roman general, known later for his luxury
+Σερτώριος | Sertorius, the Roman rebel in Spain
+Κάμιλλος | Camillus, who saved Rome from the Gauls
+Κοριολανός | Coriolanus, the Roman who marched against his own city
+Φλαμινῖνος, Φλαμίνινος | Flamininus, the Roman who declared Greece free in 196 BC
+Κάσσιος | Cassius, one of the murderers of Caesar; or another Roman
+Κατιλίνας | Catiline, who plotted against Rome in 63 BC
+Κλώδιος | Clodius, the wild Roman politician, enemy of Cicero
+Γάλβας | Galba, Roman emperor in 68–69 AD
+Ὄθων | Otho, Roman emperor in 69 AD
+Οὐεσπασιανός | Vespasian, Roman emperor (69–79 AD)
+Ταρκύνιος | Tarquin, name of two kings of Rome, the last one hated
+Τάτιος | Tatius, king of the Sabines, who ruled beside Romulus
+Σαβῖνοι, Σαβῖνος | the Sabines, neighbours of early Rome
+Τίβερις, Θύμβρις | the Tiber, the river of Rome
+Καπιτώλιον | the Capitol, the chief hill of Rome
+Λατῖνος, Λατῖνοι | a Latin, one of the people round Rome
+Λατίνη | Latium, the country round Rome
+Ἰβηρία | Iberia: Spain; also a kingdom in the Caucasus
+Νουμαντία | Numantia, a town in Spain destroyed by Rome in 133 BC
+
+# More from church history
+
+Σαβέλλιος | Sabellius, who taught that Father, Son and Spirit are one person
+Ἀρκάδιος | Arcadius, Roman emperor in the East (395–408 AD)
+Ὀνώριος | Honorius, Roman emperor in the West (395–423 AD)
+Μαγνέντιος | Magnentius, who took power in the West in 350 AD
+Βετρανίων | Vetranio, a general made emperor in 350 AD
+Οὐλφίλας | Ulfilas, bishop of the Goths, who translated the Bible into Gothic
+Πλακίλλα, Πλακίλλη | Flaccilla, wife of the emperor Theodosius
+Μακεδόνιος, Μακεδονῖος | Macedonius, bishop of Constantinople
+Γαϊνάς, Γαϊνᾶς | Gainas, a Gothic general in Roman service
+Ἰννοκέντιος | Innocent I, bishop of Rome
+Κελεστῖνος | Celestine I, bishop of Rome
+Σίλβεστρος | Sylvester, bishop of Rome under Constantine
+Βονιφάτιος | Boniface I, bishop of Rome
+Συμεώνης, Συμεών | Simeon: the Stylite, who lived on a pillar; or a man in the Bible
+Ἐφραίμ | Ephraim: a son of Joseph, a town, or the Syrian church writer
+Ζαχαρίας | Zechariah, the prophet, or the father of John the Baptist
+Ῥαχήλ | Rachel, wife of Jacob
+Θεόφιλος, Θεοφίλος | Theophilus, bishop of Alexandria; in Luke, the man the gospel is addressed to
+Θεόδοτος, Θεοδότος, Βιτάλιος, Ἑλλάδιος, Μηνόφαντος, Πατρόφιλος, Βικέντιος, Σεβαστιανός, Παλλάδιος, Ὄπτιμος, Θεωνᾶς, Φιλόθεος, Βάρσης | tlg4089 | a churchman or officer of the 300s AD
+Νερωνιάς | Neronias, a city in Cilicia
+Μοψουεστία | Mopsuestia, a city in Cilicia
+Σεβάστεια, Σεβαστεία | Sebasteia (Sivas), a city in the east of Asia Minor
+Ἰσαυρία | Isauria, a mountain district in the south of Asia Minor
+Σίρμιον | Sirmium, an imperial city on the Danube frontier
+Κουκουσός | Cucusus, a remote town in Armenia used for exiles
+Μεσσαλιανοί | the Messalians, a sect that lived by prayer alone
+Βελίαρ | Belial, a name of the devil
+
+# More names from the test texts
+
+Φῆλιξ, Φίλιξ | Felix, a Latin name: the governor who judged Paul, and a bishop of Rome
+Εὐφορίων | Euphorion, father of the poet Aeschylus; and others
+Δημόφιλος | Demophilus, leader of the Thespians who stayed at Thermopylae
+Ξειναγόρης, Ξειναγόρας | Xenagoras, who saved Xerxes' brother and was made governor of Cilicia
+Οὐάλες | Valens, Roman emperor in the East (364–378 AD), who died fighting the Goths
+Βάλες | Valentinian or Valens, Roman emperors who were brothers (364–378 AD)
+Λικιννίος | Licinius, emperor in the East, beaten by Constantine in 324 AD
+Σαμοθρήικες, Σαμόθρηικες, Σαμόθρᾳκες | the people of Samothrace, an island in the north Aegean
+Σεληνῖται, Σεληνιτός | the Moon people, in Lucian's journey to the Moon
+Ἡλιῶται, Ἡλιωτοί | the Sun people, who fight the Moon in Lucian's True Story
+Ἱππόγυποι, Ἱππόγυπα, Ἱππογύπους, Ψυλλοτοξόται, Ἀεροκώνωπες, Καυλομύκητες, Καυλομύκης, Αἰολοκένταυρος, Αἰολοκενταύρος, Νεφελοκένταυροι, Λαχανόπτεροι, Κυνοβάλανοι | made-up soldiers in the war of the Moon and the Sun in Lucian's True Story
+Ταριχᾶνες, Τριτωνομένδητες, Ψηττόποδες, Ψηττόπος, Καρκινόχειρες, Κυνοκέφαλοι, Παγουρίδαι | a made-up people living inside the whale in Lucian's True Story
+Πρήξασπες | Prexaspes, the Persian who killed Smerdis for Cambyses
+Ἀγβατάνοισι | Ecbatana (Hamadan), capital of the Medes
+Κυνοκέφαλοι | tlg0016 | the Dog-heads, a people said to live in Libya
+Ἰεροσολύμοις | Jerusalem
+Ἄλος | Halus or Alus, a town in Thessaly
+Πτελεός | Pteleus, name of two towns in Homer
+Πύρασος, Μελίβοια | a town in Thessaly
+Καρδαμύλη, Αἴπεια, Ἄνθεια, Ἱρή, Ἐνόπη | one of the seven towns Agamemnon offers Achilles
+Λαόδοκος | Laodocus, a Trojan whose shape Athena takes
+Ἀρηΐθοος | Areithous, "the Mace-man", an old hero
+Ἰάρδανος | the Iardanus, a river of Elis or Crete
+Βῆλος, Βηλός | Belus: a Babylonian god, and an old king of the East
+Λεωβώτης | Leobotes, an early king of Sparta
+Ἰσμήνιος, Ἰσμηνός, Ἰσμηνίῳ | of the river Ismenus at Thebes: Apollo Ismenius
+Νεκῶ | Necos (Necho), king of Egypt, who sent ships round Africa
+Ἀρχάνδρος, Ἄρχανδρος | Archandrus, a hero of Argos, whose name a town in Egypt has
+Κάσιος, Κασῖος | Mount Casius, on the coast between Egypt and Palestine
+Ἀριστοφιλίδης | Aristophilides, king of Tarentum
+Ὀποίη | Opoea, wife of the Scythian king Ariapithes
+Σπαργαπείθης | Spargapithes, a Scythian king
+Λεωπρέπης | Leoprepes, father of the poet Simonides or of Theasides
+Πολύκριτος | Polycritus of Aegina, a hero of Salamis
+Θεοκύδης | Theocydes, father of Dicaeus
+Ἀέροπος, Γαυάνης, Γαυάνη | a brother of Perdiccas, first king of Macedonia
+Μασίστος | Masistes, brother of Xerxes, who destroyed his family
+Κασθαναία, Κασθαναίη | Casthanaea, a town in Thessaly near which Xerxes' fleet was wrecked
+Σίγυνναι, Σιγύνναι | the Sigynnae, a people beyond the Danube
+Ἄμφισσα | Amphissa, a town of the Ozolian Locrians
+Ἀπολλωνιῆται, Ἀπολλωνιάτης | from Apollonia, a name of several Greek cities
+Ἀσιναῖος | from Asine, a town in the Peloponnese
+Βοττιαιίς, Βοτταιίς | Bottiaea, a district of Macedonia
+Ἀρειανίζω, Ἀρειανιξόντων, Ἀρειομανίτης | an Arian, a follower of Arius, who taught that Christ was created
+Ἰσμαηλῖται, Ἰσμαηλιτός | the Ishmaelites, Arabs of the desert
+Καροφρυγία | the borderland of Caria and Phrygia
+Σιγγίδουνον, Σιγγιδούνος | Singidunum (Belgrade)
+Πόλλα, Αἰλία | a Roman woman's name
+Σέρρα | Serra, a man's name in Theodoret
+Καλλιρρόη, Καλλιρόη, Καλλιπόη | Callirhoe: an Ocean nymph, mother of Geryon; a spring at Athens
+Ἐρύθεια, Ἐρυθείῃ | Erythea, the island in the far west where Geryon kept his cattle
+Αἰσονίδης | the son of Aeson: Jason
+Γραῖαι, Γραία | the Graeae, sisters grey-haired from birth
+Πειρήνη | Pirene, the famous spring at Corinth

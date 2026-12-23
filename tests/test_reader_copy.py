@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from scriptorium.jobs.models import can_read_again
+from scriptorium.importing.tei import PARSER
 from scriptorium.texts import old_copies
 from scriptorium.ui import reader
 from tests import test_places_window
@@ -82,6 +83,10 @@ class CopyTest(unittest.TestCase):
                  "urn:cts:greekLit:john": (2, [("1.23", *para), ("", *line)], []),
                  "urn:cts:latinLit:satires": (2, [(str(n), *line) for _ in range(3) for n in range(1, 31)], []),
                  "urn:cts:latinLit:phi1348.abo022": (2, [("1.1", *para)], []),      # (Domitian: no sign of it in the copy)
+                 "urn:cts:latinLit:phi0474.phi013": (3, [("1.3", "p", "maximus, Ti. Titum Gracchum")], []),
+                 "urn:cts:latinLit:phi0588.abo001": (3, [("4", "p", "ferretur, GaiumC. Flaminium")], []),
+                 "urn:cts:latinLit:phi0588.abo002": (3, [("1", "p", "Themistocles, Neocli filius")], []),
+                 "urn:cts:latinLit:phi0119.phi001": (PARSER, [("1", "l", "Si in me exerciturus es")], []),
                  "urn:cts:latinLit:good": (2, [(str(n), *line) for n in (1, 2, 2, 3)], [])}
         with self.lib.db as db:
             for urn, (parser, passages, sections) in texts.items():
@@ -93,9 +98,11 @@ class CopyTest(unittest.TestCase):
         self.assertEqual(self.lib.outdated(), {
             REPUBLIC: old_copies.LETTERS, "urn:cts:greekLit:play": old_copies.SPEECHES,
             "urn:cts:latinLit:phi1348.abo022": old_copies.PASSAGES,
+            "urn:cts:latinLit:phi0474.phi013": old_copies.TWICE, "urn:cts:latinLit:phi0588.abo001": old_copies.TWICE,
             **{f"urn:cts:{name}": old_copies.NUMBERS for name in ("latinLit:sallust", "greekLit:john", "latinLit:satires")}})
         r = self.app.open_reader("urn:cts:greekLit:play")
         self.assertIn("left out some of its speeches", r.old_lbl.cget("text"))
+        self.assertIn("has some words in it twice", self.app.open_reader("urn:cts:latinLit:phi0474.phi013").old_lbl.cget("text"))
         self.assertFalse(self.shown(self.app.open_reader("urn:cts:greekLit:new")))
 
     def test_numbers_beside_the_lines(self):

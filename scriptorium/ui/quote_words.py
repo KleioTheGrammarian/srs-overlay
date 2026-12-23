@@ -16,8 +16,9 @@ from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate
 from scriptorium.texts.quotes import Quote, by_itself, in_text
 from scriptorium.ui.forget_button import ForgetButton
+from scriptorium.ui.terms_window import ParseLine
 from scriptorium.ui.text_words import TextWords
-from scriptorium.ui.theme import F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton, Flow
+from scriptorium.ui.theme import F_SMALL, F_UI, SURFACE, TEXT, TEXT_DIM, FlatButton, Flow
 from scriptorium.ui.word_panel import WordPanel
 
 if TYPE_CHECKING:
@@ -191,7 +192,8 @@ class QuotePanel(WordPanel):
             lbl.bind("<Configure>", lambda e: lbl.config(wraplength=max(100, e.width - 4)))
             return lbl
 
-        self.w_parse = line(fg=MUTED, font=F_SMALL)
+        self.w_parse = ParseLine(self.app, head, self.lang, F_SMALL)
+        self.w_parse.pack(fill="x", padx=(2, 0))
         self.w_gloss = line(fg=TEXT, font=F_UI)
         row = self.buttons = Flow(head, gap=int(4 * s))
         row.pack(fill="x", pady=(int(4 * s), 0))

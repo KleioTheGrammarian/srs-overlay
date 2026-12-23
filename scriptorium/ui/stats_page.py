@@ -6,11 +6,13 @@ import tkinter as tk
 from datetime import datetime
 from typing import TYPE_CHECKING
 
+from scriptorium.core.catch_up import PACES
 from scriptorium.core.scheduler import DAY, RATING_LABELS, band_name
 from scriptorium.core.store import pretty_deck
+from scriptorium.ui.catch_up_dialog import CatchUpDialog
 from scriptorium.ui.charts import BarChart
 from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, SURFACE, TEXT,
-                                  ui_semibold)
+                                  FlatButton, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -43,9 +45,13 @@ class StatsPage:
             val.pack(fill="x")
             lbl = tk.Label(t, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
             lbl.pack(fill="x")
+            lbl.bind("<Configure>", lambda e: e.widget.config(wraplength=max(60, e.width - 4)))
             self.tiles[key] = (val, lbl)
 
         self.forecast = self._panel(f, 2, 0, "Due in the next 14 days")
+        self.spread_btn = FlatButton(self.forecast.head, "Spread them out…",
+                                     lambda: CatchUpDialog(self.app, f.winfo_toplevel()), kind="ghost", font=F_SMALL,
+                                     padx=int(6 * s), pady=0)
         self.ratings = self._panel(f, 2, 1, "How you rated cards, last 30 days")
         self.per_day = self._panel(f, 3, 0, "Reviews per day, last 30 days", span=2)
 
@@ -54,8 +60,11 @@ class StatsPage:
         p = tk.Frame(parent, bg=SURFACE, padx=int(14 * s), pady=int(10 * s))
         p.grid(row=row, column=col, columnspan=span, sticky="nsew",
                padx=(0 if col == 0 else int(10 * s), 0), pady=(0, int(12 * s)))
-        tk.Label(p, text=title, bg=SURFACE, fg=TEXT, font=F_LABEL, anchor="w").pack(fill="x")
+        head = tk.Frame(p, bg=SURFACE)
+        head.pack(fill="x")
+        tk.Label(head, text=title, bg=SURFACE, fg=TEXT, font=F_LABEL, anchor="w").pack(side="left")
         chart = BarChart(p, s, height=170)
+        chart.head = head               # (a button can go beside the title)
         chart.pack(fill="both", expand=True, pady=(int(6 * s), 0))
         return chart
 
@@ -66,18 +75,18 @@ class StatsPage:
         self.scope.config(text=pretty_deck(deck) if deck else "All cards")
         recall = "—" if st["recall"] is None else f"{st['recall'] * 100:.0f}%"
         values = {
-            "due": (st["due"], f"for today · {st['review_due']} due + "
-                               f"{st['due'] - st['review_due']} new"),
+            "due": (st["due"], f"for today · {st['review_due']} due + {st['due'] - st['review_due']} new"
+                               + (f" · {st['held_back']} can wait" if st["held_back"] else "")),
             "today": (st["reviewed_today"], "reviewed today"),
             "streak": (st["streak"], "day streak"),
-            "recall": (recall, f"remembered when due, 30 days · aiming for {st['retention'] * 100:.0f}%"),
+            "recall": (recall, f"remembered in 30 days · aim: {st['retention'] * 100:.0f}%"),
             "cards": (st["total"], f"cards · {st['new']} new · {st['learning']} learning · "
                                    f"{st['review']} review"),
         }
         for key, (v, label) in values.items():
             val, lbl = self.tiles[key]
             val.config(text=str(v))
-            lbl.config(text=label, wraplength=max(100, lbl.winfo_width() - 4))
+            lbl.config(text=label)
 
         start = st["today_start"]
         fc = []
@@ -88,6 +97,10 @@ class StatsPage:
                        f"{'Today (incl. overdue)' if i == 0 else d.strftime('%a %d %b')}: "
                        f"{n} card{'s' if n != 1 else ''}"))
         self.forecast.set_data(fc)
+        if self.app.store.waiting(now) > min(PACES):
+            self.spread_btn.pack(side="right")
+        else:
+            self.spread_btn.pack_forget()
 
         total = sum(st["ratings"].values()) or 1
         self.ratings.set_data([

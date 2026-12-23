@@ -47,6 +47,10 @@ class FakeMenu:
     def add_separator(self):
         pass
 
+    def click(self, label):
+        """Choose one of its lines."""
+        self.items[label]()
+
     def tk_popup(self, *_):
         self.shown = True
 
@@ -286,6 +290,13 @@ class LibraryPageTest(unittest.TestCase):
         self.lib.reload()
         self.page.refresh()
         self.assertFalse(self.page.banner.winfo_manager())
+        for wrong, why in (({GAUL: "twice"}, "Scriptorium imported, to take out words that are there twice."),
+                           ({GAUL: "twice", APOLOGY: "numbers"}, "imported, to get back missing line and section numbers, "
+                                                                 "and to take out words that are there twice.")):
+            self.lib._outdated = wrong
+            self.page.refresh()
+            self.settle()
+            self.assertIn(why, self.page.banner_lbl.cget("text"))
 
     def wide(self, list_width: int) -> list[str]:
         """Make the window so wide that the list is this wide; the columns it shows then, all inside it."""

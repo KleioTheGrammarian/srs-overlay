@@ -94,7 +94,7 @@ texts, call `app.changed()`, which redraws what's showing.
   without it).
 - **Reader**: `reader.py`, with `word_panel.py` (the side panel), `grammar_tab.py`, `line_box.py` (the box
   that goes to a line, and the tick that shows only that; `texts/numbering.py` lists a text's numbers and finds the one that's typed),
-  `scansion_strips.py` and `reader_dialogs.py`. What's known of a word, and what can be done with one, is in
+  `find_bar.py` (Ctrl+F; the finding is in `texts/find_in_text.py`), `scansion_strips.py` and `reader_dialogs.py`. What's known of a word, and what can be done with one, is in
   `text_words.py`: the reader is a `TextWords`, and so are the words of a saved quote, which is how both have
   the same panel, menu and dialogs.
 
@@ -165,6 +165,7 @@ rest.
 |---|---|
 | when a card comes back | `core/scheduler.py` |
 | Mark as forgotten | `core/store.py: Store.forget`, and its button, `ui/forget_button.py` |
+| catching up after a break | `core/catch_up.py` (the plan), `Store.held_back` and those by it, and `ui/catch_up_dialog.py` |
 | undoing an answer | `core/store.py: Store.undo_answer`, `app.py: App.undo_answer`, `ui/overlay.py: Overlay.take_back` |
 | how many new cards a day, or in each language | `core/store.py: Store.new_limits` and `_new_room`; what a pace leads to, `core/pace.py` |
 | the words offered before reading a text | `core/vocab.py: Vocab.to_learn`, and the window, `ui/reader_dialogs.py: PreReadDialog` |
@@ -172,6 +173,10 @@ rest.
 | telling you of a new version | `jobs/updates.py`, and when it asks, `app.py: App._maybe_check_update` |
 | what counts as knowing a word | `core/vocab.py` |
 | how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
+| who a name is | the lists in `resources/names/`; which man it is in which text, `texts/names.py` |
+| the principal parts of a Greek verb | `resources/principal_parts/greek.txt`; a compound's, `texts/principal_parts.py` |
+| what a grammar term means | `lang/terms.py`, and the window, `ui/terms_window.py` |
+| saved quotes in a file | `texts/quote_export.py`: a function for each format; the editions, `texts/editions.py` |
 | τις (someone) or τίς (who?) | `lang/tis.py` |
 | a level that's wrong | `lang/grade.py`; the catalog's, `importing/levels.py` |
 | how a line scans | `lang/meter.py`, `lang/latin_meter.py` |

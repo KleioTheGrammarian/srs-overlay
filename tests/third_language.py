@@ -38,6 +38,7 @@ runic.bare = runic.match_key
 runic.sort_key = lambda text: text.lower()
 runic.tokenize = lambda text: ((m.start(), m.end(), m.group()) for m in RUNES.finditer(text))
 runic.headword_from_card = lambda front: (next(iter(RUNES.findall(front)), None), [])
+runic.name_forms, runic.spelled_out, runic.numeral = lambda name: set(), lambda form, after: "", lambda form: None
 runic.TENSES, runic.POS_NAMES, runic.CASES = latin.TENSES, {"DET": "pointer"}, ("Nom", "Acc")
 
 LANGUAGES[CODE] = Language(

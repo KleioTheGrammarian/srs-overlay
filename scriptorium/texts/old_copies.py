@@ -1,21 +1,22 @@
 """Copies of texts that an older version of the importer (importing/tei.py) got something wrong in, and that should
 be read again. Every text says which version read it (works.parser): 1.0.0's was the first; the second, up to
-Scriptorium 1.2.2, kept the sections inside paragraphs; the third, the speeches beside a song in Greek plays, and the
-numbers of what was in unusual places.
+Scriptorium 1.2.2, kept the sections inside paragraphs; the third, up to 1.4.0, the speeches beside a song in Greek plays,
+and the numbers of what was in unusual places; the fourth reads an abbreviation and what it stands for once.
 
-Most such copies show it: a Greek play, or lines without a number. LEFT_OUT has the others."""
+Most such copies show it: a Greek play, or lines without a number. LEFT_OUT and SPELLED_OUT have the others."""
 from __future__ import annotations
 
 import sqlite3
 
 from scriptorium.lang.languages import lang_of_urn
 
-PARSER = 3                      # copies read by this one are right
+PARSER = 4                      # copies read by this one are right
 # what can be wrong with one
 LETTERS = "letters"             # only the first section letter of each paragraph is there (Plato's 173b–d aren't)
 SPEECHES = "speeches"           # some of a play's speeches aren't there
 PASSAGES = "passages"           # some paragraphs or lines aren't there
 NUMBERS = "numbers"             # some line or section numbers aren't there
+TWICE = "twice"                 # some words are there twice: "L. Lucio Sulla", "exercituru's exerciturus es"
 
 # works that the second version left some passages or numbers out of without its showing in the copy. They were found
 # by reading the whole catalog with both versions
@@ -35,6 +36,14 @@ LEFT_OUT = frozenset("""
     tlg2768.tlg001 tlg2959.tlg001 tlg4003.tlg001 tlg4024.tlg001 tlg4102.tlg006 tlg4102.tlg046 tlg5026.tlg001
     tlg5031.tlg001 tlg5034.tlg001b tlg5034.tlg001c tlg5034.tlg001d tlg5037.tlg004 tlg7000.tlg001""".split())
 
+# works with abbreviations spelled out, which the third version read as well as the abbreviation. They were found by reading
+# 834 texts with both versions; Nepos's lives, where they're one word (GaiumC.), show it
+SPELLED_OUT = frozenset("""
+    phi0119.phi001 phi0119.phi002 phi0119.phi003 phi0119.phi004 phi0119.phi005 phi0119.phi007 phi0119.phi008
+    phi0119.phi009 phi0119.phi010 phi0119.phi012 phi0119.phi013 phi0119.phi014 phi0119.phi015 phi0119.phi017
+    phi0119.phi018 phi0119.phi019 phi0119.phi020 phi0474.phi002 phi0474.phi013 phi0474.phi024 phi0474.phi031
+    phi1348.abo012 phi1348.abo016 phi1348.abo022""".split())
+
 
 def old_copies(db: sqlite3.Connection) -> dict[str, str]:
     """{urn: what's wrong} for the texts of library.db that should be read again."""
@@ -45,7 +54,7 @@ def old_copies(db: sqlite3.Connection) -> dict[str, str]:
                 EXISTS (SELECT 1 FROM sections s WHERE s.urn = w.urn AND s.n NOT GLOB '*[^0-9]*'),
                 COUNT(CASE WHEN p.kind = 'l' THEN NULLIF(p.cite, '') END)
                     - COUNT(DISTINCT CASE WHEN p.kind = 'l' THEN NULLIF(p.cite, '') END)
-            FROM works w JOIN passages p ON p.urn = w.urn WHERE COALESCE(w.parser, 0) < ? GROUP BY w.urn""", (PARSER,)):
+            FROM works w JOIN passages p ON p.urn = w.urn WHERE COALESCE(w.parser, 0) < 3 GROUP BY w.urn"""):
         if speakers and lines and lang_of_urn(urn) == "grc":
             out[urn] = SPEECHES
         elif letters and parser < 2:
@@ -54,4 +63,10 @@ def old_copies(db: sqlite3.Connection) -> dict[str, str]:
             out[urn] = NUMBERS
         elif urn.split(":")[-1] in LEFT_OUT:
             out[urn] = PASSAGES
+    for urn, joined in db.execute("""
+            SELECT urn, urn LIKE '%:phi0588.%' AND EXISTS (SELECT 1 FROM passages p WHERE p.urn = w.urn
+                AND (p.text GLOB '*[a-z][A-Z].*' OR p.text GLOB '*[a-z][A-Z][a-z].*'))
+            FROM works w WHERE COALESCE(parser, 0) < 4"""):
+        if joined or urn.split(":")[-1] in SPELLED_OUT:
+            out.setdefault(urn, TWICE)
     return out

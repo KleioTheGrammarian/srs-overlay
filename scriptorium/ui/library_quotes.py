@@ -18,6 +18,7 @@ from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import ShelfList, panel_width
 from scriptorium.ui.platform import CTRL, bind_right_click
+from scriptorium.ui.quote_export_dialog import QuoteExportDialog
 from scriptorium.ui.quote_words import QuoteWords
 from scriptorium.ui.text_words import word_at
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SELECT_BG, SURFACE,
@@ -356,6 +357,7 @@ class QuotesTab:
             c.pack(side="left", padx=(0, 2))
             self.lang_chips[key] = c
         FlatButton(bar, "New category…", lambda: self.list.categories.new_category(), kind="ghost").pack(side="right")
+        self.export_btn = FlatButton(bar, "Export…", lambda: QuoteExportDialog(self), kind="ghost")
         self.order_btn = FlatButton(bar, "Back to your order", lambda: self.list.your_order(), kind="ghost")
         hint = tk.Label(f, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left", text=(
             "To save a quote, drag over it in the reader, right-click it and choose Save quote. Put quotes and "
@@ -485,6 +487,7 @@ class QuotesTab:
         for k, c in self.lang_chips.items():
             c.set(k == self.lang)
         self._choices(quotes)
+        self.export_btn.pack(side="right") if quotes else self.export_btn.pack_forget()
         left = narrow(quotes, self.search_text(), self.lang, self.author, self.urn,
                       KINDS[self.kind_box.get()], since(WHENS[self.when_box.get()]))
         self.shown = {q.item: q for q in left}

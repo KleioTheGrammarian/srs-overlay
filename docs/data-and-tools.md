@@ -153,6 +153,12 @@ those.
   that came out right. `maintenance/translation_numbers.py` has those that number the text otherwise, above all the
   Old Testament. The translations themselves are Perseus's and First1KGreek's, and are downloaded when they're
   opened (`importing/translation_tei.py`).
+- **Who people are**, `resources/names`: a list for each language, written by hand. Its
+  [README](../resources/names/README.md) has the format.
+- **Principal parts**, `resources/principal_parts`: the commonest Greek verbs', written by hand and checked against Smyth's
+  list of verbs and Morpheus's forms. A compound's are made from its simple verb's (`texts/principal_parts.py`).
+- **The printed editions**, `resources/editions`: which book each text was made from, for exported quotes.
+  `python -m maintenance.list_editions <folders of the collections' files>` reads them from the files' headers.
 - `python -m maintenance.convert_vocab_lists <folder of .txt lists> <output folder> "Deck name"` turns
   textbook-style `word : meaning` lists into card files the same way, one deck per list.
 - `python -m maintenance.voice_script` and `python -m maintenance.voice_cut` are for

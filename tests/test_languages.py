@@ -75,7 +75,7 @@ class TablesTest(unittest.TestCase):
     def test_every_language_module_has_the_same_functions(self):
         for l in LANGUAGES.values():
             for name in ("LETTER", "WORD_RE", "match_key", "bare", "sort_key", "tokenize", "headword_from_card",
-                         "TENSES", "POS_NAMES", "CASES"):
+                         "TENSES", "POS_NAMES", "CASES", "name_forms", "spelled_out", "numeral"):
                 self.assertTrue(hasattr(l.text, name), f"{l.text.__name__} has no {name}")
 
     def test_every_case_has_a_name_a_colour_and_a_word_to_show_it_on(self):

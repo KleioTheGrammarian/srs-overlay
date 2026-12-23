@@ -54,6 +54,15 @@ CREDITS = [
          "Open Greek and Latin", "CC BY-SA 4.0", "",
          "Which texts have an English translation, whose it is, and which of its numbers are the original's "
          "(translations\\translations.json)."),
+        ("Who people and places are", "The Scriptorium authors", "CC BY-SA 4.0", "",
+         "What the reader says about a name: about 5,000 names in Greek and Latin texts, written for Scriptorium "
+         "(names\\greek.txt and latin.txt)."),
+        ("Principal parts of Greek verbs", "The Scriptorium authors, checked against the list of verbs in Smyth's Greek "
+         "Grammar and Morpheus", "CC BY-SA 4.0", "",
+         "What a new card for a Greek verb shows: λαμβάνω, λήψομαι, ἔλαβον, … (principal_parts\\greek.txt)."),
+        ("Printed editions", "The headers of the Perseus Digital Library's and the First Thousand Years of Greek's files",
+         "CC BY-SA 4.0", "",
+         "Which printed book a text was made from, for saved quotes exported to a paper (editions\\printed.tsv)."),
         ("Greek keyboard cheatsheet", "The Scriptorium authors, from Windows' own Greek Polytonic keyboard, the "
          "GreekKeys Unicode User's Guide (Society for Classical Studies), Unicode CLDR's keyboard data and "
          "xkeyboard-config's gr(polytonic) with X11's Compose tables", "Part of Scriptorium (GPL); CLDR's data: "

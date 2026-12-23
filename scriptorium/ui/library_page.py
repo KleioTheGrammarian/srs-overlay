@@ -313,10 +313,11 @@ class LibraryPage:
             elif again and not busy:
                 n = len(again)
                 wrong = {outdated[u] for u in again}
-                *some, last = [GOT_BACK[x] for x in GOT_BACK if x in wrong]
-                why = ", ".join(some) + " and " * bool(some) + last
+                *some, last = [GOT_BACK[x] for x in GOT_BACK if x in wrong] or [""]
+                why = ["to get back " + ", ".join(some) + " and " * bool(some) + last] if last else []
+                why += ["to take out words that are there twice"] if old_copies.TWICE in wrong else []
                 self.banner_lbl.config(text=f"Re-read {n} text{'s' if n != 1 else ''} that an older version of "
-                                            f"Scriptorium imported, to get back {why}.")
+                                            f"Scriptorium imported, {', and '.join(why)}.")
                 self.banner_btn.config(text="Re-read")
                 self.banner_btn.command = lambda: self.open_import(urns=again)
                 self.banner.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 10))

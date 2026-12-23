@@ -179,3 +179,44 @@ TENSES = {("Past", "Imp"): "imperfect", ("Past", "Perf"): "aorist", ("Past", Non
           ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect"}
 POS_NAMES: dict[str, str] = {}          # parts of speech it calls something else than parses.POS_LABELS
 CASES = ("Nom", "Gen", "Dat", "Acc", "Voc")     # in the order a grammar lists them
+
+
+# ---------------------------------------------------------------- names (texts/names.py)
+
+# how a name can end in its other cases and dialects, by how it ends in the nominative, without marks
+_NAME_ENDINGS = [
+    ("ευσ", "εωσ ει εα ευ εισ εων ευσι ευσιν εασ ησ ηοσ ηι ηα ηεσ ηων ηασ εοσ εεσ"),
+    ("ουσ", "ου ουν ουντοσ ουντι ουντα οδοσ οδι οδα"),
+    ("οσ", "ου οιο ω ον ε οι ων οισ οισι οισιν ουσ"), ("ον", "ου ω α ων οισ"),
+    ("ησ", "ου η ην αο εω εα εη ει ουσ εοσ εωσ ητοσ ητι ητα ηοσ ηι ηα αι ων αισ ασ ηισι ησι εων εουσ"),
+    ("ασ", "ου α αν αο αντοσ αντι αντα αδοσ αδι αδα αδεσ αδων αδασ εω αι ων αισ"),
+    ("ισ", "ι ιν ιοσ ιδοσ ιδι ιδα ιδεσ ιδων ιδασ εωσ ει ιεσ ιασ ιων ιτοσ ιτι ιτα ινοσ ινι ινα"),
+    ("υσ", "υοσ υι υν υεσ υων"), ("αι", "ων αισ ασ αων ησι"), ("οι", "ων οισ ουσ οισι οισιν"),
+    ("εσ", "ων ασ σι"), ("αν", "ανοσ ανι ανα ανεσ ανων"),
+    ("ων", "ωνοσ ωνι ωνα ωνεσ ωνων ωνασ ονοσ ονι ονα οντοσ οντι οντα ωντοσ ωντι ωντα ωσ ω ον"),
+    ("ωρ", "οροσ ορι ορα ορ"), ("ηρ", "ηροσ ηρι ηρα εροσ ερι ερα ροσ ρι ρα ερ"),
+    ("ξ", "κοσ κι κα κεσ κων κασ ξι ξιν γοσ γι γα γεσ γων γασ χοσ χι χα χεσ χων χασ κτοσ κτι κτα"),
+    ("ψ", "ποσ πι πα πεσ πων πασ βοσ βι βα"), ("α", "ασ αν ησ η ην αι ων αισ"), ("η", "ησ ην ηι"), ("ω", "ουσ οι ω οα"),
+]
+_OF_A_PLACE = ("ιοσ", "ικοσ", "ανοσ", "ηνοσ", "ινοσ")          # an adjective, so feminine too
+
+
+def name_forms(name: str) -> set[str]:
+    """How a name can look in its other cases, or cut short before a vowel (Ἀντίλοχʼ), without marks: Ξενοφῶν →
+    {ξενοφωντοσ, ξενοφωντι, …}. By its ending alone, so some of them don't exist."""
+    b = bare(name)
+    end, others = next((x for x in _NAME_ENDINGS if b.endswith(x[0])), ("", ""))
+    stem = b[:len(b) - len(end)]
+    forms = [stem + o for o in others.split() + ("α ασ αν η ησ ην αι αισ".split() if b.endswith(_OF_A_PLACE) else [])]
+    short = [f[:-1] for f in forms if f[-1] in "αε"] + [stem]
+    return {*forms, *(f for f in short if len(f) > 3)} if end else set()
+
+
+def spelled_out(form: str, after: str) -> str:
+    """The name an abbreviation in a text stands for, by what comes after it. Greek texts have none."""
+    return ""
+
+
+def numeral(form: str) -> int | None:
+    """The number a word is, written in letters. (Greek's have a mark, ιβʹ, and texts hardly any.)"""
+    return None

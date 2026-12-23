@@ -14,6 +14,7 @@ from scriptorium.core.scheduler import format_gap
 from scriptorium.core.store import deck_order, pretty_deck, short_deck
 from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui.cards_page import CardsPage
+from scriptorium.ui.catch_up_dialog import CatchUpButton
 from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, style_window, within_screen
 from scriptorium.ui.dictionary_page import DictionaryPage
 from scriptorium.ui.grammar_page import GrammarPage
@@ -105,6 +106,7 @@ class Manager:
         self.seen_btn = FlatButton(rv, "Review seen cards", lambda: self.app.review_seen(deck=self.deck),
                                    font=F_SMALL, pady=int(4 * s))
         self.seen_btn.pack(fill="x", pady=(int(6 * s), 0))
+        self.catch_up_btn = CatchUpButton(self.app, rv, fill="x", pady=(int(6 * s), 0))
 
         nav = tk.Frame(sb, bg=SIDEBAR)
         nav.grid(row=2, column=0, sticky="ew")
@@ -480,6 +482,7 @@ class Manager:
         self.review_btn.config(text=f"Review now  ·  {due} for today" if due else "Review now")
         seen = self.app.store.seen_due_count(time.time(), self.deck or None)
         self.seen_btn.config(text=f"Review seen cards  ·  {seen} due" if seen else "Practise seen cards")
+        self.catch_up_btn.refresh()
         self.refresh_tree()
         self.refresh_pause()
         self.refresh_page()

@@ -209,6 +209,8 @@ def apply_ttk_style(root: tk.Tk, scale: float) -> None:
             ("Checkbutton.label", {"sticky": "nswe"})]})]})])
     st.configure("TCheckbutton", background=BG, foreground=TEXT)
     st.map("TCheckbutton", background=[("active", BG)], foreground=[("disabled", OFF_FG)])
+    st.configure("Surface.TCheckbutton", background=SURFACE)            # one on a bar or a panel
+    st.map("Surface.TCheckbutton", background=[("active", SURFACE)], foreground=[("disabled", OFF_FG)])
     st.configure("Vertical.TScrollbar", background=SURFACE_HI, troughcolor=SURFACE,
                  bordercolor=SURFACE, arrowcolor=MUTED, lightcolor=SURFACE_HI,
                  darkcolor=SURFACE_HI, gripcount=0)

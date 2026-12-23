@@ -21,6 +21,8 @@ Write a module for its alphabet, next to `greek.py` and `latin.py`, with the sam
 | `tokenize(text)` | a text's words, with where each starts and ends |
 | `headword_from_card(front)` | the headword on the front of a card |
 | `TENSES`, `POS_NAMES` | what a parse calls things |
+| `name_forms(name)` | how a name can look in its other cases, for the list of names (none: `set()`) |
+| `spelled_out(form, after)`, `numeral(form)` | the first name an abbreviation stands for, and the number a word is, as Latin's *M.* and *XV* (none: `""` and `None`) |
 | `CASES` | its cases, in order; a new one also needs a name in `lang/parses.py` and a colour in `core/vocab.py` |
 
 Then add a `Language` to `lang/languages.py`. That's where every plain fact about it is: its code, its names, its texts'
@@ -58,6 +60,9 @@ A table takes either a value or a class, with Greek's and Latin's next to it to 
 
 It also needs a tool that builds its dictionaries, like `tools/build_lexicon.py`, listed in
 `tools/__init__.py`. Say who made everything, and under which license, in `credits.py`.
+
+Who the people and places in its texts are can be written in `resources/names/`, in a file with the language's name
+(`greek.txt`). Without one, only the dictionaries are asked.
 
 ## 3. What the tests can't tell you
 
