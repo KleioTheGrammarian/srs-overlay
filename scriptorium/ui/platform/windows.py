@@ -194,7 +194,18 @@ def read_every_typed_letter() -> None:
                                                 kernel32.GetCurrentThreadId())
 
 
-def prepare(root, icon_path: str) -> None:
+def prefers_light() -> bool:
+    """Whether Windows shows apps light (Settings → Personalisation → Colours). Dark if it doesn't say."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] == 1
+    except OSError:
+        return False
+
+
+def prepare(root, icon_path: str, light: bool = False) -> None:
     """Once the app's Tk is made: polytonic Greek letters reach it intact (see above), and its windows get the
     app's icon."""
     read_every_typed_letter()
@@ -205,7 +216,10 @@ def single_instance(name: str) -> bool:
     """True if no other copy is running. Keeps the mutex for the process' life."""
     global _mutex
     _mutex = kernel32.CreateMutexW(None, False, f"Local\\{name}.SingleInstance")
-    return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
+    if ctypes.get_last_error() != ERROR_ALREADY_EXISTS:
+        return True
+    kernel32.CloseHandle(_mutex)        # (keeping it would keep the other copy's place after it has gone)
+    return False
 
 
 def show_running(what: str = "show") -> bool:
@@ -278,13 +292,13 @@ def rounded_corners(hwnd: int, border_rgb: tuple[int, int, int] | None = None) -
         dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 34, ctypes.byref(color), 4)
 
 
-def dark_title_bar(win) -> None:
-    """Give a Tk window a dark title bar, on a Windows that can."""
+def title_bar(win, light: bool = False) -> None:
+    """Give a Tk window a dark title bar, or a light one, on a Windows that can."""
     if not dwmapi:
         return
     hwnd = handle(win)
-    on = ctypes.c_int(1)
-    dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 20, ctypes.byref(on), 4)
+    dark = ctypes.c_int(not light)
+    dwmapi.DwmSetWindowAttribute(wt.HWND(hwnd), 20, ctypes.byref(dark), 4)
     user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER
                         | SWP_NOACTIVATE | SWP_FRAMECHANGED)
 

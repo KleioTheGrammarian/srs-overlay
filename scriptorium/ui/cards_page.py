@@ -12,9 +12,9 @@ from scriptorium.core.store import pretty_deck, short_deck
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.platform import CTRL, bind_shortcut
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, OFF_FG, ON_COLOR, RATING_COLORS,
-                                  SURFACE, SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, entry, placeholder, text_box,
-                                  typed, ui_font, ui_semibold)
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, HOVER, MUTED, OFF_FG, ON_COLOR,
+                                  RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, WARN, Chip, FitLabel, FlatButton,
+                                  entry, placeholder, text_box, typed, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -50,7 +50,7 @@ class CardsPage:
         head.grid(row=0, column=0, columnspan=2, sticky="ew")
         self.title = tk.Label(head, bg=BG, fg=TEXT, font=F_TITLE, anchor="w")
         self.title.pack(side="left")
-        self.sub = tk.Label(head, bg=BG, fg=MUTED, font=F_UI)
+        self.sub = FitLabel(head, bg=BG, fg=MUTED, font=F_UI)
         self.sub.pack(side="left", padx=(14, 0), pady=(6, 0))
         FlatButton(head, "Add card", lambda: self.app.open_card_dialog(deck=self.mgr.deck),
                    kind="primary").pack(side="right")
@@ -75,7 +75,7 @@ class CardsPage:
             c.pack(side="left", padx=(0, 2))
             self.chips[key] = c
         self.chips["all"].set(True)
-        self.count = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
+        self.count = FitLabel(bar, bg=BG, fg=MUTED, font=F_SMALL)
         self.count.pack(side="right")
 
         table = tk.Frame(f, bg=SURFACE)
@@ -91,7 +91,7 @@ class CardsPage:
             self.tree.heading(key, text=title, anchor="w", command=lambda k=key: self.sort_by(k))
             self.tree.column(key, width=int(width * s), minwidth=int(40 * s), anchor="w",
                              stretch=stretch)
-        self.tree.tag_configure("struggling", foreground="#F2A33C")
+        self.tree.tag_configure("struggling", foreground=RATING_COLORS[4])
         self.tree.tag_configure("off", foreground=OFF_FG)
         self.tree.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
@@ -100,12 +100,27 @@ class CardsPage:
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.load_editor())
         self.tree.bind("<Delete>", lambda e: self.delete())
         self.tree.bind("<Button-1>", self._click)
+        self.tree.bind("<Configure>", lambda e: self._fit_columns(e.width))
         self.tree.bind("<space>", lambda e: (self.toggle_selected(), "break")[1])
         self.empty = tk.Label(table, bg=SURFACE, fg=MUTED, font=ui_font(10, "italic"))
 
         self.editor = Editor(self, f)
         self.editor.frame.grid(row=2, column=1, sticky="nsew", padx=(int(14 * s), 0))
         self._sort_headings()
+
+    def _fit_columns(self, width: int):
+        """Show as many columns as there's room for beside the front and the back, which share what's left."""
+        room, shown = width - self.tree.column("#0", "width") - 2 * int(200 * self.s), ["front", "back"]
+        for key, _, w, _ in COLUMNS[len(shown):]:
+            room -= int(w * self.s)
+            if room < 0:
+                break
+            shown.append(key)
+        if self.tree["displaycolumns"] != tuple(shown):
+            self.tree.configure(displaycolumns=shown)
+        rest = width - sum(self.tree.column(key, "width") for key in ("#0", *shown[2:]))
+        for key in shown[:2]:
+            self.tree.column(key, width=max(int(40 * self.s), rest // 2))
 
     def focus_search(self):
         """Show this page with the cursor in its search box (Ctrl+F)."""
@@ -156,7 +171,7 @@ class CardsPage:
         bits = [f"{st['total']} cards", f"{st['review_due']} due", f"{st['new']} not started"]
         if paused:
             bits.append("turned off")
-        self.sub.config(text="  ·  ".join(bits))
+        self.sub.say(*("  ·  ".join(bits[:n]) for n in range(len(bits), 0, -1)))
         if self.app.last_answer():
             self.undo_btn.pack(side="right", padx=(0, 4), after=self.import_btn)
         else:
@@ -188,7 +203,7 @@ class CardsPage:
         if keep:
             self.tree.selection_set(keep)
         self.tree.yview_moveto(yview)
-        self.count.config(text=f"Showing {len(cards)}")
+        self.count.say(f"Showing {len(cards)}", str(len(cards)))
         if cards:
             self.empty.place_forget()
         else:
@@ -226,7 +241,8 @@ class CardsPage:
             paused = store.paused()
             blocked = sorted({c.deck for c in map(store.get, ids) if c and c.deck in paused})
             if blocked:
-                self.count.config(text=f"{short_deck(blocked[0])} is turned off: tick it in the deck list")
+                self.count.say(f"{short_deck(blocked[0])} is turned off: tick it in the deck list",
+                               "Its deck is turned off")
                 return
         store.set_off(ids, off)
         self.app.changed()
@@ -312,21 +328,26 @@ class Editor:
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
         bind_shortcut(self.deck, "<Control-s>", lambda e: (self.save(), "break")[1])
 
-        self.info = tk.Frame(one, bg=SURFACE)
-        self.info.grid(row=12, column=0, sticky="ew", pady=(14, 0))
-        tk.Label(one, text="HISTORY", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD).grid(
-            row=13, column=0, sticky="w", pady=(14, 4))
-        self.hist = tk.Frame(one, bg=SURFACE)
-        self.hist.grid(row=14, column=0, sticky="ew")
-        acts = tk.Frame(one, bg=SURFACE)
-        acts.grid(row=15, column=0, sticky="ew", pady=(14, 0))
+        # in a short window this is what's cut off first; then the boxes for the two sides are lower
+        rest = tk.Frame(one, bg=SURFACE)
+        rest.grid(row=12, column=0, sticky="new")
+        rest.columnconfigure(0, weight=1)
+        one.rowconfigure(12, weight=1000)
+        one.rowconfigure((6, 10), weight=1, minsize=int(50 * s))
+        self.info = tk.Frame(rest, bg=SURFACE)
+        self.info.grid(row=0, column=0, sticky="ew", pady=(14, 0))
+        tk.Label(rest, text="HISTORY", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD).grid(
+            row=1, column=0, sticky="w", pady=(14, 4))
+        self.hist = tk.Frame(rest, bg=SURFACE)
+        self.hist.grid(row=2, column=0, sticky="ew")
+        acts = self.acts = tk.Frame(f, bg=SURFACE)          # at the bottom, whatever the rest leaves room for
         FlatButton(acts, "Reset progress", lambda: self.reset(), kind="ghost", font=F_SMALL,
                    padx=8, pady=3).pack(side="left")
         FlatButton(acts, "Delete", lambda: self.page.delete(), kind="ghost", font=F_SMALL,
                    padx=8, pady=3).pack(side="right")
         # forgotten, found out while reading say: back to the pop-ups (forget_button.py), and what that did
         self.forget = ForgetButton(self.app, acts, self._forgot, font=F_SMALL, padx=8, pady=3)
-        self.forget_note = tk.Label(one, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
+        self.forget_note = tk.Label(f, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
                                     wraplength=int(290 * s))
         self.note_for = None            # the card forget_note is about
 
@@ -353,6 +374,11 @@ class Editor:
     def _show(self, which):
         for w in (self.empty, self.one, self.many):
             w.grid_forget()
+        if which is self.one:
+            self.acts.grid(row=1, column=0, sticky="ew", pady=(14, 0))
+        else:
+            self.acts.grid_forget()
+            self.forget_note.grid_forget()
         if which is self.empty:
             which.grid(row=0, column=0)
         else:
@@ -425,7 +451,7 @@ class Editor:
         card = self.app.store.get(self.forget.ids[0])
         self.note_for = card.id if card else None
         self.forget_note.config(text=text)
-        self.forget_note.grid(row=16, column=0, sticky="ew", pady=(8, 0))
+        self.forget_note.grid(row=2, column=0, sticky="ew", pady=(8, 0))
         if card:
             self._info(card)
 
@@ -440,7 +466,7 @@ class Editor:
             why = "" if unit else "This card isn't one Greek or Latin word, so there's nothing to look for."
         self.find_unit, self.find_why = unit, why
         b = self.find_btn
-        b._bg, b._hover = (SURFACE_HI, "#3B3C47") if unit else (SURFACE, SURFACE)
+        b._bg, b._hover = (SURFACE_HI, HOVER) if unit else (SURFACE, SURFACE)
         b.config(bg=b._bg, fg=TEXT if unit else MUTED, cursor="hand2" if unit else "arrow")
         if unit:
             self.find_note.pack_forget()
@@ -510,7 +536,7 @@ class Editor:
         pics, imgs = self.pictures(), self.own_images()
         if any(not text and pics[side] is None and imgs[side] is None
                for side, text in (("front", front), ("back", back))):
-            self.status.config(text="Each side needs text or a picture", fg="#EE7D45")
+            self.status.config(text="Each side needs text or a picture", fg=WARN)
             return
         self.app.store.update_text(self.loaded[0], front, back, deck)
         self.app.store.set_card_pictures(self.loaded[0], pics)

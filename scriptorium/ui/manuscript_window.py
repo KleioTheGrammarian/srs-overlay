@@ -25,12 +25,14 @@ import tkinter as tk
 import webbrowser
 from tkinter import ttk
 
+from scriptorium.core.look import pick
 from scriptorium.manuscripts import catalogue as manuscripts, iiif
 from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, style_window
 from scriptorium.ui.manuscript_cut import CutTool
 from scriptorium.ui.platform import bind_shortcut, notches
-from scriptorium.ui.theme import ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FitLabel,
+                                  FlatButton, room_taken)
 from scriptorium.version import VERSION
 
 try:
@@ -45,7 +47,7 @@ USER_AGENT = f"Scriptorium/{VERSION}"
 FORMAT = "jpg" if Image else "png"
 ZOOM_STEP = 1.25
 COVERS = {"full": "Full", "partial": "Partial", "fragments": "Fragments"}
-PAPER = "#121317"               # behind the pictures
+PAPER = pick("#121317", "#E6E3DA")  # behind the pictures
 
 
 def fetcher(app) -> iiif.Fetcher:
@@ -227,7 +229,7 @@ class ManuscriptWindow:
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.columnconfigure(0, weight=1)
         top.rowconfigure(2, weight=1)
-        top.minsize(int(420 * s), int(480 * s))
+        top.minsize(int(450 * s), int(480 * s))
         self._build()
         self._place(near)
         style_window(top)
@@ -264,7 +266,7 @@ class ManuscriptWindow:
         c.bind("<Double-Button-1>", self._double)
         c.bind("<MouseWheel>", lambda e: self.zoom_by(ZOOM_STEP ** notches(e), (e.x, e.y)))
 
-        nav = tk.Frame(top, bg=BG, padx=int(16 * s), pady=int(8 * s))
+        nav = self.nav = tk.Frame(top, bg=BG, padx=int(16 * s), pady=int(8 * s))
         nav.grid(row=3, column=0, sticky="ew")
         FlatButton(nav, "◀", lambda: self.go(self.page_i - 1), padx=10, pady=3).pack(side="left")
         self.page_box = ttk.Combobox(nav, state="readonly", width=16, font=F_UI)
@@ -272,7 +274,7 @@ class ManuscriptWindow:
         self.page_box.bind("<<ComboboxSelected>>", lambda e: (self.go(self.page_box.current()),
                                                               self.canvas.focus_set()))
         FlatButton(nav, "▶", lambda: self.go(self.page_i + 1), padx=10, pady=3).pack(side="left")
-        self.page_lbl = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL)
+        self.page_lbl = FitLabel(nav, bg=BG, fg=MUTED, font=F_SMALL)
         self.page_lbl.pack(side="left", padx=(8, 0))
         FlatButton(nav, "Fit", self.fit, kind="ghost", font=F_SMALL, padx=8, pady=3).pack(side="right")
         FlatButton(nav, "+", lambda: self.zoom_by(ZOOM_STEP ** 2), kind="ghost", font=F_SMALL, padx=8,
@@ -284,6 +286,7 @@ class ManuscriptWindow:
         self.start_btn = FlatButton(nav, "Start of the text", self.go_start, kind="ghost", font=F_SMALL, pady=3)
         self.cut = CutTool(self, nav)
         self.cut.button.pack(side="right", padx=(0, int(10 * s)))
+        nav.bind("<Configure>", lambda e: self._fit_nav())
 
         # where the reader is, and this page's mark: a line each, always there (a line that
         # came and went would resize the picture, and fetch it again)
@@ -431,7 +434,7 @@ class ManuscriptWindow:
         self._show_place()
         self.page_box.config(values=[])
         self.page_box.set("")
-        self.page_lbl.config(text="")
+        self.page_lbl.say("")
         self.start_btn.pack_forget()
         self.credit.config(text="")
         self.licence.config(text="")
@@ -464,6 +467,7 @@ class ManuscriptWindow:
             self.home.pack(side="left", padx=(14, 0))
         if self._start() is not None:
             self.start_btn.pack(side="left", padx=(14, 0))
+        self._fit_nav()
         self._place_text()
         target = self._target()
         if not self.cut.go_saved():
@@ -638,7 +642,7 @@ class ManuscriptWindow:
             a, b = (self.manifest.find(x)[0] for x in rng)
             if a is not None and b is not None:
                 where = " · before the text" if i < a else (" · after the text" if i > b else " · the text")
-        self.page_lbl.config(text=f"page {i + 1} of {n}{where}")
+        self.page_lbl.say(f"page {i + 1} of {n}{where}", f"page {i + 1} of {n}", f"{i + 1} / {n}")
         self._clear()
         self.cut.page_changed()
         self._request()
@@ -846,6 +850,18 @@ class ManuscriptWindow:
         if self._after_view:
             self.top.after_cancel(self._after_view)
         self._after_view = self.top.after(0 if now else 200, self._request)
+
+    def _fit_nav(self):
+        """In a narrow window the row under the picture says less: which page it is, then what its buttons do."""
+        nav = self.nav
+        for less in range(3):
+            self.start_btn.config(text="Start" if less else "Start of the text")
+            self.page_box.config(width=(16, 10, 7)[less])
+            self.zoom_lbl.config(width=0 if less > 1 else 5)
+            if (sum(room_taken(w) for w in nav.pack_slaves() if w is not self.page_lbl)
+                    <= nav.winfo_width() - 2 * int(str(nav.cget("padx")))):
+                break
+        self.page_lbl.fit()
 
     def _show_zoom(self):
         self.zoom_lbl.config(text="" if self.zoom == 1.0 else f"{self.zoom * 100:.0f}%")

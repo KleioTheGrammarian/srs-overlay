@@ -365,7 +365,18 @@ def wheel_from_buttons(root) -> list[str]:
     return kept
 
 
-def prepare(root, icon_path: str) -> None:
+def prefers_light() -> bool:
+    """Whether the desktop asks apps to be light: its color-scheme, which GNOME, Cinnamon, Xfce and Budgie keep in
+    GSettings. Dark where that isn't there to ask."""
+    try:
+        said = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+                              capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return said.returncode == 0 and "dark" not in said.stdout
+
+
+def prepare(root, icon_path: str, light: bool = False) -> None:
     """Once the app's Tk is made: it draws at the size the desktop asks for (Xft.dpi; 96 dots an inch, as on
     Windows, where it doesn't say), its windows get the app's icon, and with Tk 8.6 the mouse wheel is passed on
     as Windows gives it (wheel_from_buttons())."""
@@ -539,13 +550,14 @@ def rounded_corners(hwnd, border_rgb: tuple[int, int, int] | None = None) -> Non
     """Nothing to do: X11's windows are square."""
 
 
-def dark_title_bar(win) -> None:
-    """Ask for a dark title bar (_GTK_THEME_VARIANT, which GNOME's, Xfce's and others' window managers
+def title_bar(win, light: bool = False) -> None:
+    """Ask for a dark title bar, or a light one (_GTK_THEME_VARIANT, which GNOME's, Xfce's and others' window managers
     follow)."""
     x, dpy = x11(), display()
     w = wrapper(win) if x is not None and dpy else 0
     if w:
-        x.XChangeProperty(dpy, w, atom("_GTK_THEME_VARIANT"), atom("UTF8_STRING"), 8, PROP_REPLACE, b"dark", 4)
+        x.XChangeProperty(dpy, w, atom("_GTK_THEME_VARIANT"), atom("UTF8_STRING"), 8, PROP_REPLACE,
+                          b"light" if light else b"dark", 5 if light else 4)
         x.XFlush(dpy)
 
 

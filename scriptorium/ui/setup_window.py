@@ -19,10 +19,9 @@ from scriptorium.lang.languages import LANGUAGES
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.platform import system
-from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, LINE, MUTED, TEXT, TEXT_DIM, WARN, FlatButton,
-                                  ui_semibold)
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, GOOD, LINE, MUTED, TEXT, TEXT_DIM, WARN,
+                                  FlatButton, ui_semibold)
 
-OK = "#8CC152"
 
 
 def maybe_welcome(app) -> None:
@@ -223,7 +222,7 @@ class SetupWindow:
             return
         for st, (mark, note) in self.rows.items():
             state = sp.state[st]
-            sym, color = {"waiting": ("○", MUTED), "running": ("●", ACCENT), "done": ("✓", OK),
+            sym, color = {"waiting": ("○", MUTED), "running": ("●", ACCENT), "done": ("✓", GOOD),
                           "failed": ("✕", WARN), "stopped": ("–", MUTED)}[state]
             mark.config(text=sym, fg=color)
             if state == "done":
@@ -246,8 +245,8 @@ class SetupWindow:
         if sp.ok and sp.steps and all(st in MODEL_STEPS.values() for st in sp.steps):
             got = " and ".join(f"{LANGUAGES[lang].name} texts are read with {LANGUAGES[lang].model.name}"
                                for _, lang in sp.steps)
-            self.msg.config(text=f"New {got}, and the Production page can look over sentences of your own. The Library "
-                                 "offers to re-read the texts you have.", fg=TEXT_DIM)
+            self.msg.config(text=f"New {got}, and Practice → Production can look over sentences of your own. "
+                                 "The Library offers to re-read the texts you have.", fg=TEXT_DIM)
             target = "library"
         elif sp.ok:
             what = "Your texts are on the Library page" if any(st[0] == "texts" for st in sp.steps) \

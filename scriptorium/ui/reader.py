@@ -18,6 +18,7 @@ import tkinter.font as tkfont
 from collections import Counter
 from tkinter import ttk
 
+from scriptorium.core.look import pick
 from scriptorium.core.vocab import (KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, ToLearn, case_colors, level_colors,
                                     pos_colors)
 from scriptorium.jobs.models import can_read_again, check_model
@@ -30,18 +31,18 @@ from scriptorium.texts.moves import moves, page_now
 from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
 from scriptorium.texts.scansion import text_metres
-from scriptorium.ui.dialogs import ask_text, bring_forward, style_window
+from scriptorium.ui.dialogs import ask_text, bring_forward, style_window, within_screen
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
 from scriptorium.ui.platform import bind_right_click, bind_shortcut
 from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
 from scriptorium.ui.scansion_strips import ScansionStrips
-from scriptorium.ui.text_words import SELECT_BG, TextWords, word_at
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton,
-                                  menu, ui_font, ui_semibold)
+from scriptorium.ui.text_words import TextWords, word_at
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SELECT_BG, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+                                  FitLabel, FlatButton, menu, room_taken, shortened, ui_font, ui_semibold)
 from scriptorium.ui.word_panel import WordPanel
 
-DRAG_BG = "#51459A"             # what's selected by dragging
+DRAG_BG = pick("#51459A", "#C3B4FF")    # what's selected by dragging
 # what words are coloured by, as the reader_colors setting has it and as the Colours button says it, in the
 # order the button goes through them
 BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"
@@ -83,7 +84,7 @@ class Reader(TextWords):
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.columnconfigure(0, weight=1)
         top.rowconfigure(3, weight=1)
-        top.minsize(int(900 * s), int(560 * s))
+        top.minsize(*within_screen(top, int(900 * s), int(560 * s)))
         self._build_header()
         self._build_legend()
         self._build_old_bar()
@@ -91,6 +92,8 @@ class Reader(TextWords):
         self.status = tk.Label(top, bg=SURFACE, fg=TEXT_DIM, font=F_UI, anchor="w",
                                padx=int(16 * s), pady=int(6 * s))
         self.status.grid(row=4, column=0, sticky="ew")
+        self._hinted = None                 # the hint, while that's what it says
+        self.status.bind("<Configure>", lambda e: self.hint() if self.status.cget("text") == self._hinted else None)
         self.hint()
 
         for key in ("<Left>", "<Prior>"):
@@ -104,7 +107,7 @@ class Reader(TextWords):
         bind_shortcut(top, "<Control-w>", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.clear_selection())
 
-        w, h = int(1320 * s), int(860 * s)
+        w, h = within_screen(top, int(1320 * s), int(860 * s))
         top.geometry(f"{w}x{h}+{max(0, (top.winfo_screenwidth() - w) // 2)}"
                      f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
         style_window(top)
@@ -230,26 +233,24 @@ class Reader(TextWords):
         for button, name, short in ((self.ms_btn, "Manuscript", "MS"), (self.tr_btn, "Translation", "Transl.")):
             if button is not None:
                 button.config(text=short if less > 2 else name)
+        self.loc.config(width=11 if less > 2 else 15)
 
     def _fit_header(self):
-        """Leave out of the header what a narrow window hasn't room for: the level, the author, then the number of
-        pages and A− A+ (Ctrl + and − do the same), and last some of what its buttons say."""
+        """Leave out of the header what a narrow window hasn't room for: the level, the author, some of what its
+        buttons say, then the number of pages and A− A+ (Ctrl + and − do the same), and last the end of the title."""
         self._name_buttons(0)
+        self.title_lbl.config(text=self.title_name)
         if self.head.winfo_width() < 100:                   # it isn't showing yet
             return
-
-        def needs(w) -> int:
-            gap = w.pack_info()["padx"] if w.winfo_manager() else 0
-            return w.winfo_reqwidth() + (sum(gap) if isinstance(gap, tuple) else 2 * gap)
 
         optional = (self.size_btns, self.page_lbl)
         always = [w for w in self.nav.master.pack_slaves() + self.nav.pack_slaves() if w not in (self.nav, *optional)]
         title, after = self.title_lbl.winfo_reqwidth(), self.title_lbl
-        short = min(title, int(120 * self.s))
+        short, enough = (min(title, int(w * self.s)) for w in (120, 260))
         for less in range(4):
             self._name_buttons(less)
-            room = self.head.winfo_width() - 2 * int(str(self.head.cget("padx"))) - sum(map(needs, always)) - 32
-            if room >= short:
+            room = self.head.winfo_width() - 2 * int(str(self.head.cget("padx"))) - sum(map(room_taken, always)) - 32
+            if room >= (enough if less < 2 else short):
                 break
 
         def fit(w, gap: int, least: int, **where) -> bool:
@@ -262,14 +263,16 @@ class Reader(TextWords):
                 w.pack_forget()
             return fits
 
-        fit(self.size_btns, 0, short, side="right", before=self.nav)
-        fit(self.page_lbl, 8, short, side="left")
+        fit(self.size_btns, 0, enough, side="right", before=self.nav)
+        fit(self.page_lbl, 8, enough, side="left")
         if fit(self.author_lbl, 10, title, side="left", after=self.title_lbl, pady=(4, 0)):
             after = self.author_lbl
         for text in (f"Level {grade.short(self.grade)}", f"Level {int(self.grade)}") if self.grade else ():
             self.level_lbl.config(text=text)
             if fit(self.level_lbl, 14, title, side="left", after=after, pady=(5, 0)):
                 break
+        # (when only a letter or two of it would fit, the window's own title says it better)
+        self.title_lbl.config(text=shortened(self.title_lbl, self.title_name, room) if room >= int(60 * self.s) else "")
 
     def _build_legend(self):
         s = self.s
@@ -297,14 +300,16 @@ class Reader(TextWords):
             dot.master.pack_forget()
         self.pos_counts: Counter = Counter()
         self._pos_lines: list | None = None          # where each is now: [(part of speech, line, place in it)]
-        bar.bind("<Configure>", lambda e: self._flow_pos_legend(), add="+")
         self.unrec_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=ui_font(9, "underline"))
         self.unrec_lbl.pack(side="left")
         self.unrec_lbl.bind("<Enter>", lambda e: self.status.config(
             text="Underlined: no dictionary has the headword the lemmatizer gave, so the word isn't "
                  "counted. Right-click it to choose the headword."))
-        self.page_cov = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
+        # (the parts of speech can go on to another line, so they're left half of this one)
+        self.page_cov = FitLabel(bar, bg=BG, fg=MUTED, font=F_SMALL, needs=lambda w: min(
+            sum(self._pos_widths().values()), bar.winfo_width() // 2) if w is self.pos_frame else room_taken(w))
         self.page_cov.pack(side="right")
+        bar.bind("<Configure>", lambda e: self._flow_pos_legend(), add="+")
         self.metre_lbl = tk.Label(bar, bg=BG, fg=ACCENT_HI, font=F_SMALL)
         if self.metres:
             self.metre_lbl.config(text=self.metres.describe(self.pages[self.page]))
@@ -366,6 +371,8 @@ class Reader(TextWords):
         bind_right_click(t, self._right_click)
         t.bind("<<Copy>>", self._copy_selected)
         self.strips = ScansionStrips(self, t)
+        self._resize_job = None
+        t.bind("<Configure>", self._resized, add="+")
         self._configure_text()
 
         self.panel = WordPanel(self, body)
@@ -477,7 +484,7 @@ class Reader(TextWords):
         self.spans, self.runs, self.shown, self.hover_k = [], [], {}, None
         pos = 0
         scanning = self.scansion_on and bool(self.metres)
-        room = t.winfo_width() - 2 * int(t.cget("padx")) if t.winfo_width() > 100 else 10 ** 6
+        room = self._line_room()
 
         def ins(s, tags=()):
             nonlocal pos
@@ -605,9 +612,20 @@ class Reader(TextWords):
         total = len(seen)
         known = sum(counts[KNOWN_FROM:])
         incards = sum(counts[1:])
-        self.page_cov.config(text=f"{self.PAGE.capitalize()}: {total} different words · {incards} in your cards · "
-                                  f"{known} known" if total else "")
+        self._page_words = (total, incards, known)
+        self._say_page_words()
+
+    def _say_page_words(self):
+        """Say how many words are on the page, in the room the line over the text has beside what else is on it."""
+        total, incards, known = self._page_words
+        self.page_cov.say(*(f"{self.PAGE.capitalize()}: {total} different words · {incards} in your cards · "
+                            f"{known} known", f"{total} words · {incards} in cards · {known} known") if total else ("",))
         self._flow_pos_legend()
+
+    def _pos_widths(self) -> dict[str, int]:
+        """How wide each part of speech that's on the page is, over the text."""
+        return {c: dot.winfo_reqwidth() + lbl.winfo_reqwidth() + 3 + int(16 * self.s)
+                for c, (dot, lbl) in self.pos_legend.items() if self.pos_counts[c]}
 
     def _flow_pos_legend(self):
         """Lay out the parts of speech that are on the page in the room the line over the text has beside what
@@ -618,11 +636,8 @@ class Reader(TextWords):
         others = [w for w in (self.unrec_lbl, self.page_cov, self.metre_lbl) if w.winfo_manager()]
         room = (bar.winfo_width() - 2 * int(18 * s) - sum(w.winfo_reqwidth() for w in others) - int(40 * s)
                 if bar.winfo_width() > 100 else 10 ** 6)            # not showing yet: in one line, until it is
-        gap, lines, x, line, place = int(16 * s), [], 0, 0, 0
-        for c, (dot, lbl) in self.pos_legend.items():
-            if not self.pos_counts[c]:
-                continue
-            need = dot.winfo_reqwidth() + lbl.winfo_reqwidth() + 3 + gap
+        lines, x, line, place = [], 0, 0, 0
+        for c, need in self._pos_widths().items():
             if place and x + need > room:
                 line, place, x = line + 1, 0, 0
             lines.append((c, line, place))
@@ -633,7 +648,7 @@ class Reader(TextWords):
         for dot, _ in self.pos_legend.values():
             dot.master.grid_forget()
         for c, line, place in lines:
-            self.pos_legend[c][0].master.grid(row=line, column=place, sticky="w", padx=(0, gap))
+            self.pos_legend[c][0].master.grid(row=line, column=place, sticky="w", padx=(0, int(16 * s)))
 
     def cards_changed(self):
         """Cards were added, edited or reviewed, or texts imported: if anything changed, recolour the words, and
@@ -701,9 +716,14 @@ class Reader(TextWords):
         self._said_until = 0.0
         big = self.lex.part(self.lang)
         keys = f"go to the next {self.PAGE.split()[-1]}" if self.alone else "turn pages"
-        self.status.config(text=f"Click a word for its dictionary entry · right-click for {big.DICTS[big.BIG]}, "
-                                "cards and more · drag over text and right-click it to save a quote · "
-                                f"←/→ {keys} · Ctrl +/− text size")
+        says = ["Click a word for its dictionary entry", f"right-click for {big.DICTS[big.BIG]}, cards and more",
+                "drag over text and right-click it to save a quote", f"←/→ {keys}", "Ctrl +/− text size"]
+        room = self.status.winfo_width() - 2 * int(str(self.status.cget("padx")))
+        font = tkfont.Font(root=self.status, font=self.status.cget("font"))
+        while len(says) > 1 and 0 < room < font.measure(" · ".join(says)):
+            says.pop()
+        self._hinted = " · ".join(says)
+        self.status.config(text=self._hinted)
 
     def say(self, text: str):
         """Show something at the bottom for a few seconds, whatever the mouse is over."""
@@ -935,6 +955,25 @@ class Reader(TextWords):
         offer = Offer(f"Words on {self.title_name} {where}", self.PAGE, words, f"Pre-read::{self.work['title']}")
         return PreReadDialog(self.app, self.top, lambda _: offer, on_done=self.cards_changed, page=True)
 
+    def _resized(self, e):
+        """The window was made wider or narrower: lines of verse that go on to a second line have no strip of
+        scansion, so draw the page again if that's now true of others."""
+        def redraw():
+            self._resize_job = None
+            if self.top.winfo_exists() and self.strips.other_lines_fit(self._line_room()):
+                y = self.text.yview()[0]
+                self.render()
+                self.text.yview_moveto(y)
+
+        if self._resize_job:
+            self.text.after_cancel(self._resize_job)
+        self._resize_job = self.text.after(150, redraw)
+
+    def _line_room(self) -> int:
+        """How wide a line of the text can be (before the window is showing: as wide as it likes)."""
+        t = self.text
+        return t.winfo_width() - 2 * int(str(t.cget("padx"))) if t.winfo_width() > 100 else 10 ** 6
+
     def zoom(self, d: int):
         """Make the text larger or smaller by this many points. It's remembered, for every text."""
         self.font_size = max(11, min(30, self.font_size + d))
@@ -971,6 +1010,7 @@ class Reader(TextWords):
             if f is not show:
                 f.pack_forget()
         show.pack(side="left", before=self.unrec_lbl)
+        self.page_cov.fit()
         self._flow_pos_legend()
 
     def colors_changed(self):

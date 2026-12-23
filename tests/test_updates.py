@@ -170,7 +170,8 @@ class AppTest(unittest.TestCase):
         self.addCleanup(self.store.db.close)
         self.store.set_setting("setup_offered", "1")
         self.balloons, self.asks, self.opened = [], [], []
-        a = self.app = NS(store=self.store, events=queue.Queue(), started=time.time() - 120, newer=None,
+        a = self.app = NS(store=self.store, sizes=[100], size=100, events=queue.Queue(),
+                          started=time.time() - 120, newer=None,
                           update_said="", _update_tried=0.0, _update_asking=False, manager=None,
                           shell=NS(has_icon=True, balloon=lambda t, m: self.balloons.append(t), menu_items=[],
                                    set_tip=lambda tip: None),

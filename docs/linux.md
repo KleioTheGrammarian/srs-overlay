@@ -53,6 +53,8 @@ The rest is the same on both:
     reaches the copy that's running.
   - **The mouse wheel**: Tk 8.6 on X11 gives it as buttons 4 and 5. `wheel_from_buttons()` makes them
     `<MouseWheel>` events, as Windows gives them, so the app's wheel code is the same.
+  - **Light or dark**: `prefers_light()` asks the desktop, for the theme that's *The same as the desktop*, and `title_bar()` asks for a title bar
+    to match.
 - **`startup.py`**: the autostart entry (`desktop_entry`, with the Desktop Entry Specification's quoting in
   `desktop_exec`).
 - **`paths.py`**: the XDG folders (`home_dirs`).

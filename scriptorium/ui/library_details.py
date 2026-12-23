@@ -6,7 +6,8 @@ import tkinter as tk
 from tkinter import ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.core.vocab import KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, level_colors, parse_unit
+from scriptorium.core.look import pick
+from scriptorium.core.vocab import KNOWN_FROM, LEVEL_COLORS, LEVEL_HINTS, LEVEL_NAMES, level_colors, parse_unit
 from scriptorium.importing.sources import SOURCE_NAMES
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn
@@ -20,7 +21,7 @@ from scriptorium.ui.theme import (ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, MUTED,
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
 
-BAR_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", "#E6E7EC"]   # Known: plain text is light grey here
+BAR_COLORS = [*LEVEL_COLORS[:-1], pick("#E6E7EC", "#4A4C55")]       # Known: plain text's colour, a little quieter
 
 
 def unit_label(cov, unit: str) -> tuple[str, str]:
@@ -41,6 +42,11 @@ class TextDetails:
         d = self.detail = tk.Frame(f, bg=SURFACE, width=int(440 * s), padx=int(18 * s), pady=int(14 * s))
         d.grid(row=3, column=1, sticky="ns", padx=(int(14 * s), 0))
         d.grid_propagate(False)
+        d.columnconfigure(0, weight=1)
+        d.rowconfigure(0, weight=1)
+        # its buttons stay at the bottom, whatever the rest leaves room for
+        bottom, d = d, tk.Frame(d, bg=SURFACE)
+        d.grid(row=0, column=0, sticky="nsew")
         d.columnconfigure(0, weight=1)
         d.rowconfigure(6, weight=1)
         wl = int(400 * s)
@@ -95,8 +101,8 @@ class TextDetails:
         usb = ttk.Scrollbar(uw, orient="vertical", command=u.yview)
         usb.grid(row=0, column=1, sticky="ns")
         u.configure(yscrollcommand=usb.set)
-        btns = tk.Frame(d, bg=SURFACE)
-        btns.grid(row=7, column=0, sticky="ew", pady=(int(12 * s), 0))
+        btns = tk.Frame(bottom, bg=SURFACE)
+        btns.grid(row=1, column=0, sticky="ew", pady=(int(12 * s), 0))
         FlatButton(btns, "Read", self.page.read, kind="primary").pack(side="left")
         FlatButton(btns, "Pre-read deck…", self.page.preread).pack(side="left", padx=(8, 0))
         self.remove_btn = FlatButton(btns, "Remove", self.page.remove, kind="ghost", font=F_SMALL)
@@ -106,8 +112,8 @@ class TextDetails:
         self.colors_changed()               # the bar's colours: yours or the usual ones
         # a category selected: its own buttons in place of the text's details
         self._text_parts = [self.bar, leg, self.d_running, unk_head, uw, btns]
-        self.cat_btns = CategoryButtons(d, page)
-        self.cat_btns.grid(row=7, column=0, sticky="ew", pady=(int(12 * s), 0))
+        self.cat_btns = CategoryButtons(bottom, page)
+        self.cat_btns.grid(row=1, column=0, sticky="ew", pady=(int(12 * s), 0))
         self.cat_btns.grid_remove()
         f.bind("<Configure>", self._fit, add=True)
 

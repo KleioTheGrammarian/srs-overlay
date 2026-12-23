@@ -9,24 +9,22 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
 
-from scriptorium.core import ankifile
+from scriptorium.core import ankifile, look
 from scriptorium.core.scheduler import format_gap
 from scriptorium.core.store import deck_order, pretty_deck, short_deck
 from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui.cards_page import CardsPage
-from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, style_window
+from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, style_window, within_screen
 from scriptorium.ui.dictionary_page import DictionaryPage
 from scriptorium.ui.grammar_page import GrammarPage
 from scriptorium.ui.library_page import LibraryPage
-from scriptorium.ui.mnemotype_page import MnemoTypePage
 from scriptorium.ui.platform import bind_right_click, bind_shortcut, system
-from scriptorium.ui.production_page import ProductionPage
+from scriptorium.ui.practice_page import PracticePage
 from scriptorium.ui.settings_page import SettingsPage
 from scriptorium.ui.stats_page import StatsPage
-from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, OFF_FG, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, Chip, FlatButton, check_images, menu, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, OFF_FG, SIDEBAR, SURFACE, SURFACE_HI,
+                                  TEXT, TEXT_DIM, Chip, FlatButton, check_images, menu, ui_semibold)
 
-SIDEBAR = "#16171B"
 ALL = "__all__"
 
 
@@ -46,7 +44,7 @@ class Manager:
 
         top = self.top = tk.Toplevel(app.root, bg=BG)
         top.title("Scriptorium")
-        top.minsize(int(980 * s), int(560 * s))
+        top.minsize(*within_screen(top, int(look.LEAST_WIDTH * s), int(look.LEAST_HEIGHT * s)))
         top.protocol("WM_DELETE_WINDOW", self.hide)
         top.columnconfigure(1, weight=1)
         top.rowconfigure(0, weight=1)
@@ -58,8 +56,7 @@ class Manager:
         self.main.rowconfigure(0, weight=1)
         self.main.columnconfigure(0, weight=1)
         self.pages = {
-            "typing": MnemoTypePage(self, self.main),
-            "production": ProductionPage(self, self.main),
+            "practice": PracticePage(self, self.main),
             "cards": CardsPage(self, self.main),
             "library": LibraryPage(self, self.main),
             "dicts": DictionaryPage(self, self.main),
@@ -72,7 +69,7 @@ class Manager:
 
         bind_shortcut(top, "<Control-f>", lambda e: self._find())
         bind_shortcut(top, "<Control-n>", lambda e: self.app.open_card_dialog(deck=self.deck))
-        w, h = int(1240 * s), int(760 * s)
+        w, h = within_screen(top, int(1240 * s), int(760 * s))
         top.geometry(f"{w}x{h}+{(top.winfo_screenwidth() - w) // 2}"
                      f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
         style_window(top)
@@ -112,9 +109,9 @@ class Manager:
         nav = tk.Frame(sb, bg=SIDEBAR)
         nav.grid(row=2, column=0, sticky="ew")
         self.nav = {}
-        for key, text in (("typing", "MnemoType"), ("production", "Production [EXPERIMENTAL]"), ("cards", "Cards"),
-                          ("library", "Library"), ("dicts", "Dictionaries"),
-                          ("grammars", "Grammars"), ("stats", "Statistics"), ("settings", "Settings")):
+        for key, text in (("practice", "Practice"), ("cards", "Cards"), ("library", "Library"),
+                          ("dicts", "Dictionaries"), ("grammars", "Grammars"), ("stats", "Statistics"),
+                          ("settings", "Settings")):
             c = Chip(nav, text, lambda k=key: self.show_page(k), SIDEBAR, font=F_UI,
                      anchor="w", padx=int(10 * s), pady=int(5 * s))
             c.pack(fill="x", pady=1)
@@ -156,7 +153,7 @@ class Manager:
 
         # a newer version, when there is one (app.newer, jobs/updates.py): its page, or Skip
         up = self.update_box = tk.Frame(sb, bg=SURFACE, padx=int(10 * s), pady=int(8 * s), highlightthickness=1,
-                                        highlightbackground=ACCENT)
+                                        highlightbackground=ACCENT, highlightcolor=ACCENT)
         self.update_lbl = tk.Label(up, bg=SURFACE, fg=TEXT, font=F_SMALL, anchor="w", justify="left")
         self.update_lbl.pack(fill="x")
         btns = tk.Frame(up, bg=SURFACE)
@@ -440,13 +437,23 @@ class Manager:
 
     # ------------------------------------------------------------ pages
     def show_page(self, key: str):
-        """Show a page: "typing", "production", "cards", "library", "dicts", "grammars", "stats" or
-        "settings"."""
+        """Show a page: "practice", "cards", "library", "dicts", "grammars", "stats" or "settings"."""
         self.page = key
         for k, chip in self.nav.items():
             chip.set(k == key)
         self.pages[key].frame.tkraise()
         self.refresh_page()
+
+    def open_practice(self, tab: str):
+        """Show a tab of the Practice page (one of practice_page.TABS), and return the tab's own page."""
+        practice = self.pages["practice"]
+        practice.choose(tab)
+        self.show_page("practice")
+        return practice.page(tab)
+
+    def showing(self, tab: str) -> bool:
+        """Whether this tab of the Practice page is the one showing."""
+        return self.page == "practice" and self.pages["practice"].tab == tab
 
     def _find(self):
         """Ctrl+F: the search box of the dictionary or grammar being read, or of your quotes, else the cards'."""
@@ -457,8 +464,8 @@ class Manager:
             page.quotes.focus_search()
         elif self.page == "library" and page.tab == "cutouts":
             page.cutouts.focus_search()
-        elif self.page == "production":
-            return                          # (nothing to search, and the box may be being typed in)
+        elif self.page == "practice":
+            return                          # (nothing to search, and you may be typing in it)
         else:
             self.pages["cards"].focus_search()
 

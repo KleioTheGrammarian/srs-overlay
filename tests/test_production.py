@@ -470,7 +470,7 @@ class PageTest(Folder):
         self.app = NS(root=self.root, scale=1.0, dir=self.dir, store=store, setup=None, model_ok={"grc": True, "la": True},
                       lexicon=Lexicon(os.path.join(self.dir, "lexicon.db")))
         self.went = []
-        mgr = NS(app=self.app, s=1.0, top=self.root, page="production", show_page=self.went.append, pages={})
+        mgr = NS(app=self.app, s=1.0, top=self.root, showing=lambda tab: True, show_page=self.went.append, pages={})
         self.patches = [mock.patch.object(production_page, "nlp_python", lambda lang="grc": self.python),
                         mock.patch.object(production_page, "tool_command", lambda *a: self.command())]
         self.python = sys.executable
@@ -525,10 +525,9 @@ class PageTest(Folder):
         self.assertNotIn("Looks like a mistake", said)
 
     def test_the_name_says_experimental(self):
-        from scriptorium.ui import manager
+        from scriptorium.ui.practice_page import TABS
         self.assertIn("[EXPERIMENTAL]", production_page.TITLE)
-        with open(manager.__file__, encoding="utf-8") as f:
-            self.assertIn('"Production [EXPERIMENTAL]"', f.read())
+        self.assertEqual(TABS["production"][0], production_page.TITLE)
 
     def test_latin_saving_and_what_was_in_the_box(self):
         p = self.page

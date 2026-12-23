@@ -20,6 +20,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
+from scriptorium.core.look import pick, setting
 from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY
 from scriptorium.lang import latin
 from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
@@ -31,15 +32,23 @@ WORDS_VERSION = "4"     # bump when card_word changes, so the cards' words are w
 LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
 LEVEL_HINTS = ["", "new, still in learning steps, or keeps slipping", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
-LEVEL_COLORS = ["#A792FF", "#EE7D45", "#E9B93A", "#8CC152", None]   # the usual ones; None: plain text
+# the usual colours, for the dark theme and the light one (tests/test_look.py holds both to being readable and
+# told apart); None: plain text
+LEVEL_COLORS = [pick("#A792FF", "#6D4AE0"), pick("#EE7D45", "#B4460A"), pick("#E9B93A", "#856100"),
+                pick("#8CC152", "#3C7612"), None]
 # and by the case a word is in, when the reader colours by that
-CASE_COLORS = {"Nom": "#5BA7F7", "Gen": "#F08A4B", "Dat": "#7BC96F", "Acc": "#E8627A", "Voc": "#B58CFF",
-               "Abl": "#3FC1B0", "Loc": "#E6C84F"}
+CASE_COLORS = {"Nom": pick("#5BA7F7", "#1565C0"), "Gen": pick("#F08A4B", "#B04A0C"),
+               "Dat": pick("#7BC96F", "#2E7A32"), "Acc": pick("#E8627A", "#C02048"),
+               "Voc": pick("#B58CFF", "#7B3FD6"), "Abl": pick("#3FC1B0", "#00766A"),
+               "Loc": pick("#E6C84F", "#806300")}
 # and by part of speech (parses.WORD_CLASSES): the names a shade of the nouns' blue, the pronouns between the two
 # and violet, the article grey (a Greek page has one word in eight that's an article)
-POS_COLORS = {"NOUN": "#5BA7F7", "PROPN": "#9CCBFF", "PRON": "#8E9BFF", "ADJ": "#7BC96F", "DET": "#9AA3B5",
-              "NUM": "#3FC1B0", "VERB": "#E8627A", "ADV": "#F08A4B", "ADP": "#E6C84F", "CONJ": "#B58CFF",
-              "PART": "#E58FD0", "INTJ": "#C9A27E"}
+POS_COLORS = {"NOUN": pick("#5BA7F7", "#1565C0"), "PROPN": pick("#9CCBFF", "#0C3C78"),
+              "PRON": pick("#8E9BFF", "#4A4FD0"), "ADJ": pick("#7BC96F", "#2E7A32"),
+              "DET": pick("#9AA3B5", "#646C7C"), "NUM": pick("#3FC1B0", "#00766A"),
+              "VERB": pick("#E8627A", "#C02048"), "ADV": pick("#F08A4B", "#B04A0C"),
+              "ADP": pick("#E6C84F", "#806300"), "CONJ": pick("#B58CFF", "#8338C8"),
+              "PART": pick("#E58FD0", "#AC2F8C"), "INTJ": pick("#C9A27E", "#7A5230")}
 HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
@@ -47,7 +56,7 @@ def level_colors(store) -> list[str | None]:
     """The colours words are shown in, by level: yours (Settings → Reader colours,
     a JSON list with "" for the usual one) or the usual ones. None: plain text."""
     try:
-        mine = json.loads(store.setting("level_colors") or "[]")
+        mine = json.loads(store.setting(setting("level_colors")) or "[]")
     except ValueError:
         mine = []
     mine = mine if isinstance(mine, list) else []
@@ -55,11 +64,11 @@ def level_colors(store) -> list[str | None]:
             for i, usual in enumerate(LEVEL_COLORS)]
 
 
-def _chosen(store, setting: str, usual: dict[str, str]) -> dict[str, str]:
-    """The colours of your own in a setting that keeps them as JSON ({"Gen": "#F08A4B"}), of the things `usual`
-    has a colour for."""
+def _chosen(store, name: str, usual: dict[str, str]) -> dict[str, str]:
+    """The colours of your own in a setting (this theme's: look.setting) that keeps them as JSON
+    ({"Gen": "#F08A4B"}), of the things `usual` has a colour for."""
     try:
-        mine = json.loads(store.setting(setting) or "{}")
+        mine = json.loads(store.setting(setting(name)) or "{}")
     except ValueError:
         mine = {}
     mine = mine if isinstance(mine, dict) else {}
@@ -324,7 +333,7 @@ class Vocab:
         for r in rows:
             w = r["word"]
             if w is None:
-                w = self.card_word(r["front"], r["back"])
+                w = self.card_word(r["front"], r["back"]) if r["kind"] == "word" else ""    # (a form isn't a word known)
                 fill.append((w, r["id"]))
             words[r["id"]] = w
         if fill and self.library.available:      # remember, once there's a library to check against

@@ -21,7 +21,7 @@ from scriptorium.ui.library_list import TextList
 from scriptorium.ui.library_quotes import QuotesTab
 from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, Chip, FlatButton, ui_semibold)
+                                  TEXT_DIM, Chip, FitLabel, FlatButton, ui_semibold, wrap_inside)
 
 ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words",
                 "latincy": "with LatinCy"}
@@ -65,7 +65,7 @@ class LibraryPage:
         f.rowconfigure(3, weight=1)
         head = tk.Frame(f, bg=BG)
         head.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self.sub = tk.Label(head, bg=BG, fg=MUTED, font=F_UI)
+        self.sub = FitLabel(head, bg=BG, fg=MUTED, font=F_UI)
         self.sub.pack(side="left")
         # Greek, Latin or both: shown when the library has texts in both languages
         self.lang_bar = tk.Frame(head, bg=BG)
@@ -101,6 +101,7 @@ class LibraryPage:
                  ).pack(anchor="w")
         self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
                                   wraplength=int(460 * s))
+        wrap_inside(self.empty_lbl, wrap, int(460 * s), int(70 * s))
         self.empty_lbl.pack(anchor="w", pady=(4, 12))
         self.empty_btns = tk.Frame(self.empty, bg=SURFACE)
         self.empty_btns.pack(anchor="w")
@@ -248,7 +249,8 @@ class LibraryPage:
             how = f" · lemmatized {eng_txt.get(next(iter(eng)), next(iter(eng)))}"
         else:
             how = " · " + ", ".join(f"{n} lemmatized {eng_txt.get(e, e)}" for e, n in sorted(eng.items()))
-        self.sub.config(text=f"{len(works)} texts · {total_words:,} words" + (how if works else ""))
+        said = f"{len(works)} texts · {total_words:,} words"
+        self.sub.say(*(said + how,) if works else (), said, f"{len(works)} texts")
         self.list.fill()
         self._banner()
         if self._todo:

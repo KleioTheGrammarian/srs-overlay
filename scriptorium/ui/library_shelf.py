@@ -10,7 +10,7 @@ from tkinter import messagebox, ttk
 from scriptorium.ui.library_categories import CategoryMenu
 from scriptorium.ui.library_drag import RowDrag
 from scriptorium.ui.platform import bind_right_click
-from scriptorium.ui.theme import SURFACE_HI, TEXT, ui_semibold
+from scriptorium.ui.theme import ON_ACCENT, SURFACE_HI, TEXT, ui_semibold
 
 DROP_BG = "#4A3F86"               # a category something is being dragged onto
 
@@ -55,7 +55,7 @@ class ShelfList:
             t.heading(key, text=title, anchor=side, command=lambda k=key: self.sort_by(k))
             t.column(key, width=int(width * s), stretch=stretch, anchor=side)
         t.tag_configure("cat", background=SURFACE_HI, foreground=TEXT, font=ui_semibold(10))
-        t.tag_configure("drop", background=DROP_BG, foreground="#FFFFFF", font=ui_semibold(10))
+        t.tag_configure("drop", background=DROP_BG, foreground=ON_ACCENT, font=ui_semibold(10))
         self.tree_col = False              # is the fold-arrow column showing (only with categories)
         self._arrows_w = 0                  # and how wide it is (wider for categories in categories)
         self._fitted = None                 # what the columns were last made to fit: the list's width, and so on
@@ -153,6 +153,7 @@ class ShelfList:
             self.page.order_btn.pack_forget()
         elif not self.page.order_btn.winfo_ismapped():
             self.page.order_btn.pack(side="right", padx=(0, 8))
+        self.page.sub.fit()
 
     def _arranged(self, lay, key) -> list[str]:
         """What's listed in one place of layout() and shown here: in your order, or sorted

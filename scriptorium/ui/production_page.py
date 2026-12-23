@@ -1,4 +1,4 @@
-"""The Production page: sentences of your own, read and looked over.
+"""The Practice page's Production tab: sentences of your own, read and looked over.
 
 Type Greek (or Beta Code) or Latin and press Check. OdyCy or LatinCy reads it in the
 background (production/sentence_reader.py), and the page shows what the rules noticed
@@ -17,6 +17,7 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 
+from scriptorium.core.look import pick
 from scriptorium.grammar import links as grammar_links
 from scriptorium.jobs.models import check_model, model_ok, nlp_python
 from scriptorium.lang.greek import GREEK_LETTER, WORD_RE, beta_to_unicode, nfc
@@ -26,14 +27,14 @@ from scriptorium.production import (accents as production_accents, gloss as prod
 from scriptorium.production.sentence_reader import SentenceReader
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.toolrun import tool_command
-from scriptorium.ui.bookview import GOLD, GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
+from scriptorium.ui.bookview import GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, FlatButton, greek_family, menu, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, GOLD, MUTED, ON_ACCENT, SURFACE, SURFACE_HI,
+                                  TEXT, TEXT_DIM, FlatButton, greek_family, menu, ui_font, ui_semibold)
 
 TITLE = "Production [EXPERIMENTAL]"
-RED, AMBER = "#E5686C", "#EBA53F"
+RED, AMBER = pick("#E5686C", "#C01F28"), pick("#EBA53F", "#8F5A00")
 COLOR = {model.MISTAKE: RED, model.CHECK: AMBER}
 LIMIT = 4000                # letters: a page or so at a time
 NOTHING = "Nothing noticed"
@@ -125,7 +126,7 @@ def excerpt(runs: list, most: int = EXCERPT) -> tuple[list, bool]:
 
 
 class ProductionPage:
-    """The Production page: the box you write in, and under it what the rules noticed and the gloss, or your
+    """The Production tab: the box you write in, and under it what the rules noticed and the gloss, or your
     saved sentences. Each language has a reader of its own, started when you first check something."""
 
     def __init__(self, mgr, parent):
@@ -149,20 +150,20 @@ class ProductionPage:
         self._built = ""                            # what the setup card was built for
 
         book_styles(self.app.root, s)
-        f = self.frame = tk.Frame(parent, bg=BG, padx=int(28 * s), pady=int(22 * s))
+        f = self.frame = tk.Frame(parent, bg=BG, padx=int(6 * s), pady=int(8 * s))
         f.columnconfigure(0, weight=1)
         f.rowconfigure(4, weight=1)
         head = tk.Frame(f, bg=BG)
-        head.grid(row=0, column=0, sticky="ew")
-        tk.Label(head, text=TITLE, bg=BG, fg=TEXT, font=F_TITLE).pack(side="left")
+        head.grid(row=1, column=0, sticky="ew", pady=(0, int(12 * s)))
+        head.columnconfigure(0, weight=1)
         self.lang_box = tk.Frame(head, bg=BG)       # shown when you study both languages
-        self.lang_box.pack(side="right")
+        self.lang_box.grid(row=0, column=1, sticky="ne", padx=(int(18 * s), 0))
         self.lang_chips: dict[str, tk.Label] = {}
-        self.about = tk.Label(f, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
+        self.about = tk.Label(head, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
                               text="Write a sentence of your own and have its grammar looked over: what may be wrong "
                                    "with it and why, then each word's form and dictionary entry. "
                                    "It doesn't correct or translate anything for you.")
-        self.about.grid(row=1, column=0, sticky="ew", pady=(2, int(12 * s)))
+        self.about.grid(row=0, column=0, sticky="ew", pady=(2, 0))
 
         # the box, what Beta Code comes to, the buttons, the accents that were filled in
         self.work = tk.Frame(f, bg=BG)
@@ -173,7 +174,7 @@ class ProductionPage:
         wrap.columnconfigure(0, weight=1)
         b = self.box = tk.Text(wrap, height=3, wrap="word", undo=True, bg=SURFACE, fg=TEXT, insertbackground=TEXT,
                                relief="flat", bd=0, highlightthickness=0, padx=int(14 * s), pady=int(10 * s),
-                               font=(self.family, 16), selectbackground=ACCENT, selectforeground="#FFFFFF",
+                               font=(self.family, 16), selectbackground=ACCENT, selectforeground=ON_ACCENT,
                                spacing2=int(3 * s))
         b.grid(row=0, column=0, sticky="ew")
         for level, color in COLOR.items():
@@ -285,7 +286,7 @@ class ProductionPage:
         """Called when the page is shown: see whether the language is set up, and put the cursor in the box."""
         self._needs()
         self._saved_count()
-        if self.mgr.page == "production" and not self.lt.t.focus_displayof():
+        if self.mgr.showing("production") and not self.lt.t.focus_displayof():
             self.box.focus_set()
 
     def _needs(self):

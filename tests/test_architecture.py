@@ -32,7 +32,7 @@ MAY_IMPORT = {
     "ui": {"lang", "core", "texts", "grammar", "manuscripts", "production", "importing", "jobs", "toolrun",
            "credits", "startup", "version"},
 }
-STARTS_THE_APP = {"app", "selftest"}                # they may import anything
+STARTS_THE_APP = {"start", "app", "selftest"}                # they may import anything
 NEEDS_TKINTER = {"jobs.setup"} | STARTS_THE_APP     # (jobs/setup.py only to know when a window has gone)
 
 

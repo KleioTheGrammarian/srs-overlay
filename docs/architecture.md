@@ -7,7 +7,7 @@ importing texts, runs in a separate process, so the windows never wait for it.
 
 ## The folders
 
-    Scriptorium.pyw        starts the app; with --tool, one of its tools
+    Scriptorium.pyw        starts the app (scriptorium/start.py); with --tool, one of its tools
     scriptorium/           the program
     resources/             what ships with it: the decks, the lists of manuscripts and of translations
     tests/                 the tests; they need nothing installed
@@ -21,7 +21,7 @@ Inside `scriptorium/`:
 | Folder | What's in it | May import |
 |---|---|---|
 | `lang/` | The languages: spelling, forms, metre, how hard a text is | nothing else |
-| `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test | `lang`, `texts` |
+| `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test; the theme | `lang`, `texts` |
 | `texts/` | The library: its tables, dictionaries, passages, citations, finding words, lining up a translation | `lang`, `core` |
 | `grammar/` | Smyth and Allen & Greenough, and their links with your texts | `lang`, `texts` |
 | `speech/` | How Greek sounded: spelling into sounds, and which vowels are long. Nothing in the app uses it yet | `lang`, `texts` |
@@ -32,8 +32,9 @@ Inside `scriptorium/`:
 | `jobs/` | Starting those programs from the app, setting a language up, and asking GitHub for a newer version | `lang` |
 | `ui/` | Every window and page | all of the above but `tools` |
 
-At the top are `app.py` (puts it all together), `paths.py` (where files go), `toolrun.py` (how a tool is
-started), `startup.py` (starting when you sign in), `credits.py`, `version.py` and `selftest.py`.
+At the top are `start.py` (chooses the theme, then starts the app), `app.py` (puts it all together),
+`paths.py` (where files go), `toolrun.py` (how a tool is started), `startup.py` (starting when you sign in),
+`credits.py`, `version.py` and `selftest.py`.
 
 `core` and `texts` are side by side: cards know which dictionary word they teach, and searching texts
 needs to know that too. No two modules import each other.
@@ -42,7 +43,7 @@ needs to know that too. No two modules import each other.
 
 `tests/test_architecture.py` checks them, so breaking one fails the tests:
 
-1. **Nothing outside `ui/` imports a window**, except `app.py` and `selftest.py`, which start the app.
+1. **Nothing outside `ui/` imports a window**, except `start.py`, `app.py` and `selftest.py`, which start the app.
    Everything else works without Tkinter, so it can be tested without a window, and the import tool can
    run in OdyCy's own Python. (`jobs/setup.py` imports Tkinter only to know when a window has gone.)
 2. **A folder imports only those the table allows.** To allow one more, change the table in the test and
@@ -54,6 +55,11 @@ And `tests/test_platform.py` checks a fourth: **only `ui/platform/` talks to the
 
 ## Starting, and the main loop
 
+`start.py` comes first. It reads the theme and the size from `cards.db` and tells `core/look.py`; only then does it
+import the app. The windows' modules take their colours as they load, with `pick("#dark", "#light")`, which is why a
+change needs a restart (`App.restart`). The size multiplies Tk's scaling and `app.scale`, so everything given in points
+or as `n * s` grows with it.
+
 `app.App` makes the one hidden Tk window and everything that lasts as long as the program: `store` (the
 cards), `library` (the texts), `lexicon` (the dictionaries), `vocab` (which words your cards cover),
 `overlay` (the pop-up), `shell` (the tray icon and the shortcuts) and `manager` (the main window, made when
@@ -63,6 +69,8 @@ texts, call `app.changed()`, which redraws what's showing.
 `ui/manager.py` is the main window. Each page is a class in a file of its own with a `frame`, and a
 `refresh()` that's called when it's shown. The bigger pages are in several files:
 
+- **Practice**: `practice_page.py`, with a tab for each kind of practice: `mnemotype_page.py` and `production_page.py`.
+  A tab is a class like a page, listed in `TABS`, and made when it's first shown.
 - **Library**: `library_page.py`, with a tab for texts, one for saved quotes and one for cutouts. The texts
   are in `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
   `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
@@ -123,6 +131,9 @@ All are in the data folder (`paths.data_dir()`).
 | `grammar.db` | Smyth, Allen & Greenough | `tools/build_grammar.py` |
 | `morph.db` | Morpheus's Greek forms | the import tool |
 
+**Cards.** Each has a `kind` (`KINDS` in `core/store.py`): only a `word` card counts as a word you know. Its `uid` is the
+same on every computer, unlike its `id`. Columns are only ever added to `cards.db`, so an older version can still open it.
+
 The first two hold what can't be made again, so be careful with them. The rest can be deleted and built
 again at any time.
 
@@ -175,5 +186,8 @@ rest.
 | how a text's file is read | `importing/tei.py` |
 | which texts are offered to be read again | `texts/old_copies.py` |
 | what the windows say about a language | `ui/language_ui.py` |
-| colours and fonts | `ui/theme.py` |
+| colours and fonts | `ui/theme.py`; the words' colours, `core/vocab.py`. Both themes are checked by `tests/test_look.py` |
+| the theme, or the size of everything | `core/look.py`, `start.py` |
+| what a row says when there isn't room for it | `ui/theme.py: FitLabel`; small windows are checked by `tests/test_small_windows.py` |
+| a new kind of practice | `ui/practice_page.py: TABS` |
 | anything that's different on Windows, a Mac and Linux | `ui/platform/`, and docs/mac.md and docs/linux.md |

@@ -6,11 +6,13 @@ takes a `deck` argument means that deck and every deck below it.
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import json
 import os
 import random
 import re
+import secrets
 import sqlite3
 import time
 from collections import defaultdict
@@ -136,7 +138,8 @@ DEFAULT_SETTINGS = {
     "mnemotype_lang": "",           # grc or la ('' = the first language you study)
     "mnemotype_keyboard": "",       # the keyboard cheatsheet's layout (lang/greek_keyboards.py; '' = this system's)
     "mnemotype_places": "{}",       # where you stopped in each text: {urn: [seq, word]}
-    "production_lang": "",          # the Production page's language ('' = the first you study)
+    "practice_tab": "typing",       # what the Practice page shows (ui/practice_page.TABS)
+    "production_lang": "",          # the Production tab's language ('' = the first you study)
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
     "library_tab": "texts",         # what the Library page shows: texts, quotes or cutouts
@@ -148,9 +151,14 @@ DEFAULT_SETTINGS = {
     "batch_size": "3",          # cards per pop-up
     "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
     "practice_popups": "0",     # 1 = when nothing is due, pop-ups bring studied cards as practice
+    "theme": "dark",            # dark, light, or system: whichever the system uses (core/look.py)
+    "text_size": "100",         # how big everything is, in %: one of look.SIZES
     "level_colors": "",         # your reader colours: JSON list, one per level ("" = the usual one)
     "case_colors": "",          # and by case: JSON, {"Gen": "#F08A4B"}, with only the ones you changed
     "pos_colors": "",           # and by part of speech: the same, {"VERB": "#E8627A"}
+    "level_colors_light": "",   # the same three for the light theme (look.setting)
+    "case_colors_light": "",
+    "pos_colors_light": "",
     "new_per_day": "10",        # new cards introduced per day (it used to be 20: see Store._keep_pace)
     "new_by_language": "0",     # 1 = each language you study has a limit of its own instead
     "new_limits": "",           # those limits: JSON, {"grc": 5, "la": 5} ("" = new_per_day shared out)
@@ -203,6 +211,9 @@ FILTERS = {
 
 
 SIDES = ("front", "back")        # a card's sides, as card_pictures and card_images call them
+# what a card asks for. "word": an ordinary card, for a word or a phrase; "form": a form of a word, or what a form is;
+# "gap": the word missing from a sentence. Only a card of the first kind makes a word one you know (vocab.py).
+KINDS = ("word", "form", "gap")
 
 
 @dataclass
@@ -216,6 +227,8 @@ class Card:
     sched: CardState
     off: bool = False             # turned off: never comes up for review
     practice: bool = False        # shown as practice (not due): answering it changes nothing
+    kind: str = "word"            # one of KINDS
+    uid: str = ""                 # the card's id for good, the same in every copy of cards.db (`id` is this file's)
 
 
 @dataclass(frozen=True)
@@ -237,7 +250,13 @@ class Answered:
 
 def _row_to_card(row: sqlite3.Row) -> Card:
     return Card(row["id"], row["deck"], row["front"], row["back"], row["created"],
-                CardState(**{k: row[k] for k in STATE_FIELDS}), bool(row["off"]))
+                CardState(**{k: row[k] for k in STATE_FIELDS}), bool(row["off"]), kind=row["kind"], uid=row["uid"])
+
+
+def _old_card_uid(card_id: int, created: float) -> str:
+    """The id for good of a card that hasn't one yet, being older than they are or added by an older version. It's
+    worked out from what never changes about a card, so two copies of the same file come to the same one."""
+    return hashlib.sha256(f"{card_id} {created!r}".encode()).hexdigest()[:20]
 
 
 def _in_deck(deck: str | None, col: str = "cards.deck") -> tuple[str, list]:
@@ -261,6 +280,8 @@ class Store:
         self.db.executescript(SCHEMA)
         self._keep_pace(older)
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(cards)")}
+        if older and "uid" not in cols and self.setting("scheduler") == scheduler.VERSION:
+            self._back_up_before("card-ids")    # (a file from before FSRS has its own backup: _move_to_fsrs)
         if "word" not in cols:       # dictionary word a card teaches (see vocab.py)
             self.db.execute("ALTER TABLE cards ADD COLUMN word TEXT")
         if "off" not in cols:        # 1 = turned off: kept, but never comes up for review
@@ -269,6 +290,13 @@ class Store:
             self.db.execute("ALTER TABLE cards ADD COLUMN lang TEXT")
         self.db.create_function("lang_of_card", 2, lang_of_card, deterministic=True)
         self.db.execute("UPDATE cards SET lang = lang_of_card(front, back) WHERE lang IS NULL")
+        if "kind" not in cols:       # what it asks for (KINDS)
+            self.db.execute("ALTER TABLE cards ADD COLUMN kind TEXT NOT NULL DEFAULT 'word'")
+        if "uid" not in cols:        # its id for good
+            self.db.execute("ALTER TABLE cards ADD COLUMN uid TEXT")
+        self.db.create_function("old_card_uid", 2, _old_card_uid, deterministic=True)
+        self.db.execute("UPDATE cards SET uid = old_card_uid(id, created) WHERE uid IS NULL")
+        self.db.execute("CREATE UNIQUE INDEX IF NOT EXISTS cards_uid ON cards(uid)")
         if "marked" not in {r[1] for r in self.db.execute("PRAGMA table_info(reviews)")}:
             # 1 = marked as forgotten (forget()), not answered: the statistics leave it out
             self.db.execute("ALTER TABLE reviews ADD COLUMN marked INTEGER NOT NULL DEFAULT 0")
@@ -284,22 +312,27 @@ class Store:
         self.q("INSERT OR IGNORE INTO settings VALUES ('new_per_day', ?)",
                ("20" if older else DEFAULT_SETTINGS["new_per_day"],))
 
+    def _back_up_before(self, what: str) -> None:
+        """Copy the file into backups/ before it's changed for good, once for each `what`: cards.db.before-<what>.bak.
+        One with no cards in it isn't worth it."""
+        if not os.path.exists(self.path) or self.q("SELECT 1 FROM cards LIMIT 1").fetchone() is None:
+            return
+        folder = os.path.join(os.path.dirname(os.path.abspath(self.path)), "backups")
+        os.makedirs(folder, exist_ok=True)
+        bak = os.path.join(folder, f"{os.path.basename(self.path)}.before-{what}.bak")
+        if not os.path.exists(bak):
+            self.db.commit()
+            dst = sqlite3.connect(bak)
+            self.db.backup(dst)
+            dst.close()
+
     def _move_to_fsrs(self) -> None:
         """Move cards from the old ease-based scheduler to FSRS, or to a newer
         scheduler.VERSION: back the file up (data/backups/cards.db.before-fsrs.bak
         the first time), add the new columns, then work out every card's memory
         again by replaying its answers in order."""
-        answered = self.q("SELECT 1 FROM reviews LIMIT 1").fetchone() is not None
-        if answered and os.path.exists(self.path):
-            folder = os.path.join(os.path.dirname(os.path.abspath(self.path)), "backups")
-            os.makedirs(folder, exist_ok=True)
-            was = self.setting("scheduler")
-            tag = "fsrs" if not was else scheduler.VERSION.replace("/", "-")
-            bak = os.path.join(folder, f"{os.path.basename(self.path)}.before-{tag}.bak")
-            if not os.path.exists(bak):
-                dst = sqlite3.connect(bak)
-                self.db.backup(dst)
-                dst.close()
+        if self.q("SELECT 1 FROM reviews LIMIT 1").fetchone() is not None:
+            self._back_up_before("fsrs" if not self.setting("scheduler") else scheduler.VERSION.replace("/", "-"))
         for table, col, decl in (("cards", "stability", "REAL NOT NULL DEFAULT 0"),
                                  ("cards", "difficulty", "REAL NOT NULL DEFAULT 0"),
                                  ("reviews", "prev_state", "TEXT"),
@@ -478,12 +511,17 @@ class Store:
 
     # cards --------------------------------------------------------------
     def add(self, front: str, back: str, deck: str = "Default", now: float | None = None,
-            commit: bool = True, word: str | None = None) -> int:
+            commit: bool = True, word: str | None = None, kind: str = "word") -> int:
         """Add a card, due at once, and return its id. With commit=False, saving is up to the caller, which is
-        much faster for many cards. `word` is the word it teaches, if that's known already (see vocab.py)."""
+        much faster for many cards. `word` is the word it teaches, if that's known already (see vocab.py), and
+        `kind` what it asks for, one of KINDS."""
+        if kind not in KINDS:
+            raise ValueError(f"no kind of card called {kind!r}")
         now = time.time() if now is None else now
-        cur = self.q("INSERT INTO cards (deck, front, back, created, due, word, lang) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                     (clean_deck(deck), front.strip(), back.strip(), now, now, word, lang_of_card(front, back)))
+        cur = self.q("INSERT INTO cards (deck, front, back, created, due, word, lang, kind, uid) "
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (clean_deck(deck), front.strip(), back.strip(), now, now, word if kind == "word" else "",
+                      lang_of_card(front, back), kind, secrets.token_hex(10)))
         if commit:
             self._commit()
         return cur.lastrowid
@@ -672,7 +710,7 @@ class Store:
     def word_rows(self) -> list[sqlite3.Row]:
         """Every card with only what vocab.py needs to work out which word it teaches and how well you know
         it."""
-        return self.q("SELECT id, deck, front, back, word, state, interval, difficulty, lapses, reps, due "
+        return self.q("SELECT id, deck, front, back, word, state, interval, difficulty, lapses, reps, due, kind "
                       "FROM cards").fetchall()
 
     def set_words(self, pairs: list[tuple[str, int]]) -> None:

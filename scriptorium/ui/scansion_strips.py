@@ -6,6 +6,7 @@ import tkinter.font as tkfont
 import unicodedata
 from typing import TYPE_CHECKING
 
+from scriptorium.core.look import pick
 from scriptorium.lang import meter
 from scriptorium.ui.platform import notches
 from scriptorium.ui.theme import ACCENT_HI, BG, WARN, mix
@@ -14,8 +15,8 @@ if TYPE_CHECKING:
     from scriptorium.ui.reader import Reader
 
 # scansion: each foot's band and marks take the colour of its kind of foot
-FOOT_COLORS = {"dactyl": ACCENT_HI, "spondee": "#4FC1C9"}
-OTHER_FOOT = "#B4B6C4"
+FOOT_COLORS = {"dactyl": ACCENT_HI, "spondee": pick("#4FC1C9", "#007680")}
+OTHER_FOOT = pick("#B4B6C4", "#5A5C68")
 FOOT_NAMES = {"LSS": "dactyl", "LL": "spondee", "SL": "iamb", "LS": "trochee", "SSS": "tribrach",
               "SSL": "anapaest", "SSSS": "proceleusmatic", "L": "half foot", "X": "half foot"}
 
@@ -33,6 +34,8 @@ class ScansionStrips:
     def __init__(self, reader: Reader, text: tk.Text):
         self.r, self.text, self.s = reader, text, reader.s
         self._scan_canvases: list[tk.Canvas] = []
+        self._ends: list[int] = []              # where each line that scans ends, from the left of the text area
+        self._room = 0                          # and how far one could go when the page was drawn
 
     def measure(self, font: tkfont.Font, left: int):
         """The verse font, and where a line starts, from the left of the text area."""
@@ -42,7 +45,11 @@ class ScansionStrips:
         """Take the strips away, before the page is drawn again."""
         for c in self._scan_canvases:
             c.destroy()
-        self._scan_canvases = []
+        self._scan_canvases, self._ends = [], []
+
+    def other_lines_fit(self, room: int) -> bool:
+        """Whether other lines than when the page was drawn would have a strip, with this much room."""
+        return any((end > room) != (end > self._room) for end in self._ends)
 
     def marks_row(self, pidx: int, text: str, room: int):
         """What goes over a verse line, x from the left of the text area: its feet (or a
@@ -53,7 +60,9 @@ class ScansionStrips:
         if sc is None:
             return None
         f, x0 = self._vfont, self._verse_x0
-        if x0 + f.measure(text) > room:
+        self._room = room
+        self._ends.append(x0 + f.measure(text))
+        if self._ends[-1] > room:
             return None
         widths: dict[int, int] = {}
 

@@ -28,7 +28,7 @@ import zlib
 
 from scriptorium.tools import NAMES
 
-PAGES = ("typing", "production", "cards", "library", "dicts", "grammars", "stats", "settings")
+PAGES = ("practice", "cards", "library", "dicts", "grammars", "stats", "settings")
 
 
 def run(out: str) -> int:
@@ -150,6 +150,14 @@ def _run(out, report, check):
             check(True, f"page {key}")
         except Exception:  # noqa: BLE001
             check(False, f"page {key}: {traceback.format_exc()}")
+    for key in m.pages["practice"].tabs:
+        try:
+            m.open_practice(key)
+            pump(0.6)
+            _capture(m.top, os.path.join(out, f"practice_{key}.png"), pump)
+            check(m.showing(key), f"Practice, {key}")
+        except Exception:  # noqa: BLE001
+            check(False, f"Practice, {key}: {traceback.format_exc()}")
 
     try:                                 # Library → Saved Quotes, with one made up for this
         from scriptorium.texts.quotes import excerpt
@@ -172,8 +180,9 @@ def _run(out, report, check):
         check(said == ("ἄειδε", "from  ἀείδω"), f"a word of a quote opens under it ({' '.join(said)})")
         page.quotes.to_production()
         pump(0.3)
-        check(m.page == "production" and m.pages["production"].text() == quote.text, "a quote opens in Production")
-        m.pages["production"].new()
+        writing = m.pages["practice"].page("production")
+        check(m.showing("production") and writing.text() == quote.text, "a quote opens in Production")
+        writing.new()
         a.quotes.remove(quote.item)
         page.show_tab("texts")
     except Exception:  # noqa: BLE001
@@ -249,7 +258,7 @@ def _run(out, report, check):
 
     try:                                 # MnemoType's Keyboard cheatsheet, from its button
         from scriptorium.ui.keyboard_sheet import KeyboardSheet
-        m.pages["typing"].open_keyboards()
+        m.open_practice("typing").open_keyboards()
         pump(0.5)
         win = KeyboardSheet._open
         rows = [w for col in win.table.winfo_children() for w in col.winfo_children()]
@@ -343,12 +352,11 @@ def _run(out, report, check):
     from scriptorium.toolrun import tool_command
     check(os.path.isfile(os.path.join(paths.TOOLS_DIR, "read_sentences.py"))
           and os.path.isfile(tool_command("read_sentences.py", [], sys.executable)[2]),
-          "the sentence reader is in the build, where the importer and the Production page look for it")
+          "the sentence reader is in the build, where the importer and Practice, Production look for it")
     for lang, text, rule in (("grc", "οἱ στρατιῶται φεύγει.", "verb number"), ("la", "In urbem habitamus.", "place")):
         if not nlp_python(lang) or lang not in a.store.languages():
             continue                     # (a brand-new copy has no model: this is for a folder that has)
-        m.show_page("production")
-        page = m.pages["production"]
+        page = m.open_practice("production")
         page.set_lang(lang)
         page.new()
         page.box.insert("1.0", text)
@@ -362,7 +370,7 @@ def _run(out, report, check):
             pump(0.2)
         found = [f.rule for s in page.result.sentences for f in s.findings] if page.result else page.status.cget("text")
         _capture(m.top, os.path.join(out, f"production_{lang}.png"), pump)
-        check(rule in found, f"the Production page checks a sentence ({lang}: {found})")
+        check(rule in found, f"Practice, Production checks a sentence ({lang}: {found})")
 
     for script, args, expect in (("build_library.py", ["--help"], "usage"),
                                  ("install_odycy.py", ["--help"], "usage"),

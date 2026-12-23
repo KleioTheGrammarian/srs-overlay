@@ -69,11 +69,11 @@ UI = {
                     "headwords. About 130 MB more to download.",
         without_model="the lookup table",
         model_installed="OdyCy: it reads each word in its sentence, so far fewer words get the wrong "
-                        "headword. New Greek texts are read with it, and the Production page checks your "
+                        "headword. New Greek texts are read with it, and Practice → Production checks your "
                         "sentences with it.",
         model_missing="The lookup table: it takes each word on its own, without its sentence, so some forms "
                       "get the wrong headword. OdyCy reads each word in its sentence: about 130 MB to "
-                      "download and a couple of minutes, with nothing else to install. The Production page "
+                      "download and a couple of minutes, with nothing else to install. Practice → Production "
                       "needs it.",
         look_up_hint="Type Greek, or Beta Code (lu/w, qeo/s)",
         dictionary_intro="Pick a headword on the left, or type a word above it: Greek, or Beta Code if you have no "
@@ -117,11 +117,11 @@ UI = {
         model_about="Tells rosa from rosā by the sentence. About 155 MB more to download.",
         without_model="Whitaker's Words alone",
         model_installed="LatinCy: it reads each word in its sentence, and Whitaker's Words says which forms the "
-                        "word can have. New Latin texts are read with it, and the Production page checks your "
+                        "word can have. New Latin texts are read with it, and Practice → Production checks your "
                         "sentences with it.",
         model_missing="Whitaker's Words: it takes each word on its own, without its sentence, so it can't tell "
                       "rosa from rosā. LatinCy reads each word in its sentence: about 155 MB to download and a "
-                      "couple of minutes, with nothing else to install. The Production page needs it for Latin.",
+                      "couple of minutes, with nothing else to install. Practice → Production needs it for Latin.",
         look_up_hint="Type a Latin word (amo, virtus); u/v and macrons don't matter",
         dictionary_intro="Pick a headword on the left, or type a word above it (u or v, i or j, with or without "
                          "macrons). Press Enter to look up an inflected form such as tulit or virumque. Switch to "

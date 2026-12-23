@@ -19,8 +19,8 @@ import tkinter as tk
 from scriptorium.grammar import links as grammar_links
 from scriptorium.lang.languages import match_key
 from scriptorium.texts import citations
-from scriptorium.ui.bookview import GOLD, LinkText, WordPopup, grammar_styles, write_section
-from scriptorium.ui.theme import ACCENT_HI, F_SMALL, MUTED, SURFACE, TEXT, FlatButton, ui_font, ui_semibold
+from scriptorium.ui.bookview import LinkText, WordPopup, grammar_styles, write_section
+from scriptorium.ui.theme import ACCENT_HI, F_SMALL, GOLD, MUTED, SURFACE, TEXT, FlatButton, ui_font, ui_semibold
 
 SHOWN = 6               # sections listed under a topic before "all of them"
 MOST = 12               # sections shown at once

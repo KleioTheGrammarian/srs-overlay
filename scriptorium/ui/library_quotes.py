@@ -11,17 +11,18 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
+from scriptorium.core.look import pick
 from scriptorium.lang.languages import LANG_NAMES, sort_key
 from scriptorium.texts.quotes import Quote, found_words, narrow
 from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.library_categories import CategoryButtons
-from scriptorium.ui.library_shelf import DROP_BG, ShelfList, panel_width
+from scriptorium.ui.library_shelf import ShelfList, panel_width
 from scriptorium.ui.platform import CTRL, bind_right_click
 from scriptorium.ui.quote_words import QuoteWords
-from scriptorium.ui.text_words import SELECT_BG, word_at
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, Chip, FlatButton, Flow, entry, greek_family, menu, placeholder, typed,
-                                  ui_semibold)
+from scriptorium.ui.text_words import word_at
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SELECT_BG, SURFACE,
+                                  SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, FitLabel, Flow, entry, greek_family,
+                                  menu, placeholder, typed, ui_semibold, wrap_inside)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -31,6 +32,7 @@ WORD_ROOM, SHORT_WORD_ROOM = 320, 260       # the height a word that's open has 
 QUOTE_ROOM = 62                 # and the least the quote keeps, if it needs as much: two lines
 LINE_MAX = 200                  # letters of a quote in its row: more wouldn't be seen
 ANY_AUTHOR, ANY_TEXT = "Any author", "Any text"
+FOUND_BG = pick("#4A3F86", "#CFC4FF")       # behind the words a search found
 KINDS = {"Verse or prose": None, "Verse": True, "Prose": False}
 WHENS = {"Saved any time": None, "Saved today": 0, "Last 7 days": 7, "Last 30 days": 30, "Last 12 months": 365}
 
@@ -134,7 +136,7 @@ class QuoteDetails:
                                 spacing3=int(2 * s), cursor="arrow", highlightthickness=0, insertwidth=0,
                                 state="disabled")
         t.grid(row=0, column=0, sticky="nsew")
-        t.tag_configure("found", background=DROP_BG)
+        t.tag_configure("found", background=FOUND_BG)
         t.tag_configure("line", lmargin2=int(24 * s))           # a line of verse too long for the panel
         t.tag_configure("hover", background=SURFACE_HI)
         t.tag_configure("word", background=SELECT_BG)
@@ -344,7 +346,7 @@ class QuotesTab:
 
         bar = tk.Frame(f, bg=BG)
         bar.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self.sub = tk.Label(bar, bg=BG, fg=MUTED, font=F_UI)
+        self.sub = FitLabel(bar, bg=BG, fg=MUTED, font=F_UI)
         self.sub.pack(side="left")
         self.lang_bar = tk.Frame(bar, bg=BG)            # shown when there are quotes in both languages
         self.lang_chips = {}
@@ -374,6 +376,7 @@ class QuotesTab:
         self.empty_title.pack(anchor="w")
         self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
                                   wraplength=int(420 * s))
+        wrap_inside(self.empty_lbl, wrap, int(420 * s), int(70 * s))
         self.empty_lbl.pack(anchor="w", pady=(4, 0))
         self.details = QuoteDetails(self, f)
 
@@ -487,11 +490,11 @@ class QuotesTab:
         self.shown = {q.item: q for q in left}
         n, texts = len(quotes), len({q.urn for q in quotes})
         if self.narrowed():
-            self.sub.config(text=f"{len(left)} of {n} quote{'s' if n != 1 else ''}")
+            self.sub.say(f"{len(left)} of {n} quote{'s' if n != 1 else ''}", f"{len(left)} of {n}")
             self.clear_btn.grid()
         else:
-            self.sub.config(text=f"{n} quote{'s' if n != 1 else ''} from {texts} text{'s' if texts != 1 else ''}"
-                            if n else "No quotes yet")
+            said = f"{n} quote{'s' if n != 1 else ''}" if n else "No quotes yet"
+            self.sub.say(*(f"{said} from {texts} text{'s' if texts != 1 else ''}",) if n else (), said)
             self.clear_btn.grid_remove()
         if left or not n and self.app.quotes.categories():      # (an empty category can be filled later)
             self.empty.place_forget()
@@ -524,11 +527,10 @@ class QuotesTab:
         self.app.open_reader(quote.urn).show_quote(quote)
 
     def to_production(self):
-        """Put the chosen quote's words in the box on the Production page, and have them looked over there."""
+        """Put the chosen quote's words in the box in Practice → Production, and have them looked over there."""
         quote = self.chosen()
         if quote is not None:
-            self.mgr.show_page("production")
-            self.mgr.pages["production"].take(quote.lang, quote.plain)
+            self.mgr.open_practice("production").take(quote.lang, quote.plain)
 
     def copy(self, cited: bool = False):
         """Copy the chosen quote, with where it's from on a line under it if `cited`."""

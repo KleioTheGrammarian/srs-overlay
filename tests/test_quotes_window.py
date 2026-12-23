@@ -545,8 +545,7 @@ class TabTest(WindowTest):
 
     def test_opening_one_in_production(self):
         taken, shown = [], []
-        self.tab.mgr.pages["production"] = NS(take=lambda *a: taken.append(a))
-        self.tab.mgr.show_page = shown.append
+        self.tab.mgr.open_practice = lambda tab: (shown.append(tab), NS(take=lambda *a: taken.append(a)))[1]
         self.choose(self.homer.item)
         next(b for b in self.tab.details.buttons.shown if b.cget("text") == "Production").command()
         self.assertEqual((shown, taken), (["production"], [("grc", self.homer.text.replace("\n", " "))]))

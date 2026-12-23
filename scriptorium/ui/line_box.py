@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import TYPE_CHECKING
 
+from scriptorium.core.look import pick
 from scriptorium.texts.numbering import Numbering
 from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import BG, F_UI, MUTED, TEXT, mix
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
     from scriptorium.ui.reader import Reader
 
 HINT = "Go to line…"
-GLOW = "#6B4E1C"                    # amber: the chosen word is violet
+GLOW = pick("#6B4E1C", "#FFD98A")    # amber: the chosen word is violet
 HOLD, FADE, STEP = 900, 900, 45     # thousandths of a second that it stays lit, that it fades, and between two shades
 
 

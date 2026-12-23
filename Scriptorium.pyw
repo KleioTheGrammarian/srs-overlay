@@ -21,6 +21,6 @@ if sys.platform != "win32" and not os.environ.get("SSL_CERT_FILE"):
 if len(sys.argv) > 2 and sys.argv[1] == "--tool":
     from scriptorium.toolrun import run_tool
     sys.exit(run_tool(sys.argv[2], sys.argv[3:]))
-from scriptorium.app import main  # noqa: E402
+from scriptorium.start import main  # noqa: E402
 
 main()

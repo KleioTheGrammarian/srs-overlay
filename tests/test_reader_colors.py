@@ -39,6 +39,7 @@ class App(test_places_window.App):
         super().__init__(root, folder, TEXTS)
         self.lexicon.known = lambda lemma: lemma != "partes"        # every headword is in a dictionary but one
         self.setup = self.import_job = None
+        self.sizes, self.size = [100], 100
         self.model_ok = {"grc": False, "la": False}
         with self.library.db as db:
             ids = {}

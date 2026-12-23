@@ -10,10 +10,10 @@ import re
 import tkinter as tk
 
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of, match_key
-from scriptorium.ui.bookview import (GOLD, SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
+from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
                                      set_chip, shelf_card, to_greek)
 from scriptorium.ui.language_ui import UI
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, GOLD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, entry, greek_family, ui_font, ui_semibold)
 
 DICT_INFO = {

@@ -246,6 +246,18 @@ class ManuscriptWindowTest(unittest.TestCase):
     def shown(self):
         return self.w.shown is not None and self.w.view_job is None
 
+    def test_its_buttons_at_its_smallest(self):
+        """The row under the picture says less in a narrow window, and keeps every button."""
+        from tests.test_small_windows import cut_off
+        self.open()
+        self.w.start_btn.pack(side="left", padx=(14, 0))
+        for width in (self.w.top.minsize()[0], 560, 900):
+            self.w.top.geometry(f"{width}x700")
+            self.wait(lambda: self.w.nav.winfo_width() == width, 3)
+            self.root.update()
+            self.assertEqual(cut_off(self.w.nav), [], width)
+        self.assertEqual(self.w.start_btn.cget("text"), "Start of the text")
+
     def open(self):
         self.w = manuscript.ManuscriptWindow.show(self.app, URN)
         self.w.top.geometry("700x800+40+40")

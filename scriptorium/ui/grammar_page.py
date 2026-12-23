@@ -16,8 +16,8 @@ from scriptorium.grammar import books as grammar, links as grammar_links
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.ui.bookview import (History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card,
                                      write_section)
-from scriptorium.ui.theme import (BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry,
-                                  greek_family, ui_font, ui_semibold)
+from scriptorium.ui.theme import (BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FitLabel, FlatButton,
+                                  entry, greek_family, ui_font, ui_semibold)
 
 SEARCH_HINT = "Search: a § number, or English, Greek or Latin words"
 
@@ -194,7 +194,7 @@ class GrammarPage:
         self.back_btn.pack(side="left", padx=(int(8 * s), 0))
         self.fwd_btn = FlatButton(bar, "→", self.forward, kind="ghost", padx=8, pady=2, font=ui_font(12))
         self.fwd_btn.pack(side="left")
-        self.title = tk.Label(bar, bg=BG, fg=TEXT, font=ui_semibold(15))
+        self.title = FitLabel(bar, bg=BG, fg=TEXT, font=ui_semibold(15))
         self.title.pack(side="left", padx=(int(10 * s), 0))
         self.search = entry(bar, width=40)
         self.search.pack(side="right", ipady=4, ipadx=6)
@@ -316,7 +316,7 @@ class GrammarPage:
         if self.book != bid:
             self.book = bid
             info = self.gram.books()[bid]
-            self.title.config(text=f"{info['short']} · {info['title']}")
+            self.title.say(f"{info['short']} · {info['title']}", info["short"])
             self.n_pages = self.gram.page_count(bid)
             self._fill_toc()
             self.hist = History()

@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 
     from scriptorium.ui.word_panel import WordPanel
 
-SELECT_BG = "#3B3357"           # the word chosen
 
 
 def word_at(t: tk.Text, x: int, y: int, words: list) -> int | None:

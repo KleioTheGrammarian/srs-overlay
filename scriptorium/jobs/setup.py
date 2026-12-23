@@ -88,7 +88,7 @@ def wanted(app, st: tuple[str, str]) -> bool:
     return st in needs_setup(app, st[1])
 
 
-def refresh_pages(app, keys=("library", "dicts", "grammars", "typing", "production", "settings")) -> None:
+def refresh_pages(app, keys=("library", "dicts", "grammars", "practice", "settings")) -> None:
     """The pages that show what's set up (and the languages you study) look again."""
     mgr = getattr(app, "manager", None)
     if mgr is None:
@@ -102,7 +102,8 @@ def refresh_pages(app, keys=("library", "dicts", "grammars", "typing", "producti
 def let_go(app, lang: str) -> None:
     """Stop the Production page's model, so its files and the tables can be replaced or removed."""
     mgr = getattr(app, "manager", None)
-    page = mgr.pages.get("production") if mgr is not None else None
+    practice = mgr.pages.get("practice") if mgr is not None else None
+    page = practice.built.get("production") if practice is not None else None
     if page is not None:
         page.let_go(lang)
 

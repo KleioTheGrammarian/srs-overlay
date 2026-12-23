@@ -3,25 +3,36 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
+from scriptorium.core.look import pick
 from scriptorium.ui.platform import LINUX, MAC
 
-BG = "#1C1D22"
-SURFACE = "#25262C"
-SURFACE_HI = "#30313A"
-LINE = "#383944"
-TEXT = "#ECEDF1"
-TEXT_DIM = "#C4C6CF"
-MUTED = "#8E909C"
-WARN = "#EE7D45"             # something wrong, or not done
-ACCENT = "#7C5CFF"
-ACCENT_HI = "#9277FF"
-ON_COLOR = "#15161A"
+# each colour in the dark theme, and in the light one (core/look.py). A window that needs one of its own takes it
+# with pick() too, and tests/test_look.py checks that text can be read on what's behind it in both
+BG = pick("#1C1D22", "#FAF9F6")
+SIDEBAR = pick("#16171B", "#EDEAE2")
+SURFACE = pick("#25262C", "#F0EEE8")
+SURFACE_HI = pick("#30313A", "#E2DFD6")
+HOVER = pick("#3B3C47", "#D6D2C6")          # a button on SURFACE_HI, with the mouse over it
+LINE = pick("#383944", "#D3CFC4")
+TEXT = pick("#ECEDF1", "#1F2024")
+TEXT_DIM = pick("#C4C6CF", "#43454D")
+MUTED = pick("#8E909C", "#62646E")
+OFF_FG = pick("#6B6D78", "#8C8E97")         # rows of cards and decks that are turned off
+WARN = pick("#EE7D45", "#B04A0C")           # something wrong, or not done
+GOOD = pick("#8CC152", "#3C7612")           # something right, or done
+GOLD = pick("#E9CF8C", "#7A5C00")           # translations
+ACCENT = pick("#7C5CFF", "#6A48E8")
+ACCENT_HI = pick("#9277FF", "#5A38D6")
+SELECT_BG = pick("#3B3357", "#E4DDFF")      # behind the word chosen
+ON_ACCENT = "#FFFFFF"                       # text on ACCENT
+ON_COLOR = pick("#15161A", "#FFFFFF")       # text on a rating's colour
 
 # 1 (red) ... 10 (green)
 RATING_COLORS = {
-    1: "#E5484D", 2: "#E9634A", 3: "#EE7D45",
-    4: "#F2A33C", 5: "#E9B93A", 6: "#CFC43E",
-    7: "#A3C74A", 8: "#74BF58", 9: "#4CB567", 10: "#30A46C",
+    1: pick("#E5484D", "#C0262B"), 2: pick("#E9634A", "#BE3F1C"), 3: pick("#EE7D45", "#B04A0C"),
+    4: pick("#F2A33C", "#985400"), 5: pick("#E9B93A", "#846000"), 6: pick("#CFC43E", "#6C6800"),
+    7: pick("#A3C74A", "#4E6E00"), 8: pick("#74BF58", "#36741D"), 9: pick("#4CB567", "#1E783A"),
+    10: pick("#30A46C", "#0D7350"),
 }
 
 # The app's font: Segoe UI on Windows, where its semibold is a family of its own; on a Mac Helvetica Neue, and
@@ -62,8 +73,8 @@ class FlatButton(tk.Label):
     """A flat, hoverable button drawn with a Label (native Tk buttons ignore
     most colours on Windows)."""
     KINDS = {
-        "normal": (SURFACE_HI, TEXT, "#3B3C47"),
-        "primary": (ACCENT, "#FFFFFF", ACCENT_HI),
+        "normal": (SURFACE_HI, TEXT, HOVER),
+        "primary": (ACCENT, ON_ACCENT, ACCENT_HI),
         "ghost": (None, MUTED, SURFACE_HI),
     }
 
@@ -81,6 +92,59 @@ class FlatButton(tk.Label):
     def _click(self, e):
         if 0 <= e.x < self.winfo_width() and 0 <= e.y < self.winfo_height():
             self.command()
+
+
+def room_taken(w: tk.Widget) -> int:
+    """How wide a widget in a packed row wants to be, with the space it has beside it."""
+    gap = w.pack_info()["padx"] if w.winfo_manager() == "pack" else 0
+    return w.winfo_reqwidth() + (sum(gap) if isinstance(gap, tuple) else 2 * gap)
+
+
+def edges(lbl: tk.Label) -> int:
+    """How much wider a label is than its text."""
+    return 2 * sum(int(str(lbl.cget(k))) for k in ("padx", "borderwidth", "highlightthickness"))
+
+
+def shortened(lbl: tk.Label, text: str, room: int) -> str:
+    """A text as it is, or as much of it as a label this many pixels wide has room for, with … after it."""
+    font = tkfont.Font(root=lbl, font=lbl.cget("font"))
+    room -= edges(lbl)
+    if font.measure(text) <= room:
+        return text
+    while text and font.measure(text + "…") > room:
+        text = text[:-1]
+    return text.rstrip(" (,") + "…"
+
+
+class FitLabel(tk.Label):
+    """A label in a packed row with other things, which says less where there isn't room for all it has to say: the
+    first of its texts that fits, or nothing. `needs` tells how wide another widget in the row is to be taken for."""
+
+    def __init__(self, parent, needs=room_taken, gap: int = 12, **kw):
+        super().__init__(parent, **kw)
+        self.texts, self.needs, self.gap = ("",), needs, gap
+        parent.bind("<Configure>", lambda e: self.fit(), add="+")
+
+    def say(self, *texts: str):
+        """Show the first of these there's room for."""
+        self.texts = texts
+        self.fit()
+
+    def fit(self):
+        """Choose again: something else in the row came, went or changed."""
+        row, text = self.master, self.texts[0]
+        if row.winfo_width() > 1:                           # (else it isn't showing yet)
+            room = (row.winfo_width() - 2 * int(str(row.cget("padx"))) - self.gap - edges(self)
+                    - sum(self.needs(w) for w in row.pack_slaves() if w is not self))
+            font = tkfont.Font(root=self, font=self.cget("font"))
+            text = next((t for t in self.texts if font.measure(t) <= room), "")
+        if text != self.cget("text"):
+            self.config(text=text)
+
+
+def wrap_inside(label: tk.Label, box: tk.Widget, most: int, margin: int):
+    """Wrap a label's text at `most` pixels, or sooner when the box it's shown over is narrower."""
+    box.bind("<Configure>", lambda e: label.config(wraplength=max(120, min(most, e.width - margin))), add="+")
 
 
 class Flow(tk.Frame):
@@ -117,11 +181,11 @@ def apply_ttk_style(root: tk.Tk, scale: float) -> None:
     st.theme_use("clam")
     st.configure(".", background=BG, foreground=TEXT, font=F_UI, bordercolor=LINE,
                  lightcolor=SURFACE, darkcolor=SURFACE, troughcolor=BG,
-                 focuscolor=ACCENT, selectbackground=ACCENT, selectforeground="#FFFFFF",
+                 focuscolor=ACCENT, selectbackground=ACCENT, selectforeground=ON_ACCENT,
                  fieldbackground=SURFACE, insertcolor=TEXT)
     st.configure("Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT,
                  rowheight=int(30 * scale), borderwidth=0, font=F_UI)
-    st.map("Treeview", background=[("selected", ACCENT)], foreground=[("selected", "#FFFFFF")])
+    st.map("Treeview", background=[("selected", ACCENT)], foreground=[("selected", ON_ACCENT)])
     st.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
     st.configure("Treeview.Heading", background=BG, foreground=MUTED, relief="flat",
                  font=F_SMALL_BOLD, borderwidth=0, padding=(8, 6))
@@ -134,11 +198,17 @@ def apply_ttk_style(root: tk.Tk, scale: float) -> None:
     st.configure("TSpinbox", fieldbackground=SURFACE, background=SURFACE_HI, foreground=TEXT,
                  arrowcolor=TEXT, padding=(6, 4), arrowsize=int(11 * scale))
     st.map("TSpinbox", bordercolor=[("focus", ACCENT)])
-    st.configure("TCheckbutton", background=BG, foreground=TEXT, indicatorbackground=SURFACE,
-                 indicatorforeground="#FFFFFF", indicatormargin=(0, 0, 8, 0),
-                 upperbordercolor=LINE, lowerbordercolor=LINE)
-    st.map("TCheckbutton", background=[("active", BG)],
-           indicatorbackground=[("selected", ACCENT), ("active", SURFACE_HI)])
+    # ttk's own tick boxes stay as small as they are on a small screen, whatever the size of the text beside them
+    if "Tick.indicator" not in st.element_names():
+        ticks = root._ticks = check_images(root, scale)             # (a picture nothing refers to is gone)
+        st.element_create("Tick.indicator", "image", ticks["off"], ("selected", ticks["on"]),
+                          width=ticks["on"].width() + int(8 * scale), sticky="w")
+    st.layout("TCheckbutton", [("Checkbutton.padding", {"sticky": "nswe", "children": [
+        ("Tick.indicator", {"side": "left", "sticky": ""}),
+        ("Checkbutton.focus", {"side": "left", "sticky": "w", "children": [
+            ("Checkbutton.label", {"sticky": "nswe"})]})]})])
+    st.configure("TCheckbutton", background=BG, foreground=TEXT)
+    st.map("TCheckbutton", background=[("active", BG)], foreground=[("disabled", OFF_FG)])
     st.configure("Vertical.TScrollbar", background=SURFACE_HI, troughcolor=SURFACE,
                  bordercolor=SURFACE, arrowcolor=MUTED, lightcolor=SURFACE_HI,
                  darkcolor=SURFACE_HI, gripcount=0)
@@ -148,7 +218,7 @@ def apply_ttk_style(root: tk.Tk, scale: float) -> None:
     root.option_add("*TCombobox*Listbox.background", SURFACE)
     root.option_add("*TCombobox*Listbox.foreground", TEXT)
     root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
-    root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
+    root.option_add("*TCombobox*Listbox.selectForeground", ON_ACCENT)
     root.option_add("*TCombobox*Listbox.font", F_UI)
     root.option_add("*TCombobox*Listbox.borderWidth", 0)
 
@@ -159,7 +229,7 @@ def text_box(parent, height: int) -> tk.Text:
     t = tk.Text(parent, height=height, wrap="word", bg=SURFACE, fg=TEXT, insertbackground=TEXT,
                 relief="flat", font=ui_font(11), padx=10, pady=8, undo=True,
                 highlightthickness=1, highlightbackground=LINE, highlightcolor=ACCENT,
-                selectbackground=ACCENT, selectforeground="#FFFFFF")
+                selectbackground=ACCENT, selectforeground=ON_ACCENT)
 
     def next_field(e):
         e.widget.tk_focusNext().focus_set()
@@ -236,11 +306,11 @@ def check_images(master, scale: float) -> dict[str, tk.PhotoImage]:
                         for dy in range(th):
                             px, py = int(cx + dx - th / 2), int(cy + dy - th / 2)
                             if 1 <= px < n - 1 and 1 <= py < n - 1:
-                                img.put("#FFFFFF", (px, py))
+                                img.put(ON_ACCENT, (px, py))
         elif kind == "mixed":
             th = max(2, n // 6)
             y0 = (n - th) // 2
-            img.put("#FFFFFF", to=(round(n * 0.25), y0, round(n * 0.75), y0 + th))
+            img.put(ON_ACCENT, to=(round(n * 0.25), y0, round(n * 0.75), y0 + th))
         imgs[kind] = img
     imgs["blank"] = tk.PhotoImage(master=master, width=n, height=n)   # keeps rows without a box aligned
     return imgs
@@ -259,7 +329,7 @@ def greek_family(root) -> str:
 def menu(parent, active: str = ACCENT) -> tk.Menu:
     """An empty pop-up menu, in the app's colours."""
     return tk.Menu(parent, tearoff=0, bg=SURFACE, fg=TEXT, activebackground=active,
-                   activeforeground="#FFFFFF", font=F_UI, bd=0, relief="flat")
+                   activeforeground=ON_ACCENT, font=F_UI, bd=0, relief="flat")
 
 
 class Chip(tk.Label):
@@ -276,9 +346,6 @@ class Chip(tk.Label):
         """Light the chip, or put it out."""
         self.on = on
         self.config(bg=SURFACE_HI if on else self.bg_off, fg=TEXT if on else MUTED)
-
-
-OFF_FG = "#6B6D78"          # rows of cards and decks that are turned off
 
 
 def mix(c1: str, c2: str, t: float) -> str:

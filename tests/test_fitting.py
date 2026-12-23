@@ -293,7 +293,8 @@ class SettingsTest(TempTest):
         self.root.attributes("-alpha", 0.02)
         self.addCleanup(self.close)
         self.log, self.jobs, self.changes = [], [], []
-        self.app = NS(store=self.store, root=self.root, dir=self.dir, scale=1.0, cutouts=None, newer=None, update_said="",
+        self.app = NS(store=self.store, root=self.root, dir=self.dir, scale=1.0, sizes=[100], size=100,
+                      cutouts=None, newer=None, update_said="",
                       changed=lambda: self.changes.append(1), hotkey=lambda hk: "Ctrl+Alt+N", shell=NS(has_icon=True),
                       model_ok=dict.fromkeys(LANGUAGES, False), import_job=None, setup=None, log_text=self.log.append,
                       overlay=NS(new_schedule=lambda: self.changes.append("pop-up")))

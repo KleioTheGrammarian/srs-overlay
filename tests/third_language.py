@@ -364,12 +364,14 @@ class AppTest(unittest.TestCase):
         root.geometry("1100x700")
         errors = []
         root.report_callback_exception = lambda *e: errors.append("".join(traceback.format_exception(*e)))
-        app = NS(root=root, scale=1.0, dir=self.tmp.name, store=self.store, library=self.lib, lexicon=self.lex,
+        app = NS(root=root, scale=1.0, sizes=[100], size=100, dir=self.tmp.name, store=self.store,
+                 library=self.lib, lexicon=self.lex,
                  vocab=self.vocab, quotes=Quotes(self.store), cutouts=Cutouts(self.store), readers={}, setup=None,
                  import_job=None, model_ok=dict.fromkeys(LANGUAGES, False), manuscript_window=None, update_said="",
                  changed=lambda: None, open_reader=lambda urn: None, log_text=lambda text: None, bindings={},
                  hotkeys_failed=[], newer=None)
-        mgr = NS(app=app, s=1.0, top=root, page="", pages={}, show_page=lambda *a, **k: None)
+        mgr = NS(app=app, s=1.0, top=root, page="", pages={}, show_page=lambda *a, **k: None,
+                 showing=lambda tab: False)
 
         def settle(sec=0.3):
             end = time.time() + sec

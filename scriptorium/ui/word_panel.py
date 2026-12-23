@@ -16,8 +16,8 @@ from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.grammar_tab import GrammarTab
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.platform import shortcut_held
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI,
-                                  TEXT, TEXT_DIM, FlatButton, entry, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, GOLD, LINE, MUTED, SURFACE,
+                                  SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
@@ -78,7 +78,7 @@ class WordPanel:
         d.tag_configure("d_f", font=(fam, 12), foreground=MUTED)
         d.tag_configure("d_la", font=(fam, 12, "italic"), foreground=TEXT)      # Latin in an entry
         d.tag_configure("d_lab", font=(fam, 12, "bold"), foreground=TEXT)
-        d.tag_configure("d_tr", font=ui_semibold(10), foreground="#F1CF7A")
+        d.tag_configure("d_tr", font=ui_semibold(10), foreground=GOLD)
         d.tag_configure("d_b", font=ui_font(8), foreground=MUTED)
         d.tag_configure("d_n", font=ui_semibold(10), foreground=ACCENT_HI)
         d.tag_configure("d_", font=ui_font(10), foreground=TEXT_DIM)

@@ -8,13 +8,13 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.core import backups, pace
+from scriptorium.core import backups, look, pace
 from scriptorium.core.scheduler import format_gap
 from scriptorium.core.vocab import (CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, POS_COLORS, case_colors, level_colors,
                                     my_case_colors, my_pos_colors, pos_colors)
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES
 from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
-from scriptorium.startup import set_start_at_sign_in, starts_at_sign_in
+from scriptorium.startup import another_copy, set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui.dialogs import CreditsWindow
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.own_schedule import OwnSchedule
@@ -24,6 +24,9 @@ from scriptorium.version import VERSION
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
+
+
+SYSTEM_NAMES = {"Windows": "Windows", "Mac": "the Mac", "Linux": "the desktop"}
 
 
 class SettingsPage:
@@ -66,6 +69,26 @@ class SettingsPage:
         body.columnconfigure(1, weight=1)
         self.row = 0
 
+        self._section(body, "Appearance")
+        self._label(body, "Theme")
+        self.themes = {look.DARK: "Dark", look.LIGHT: "Light", look.SYSTEM: f"The same as {SYSTEM_NAMES[system.NAME]}"}
+        self.theme = self._choice(body, "theme", self.themes)
+        self._label(body, "Size of everything")
+        self.size = self._choice(body, "text_size", {str(p): f"{p}%" + (" (usual)" if p == 100 else "")
+                                                     for p in self.app.sizes})
+        again = self.again = tk.Frame(body, bg=BG)      # shown when what's chosen isn't what's on the screen
+        again.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(int(4 * s), 0))
+        FlatButton(again, "Restart now", self.restart, kind="primary").pack(side="left")
+        tk.Label(again, text="This takes effect when Scriptorium starts again.", bg=BG, fg=TEXT_DIM, font=F_SMALL
+                 ).pack(side="left", padx=(12, 0))
+        self.row += 1
+        tk.Label(body, text="The reader's own text size (A− and A+ at its top) is on top of this one. Colours you've "
+                            "chosen yourself, below, are kept for each theme.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.row += 1
+        self.show_look()
+
         self._section(body, "Pop-ups")
         self._spin(body, "Pop up every", "popup_minutes", 1, 240, "minutes")
         self._spin(body, "Cards per pop-up", "batch_size", 1, 20)
@@ -95,7 +118,7 @@ class SettingsPage:
             ttk.Checkbutton(wrap, text=l.full_name, variable=self.lang_vars[key],
                             command=lambda k=key: self._set_languages(k)).pack(side="left", padx=(0, 18))
         self.row += 1
-        tk.Label(body, text="The Library, Dictionaries, Grammars and Production show only these languages. "
+        tk.Label(body, text="The Library, Dictionaries, Grammars and Practice show only these languages. "
                             "Your cards stay as they are.", bg=BG, fg=MUTED, font=F_SMALL, justify="left"
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
@@ -206,6 +229,10 @@ class SettingsPage:
         self._section(body, system.NAME)
         self.startup = tk.BooleanVar(value=starts_at_sign_in())
         self._check(body, "Start Scriptorium when you sign in", self.startup, self._toggle_startup)
+        self.other_copy = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s))
+        self.other_copy.grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        self.show_startup()
         # where no tray shows the app's icon (a Linux desktop without one), there's no other way to quit
         self.no_tray = tk.Frame(body, bg=BG)
         tk.Label(self.no_tray, text="Nothing here shows Scriptorium's icon, so it keeps running when its window "
@@ -298,6 +325,37 @@ class SettingsPage:
         lbl = tk.Label(parent, text=text, bg=BG, fg=TEXT, font=F_UI)
         lbl.grid(row=self.row, column=0, sticky="w", padx=(0, int(24 * self.s)), pady=4)
         return lbl
+
+    def _choice(self, parent, key: str, names: dict[str, str]) -> ttk.Combobox:
+        """A list to choose the setting `key` from: {what's saved: what it's called}, in the row of the last label."""
+        box = ttk.Combobox(parent, state="readonly", width=26, values=list(names.values()))
+        box.set(names.get(self.app.store.setting(key), next(iter(names.values()))))
+
+        def save(_):
+            self.app.store.set_setting(key, next(k for k, name in names.items() if name == box.get()))
+            self.show_look()
+
+        box.bind("<<ComboboxSelected>>", save)
+        box.grid(row=self.row, column=1, sticky="w", pady=4)
+        self.row += 1
+        return box
+
+    def show_look(self):
+        """Offer to start again if the theme or the size chosen isn't the one on the screen."""
+        theme, size = self.app.store.setting("theme"), self.app.store.setting_int("text_size")
+        light = system.prefers_light() if theme == look.SYSTEM else theme == look.LIGHT
+        if light != look.is_light() or min(size, self.app.sizes[-1]) != self.app.size:
+            self.again.grid()
+        else:
+            self.again.grid_remove()
+
+    def restart(self):
+        """Start the app again, asking first if that would stop something."""
+        if (self.app.import_job is not None or self.app.setup is not None) and not messagebox.askyesno(
+                "Restart Scriptorium", "Something is still being downloaded or read in the background, and restarting "
+                "stops it. Restart anyway?", parent=self.mgr.top):
+            return
+        self.app.restart()
 
     def _swatch(self, parent, text: str, hint: str, pick) -> tuple[tk.Label, tk.Frame, tk.Label, tk.Label]:
         """A row with a colour to click: its name, then the rest of the row, with the colour and its code in it."""
@@ -440,7 +498,7 @@ class SettingsPage:
 
     def _my_colors(self) -> list[str]:
         try:
-            mine = json.loads(self.app.store.setting("level_colors") or "[]")
+            mine = json.loads(self.app.store.setting(look.setting("level_colors")) or "[]")
         except ValueError:
             mine = []
         mine = [c if isinstance(c, str) else "" for c in (mine if isinstance(mine, list) else [])]
@@ -495,7 +553,7 @@ class SettingsPage:
 
     def save_colors(self, mine: list[str]):
         """Keep your colours ("" for the usual one) and show them everywhere at once."""
-        self.app.store.set_setting("level_colors", json.dumps(mine) if any(mine) else "")
+        self.app.store.set_setting(look.setting("level_colors"), json.dumps(mine) if any(mine) else "")
         self._colors_changed()
         lib = self.mgr.pages.get("library")
         if lib is not None:
@@ -503,13 +561,13 @@ class SettingsPage:
 
     def save_case_colors(self, mine: dict[str, str]):
         """Keep your colours for the cases ({"Gen": "#F08A4B"}, the others the usual ones) and show them at once."""
-        self.app.store.set_setting("case_colors", json.dumps(mine) if mine else "")
+        self.app.store.set_setting(look.setting("case_colors"), json.dumps(mine) if mine else "")
         self._colors_changed()
 
     def save_pos_colors(self, mine: dict[str, str]):
         """Keep your colours for the parts of speech ({"VERB": "#E8627A"}, the others the usual ones) and show them
         at once."""
-        self.app.store.set_setting("pos_colors", json.dumps(mine) if mine else "")
+        self.app.store.set_setting(look.setting("pos_colors"), json.dumps(mine) if mine else "")
         self._colors_changed()
 
     def _colors_changed(self):
@@ -563,7 +621,7 @@ class SettingsPage:
             return
         if not messagebox.askyesno(
                 f"Remove {name}", f"Remove {name} (about {model.size_mb} MB)? Texts it has read keep their headwords; "
-                f"new {language} texts will be read with {UI[lang].without_model}, and the Production page can't "
+                f"new {language} texts will be read with {UI[lang].without_model}, and Practice → Production can't "
                 f"check {language} sentences without it. You can install it again from here.",
                 parent=top):
             return
@@ -605,7 +663,7 @@ class SettingsPage:
         self._sample_text()                     # the colours' sample lines and the cases, of what you study
         self.show_colors()
         self.show_pace()
-        for key in ("library", "dicts", "grammars", "typing", "production"):
+        for key in ("library", "dicts", "grammars", "practice"):
             page = self.mgr.pages.get(key)
             if page is not None and hasattr(page, "languages_changed"):
                 page.languages_changed()
@@ -618,6 +676,14 @@ class SettingsPage:
             messagebox.showerror("Scriptorium", f"Couldn't change the startup setting:\n{e}",
                                  parent=self.mgr.top)
             self.startup.set(starts_at_sign_in())
+        self.show_startup()
+
+    def show_startup(self):
+        """Say so if it's another copy of the app that starts when you sign in."""
+        other = another_copy()
+        self.other_copy.config(text=f"Another copy of Scriptorium starts when you sign in: {other}. Tick this to "
+                                    "start this one instead." if other else "")
+        (self.other_copy.grid if other else self.other_copy.grid_remove)()
 
     def _toggle_updates(self):
         self.app.set_update_checks(self.updates.get())

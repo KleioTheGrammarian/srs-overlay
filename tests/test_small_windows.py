@@ -1,0 +1,213 @@
+"""Windows at their smallest, at the usual size and with everything larger: every button can still be got at, and what
+there isn't room to say is said shorter instead of being cut off.
+
+Run with:  python -m unittest tests.test_small_windows -v
+"""
+import os
+import sys
+import tempfile
+import time
+import tkinter as tk
+import unittest
+from tkinter import ttk
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from scriptorium.core import look
+from scriptorium.texts.quotes import Quotes
+from scriptorium.ui import dialogs, manager, reader
+from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
+from tests.test_reader_colors import App, ILIAD
+
+SCALES = (1.0, 1.5)
+
+
+def inside(w: tk.Widget) -> bool:
+    """Whether all of a widget can be seen: it's as large as it wants to be, and nothing it's in cuts it off."""
+    if not w.winfo_ismapped() or w.winfo_width() < w.winfo_reqwidth() or w.winfo_height() < w.winfo_reqheight():
+        return False
+    x, y = w.winfo_rootx(), w.winfo_rooty()
+    box = w
+    while box.winfo_toplevel() is not box:
+        box = box.master
+        if (x < box.winfo_rootx() or y < box.winfo_rooty() or x + w.winfo_width() > box.winfo_rootx() + box.winfo_width()
+                or y + w.winfo_height() > box.winfo_rooty() + box.winfo_height()):
+            return False
+    return True
+
+
+def cut_off(top: tk.Widget) -> list[str]:
+    """The buttons and tick boxes in part of a window that are cut off or squeezed out, by what they say."""
+    found = []
+    for w in top.winfo_children():
+        if isinstance(w, tk.Canvas) or not w.winfo_manager():       # (what's in a canvas can be scrolled to)
+            continue
+        if isinstance(w, (FlatButton, Chip, ttk.Checkbutton)):
+            if w.master.winfo_viewable() and not inside(w):
+                found.append(str(w.cget("text")))
+        elif w.winfo_viewable():
+            found += cut_off(w)
+    return found
+
+
+class SmallWindowsTest(unittest.TestCase):
+    def open(self, scale: float):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tk.Tk()
+        self.root.withdraw()
+        self.addCleanup(self.root.destroy)
+        self.root.tk.call("tk", "scaling", 96 / 72 * scale)
+        self.errors = []
+        self.root.report_callback_exception = lambda *e: self.errors.append(e)
+        faint = lambda top: top.attributes("-alpha", 0.02)                                                # noqa: E731
+        for module in (manager, reader):
+            for name, instead in (("style_window", faint), ("bring_forward", lambda *a, **k: None)):
+                if hasattr(module, name):
+                    p = mock.patch.object(module, name, instead)
+                    p.start()
+                    self.addCleanup(p.stop)
+        a = self.app = App(self.root, tmp.name)
+        self.addCleanup(a.close)
+        a.scale = scale
+        vars(a).update(quotes=Quotes(a.store), newer=None, update_said="", bindings={}, hotkeys_failed=[],
+                       last_answer=lambda: None, undo_answer=lambda: None, is_paused=lambda: False,
+                       hotkey=lambda key: "", shell=mock.Mock(has_icon=True), log_text=lambda text: None)
+        apply_ttk_style(self.root, scale)
+        for i in range(30):
+            a.store.add(f"λόγος {i}", f"a word that takes a good many words to explain, number {i}", "Greek::Chapter 1")
+
+    def smallest(self, top: tk.Toplevel, width: int, height: int):
+        top.maxsize(5000, 5000)                     # (a build machine's screen can be smaller than this)
+        w, h = int(width * self.app.scale), int(height * self.app.scale)
+        top.minsize(w, h)
+        top.geometry(f"{w}x{h}+0+0")
+        self.settle()
+
+    def settle(self, sec: float = 0.4):
+        end = time.time() + sec
+        while time.time() < end:
+            self.root.update()
+            time.sleep(0.01)
+
+    def test_the_main_window(self):
+        for scale in SCALES:
+            with self.subTest(scale=scale):
+                self.open(scale)
+                m = self.app.manager = manager.Manager(self.app)
+                self.smallest(m.top, look.LEAST_WIDTH, look.LEAST_HEIGHT)
+                for page, tabs in (("cards", ""), ("practice", ("typing", "production")), ("stats", ""), ("grammars", ""),
+                                   ("library", ("texts", "quotes", "cutouts")), ("dicts", "")):
+                    m.show_page(page)
+                    for tab in tabs or ("",):
+                        if tab:
+                            m.pages[page].show_tab(tab)
+                        if page == "cards":
+                            tree = m.pages["cards"].tree
+                            tree.selection_set(tree.get_children()[0])
+                        if tab == "texts":
+                            m.pages["library"].details.show(ILIAD)
+                        self.settle()
+                        self.assertEqual(cut_off(m.top), [], f"{page} {tab}")
+                cards = m.pages["cards"]
+                shown = cards.tree["displaycolumns"]
+                self.assertEqual(shown[:2], ("front", "back"))
+                self.assertGreater(min(cards.tree.column(c, "width") for c in shown[:2]), 110 * scale, "both can be read")
+                self.smallest(m.top, 1700, look.LEAST_HEIGHT)
+                m.show_page("cards")
+                self.settle()
+                self.assertEqual(len(cards.tree["displaycolumns"]), 8, "all of them, where there's room")
+                self.assertEqual(self.errors, [])
+                m.pages["practice"].close()
+
+    def test_the_reader(self):
+        for scale in SCALES:
+            with self.subTest(scale=scale):
+                self.open(scale)
+                r = self.app.open_reader(ILIAD)
+                r.title_name = "Ὑπὲρ τοῦ Ἐρατοσθένους φόνου ἀπολογία (On the Murder of Eratosthenes)"
+                for width in (900, 1100, 1320, 2100):
+                    self.smallest(r.top, width, 560)
+                    for _ in range(4):                      # each kind of colours has a line of its own over the text
+                        r.toggle_colors()
+                        self.settle(0.1)
+                        self.assertEqual(cut_off(r.head), [], width)
+                        title, row = r.title_lbl, r.page_cov.master
+                        self.assertTrue(inside(title), (width, title.cget("text")))
+                        self.assertTrue(title.cget("text") in ("", r.title_name) or title.cget("text").endswith("…"))
+                        self.assertNotIn(len(title.cget("text")), (1, 2, 3))
+                        self.assertEqual([w for w in row.pack_slaves() if w.cget("width") and not inside(w)], [], width)
+                self.assertEqual(r.title_lbl.cget("text"), r.title_name, "there's room for all of it")
+                self.assertEqual(self.errors, [])
+
+    def test_a_window_made_narrower_loses_the_strips_that_dont_fit(self):
+        """A line of verse that goes on to a second line can't have its feet marked over it."""
+        self.open(1.0)
+        r = self.app.open_reader(ILIAD)
+        self.smallest(r.top, 1700, 560)
+        r.scansion_on = True
+        r.render()
+        self.settle()
+        strips = lambda: len(r.strips._scan_canvases)                                                     # noqa: E731
+        some = strips()
+        self.assertGreater(some, 0)
+        r.font_size = 30
+        r._configure_text()
+        r.render()
+        self.smallest(r.top, 640, 560)
+        self.assertEqual(strips(), 0)
+        self.smallest(r.top, 1700, 560)
+        self.assertEqual(strips(), some)
+        self.assertEqual(self.errors, [])
+
+    def test_tick_boxes_are_as_large_as_the_text(self):
+        sizes = []
+        for scale in (1.0, 1.75):
+            self.open(scale)
+            box = ttk.Checkbutton(self.root, text="x")
+            sizes.append(box.winfo_reqwidth())
+            self.assertGreater(self.root._ticks["on"].width(), 12 * scale)
+            apply_ttk_style(self.root, scale)               # (once more does no harm)
+        self.assertGreater(sizes[1], 1.4 * sizes[0])
+
+
+class LabelsTest(unittest.TestCase):
+    def setUp(self):
+        self.root = tk.Tk()
+        self.root.attributes("-alpha", 0.02)
+        self.addCleanup(self.root.destroy)
+
+    def test_a_label_says_what_theres_room_for(self):
+        row = tk.Frame(self.root)
+        row.pack(fill="x")
+        lbl, other = FitLabel(row, font=ui_font(10)), tk.Label(row, text="another thing", font=ui_font(10))
+        lbl.pack(side="left")
+        other.pack(side="right", padx=(8, 0))
+        lbl.say("all there is to say about it", "less of it", "")
+        got = []
+        for extra in (400, 100, 8):
+            self.root.geometry(f"{other.winfo_reqwidth() + 8 + extra}x60")
+            self.root.update()
+            got.append(lbl.cget("text"))
+            self.assertGreaterEqual(other.winfo_width(), other.winfo_reqwidth())
+        self.assertEqual(got, ["all there is to say about it", "less of it", ""])
+        other.pack_forget()
+        lbl.fit()
+        self.assertEqual(lbl.cget("text"), "less of it")
+
+    def test_shortened(self):
+        lbl = tk.Label(self.root, font=ui_font(10))
+        self.assertEqual(shortened(lbl, "Ἰλιάς (Iliad)", 1000), "Ἰλιάς (Iliad)")
+        short = shortened(lbl, "Ἀπολογία Σωκράτους (Apology)", 90)
+        self.assertTrue(short.endswith("…") and short.startswith("Ἀπολ"), short)
+        self.assertEqual(shortened(lbl, "Ἰλιάς", 0), "…")
+
+    def test_a_window_isnt_larger_than_the_screen(self):
+        w, h = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        self.assertEqual(dialogs.within_screen(self.root, 300, 200), (300, 200))
+        self.assertTrue(all(a < b for a, b in zip(dialogs.within_screen(self.root, 9000, 9000), (w, h))))
+
+
+if __name__ == "__main__":
+    unittest.main()

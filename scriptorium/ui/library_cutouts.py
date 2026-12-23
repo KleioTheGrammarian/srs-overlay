@@ -21,7 +21,7 @@ from scriptorium.ui.library_shelf import ShelfList, panel_width
 from scriptorium.ui.pictures import pictures_of
 from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
-                                  FlatButton, Flow, entry, placeholder, typed, ui_semibold)
+                                  FitLabel, FlatButton, Flow, entry, placeholder, typed, ui_semibold, wrap_inside)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -109,6 +109,11 @@ class CutoutDetails:
         d.grid(row=3, column=1, sticky="ns", padx=(int(14 * s), 0))
         d.grid_propagate(False)
         d.columnconfigure(0, weight=1)
+        d.rowconfigure(0, weight=1)
+        # what can be done with it stays at the bottom, whatever the rest leaves room for
+        bottom, d = d, tk.Frame(d, bg=SURFACE)
+        d.grid(row=0, column=0, sticky="nsew")
+        d.columnconfigure(0, weight=1)
 
         def label(row, **kw):
             lbl = tk.Label(d, bg=SURFACE, anchor="w", justify="left", wraplength=int(400 * s), **kw)
@@ -134,13 +139,13 @@ class CutoutDetails:
         self.credit.grid_configure(pady=(int(10 * s), 0))
         self.licence = label(6, fg=MUTED, font=F_SMALL)
         self.licence.bind("<ButtonRelease-1>", lambda e: self._open_licence())
-        btns = self.buttons = Flow(d)
+        btns = self.buttons = Flow(bottom)
         small = {"font": F_SMALL, "padx": int(10 * s), "pady": int(5 * s)}
         btns.show(FlatButton(btns, "Open in manuscript", page.open_in_manuscript, kind="primary", **small),
                   FlatButton(btns, "Make a card…", page.make_card, **small),
                   FlatButton(btns, "Add to a card…", page.add_to_card, **small),
                   FlatButton(btns, "Remove", page.remove, kind="ghost", **small))
-        self.cat_btns = CategoryButtons(d, page)
+        self.cat_btns = CategoryButtons(bottom, page)
         self._parts = (self.pic, self.say_row, self.credit, self.licence)
         parent.bind("<Configure>", self._fit, add="+")
 
@@ -159,7 +164,7 @@ class CutoutDetails:
         for w in (self.buttons, self.cat_btns):
             w.grid_remove()
             if w in shown:
-                w.grid(row=7, column=0, sticky="ew", pady=(int(14 * self.s), 0))
+                w.grid(row=1, column=0, sticky="ew", pady=(int(12 * self.s), 0))
         for w in self._parts:
             w.grid() if self.cutout is not None else w.grid_remove()
 
@@ -248,7 +253,7 @@ class CutoutsTab:
 
         bar = tk.Frame(f, bg=BG)
         bar.grid(row=0, column=0, columnspan=2, sticky="ew")
-        self.sub = tk.Label(bar, bg=BG, fg=MUTED, font=F_UI)
+        self.sub = FitLabel(bar, bg=BG, fg=MUTED, font=F_UI)
         self.sub.pack(side="left")
         self.lang_bar = tk.Frame(bar, bg=BG)            # shown when there are cutouts from both languages' texts
         self.lang_chips = {}
@@ -278,6 +283,7 @@ class CutoutsTab:
         self.empty_title.pack(anchor="w")
         self.empty_lbl = tk.Label(self.empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left",
                                   wraplength=int(420 * s))
+        wrap_inside(self.empty_lbl, wrap, int(420 * s), int(70 * s))
         self.empty_lbl.pack(anchor="w", pady=(4, 0))
         self.details = CutoutDetails(self, f)
 
@@ -387,11 +393,11 @@ class CutoutsTab:
         self.shown = {c.item: c for c in left}
         n, mss = len(cutouts), len({c.ms for c in cutouts})
         if self.narrowed():
-            self.sub.config(text=f"{len(left)} of {n} cutout{'s' if n != 1 else ''}")
+            self.sub.say(f"{len(left)} of {n} cutout{'s' if n != 1 else ''}", f"{len(left)} of {n}")
             self.clear_btn.grid()
         else:
-            self.sub.config(text=f"{n} cutout{'s' if n != 1 else ''} from {mss} manuscript{'s' if mss != 1 else ''}"
-                            if n else "No cutouts yet")
+            said = f"{n} cutout{'s' if n != 1 else ''}" if n else "No cutouts yet"
+            self.sub.say(*(f"{said} from {mss} manuscript{'s' if mss != 1 else ''}",) if n else (), said)
             self.clear_btn.grid_remove()
         if left or not n and self.app.cutouts.categories():     # (an empty category can be filled later)
             self.empty.place_forget()

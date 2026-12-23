@@ -106,17 +106,28 @@ def set_dpi_aware() -> None:
     """Nothing to do: a Mac draws Tk sharp on any screen."""
 
 
-def prepare(root, icon_path: str) -> None:
+def prefers_light() -> bool:
+    """Whether the Mac is in its light appearance: macOS keeps the other's name (Dark), and nothing for the
+    light one."""
+    try:
+        said = subprocess.run(["/usr/bin/defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True,
+                              text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return said.stdout.strip() != "Dark"
+
+
+def prepare(root, icon_path: str, light: bool = False) -> None:
     """Once the app's Tk is made: Tk counts 96 pixels an inch, as on Windows (a Mac's Tk counts 72, which would
-    make every font and gap a quarter smaller than the app was laid out for); the app's windows are dark,
-    title bars too; and, with Pillow, the Dock shows the app's icon when it's run from the sources."""
+    make every font and gap a quarter smaller than the app was laid out for); the app's windows are dark, or
+    light, title bars too; and, with Pillow, the Dock shows the app's icon when it's run from the sources."""
     global _root, _icon
     _root = root
     root.tk.call("tk", "scaling", 96 / 72)
     ak = appkit()
     if ak is not None:
         ak.NSApplication.sharedApplication().setAppearance_(
-            ak.NSAppearance.appearanceNamed_(ak.NSAppearanceNameDarkAqua))
+            ak.NSAppearance.appearanceNamed_(ak.NSAppearanceNameAqua if light else ak.NSAppearanceNameDarkAqua))
     try:
         from PIL import Image, ImageTk
         _icon = ImageTk.PhotoImage(Image.open(icon_path), master=root)
@@ -219,8 +230,8 @@ def rounded_corners(hwnd, border_rgb: tuple[int, int, int] | None = None) -> Non
     """Nothing to do: a Mac's borderless windows are square."""
 
 
-def dark_title_bar(win) -> None:
-    """Nothing to do: prepare() made the whole app dark."""
+def title_bar(win, light: bool = False) -> None:
+    """Nothing to do: prepare() made the whole app dark, or light."""
 
 
 # ---------------------------------------------------------------- the keyboard, the screen and the user

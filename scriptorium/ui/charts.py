@@ -5,7 +5,11 @@ from __future__ import annotations
 import math
 import tkinter as tk
 
+from scriptorium.core.look import pick
 from scriptorium.ui.theme import BG, F_SMALL, LINE, MUTED, SURFACE, TEXT
+
+BASELINE = pick("#4A4B57", "#A9A598")       # the line a chart stands on
+UNDER = pick("#2D2E37", "#E6E3DA")          # behind the bar the mouse is on
 
 
 def _nice_max(v: float) -> float:
@@ -55,7 +59,7 @@ class BarChart(tk.Canvas):
 
         for frac in (0, 0.5, 1):
             y = base - ph * frac
-            self.create_line(left, y, w - right, y, fill=LINE if frac else "#4A4B57")
+            self.create_line(left, y, w - right, y, fill=LINE if frac else BASELINE)
             val = top_val * frac
             txt = f"{val:g}" if val == int(val) else f"{val:.1f}"
             self.create_text(left - 6 * s, y, text=txt, anchor="e", fill=MUTED, font=F_SMALL)
@@ -75,8 +79,8 @@ class BarChart(tk.Canvas):
             if value > 0:
                 self._bar(x0, y0, x1, base, min(r, bh), color, tags=("bar", f"b{i}"))
             if i % self.label_every == 0 or i == n - 1 and self.label_every == 1:
-                self.create_text((x0 + x1) / 2, base + 5 * s, text=label, anchor="n",
-                                 fill=MUTED, font=F_SMALL)
+                name = self.create_text((x0 + x1) / 2, base + 5 * s, text=label, anchor="n", fill=MUTED, font=F_SMALL)
+                self.move(name, min(0, w - 2 - self.bbox(name)[2]), 0)          # the last one can be wider than its bar
         if self._hover is not None:
             self._draw_tooltip(self._hover)
 
@@ -110,7 +114,7 @@ class BarChart(tk.Canvas):
         s = self.s
         sx0, sx1, x0, x1, y0 = self._geom[idx]
         h = self.winfo_height()
-        self.create_rectangle(sx0, 10 * s, sx1, h - 22 * s, fill="#2D2E37", outline="", tags="hl")
+        self.create_rectangle(sx0, 10 * s, sx1, h - 22 * s, fill=UNDER, outline="", tags="hl")
         self.tag_lower("hl")
         text = self.bars[idx][3]
         tid = self.create_text(0, 0, text=text, anchor="nw", fill=TEXT, font=F_SMALL, tags="tip")

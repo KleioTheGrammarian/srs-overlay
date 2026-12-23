@@ -49,6 +49,8 @@ How the Mac half works:
   (`orderFrontRegardless`), on every desktop.
 - **The app in front, giving the keyboard back**: `NSWorkspace` and `NSRunningApplication`.
 - **Time since the last key or mouse movement**: CoreGraphics.
+- **Light or dark**: `prefers_light()` asks what macOS is set to, for the theme that's *The same as the Mac*, and `prepare()` makes the app's
+  windows and their title bars light or dark.
 - **Sizes**: Tk is set to 96 pixels an inch, so the sizes the app was laid out in on Windows come out the
   same on a Mac.
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import plistlib
+import re
 import shlex
 import sys
 
@@ -187,10 +188,11 @@ def delete_entry(name: str = RUN_NAME) -> None:
 def keep_startup_entry(wanted: bool) -> None:
     """At start-up: put the sign-in entry back if it's wanted and missing, and bring
     an older version's up to date: one without --tray (which would open the window at
-    every sign-in) or one under the app's old name (which would start it twice)."""
+    every sign-in) or one under the app's old name (which would start it twice). Another copy's
+    is left alone, wanted or not (is_anothers)."""
     old = startup_command(OLD_RUN_NAME)
     entry = startup_command()
-    if (wanted or is_ours(entry) or old is not None) and entry != launch_command():
+    if (wanted or is_ours(entry) or old is not None) and entry != launch_command() and not is_anothers(entry):
         set_start_at_sign_in(True)
     if old is not None:
         delete_entry(OLD_RUN_NAME)
@@ -198,22 +200,48 @@ def keep_startup_entry(wanted: bool) -> None:
 
 def is_ours(entry: str | None) -> bool:
     """Is a sign-in entry this kind of copy's (the packaged program's, or one run from the
-    sources)? Then it's brought up to date; the other kind's is left alone, so an installed
-    copy and one run from the sources (which keep separate data) don't take it from each other."""
+    sources)? Then it's brought up to date."""
     if entry is None:
         return False
     packaged = ".pyw" not in entry.lower() and "app.py" not in entry.lower()
     return packaged == bool(getattr(sys, "frozen", False))
 
 
+def started_program(entry: str) -> str:
+    """The copy of the app a sign-in entry starts: its packaged program, or its Scriptorium.pyw."""
+    args = shlex.split(entry) if MAC or LINUX else [a or b for a, b in re.findall(r'"([^"]*)"|(\S+)', entry)]
+    return next((a for a in args if a.lower().endswith((".pyw", "app.py"))), args[0] if args else "")
+
+
+def is_anothers(entry: str | None) -> bool:
+    """Does a sign-in entry start another copy of the app, with cards of its own? A copy run from a folder keeps
+    its cards there, so it and the installed one, or two folders, don't take the entry from each other. (Two
+    installed versions have the same cards: the newer takes it.) If the program it names is gone, it's nobody's."""
+    if entry is None:
+        return False
+    program = started_program(entry)
+    if not os.path.exists(program) or (is_ours(entry) and getattr(sys, "frozen", False)):
+        return False
+    return os.path.normcase(os.path.abspath(program)) != \
+        os.path.normcase(os.path.abspath(started_program(launch_command())))
+
+
+def another_copy() -> str:
+    """The other copy of the app that starts when you sign in, in place of this one, or "" if there's none."""
+    entry = startup_command()
+    return started_program(entry) if entry is not None and is_anothers(entry) else ""
+
+
 def starts_at_sign_in() -> bool:
-    """Whether there's a sign-in entry, so the system starts the app."""
-    return startup_command() is not None
+    """Whether there's a sign-in entry for this copy, so the system starts it."""
+    entry = startup_command()
+    return entry is not None and not is_anothers(entry)
 
 
 def set_start_at_sign_in(on: bool) -> None:
-    """Add the sign-in entry, for this copy of the app, or take it out."""
+    """Add the sign-in entry, for this copy of the app (in place of another copy's, if there's one), or take it
+    out (but not another copy's)."""
     if on:
         write_entry(launch_command())
-    else:
+    elif not is_anothers(startup_command()):
         delete_entry()

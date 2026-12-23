@@ -8,16 +8,16 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
+from scriptorium.core.look import pick
 from scriptorium.lang.greek import beta_to_unicode, nfc
 from scriptorium.lang.languages import bare, lang_of, match_key
 from scriptorium.lang.latin import LATIN_WORD
 from scriptorium.ui.platform import notches, shortcut_held
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, LINE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, GOLD, LINE, MUTED, ON_ACCENT, SELECT_BG, SURFACE,
+                                  SURFACE_HI, TEXT, TEXT_DIM, FlatButton, ui_font, ui_semibold)
 
-GOLD = "#E9CF8C"             # translations
-HIT_BG = "#5A4A1C"           # search hits
-FLASH_BG = "#3B3357"         # the section a link jumped to
+HIT_BG = pick("#5A4A1C", "#FFE39A")         # search hits
+FLASH_BG = SELECT_BG                        # the section a link jumped to
 
 _L = "ΆΈ-ϻἀ-ῼ"
 GREEK_WORD = re.compile(rf"[{_L}][{_L}̀-ͯ᾽-῾’'ʼ]*")
@@ -122,7 +122,7 @@ class LinkText:
         base = styles.get("", {}).get("font", ui_font(11))
         t = self.t = tk.Text(wrap, wrap="word", bg=bg, fg=TEXT_DIM, relief="flat", bd=0,
                              padx=int(padx * s), pady=int(pady * s), highlightthickness=0, cursor="arrow",
-                             insertwidth=0, selectbackground=ACCENT, selectforeground="#FFFFFF",
+                             insertwidth=0, selectbackground=ACCENT, selectforeground=ON_ACCENT,
                              spacing1=int(1 * s), spacing2=int(2 * s), spacing3=int(2 * s), font=base)
         t.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
@@ -506,7 +506,7 @@ class VirtualList:
         box.rowconfigure(0, weight=1)
         box.columnconfigure(0, weight=1)
         self.lb = lb = tk.Listbox(box, bg=SURFACE, fg=TEXT, font=font, selectbackground=ACCENT,
-                                  selectforeground="#FFFFFF", activestyle="none", highlightthickness=0, bd=0,
+                                  selectforeground=ON_ACCENT, activestyle="none", highlightthickness=0, bd=0,
                                   relief="flat", exportselection=False)
         lb.grid(row=0, column=0, sticky="nsew", padx=(int(6 * s), 0))
         self.sb = ttk.Scrollbar(box, orient="vertical", command=self._scrollbar)

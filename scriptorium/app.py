@@ -9,19 +9,20 @@ from __future__ import annotations
 import os
 import platform
 import queue
+import subprocess
 import sys
 import time
 import tkinter as tk
 import traceback
 from collections import deque
 
-from scriptorium.core import backups, scheduler, shipped_decks
+from scriptorium.core import backups, look, scheduler, shipped_decks
 from scriptorium.core.carry import carry_over
 from scriptorium.core.store import Answered, Store, correct_welcome, seed_welcome
 from scriptorium.core.vocab import Vocab
 from scriptorium.jobs import updates
 from scriptorium.paths import data_dir
-from scriptorium.startup import keep_startup_entry
+from scriptorium.startup import keep_startup_entry, launch_args
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
 from scriptorium.texts.cutouts import Cutouts
@@ -37,6 +38,7 @@ from scriptorium.version import VERSION
 IDLE_BEFORE_POPUP_MS = 1500     # wait for a pause in your typing...
 MAX_WAIT_FOR_PAUSE_S = 90       # ...but not forever
 FIRST_POPUP_AFTER_S = 20
+AGAIN = "--again"               # started by a copy that's about to end (App.restart)
 MOST_UNDO = 50                  # how many answers can be taken back, one after another
 
 MENU_REVIEW, MENU_ADD, MENU_MANAGE, MENU_PAUSE, MENU_REVIEW_SEEN, MENU_UPDATE, MENU_UNDO, MENU_QUIT = (
@@ -61,10 +63,15 @@ class App:
             write_icon(self.icon_path)
 
         self.root = tk.Tk()
-        system.prepare(self.root, self.icon_path)      # (Windows: polytonic Greek letters reach Tk intact)
+        system.prepare(self.root, self.icon_path, look.is_light())     # (Windows: polytonic letters reach Tk intact)
         self.root.withdraw()
         self.root.report_callback_exception = self._log_exception
         self.scale = self.root.winfo_fpixels("1i") / 96
+        self.sizes = look.sizes_that_fit(self.scale, self.root.winfo_screenwidth(), self.root.winfo_screenheight())
+        self.size = min(look.size(), self.sizes[-1])    # how big everything is, in % (a smaller screen since: less)
+        if self.size != 100:            # Tk's scaling is what points come to, so every font goes by it, and self.scale
+            self.root.tk.call("tk", "scaling", float(self.root.tk.call("tk", "scaling")) * self.size / 100)
+            self.scale = self.root.winfo_fpixels("1i") / 96
         apply_ttk_style(self.root, self.scale)
 
         self.events: queue.Queue = queue.Queue()
@@ -102,6 +109,7 @@ class App:
         self.readers: dict = {}           # urn -> open Reader
         self.import_job = None            # a running text import (jobs/tools.py: ImportJob)
         self.quitting = False
+        self.restarting = False           # it's to start again once it has ended (restart)
         self.setup = None                 # setting up dictionaries and texts (jobs/setup.py: Setup)
         self.import_dialog = None
         self.model_ok: dict[str, bool] = {}     # whether each language's model loads, once that's been tried
@@ -515,10 +523,16 @@ class App:
         if self.import_job:
             self.import_job.stop()
         if self.manager is not None:
-            self.manager.pages["production"].close()
+            self.manager.pages["practice"].close()
         self.shell.stop()
         self.shell.join(2)
         self.root.destroy()
+
+    def restart(self):
+        """Quit, and start again with the window open: for what's only looked at as the app starts (its theme and
+        its size)."""
+        self.restarting = True
+        self.quit()
 
     def log_text(self, text: str):
         """Add something to error.log that didn't come as an exception."""
@@ -543,10 +557,31 @@ def main():
         sys.exit(selftest.run(sys.argv[sys.argv.index("--selftest") + 1]))
     system.set_dpi_aware()
     what = "review" if "--now" in sys.argv else "add" if "--add" in sys.argv else "show"
-    if not system.single_instance("Scriptorium"):
+    if not only_copy(wait=20 if AGAIN in sys.argv else 0):
         system.show_running(what)   # already running (in the tray): open its window (on Linux, do what's asked)
         return
-    App(review_now=what == "review", open_window="--tray" not in sys.argv, add_card=what == "add").run()
+    app = App(review_now=what == "review", open_window="--tray" not in sys.argv, add_card=what == "add")
+    app.run()
+    if app.restarting:
+        start_again()
+
+
+def only_copy(wait: float) -> bool:
+    """Whether no other copy is running, giving one that's ending so many seconds to go."""
+    until = time.time() + wait
+    while not system.single_instance("Scriptorium"):
+        if time.time() >= until:
+            return False
+        time.sleep(0.2)
+    return True
+
+
+def start_again() -> None:
+    """Start another copy, which waits for this one to end (App.restart)."""
+    args = [a for a in launch_args() if a != "--tray"] + [AGAIN]
+    # (the packaged program: a start of its own, not one of this copy's parts)
+    subprocess.Popen(args, env=os.environ | {"PYINSTALLER_RESET_ENVIRONMENT": "1"}, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 if __name__ == "__main__":

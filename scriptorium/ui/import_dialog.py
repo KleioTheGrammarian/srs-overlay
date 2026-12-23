@@ -18,8 +18,8 @@ from scriptorium.texts.library import group_of, work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.own_text_dialog import OwnTextDialog
-from scriptorium.ui.theme import (BG, F_SMALL, F_UI, MONO_FAMILY, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton,
-                                  entry, ui_font, ui_semibold)
+from scriptorium.ui.theme import (BG, F_SMALL, F_UI, GOOD, MONO_FAMILY, MUTED, SURFACE, TEXT, TEXT_DIM, WARN,
+                                  FlatButton, entry, ui_font, ui_semibold)
 
 WORDS_PER_BYTE = 1 / 16          # rough size of a TEI file per word, for catalog estimates
 
@@ -182,7 +182,7 @@ class ImportDialog:
             self.model_btn.grid_remove()
         prefix = "Lemmatizers: " if both else "Lemmatizer: "
         text = prefix + " ".join(lines) if both else prefix + lines[0].split(": ", 1)[1]
-        self.engine_lbl.config(text=text, fg="#8CC152" if good else WARN)
+        self.engine_lbl.config(text=text, fg=GOOD if good else WARN)
 
     def _load(self):
         lib = self.app.library

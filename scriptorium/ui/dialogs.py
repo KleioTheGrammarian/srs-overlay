@@ -5,9 +5,10 @@ import os
 import tkinter as tk
 from tkinter import ttk
 
+from scriptorium.core import look
 from scriptorium.ui.platform import CTRL, bind_shortcut, notches, system
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE, MUTED, SURFACE, TEXT, TEXT_DIM, WARN,
-                                  FlatButton, entry, text_box, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE, MUTED, ON_ACCENT, SURFACE, TEXT,
+                                  TEXT_DIM, WARN, FlatButton, entry, text_box, ui_font, ui_semibold)
 
 
 # ---------------------------------------------------------------- startup
@@ -16,14 +17,20 @@ from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE,
 # ---------------------------------------------------------------- helpers
 
 def style_window(win: tk.Toplevel):
-    """Give a window the dark title bar, like the rest of the app's."""
+    """Give a window a title bar in the app's theme, dark or light."""
     win.update_idletasks()
-    system.dark_title_bar(win)
+    system.title_bar(win, look.is_light())
+
+
+def within_screen(win: tk.Misc, w: int, h: int) -> tuple[int, int]:
+    """This size, or as much of it as the screen has room for (with its taskbar and a title bar)."""
+    return min(w, win.winfo_screenwidth() - 20), min(h, win.winfo_screenheight() - 80)
 
 
 def place_center(win: tk.Toplevel, w: int, h: int, parent: tk.Misc | None = None):
     """Make a window this size, in the middle of another, a little above centre, or of the screen if that one
-    isn't showing."""
+    isn't showing. One too big for the screen is made to fit it."""
+    w, h = within_screen(win, w, h)
     if parent is not None and parent.winfo_viewable():
         x = parent.winfo_rootx() + (parent.winfo_width() - w) // 2
         y = parent.winfo_rooty() + (parent.winfo_height() - h) // 3
@@ -333,11 +340,11 @@ class CreditsWindow:
         bar.pack(side="bottom", anchor="e", pady=(12, 0))
         FlatButton(bar, "Close", top.destroy, kind="primary").pack()
 
-        box = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
+        box = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
         box.pack(fill="both", expand=True, pady=(10, 0))
         t = tk.Text(box, wrap="word", bg=SURFACE, fg=TEXT, relief="flat", font=ui_font(10),
                     padx=14, pady=10, cursor="arrow", highlightthickness=0,
-                    selectbackground=ACCENT, selectforeground="#FFFFFF", spacing1=1, spacing3=1)
+                    selectbackground=ACCENT, selectforeground=ON_ACCENT, spacing1=1, spacing3=1)
         sb = ttk.Scrollbar(box, orient="vertical", command=t.yview)
         t.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y")

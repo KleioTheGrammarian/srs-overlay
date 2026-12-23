@@ -13,8 +13,8 @@ from scriptorium.lang.lemmafix import MORPH_POS
 from scriptorium.lang.parses import describe_morph
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.platform import bind_shortcut
-from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, FlatButton,
-                                  Flow, entry, text_box, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, OFF_FG, ON_ACCENT, SURFACE, TEXT, TEXT_DIM,
+                                  WARN, FlatButton, Flow, entry, text_box, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
@@ -138,7 +138,7 @@ class FixHeadwordDialog:
         wrap.rowconfigure(0, weight=1)
         wrap.columnconfigure(0, weight=1)
         lb = self.list = tk.Listbox(wrap, bg=SURFACE, fg=TEXT, selectbackground=ACCENT,
-                                    selectforeground="#FFFFFF", font=(fam, 12), relief="flat", bd=0,
+                                    selectforeground=ON_ACCENT, font=(fam, 12), relief="flat", bd=0,
                                     highlightthickness=0, activestyle="none", height=9)
         lb.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(wrap, orient="vertical", command=lb.yview)
@@ -352,7 +352,7 @@ class PreReadDialog:
         t.column("front", width=int(200 * s), anchor="w")
         t.column("back", width=int(330 * s), anchor="w")
         t.column("count", width=int(60 * s), anchor="e", stretch=False)
-        t.tag_configure("off", foreground="#5E606B")
+        t.tag_configure("off", foreground=OFF_FG)
         t.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
         sb.grid(row=0, column=1, sticky="ns")

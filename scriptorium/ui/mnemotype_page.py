@@ -1,4 +1,4 @@
-"""The MnemoType tab: a timed typing test on a passage from your library.
+"""The Practice page's MnemoType tab: a timed typing test on a passage from your library.
 
 Pick a length (15, 30, 60 seconds or your own) and a language, then Random or
 a text of your own, and type. Each letter takes the colour of what went wrong
@@ -14,25 +14,26 @@ import tkinter as tk
 from tkinter import ttk
 
 from scriptorium.core import mnemotype as mt
+from scriptorium.core.look import pick
 from scriptorium.lang import greek_keyboards
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts.library import work_names
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.language_ui import UI
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton, greek_family, ui_semibold)
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+                                  FitLabel, FlatButton, Flow, greek_family, ui_semibold)
 
-DIM = "#646669"             # letters not typed yet
-GOLD = "#E2B714"
+DIM = pick("#646669", "#9A9CA2")        # letters not typed yet
+GOLD = pick("#E2B714", "#8A6A00")
 COLORS = {
-    mt.OK: "#FFFFFF",
-    mt.BREATHING: "#6BBA6B",
-    mt.ACCENT: "#6CA0DC",
-    mt.IOTA: "#B07CF0",
-    mt.DIAERESIS: "#4FC1C9",
-    mt.LENGTH: "#E89A3C",
-    mt.CAPITAL: "#E07BB0",
-    mt.WRONG: "#CA4754",
+    mt.OK: pick("#FFFFFF", TEXT),
+    mt.BREATHING: pick("#6BBA6B", "#2E7A32"),
+    mt.ACCENT: pick("#6CA0DC", "#1565C0"),
+    mt.IOTA: pick("#B07CF0", "#7B3FD6"),
+    mt.DIAERESIS: pick("#4FC1C9", "#007680"),
+    mt.LENGTH: pick("#E89A3C", "#A85400"),
+    mt.CAPITAL: pick("#E07BB0", "#B0307A"),
+    mt.WRONG: pick("#CA4754", "#C01828"),
 }
 NAMES = {mt.OK: "right", mt.BREATHING: "breathing", mt.ACCENT: "accent", mt.IOTA: "iota subscript",
          mt.DIAERESIS: "diaeresis", mt.LENGTH: "long/short mark", mt.CAPITAL: "capital", mt.WRONG: "wrong letter"}
@@ -45,7 +46,7 @@ PICK = "Choose a text…"
 
 
 class MnemoTypePage:
-    """The typing test's page. The test itself, its clock and its marking are in core/mnemotype.py; this shows
+    """The typing test's tab. The test itself, its clock and its marking are in core/mnemotype.py; this shows
     it and passes the keys on."""
 
     def __init__(self, mgr, parent):
@@ -65,13 +66,12 @@ class MnemoTypePage:
         self.tick_job = None
         self.choices: list[dict] = []
 
-        f = self.frame = tk.Frame(parent, bg=BG, padx=int(28 * s), pady=int(22 * s))
+        f = self.frame = tk.Frame(parent, bg=BG, padx=int(6 * s), pady=int(8 * s))
         f.columnconfigure(0, weight=1)
         head = tk.Frame(f, bg=BG)
         head.grid(row=0, column=0, sticky="ew")
-        tk.Label(head, text="MnemoType", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left")
-        tk.Label(head, text="type a passage against the clock", bg=BG, fg=MUTED, font=F_UI).pack(
-            side="left", padx=(14, 0), pady=(6, 0))
+        tk.Label(head, text="Type a passage from your texts against the clock.", bg=BG, fg=MUTED, font=F_UI).pack(
+            side="left")
         self.keys_btn = FlatButton(head, "Keyboard cheatsheet", self.open_keyboards, kind="normal", font=F_SMALL,
                                    pady=4)
 
@@ -95,18 +95,23 @@ class MnemoTypePage:
         tk.Label(self.lang_box, text="LANGUAGE", bg=BG, fg=MUTED, font=F_SMALL_BOLD).pack(
             side="left", padx=(int(26 * s), 6))
         self.lang_chips: dict[str, tk.Label] = {}
-        self.pick = ttk.Combobox(bar, state="readonly", width=36, font=F_UI)
+        which = tk.Frame(bar, bg=BG)                    # in a narrow window the list of texts is what's narrower
+        which.pack(side="right", padx=(int(8 * s), 0))
+        which.columnconfigure(1, weight=1)
+        self.pick = ttk.Combobox(which, state="readonly", width=36, font=F_UI)
         self.pick.set(PICK)
         self.pick.bind("<<ComboboxSelected>>", lambda e: self.pick_text())
-        self.pick.pack(side="right")
-        FlatButton(bar, "Random", self.new_random, kind="primary", font=F_SMALL, pady=4).pack(
-            side="right", padx=(0, 8))
+        self.pick.grid(row=0, column=1, sticky="ew")
+        FlatButton(which, "Random", self.new_random, kind="primary", font=F_SMALL, pady=4).grid(
+            row=0, column=0, padx=(0, 8))
 
         info = tk.Frame(f, bg=BG)
         info.grid(row=2, column=0, sticky="ew", pady=(int(22 * s), 0))
         self.source_lbl = tk.Label(info, bg=BG, fg=TEXT_DIM, font=F_UI, anchor="w")
         self.source_lbl.pack(side="left")
-        tk.Label(info, text="Tab starts again", bg=BG, fg=MUTED, font=F_SMALL).pack(side="right")
+        self.again_lbl = FitLabel(info, bg=BG, fg=MUTED, font=F_SMALL)
+        self.again_lbl.pack(side="right")
+        self.again_lbl.say("Tab starts again")
 
         hud = tk.Frame(f, bg=BG)
         hud.grid(row=3, column=0, sticky="ew", pady=(int(6 * s), int(4 * s)))
@@ -145,8 +150,8 @@ class MnemoTypePage:
         t.bind("<Configure>", lambda e: self._scroll(force=True))
         t.configure(state="disabled")
 
-        self.legend = tk.Frame(f, bg=BG)
-        self.legend.grid(row=5, column=0, sticky="w", pady=(int(10 * s), 0))
+        self.legend = Flow(f, gap=int(12 * s))
+        self.legend.grid(row=5, column=0, sticky="ew", pady=(int(10 * s), 0))
         self.rules = tk.Label(f, bg=BG, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left")
         self.rules.grid(row=6, column=0, sticky="ew", pady=(int(6 * s), 0))
         self.rules.bind("<Configure>", lambda e: self.rules.config(wraplength=max(200, e.width - 4)))
@@ -260,6 +265,8 @@ class MnemoTypePage:
             self.keys_btn.pack(side="right", pady=(4, 0))
         else:
             self.keys_btn.pack_forget()
+        self.legend.show()
+        items = []
         for w in self.legend.winfo_children():
             w.destroy()
         for kind in (mt.OK, "gold") + LEGEND[self.lang()]:
@@ -267,8 +274,11 @@ class MnemoTypePage:
             name = "whole word right" if kind == "gold" else NAMES[kind]
             if kind == mt.CAPITAL and (like := UI[self.lang()].like_capitals):
                 name = f"capital or {like}"
-            tk.Label(self.legend, text="■", bg=BG, fg=color, font=F_SMALL).pack(side="left")
-            tk.Label(self.legend, text=name, bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(2, 12))
+            one = tk.Frame(self.legend, bg=BG)
+            tk.Label(one, text="■", bg=BG, fg=color, font=F_SMALL).pack(side="left")
+            tk.Label(one, text=name, bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(2, 0))
+            items.append(one)
+        self.legend.show(*items)
         self._show_rules()
         self._fill_choices()
         if self.test is None or self.test_lang != self.lang():
@@ -381,7 +391,8 @@ class MnemoTypePage:
             cite = lines[line][1] if line < len(lines) else ""
             self.source_lbl.config(text=("Random: " if self.random_pick else "")
                                    + f"{author}, {title}" + (f"  {cite}" if cite else ""))
-        if self.mgr.page == "typing":
+        self.again_lbl.fit()
+        if self.mgr.showing("typing"):
             self.text.focus_set()
 
     # ------------------------------------------------------------ the text box

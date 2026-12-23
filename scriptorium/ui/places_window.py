@@ -22,7 +22,7 @@ from scriptorium.texts import concordance
 from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, LINE, MUTED, SURFACE, TEXT, TEXT_DIM,
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, TEXT, TEXT_DIM,
                                   FlatButton, greek_family, menu, ui_font, ui_semibold)
 
 LEAD = 70                   # letters of a long sentence the list shows before the word
@@ -169,7 +169,7 @@ class PlacesWindow:
         st = ttk.Style(top)
         st.configure("Places.Treeview", background=SURFACE, fieldbackground=SURFACE, foreground=TEXT,
                      rowheight=int(30 * s), font=(fam, 12), borderwidth=0)
-        st.map("Places.Treeview", background=[("selected", ACCENT)], foreground=[("selected", "#FFFFFF")])
+        st.map("Places.Treeview", background=[("selected", ACCENT)], foreground=[("selected", ON_ACCENT)])
         st.layout("Places.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         box = tk.Frame(top, bg=SURFACE)
         box.grid(row=1, column=0, sticky="nsew", padx=pad)
@@ -193,12 +193,12 @@ class PlacesWindow:
         bind_shortcut(t, "<Control-a>", lambda e: (t.selection_set(t.get_children()), "break")[1])
         bind_right_click(t, self._right_click)
 
-        pv = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
+        pv = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
         pv.grid(row=2, column=0, sticky="ew", padx=pad, pady=(int(10 * s), 0))
         self.preview = tk.Text(pv, height=4, wrap="word", bg=SURFACE, fg=TEXT, relief="flat", bd=0,
                                font=(fam, 13), padx=int(12 * s), pady=int(8 * s), highlightthickness=0,
                                cursor="arrow", insertwidth=0, selectbackground=ACCENT,
-                               selectforeground="#FFFFFF", spacing1=2, spacing2=2)
+                               selectforeground=ON_ACCENT, spacing1=2, spacing2=2)
         self.preview.pack(fill="x")
         self.preview.tag_configure("w", foreground=ACCENT_HI, font=(fam, 13, "bold"))
         self.preview.tag_configure("where", foreground=MUTED, font=F_SMALL, spacing1=int(6 * s))

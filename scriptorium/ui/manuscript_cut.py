@@ -12,7 +12,7 @@ import tkinter as tk
 from typing import TYPE_CHECKING
 
 from scriptorium.texts.cutouts import picture_size
-from scriptorium.ui.theme import BG, F_SMALL, LINE, MUTED, SURFACE, TEXT, TEXT_DIM, Chip, FlatButton, entry, typed
+from scriptorium.ui.theme import BG, F_SMALL, LINE, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip, FlatButton, entry, typed
 
 if TYPE_CHECKING:
     from scriptorium.ui.manuscript_window import ManuscriptWindow
@@ -42,7 +42,7 @@ class CutTool:
         self.button = Chip(parent, "Cut out", self.toggle, BG, font=F_SMALL, padx=int(8 * s), pady=int(3 * s))
         c = win.canvas
         bar = self.bar = tk.Frame(c, bg=SURFACE, padx=int(10 * s), pady=int(8 * s), highlightthickness=1,
-                                  highlightbackground=LINE)
+                                  highlightbackground=LINE, highlightcolor=LINE)
         tk.Label(bar, text="What does it say? (You can leave it empty.)", bg=SURFACE, fg=MUTED, font=F_SMALL
                  ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, int(3 * s)))
         self.say = entry(bar, width=24)
@@ -285,7 +285,7 @@ class CutTool:
                 ok, value = False, "the library didn't send a picture"
         if not ok:
             if self.box is not None:
-                self._say(f"It couldn't be saved: {value}. Try again, or later.", fg="#EE7D45")
+                self._say(f"It couldn't be saved: {value}. Try again, or later.", fg=WARN)
             else:
                 self.show_toast(f"The cutout couldn't be saved: {value}")
             return

@@ -317,6 +317,68 @@ class StartAtLoginTest(unittest.TestCase):
             with open(self.agent, "rb") as f:
                 self.assertEqual(f.read(), before)
 
+    def test_another_copys_entry_is_left_alone(self):
+        """A copy run from a folder keeps its own data, so it leaves the installed copy's entry as it is, though its
+        own settings say to start at sign-in; and the other way round. An entry whose program is gone is nobody's."""
+        def put(*parts):
+            path = os.path.join(self.dir.name, *parts)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8"):
+                pass
+            return path
+
+        exe, newer = put("Installed Here", "Scriptorium.exe"), put("Installed There", "Scriptorium.exe")
+        python = put("Python", "python.exe")
+        one, two = (put(f"Copy {n}", "Scriptorium.pyw") for n in (1, 2))
+        entries = {}
+
+        def run_as(pyw=None, program=None):
+            """This copy: run from a folder, or the packaged program."""
+            return mock.patch.multiple(sys, frozen=pyw is None, executable=program or python), \
+                mock.patch.object(paths, "APP_DIR", os.path.dirname(pyw or program))
+
+        def start(wanted, pyw=None, program=None):
+            a, b = run_as(pyw, program)
+            with a, b:
+                startup.keep_startup_entry(wanted)
+                return startup.starts_at_sign_in(), startup.launch_command()
+
+        def start_in_settings(on, pyw=None, program=None):
+            a, b = run_as(pyw, program)
+            with a, b:
+                startup.set_start_at_sign_in(on)
+
+        for system in ("windows", "mac", "linux"):
+            entries.clear()
+            with self.subTest(system), mock.patch.object(startup, "MAC", system == "mac"), \
+                    mock.patch.object(startup, "LINUX", system == "linux"), \
+                    mock.patch.object(startup, "startup_command", lambda name=startup.RUN_NAME: entries.get(name)), \
+                    mock.patch.object(startup, "write_entry", lambda c: entries.update({startup.RUN_NAME: c})), \
+                    mock.patch.object(startup, "delete_entry", lambda name=startup.RUN_NAME: entries.pop(name, None)):
+                on, installed = start(True, program=exe)
+                self.assertTrue(on)
+                self.assertEqual(entries, {startup.RUN_NAME: installed})
+                on, _ = start(True, pyw=one)                        # a copy in a folder, which wants it too
+                self.assertFalse(on, "it isn't this copy that starts")
+                self.assertEqual(entries, {startup.RUN_NAME: installed})
+                start_in_settings(False, pyw=one)                   # unticked there: not its entry to take out
+                self.assertEqual(entries, {startup.RUN_NAME: installed})
+                start_in_settings(True, pyw=one)                    # ticked there: you asked for it
+                _, mine = start(True, pyw=one)
+                self.assertEqual(entries, {startup.RUN_NAME: mine})
+                start(True, program=exe)                            # and now the installed one leaves it
+                start(True, pyw=two)                                # as does a copy in another folder
+                self.assertEqual(entries, {startup.RUN_NAME: mine})
+                os.rename(one, one + ".gone")                       # the folder's gone or moved: the next takes it
+                on, other = start(True, pyw=two)
+                os.rename(one + ".gone", one)
+                self.assertEqual((on, entries), (True, {startup.RUN_NAME: other}))
+                entries[startup.RUN_NAME] = installed               # a newer version installed somewhere else has
+                on, updated = start(False, program=newer)           # the same cards: it's brought up to date
+                self.assertEqual((on, entries), (True, {startup.RUN_NAME: updated}))
+                start_in_settings(False, program=newer)
+                self.assertEqual(entries, {})
+
     @unittest.skipUnless(sys.platform == "win32", "the registry")
     def test_windows_entry_is_as_it_was(self):
         winreg = startup.winreg
@@ -672,7 +734,8 @@ class LinuxHalfTest(unittest.TestCase):
             linux.set_numbers(w, "_SCRIPTORIUM_TEST", linux.XA_CARDINAL, [7, 0xFFFFFFFF])
             self.assertEqual(linux.numbers(w, "_SCRIPTORIUM_TEST"), [7, 0xFFFFFFFF])
             self.assertEqual(linux.numbers(w, "_NO_SUCH_PROPERTY"), [])
-            linux.dark_title_bar(top)
+            linux.title_bar(top)
+            linux.title_bar(top, light=True)
             left, up, right, down = linux.work_area_of_main_monitor()
             self.assertTrue(right > left and down > up)
             self.assertGreaterEqual(linux.idle_ms(), 0)

@@ -14,6 +14,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [The 1–10 scale and how cards are scheduled](#the-110-scale-and-how-cards-are-scheduled)
 - [The manager window](#the-manager-window)
   - [Pictures on cards](#pictures-on-cards)
+  - [Light or dark, and larger text](#light-or-dark-and-larger-text)
 - [Importing cards](#importing-cards)
   - [Anki decks](#anki-decks)
   - [The decks it comes with](#the-decks-it-comes-with)
@@ -42,7 +43,8 @@ can see it started, and it keeps running in the system tray when you close the w
 When it starts with Windows (Settings) it comes up quietly in the tray instead, with
 `--tray` (`Scriptorium.exe --tray`, or `pythonw Scriptorium.pyw --tray` from the sources). An
 installed copy and one run from the sources keep separate data, and each leaves the
-other's start-at-sign-in entry alone unless you tick it in that copy. `python Scriptorium.pyw --now` shows the first
+other's start-at-sign-in entry alone unless you tick it in that copy (its Settings say which
+one starts now). `python Scriptorium.pyw --now` shows the first
 cards straight away. Only one copy runs at a time: starting it again (or double-clicking
 it while it's in the tray) opens the window of the one already running.
 
@@ -212,9 +214,9 @@ Click the tray icon (or right-click → Manage cards) to open it.
   progress but never comes up in pop-ups or reviews and isn't counted as due, until you
   tick it again. A half-filled box means some of the decks under it are off. Useful for
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
-- **MnemoType**: a typing test on your library's texts (see *MnemoType* below).
-- **Production [EXPERIMENTAL]**: write Greek or Latin of your own and have its grammar
-  looked over (see *Production* below).
+- **Practice**: has a tab for each kind of practice. **MnemoType** is a typing test on your
+  library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
+  Greek or Latin of your own and have its grammar looked over (see *Production* below).
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
   difficulty (1–10), your chance of remembering it right now, and every rating you've given
@@ -244,7 +246,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
 - **Statistics**: what's due today, your streak, how often you remembered cards when
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value.
-- **Settings**: pop-up timing and practice pop-ups, the languages you study, how much you
+- **Settings**: a light or a dark window and the size of everything (see [Light or dark, and
+  larger text](#light-or-dark-and-larger-text)), pop-up timing and practice pop-ups, the languages you study, how much you
   aim to remember, new cards per day, for all or for each language, and their order (see
   [How many new cards a day](#how-many-new-cards-a-day)), the reader's colours (by level, by case and by part of
   speech), start with Windows, your data (open folder, back
@@ -255,8 +258,23 @@ Click the tray icon (or right-click → Manage cards) to open it.
   sets how likely you should be to remember a card when it comes back: higher means
   shorter gaps and more reviews. Changing it moves the cards you've already studied to
   their new dates. **Languages I study** (Ancient Greek, Latin, or both, the default):
-  untick one and the Library, Dictionaries and Grammars pages show only the other's texts
-  and books. Your cards are never touched.
+  untick one and the Library, Dictionaries, Grammars and Practice pages show only the other's
+  texts and books. Your cards are never touched.
+
+A small window leaves out what there's no room for: columns of a list, or part of what a line says. Make it wider
+to see the rest.
+
+### Light or dark, and larger text
+
+At the top of **Settings**, under **Appearance**:
+
+- **Theme**: *Dark*, *Light* or *The same as Windows*. The colours of words in your texts have a set for each, so that
+  they can be read on either. Colours you pick yourself are kept for the theme you picked them in.
+- **Size of everything**: from 100% to 175%, for every window, on top of what the system does. It lists only the sizes
+  your screen has room for. The reader's own text size (**A−** and **A+**) is on top of this one.
+
+Both take effect when Scriptorium starts, so **Restart now** shows beside them once you've changed one. If something is
+being downloaded or imported, it asks first.
 
 ### Pictures on cards
 
@@ -444,7 +462,8 @@ well you know them:
 
 Those are the usual colours: **Settings → Reader colours** changes any of them (click a
 colour to pick another; a sample line shows how they look on the page), and **Use the
-usual colours** puts them back. The Library's bars use the same colours.
+usual colours** puts them back. In the light theme they're darker, and known words are
+black. The Library's bars use the same colours.
 
 The **Colours** button in the reader's header changes what the colours mean. Each click
 goes on to the next, and the reader remembers it:
@@ -541,7 +560,7 @@ Keep the passages you want to find again.
   the same menu as in the reader. A headword you correct here is corrected in the text too. **✕**
   (or Escape) gives the quote the whole panel again. In a low window the quote's title, and
   then its buttons, make way while a word is open.
-- **Production** puts the quote on the Production page and has it read there: each word's form
+- **Production** puts the quote on the Practice page's Production tab and has it read there: each word's form
   and what it does in its sentence, then its entry. Lines of verse are run together and
   speakers' names left out, so that the sentences are whole. `Ctrl+Z` in the box brings back
   what was there before. The page's rules are for classical prose, so expect false alarms on
@@ -848,7 +867,7 @@ it allows.
 
 For words read in their sentence, as OdyCy does for Greek, install **LatinCy** (Patrick
 Burns's Latin model for spaCy; MIT): tick it in the welcome window, or **Install LatinCy**
-in Settings, the Library or the Production page. It's about 155 MB to download and 310 MB
+in Settings, the Library or Practice → Production. It's about 155 MB to download and 310 MB
 on disk, less if OdyCy is there already, as they share a Python. It's the sentence that
 tells *cum* "with" from *cum* "when", and *rosa* from *rosā*, and the parse in the reader
 becomes the one that fits there. Whitaker's Words still says what a form can be: LatinCy
@@ -862,7 +881,7 @@ How both work, and where everything comes from: [Data and tools](data-and-tools.
 
 ## MnemoType
 
-The **MnemoType** tab, above Cards, is a typing test on passages from your library.
+The **MnemoType** tab of the **Practice** page is a typing test on passages from your library.
 
 1. Pick a length: 15, 30 or 60 seconds, *custom* (5 seconds to an hour), or
    *challenge* (see below).
@@ -954,9 +973,9 @@ Card pop-ups wait while a test is running.
 
 ## Production [EXPERIMENTAL]
 
-Write a sentence of your own, press **Check** (or Ctrl+Enter), and the page says what may
-be wrong with its grammar. Take what it says with a grain of salt. A program reads the
-sentence and can misread it, most of all when the sentence has a mistake in it; its rules
+It's the other tab of the **Practice** page. Write a sentence of your own, press **Check**
+(or Ctrl+Enter), and the page says what may be wrong with its grammar. Take what it says
+with a grain of salt. A program reads the sentence and can misread it, most of all when the sentence has a mistake in it; its rules
 know only common mistakes; and when it notices nothing, that **doesn't mean the sentence is
 correct**. It doesn't rewrite or translate anything.
 
@@ -1060,7 +1079,9 @@ The texts from the catalog aren't in these copies, as they can be downloaded aga
 `library.db` is ever lost, they're still listed in **Import texts…**, to tick and import again. When a new version has to change something in
 `library.db`, it copies the whole file to `backups` first, once: the first one to do so was the version that put right
 the headwords of texts already in the library (τις and τίς, εἷς, and names without their capital), and its copy is
-`library.db.before-headwords.bak`. You can delete that when you're happy with how your texts look.
+`library.db.before-headwords.bak`. You can delete that when you're happy with how your texts look. `cards.db` is copied
+the same way, once, before a version adds something to every card: `cards.db.before-card-ids.bak` is from the version that
+gave each card a number of its own that stays the same on every computer.
 
 It isn't kept in `%APPDATA%` because a program started from inside a Store-installed app
 (an AI assistant's terminal, for instance) gets that app's private copy of AppData. The
