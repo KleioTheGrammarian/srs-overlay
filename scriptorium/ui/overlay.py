@@ -281,7 +281,7 @@ class Overlay:
         self._layout()
 
     def _under_sentence(self, text: str, font, color: str):
-        """Say something under a sentence with a gap, in place of the button."""
+        """Say something under a sentence with a gap, in place of the button, or under a form."""
         self.clue_btn.pack_forget()
         self.clue_lbl.config(text=text, font=font, fg=color)
         self.clue_lbl.pack(fill="x", after=self.front_side.frame, pady=(0, int(12 * self.s)))
@@ -441,6 +441,9 @@ class Overlay:
         if gap is None:
             self.front_side.show(card.front, pics.get("front"), imgs.get("front"))
             self.back_side.show(card.back, pics.get("back"), imgs.get("back"))
+            if card.kind == "form":
+                asks = "What's the form?" if "\n" in card.front.strip() else "What form is this?"
+                self._under_sentence(asks, ui_font(11), TEXT_DIM)
             return
         self.front_side.show(gap.text, None)
         if self.meaning_shown:

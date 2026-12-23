@@ -2,13 +2,16 @@
 that suggests. You still choose. Where it can't tell, it says so, as a right answer must never be called wrong."""
 from __future__ import annotations
 
+import re
 import unicodedata
 from typing import NamedTuple
 
 from scriptorium.core.sides import SAME, meaning_side, senses
 from scriptorium.core.vocab import Vocab
+from scriptorium.forms.model import say_all, terms
 from scriptorium.lang.greek import beta_to_unicode
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of
+from scriptorium.lang.lemmafix import has_accent
 
 RIGHT, NEARLY, CLOSE, NOT_SAID, WRONG, BLANK = 7, 5, 4, 3, 2, 1         # the ratings suggested
 FEW = 4                         # an answer of more words than this isn't one to be typed word for word
@@ -90,8 +93,45 @@ def check_word(typed: str, wanted: list[str], accents: bool, lang: str, others: 
     return Verdict(WRONG, "That isn't it.")
 
 
+def check_form(card, typed: str, vocab: Vocab, accents: bool) -> Verdict:
+    """What was typed for a card of a form (ui/form_card.py): what the form is, or, if the front has that, the form."""
+    front, back = card.front.strip(), card.back.strip()
+    first = back.split("\n")[0].strip()
+    lang = lang_of(front.split("\n")[0])
+    if "\n" not in front and LANGUAGES[lang_of(first)].any_letters:
+        return _check_parse(typed, back)
+    said = check_word(typed, [first], accents, lang)
+    if said.rating not in (RIGHT, BLANK):               # another form that's as right: λύσαις for λύσειας
+        morph, asked = vocab.lexicon.part(lang).morph, terms(front.partition("\n")[2])
+        given = beta_to_unicode(typed) if LANGUAGES[lang].beta_code and typed.isascii() else typed
+        both = set(morph.analyses(given.strip(), loose=not accents)) & set(morph.analyses(first))
+        if accents and not LANGUAGES[lang].any_letters and not has_accent(given):
+            both = set()                                # (the table of forms would find it whatever its accents are)
+        if any(terms(what) <= asked for _, tag in both for what in say_all([tag])):
+            return Verdict(RIGHT, f"That's right too. The card has {first}.")
+    return said
+
+
+def _check_parse(typed: str, back: str) -> Verdict:
+    """What a form is, as typed ("gen. sg."), against each thing the card says it can be, a line for each."""
+    given = terms(typed)
+    if not typed.strip():
+        return Verdict(BLANK, "You left it empty.")
+    best = None
+    for line in back.split("\n\n")[0].split("\n"):
+        its = terms(line)
+        either = set().union(*(terms(x) for x in re.findall(r"\w+(?:, \w+)* or \w+", line)))
+        if given and given <= its:
+            if its - either <= given and (not either or either & given):
+                return Verdict(RIGHT, "That's on the card.")
+            best = Verdict(NEARLY, "Right, as far as it goes.")
+    return best or Verdict(None, "Compare it with the card yourself.")
+
+
 def check(card, typed: str, vocab: Vocab, accents: bool, gap=None) -> Verdict:
     """What was typed for a card. `gap`: the sentence it was shown as, if it was one with a gap (texts/gaps.py)."""
+    if card.kind == "form" and gap is None:
+        return check_form(card, typed, vocab, accents)
     unit = vocab.units.get(card.id, "")
     word, english = meaning_side(card.front, card.back, unit)
     lang = lang_of(word)

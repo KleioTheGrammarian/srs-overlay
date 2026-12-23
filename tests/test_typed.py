@@ -76,7 +76,7 @@ class TypedTest(unittest.TestCase):
         vocab = NS(units={1: unit("λόγος"), 2: unit("λόγος"), 3: unit("rex"), 4: ""}, lexicon=lexicon)
 
         def said(i, front, back, typed, gap=None):
-            return check(NS(id=i, front=front, back=back), typed, vocab, True, gap).rating
+            return check(NS(id=i, front=front, back=back, kind="word"), typed, vocab, True, gap).rating
 
         self.assertEqual(said(1, "ὁ λόγος", "word", "word"), RIGHT)
         self.assertEqual(said(1, "ὁ λόγος", "word", "reckoning"), RIGHT)

@@ -1,0 +1,500 @@
+# What a word comes from, where make_families.py gets it wrong from the dictionaries' notes. A word, a tab, and the parts it
+# comes from: a word, a prefix (ἀ-, com-), or ~ and a word of the same root that it does not come from. A - alone: nothing.
+# ---- Latin: where the roots are of no use
+domicilium	domus
+anceps	ambi- caput
+arbiter	-
+audeō	avidus
+audāx	audeō
+augur	-
+balbus	-
+bellum	-
+būbō	-
+bālō	-
+blaterō	-
+caliga	-
+callis	-
+callum	-
+calx	-
+canālis	-
+cancer	-
+caesius	-
+carmen	canō
+cēterus	-
+cervīx	-
+cōgnōmen	com- nōmen
+cohors	com- hortus
+combūrō	com- ūrō
+complector	com- plectō
+complexiō	complector
+cōnfūtō	-
+cōnfēstim	-
+cōnsul	~cōnsulō
+cōnsilium	~cōnsulō
+cōnsulō	-
+contentiō	contendō
+contemptiō	contemno
+contumāx	~contumēlia
+contumēlia	-
+crēdō	-
+culīna	coquō
+dēlātiō	dēferō
+dēlātor	dēferō
+dēleō	-
+dēlīctum	dēlinquō
+dēlicium	~dēliciae
+dīlātiō	differō
+discō	~doceō
+dīscidium	dīscindō
+dīstinctiō	dīstinguō
+dīvidō	-
+dīviduus	dīvidō
+dīvīsiō	dīvidō
+dīvīsor	dīvidō
+doctor	doceō
+doctrīna	doceō
+documentum	doceō
+dominus	domus
+effūsiō	effundō
+eiero	-
+ēlixus	-
+ēruptiō	ērumpō
+ēvānidus	vānus
+excessus	excēdō
+excidium	-
+exstinctor	exstinguo
+exsul	-
+faciēs	faciō
+fācundus	for
+favīlla	~foveō
+fīlia	fīlius
+fīlius	~fēmina
+fībula	fīgō
+flāgitium	~flāgitō
+flēbilis	fleō
+fomentum	foveō
+fōmes	foveō
+forceps	capiō
+fūlīgō	~fūmus
+furia	furō
+furibundus	furō
+fūrtum	fūr
+furnus	~fornāx
+hariolus	~haruspex
+haruspex	~speciēs
+hospita	hospes
+hospitus	hospes
+immūnis	in- mūnus
+importūnus	in- portus
+incessus	incēdō
+indūtiae	-
+indolēs	alō
+īnfitiae	in- fateor
+ingēns	-
+inlecebra	inliciō
+inrīsiō	inrīdeō
+īnscius	in- sciō
+intentiō	intendō
+intercessiō	intercēdō
+intercessor	intercēdō
+interpellō	inter- ~pellō
+iūcundus	iuvō
+lātiō	ferō
+lātor	ferō
+lābēs	lābor
+lēna	lēnō
+lepōs	~lepidus
+liceor	~licet
+līmes	~līmen
+litūra	linō
+lūcidus	lūceō
+maeror	maereō
+maestus	maereō
+manifēstus	manus
+manipulus	manus
+mānsiō	maneō
+mantēle	manus
+māximus	māgnus
+mentior	~mēns
+mercēs	merx
+mereor	~mereō
+minister	~minor
+mola	molō
+ēmolumentum	ex- molō
+mōnstrum	moneō
+monumentum	moneō
+monitor	moneō
+monitiō	moneō
+montivagus	mōns vagus
+mūrus	~moenia
+mūniō	moenia
+nāris	~nāsus
+nātiō	nāscor
+nātīvus	nāscor
+necō	nex
+necessus	~necesse
+nēscius	ne- sciō
+nimbus	~nebula
+nimis	-
+noctivagus	nox vagus
+nūntius	-
+oblīviō	oblīvīscor
+oblīvīscor	-
+occīsiō	occīdō
+occulō	ob- cēlō
+officīna	opifex
+officium	opus faciō
+nauta	nāvis
+oppidum	-
+opportūnus	ob- portus
+oportet	-
+ōrdior	ōrdō
+prīmōrdium	prīmus ōrdior
+parricīda	caedō
+parum	parvus
+pecu	~pecus
+pellāx	pellicio
+pendulus	pendeō
+pēnsilis	pendeō
+suspendium	suspendō
+penetrō	~penitus
+perniciēs	per- nex
+interneciō	inter- nex
+persōna	-
+piget	-
+pīnus	-
+pix	-
+pollen	~pulvis
+porta	~portus
+portō	~portus
+portitor	portus
+portōrium	portus
+portiō	~pars
+operiō	~aperiō
+aperiō	-
+postulō	pōscō
+praeda	~prehendo
+praedium	-
+praeses	praesideō
+praesertim	-
+praesāgium	praesāgiō
+praeter	prae
+praetūra	praetor
+prīnceps	prīmus capiō
+prīvīgnus	-
+prīvīgna	prīvīgnus
+procella	-
+procer	-
+procul	-
+prōcessiō	prōcēdō
+prōcīnctus	com- cingō
+profectiō	proficīscor
+prōlātiō	prōferō
+prōlēs	alō
+subolēs	alō
+prōmunturium	-
+prōnus	pro-
+prōscrīptiō	prōscrībō
+prōdigium	-
+properus	-
+propago	pangō
+pugil	pūgnus
+pūgna	~pūgnus
+pūgiō	~pūgnus
+quaestor	quaerō
+quaestūra	quaestor
+refūtō	-
+refluus	refluō
+relātiō	referō
+religiō	re- ligō
+retentiō	retineō
+rēgnum	rēx
+rictus	ringor
+rigidus	rigeō
+rigor	rigeō
+rubor	rubeō
+rūpēs	rumpō
+scalprum	scalpō
+sculpō	~scalpō
+sēcessiō	sēcēdō
+sectilis	secō
+sectiō	secō
+sector	secō
+secūris	secō
+sēgmentum	secō
+sēditiō	se- eō
+senātor	senātus
+septemtrio	septem
+sincērus	-
+solidus	-
+sōlācium	sōlor
+sōspes	-
+stimulus	~īnstīgō
+stolidus	~stultus
+strāgēs	sternō
+strāgulus	sternō
+subtēmen	texō
+supellex	-
+suspicor	suspicio
+cōnspicor	cōnspiciō
+cōnspiciō	com- ~speciēs
+perspiciō	per- ~speciēs
+prōspiciō	pro- ~speciēs
+dīspiciō	dis- ~speciēs
+suspicio	sub- ~speciēs
+tābum	~tābēs
+tantus	tam
+tēmulentus	~tēmētum
+tentōrium	tendo
+tergum	~tergus
+trāmes	trāns
+trānslātiō	trānsferō
+tremor	tremō
+tremulus	tremō
+trilīx	ter līcium
+tripudium	-
+triquetrus	-
+trucīdō	-
+adminiculum	-
+ulula	ululō
+vēles	-
+villus	~vellus
+vīnitor	vīnum
+vituperō	vitium
+volucer	volō
+vorāx	vorō
+bifārīam	-
+conlega	com- lego
+prūdēns	prōvideō
+invītō	-
+fortasse	-
+cliēns	-
+sērius	-
+bellus	bonus
+ēlegāns	-
+inquilīnus	incolō
+# ---- Latin: other words
+in	-
+sed	-
+nunc	-
+suī	-
+suus	~suī
+meus	ego
+mūtō	-
+suscipiō	sub- capiō
+asper	-
+prex	-
+animadverto	animus advertō
+cōnscius	com- sciō
+aliter	alius
+status	stō
+frūctus	fruor
+mōtus	moveō
+ūsus	ūtor
+aeternus	aevum
+aetās	aevum
+superbus	super
+dēbeo	de- habeō
+hodiē	hic diēs
+spectō	~speciēs
+aspiciō	ad- ~speciēs
+respiciō	re- ~speciēs
+īgnōrō	in- ~nōscō
+hinc	hic
+offendō	~dēfendō
+mendīcus	-
+spondeus	-
+circinus	-
+citreus	-
+quandō	-
+necesse	-
+atque	ad- que
+cōnsuētūdō	cōnsuēscō
+patria	pater
+noster	nōs
+fortūna	fors
+glōria	-
+reperiō	re- pariō
+# ---- Greek
+ἐπώνυμος	ἐπι- ὄνομα
+εὐώνυμος	εὖ ὄνομα
+ἀνώνυμος	ἀ- ὄνομα
+ὄψις	~ὁράω
+ὀφθαλμός	-
+ποτός	πίνω
+πότος	πίνω
+ποτήριον	πίνω
+πότης	πίνω
+ποτήρ	πίνω
+θεμέλιος	τίθημι
+θεμελιόω	θεμέλιος
+θέμις	~τίθημι
+θέμεθλα	τίθημι
+οὐδαμός	οὐδέ
+παιδαγωγός	παῖς ἀγωγός
+πλεονέκτης	πλείων ἔχω
+ὅδε	ὁ
+φαίνω	-
+φωνή	~φημί
+ἔργον	-
+αἰτία	αἴτιος
+αἴτιος	-
+ἀνάγκη	-
+ἡγέομαι	-
+ὁδός	-
+ἱκανός	ἱκάνω
+ἔξω	ἐκ
+ἄνω	ἀνά
+κάτω	κατά
+εἴσω	εἰς
+πρόσω	πρό
+ἄμφω	-
+τέχνη	~τέκτων
+ἀρετή	-
+ἄριστος	-
+ἔτος	-
+ἑός	ἕ
+ἡδύς	~ἁνδάνω
+ἀριθμός	-
+ἑξῆς	ἔχω
+θυμός	-
+ἔθνος	-
+ῥῆμα	ἐρῶ
+χωρίον	χώρα
+ἀρκέω	-
+πιστός	πείθω
+πίστις	πείθω
+ἀήρ	-
+εἰκών	ἔοικα
+δίς	δύο
+μέρος	~μοῖρα
+ἁρμόζω	~ἀραρίσκω
+ἔπος	~εἶπον
+ῥώμη	~ῥώννυμι
+πικρός	-
+ἡγεμών	ἡγέομαι
+μῆκος	~μακρός
+ἰσχύω	ἰσχύς
+ἀθρόος	-
+ἄρτι	-
+ἀγανακτέω	-
+οὐδέτερος	οὐδέ ἕτερος
+δίαιτα	-
+μάτην	μάτη
+ἀρέσκω	-
+ἥμισυς	ἡμι-
+γονεύς	γίγνομαι
+δεῖπνον	-
+ἄκων	-
+τραῦμα	~τιτρώσκω
+ἕξις	ἔχω
+ὀπίσω	~ὄπισθεν
+θέα	θεάομαι
+σύνεσις	συνίημι
+θόρυβος	~θρόος
+ζῆλος	-
+προθυμία	πρόθυμος
+ἀπόρρητος	ἀπο- ἐρῶ
+μετέωρος	μετα- ἀείρω
+βοήθεια	βοηθέω
+ὄργανον	~ἔργον
+κοινωνός	κοινός
+πρότερος	πρό
+δίκη	~δείκνυμι
+νόμος	νέμω
+πάθος	πάσχω
+οἰκεῖος	οἶκος
+τελευτάω	τελευτή
+ἡμέτερος	ἐγώ
+λυπέω	λύπη
+ὁρμάω	ὁρμή
+τολμάω	τόλμα
+πολίτης	πόλις
+ὀργίζω	ὀργή
+πλεῖστος	πολύς
+πλείων	πολύς
+ἀγών	ἄγω
+ἀγωνίζομαι	ἀγών
+κινδυνεύω	κίνδυνος
+θηρίον	θήρ
+στρατηγός	στρατός ἄγω
+φροντίζω	φροντίς
+αἰσχύνω	αἶσχος
+ἀθάνατος	ἀ- θάνατος
+εὐδαίμων	εὖ δαίμων
+προσδοκάω	προσ- δοκέω
+νοέω	νόος
+εὔνοια	εὔνοος
+δρόμος	τρέχω
+ἀφανής	ἀ- φαίνω
+ἀπιστέω	ἄπιστος
+ἀσφαλής	ἀ- σφάλλω
+ἄπορος	ἀ- πόρος
+ἄλογος	ἀ- λόγος
+ἐπιμελέομαι	ἐπι- μέλω
+συγγνώμη	συγγιγνώσκω
+ὄμμα	~ὁράω
+δακρύω	δάκρυον
+μαρτυρία	μάρτυς
+αἰχμάλωτος	αἰχμή ἁλίσκομαι
+συνουσία	συν- εἰμί
+σπουδάζω	σπουδή
+οἰκουμένη	οἰκέω
+ταραχή	ταράσσω
+φάσκω	φημί
+φήμη	φημί
+κῆρυξ	-
+κηρύσσω	κῆρυξ
+βέλος	βάλλω
+ψηφίζω	ψῆφος
+δημόσιος	δῆμος
+ἀνάλογος	ἀνα- λόγος
+ἔνδον	ἐν
+ἱμάτιον	εἷμα
+γεννάω	γέννα
+ἡσσάομαι	ἥσσων
+ἔμπροσθεν	πρόσθεν
+προφήτης	προ- φημί
+ἐράω	~ἔρως
+ἥδομαι	~ἡδύς
+εὐφραίνω	εὔφρων
+σχολή	~ἔχω
+ἀργός	ἀ- ἔργον
+ὑπισχνέομαι	ὑπο- ἔχω
+ἴσχω	~ἔχω
+μηδαμός	μηδέ
+παραιτέομαι	παρα- αἰτέω
+ἐντός	ἐν
+ἐκτός	ἐκ
+τελέω	τέλος
+μακάριος	μάκαρ
+ὁμοῦ	~ὅμοιος
+πλήν	-
+ἑταῖρος	-
+θρόνος	-
+ἄλλος	-
+ἐργάζομαι	ἔργον
+δυσχερής	-
+τυφλός	-
+κατηγορέω	κατα- ἀγορεύω
+ἀκριβής	-
+ζῷον	~ζάω
+ὠφελέω	ὄφελος
+ὕπνος	-
+πλόος	πλέω
+τέκτων	-
+ὁμώνυμος	ὁμός ὄνομα
+δίδυμος	δύο
+διέξοδος	δια- ἔξοδος
+κωφός	-
+νουθετέω	νόος τίθημι
+ὑπαρχή	ὑπο- ἀρχή
+ὁλόκληρος	ὅλος κλῆρος
+εὔκολος	-
+πορφύρα	-
+κάρα	-
+ῥώννυμι	-
+capillus	-
+catulus	-
+ēmineō	~minae
+ἁπλῶς	ἁπλόος

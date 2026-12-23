@@ -52,6 +52,11 @@ def principal_parts(verb: str) -> str:
     return ""
 
 
+def is_compound(verb: str) -> bool:
+    """Whether a verb is a preverb and another verb the list has: ὑπάγω is, ἀπατάω isn't."""
+    return _compound(bare(verb)) is not None
+
+
 @lru_cache(maxsize=4096)
 def _compound(letters: str) -> list[str] | None:
     """The parts of a verb that begins with a preverb, or with two, from its letters alone."""

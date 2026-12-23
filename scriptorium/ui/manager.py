@@ -12,6 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from scriptorium.core import ankifile, look
 from scriptorium.core.scheduler import format_gap
 from scriptorium.core.store import deck_order, pretty_deck, short_deck
+from scriptorium.lang.first_forms import GRAMMAR
 from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui.cards_page import CardsPage
 from scriptorium.ui.catch_up_dialog import CatchUpButton
@@ -452,6 +453,15 @@ class Manager:
         practice.choose(tab)
         self.show_page("practice")
         return practice.page(tab)
+
+    def open_grammar(self, lang: str, section: str):
+        """Open a language's grammar at a section, by its number."""
+        page = self.pages["grammars"]
+        self.show_page("grammars")
+        book = GRAMMAR[lang]
+        ord_ = page.gram.find_number(book, section) if book in page.gram.books() else None
+        if ord_ is not None:                        # (without the grammar, the page offers to get it)
+            page.open_at(book, ord_)
 
     def showing(self, tab: str) -> bool:
         """Whether this tab of the Practice page is the one showing."""

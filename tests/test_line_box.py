@@ -196,8 +196,9 @@ class LineBoxTest(unittest.TestCase):
     def test_unticked_it_shows_the_page_again(self):
         r, b = self.open(PLATO)
         self.only(r)
-        self.type(b, "175b")
-        self.assertIn("176a", self.only(r))
+        with mock.patch.object(line_box, "HOLD", 60_000):                   # (on a busy computer it'd be out before it's looked at)
+            self.type(b, "175b")
+            self.assertIn("176a", self.only(r))
         self.assertEqual((self.lit(r), b.box.get()), (["175b δεῖ ταῦτα εἰς τὸ "], "175b"))
         self.assertEqual(self.only(r), "175b  δεῖ ταῦτα εἰς τὸ")            # and ticked again, only that
 

@@ -1,4 +1,4 @@
-"""The reader's side panel: the word you chose, its card, and its entry in a dictionary or the grammar."""
+"""The reader's side panel: the word you chose, its card, and its entry in a dictionary, the grammar or its family."""
 from __future__ import annotations
 
 import time
@@ -13,6 +13,8 @@ from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
 from scriptorium.lang.parses import describe_morph
 from scriptorium.texts.names import who
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
+from scriptorium.ui.dialect_line import DialectLine
+from scriptorium.ui.family_tab import FamilyTab
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.grammar_tab import GrammarTab
 from scriptorium.ui.language_ui import UI
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 
 
 class WordPanel:
-    """Beside the text: a search box, the chosen word, and the Dictionary and Grammar tabs. `r` is the text
+    """Beside the text: a search box, the chosen word, and the Dictionary, Grammar and Family tabs. `r` is the text
     it's beside, a Reader or other TextWords."""
     PAD, OVER_TABS = 18, 16                 # space at its left and right, and over the tabs
     FIX = {"unrec": "Choose its headword…", "name": "Not a name? Choose its headword…",     # what fix_btn says
@@ -38,7 +40,7 @@ class WordPanel:
         self.lang, self.family = reader.lang, reader.family
         self.dict_name = self.lex.part(self.lang).SMALL
         self.dict_word = ""
-        self.side_tab = "dict"              # what's open: "dict" or "grammar"
+        self.side_tab = "dict"              # what's open: "dict", "grammar" or "family"
         s = self.s = reader.s
         self.pad = pad = int(self.PAD * s)
         side = self.side = self.frame_in(body)
@@ -55,13 +57,18 @@ class WordPanel:
             c.pack(side="left", padx=(0, 4))
             c.bind("<ButtonRelease-1>", lambda e, k=key: self.show_dict(self.dict_word, k))
             self.dict_chips[key] = c
-        self.grammar_chip = tk.Label(tabs, text="Grammar", bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
-                                     padx=int(10 * s), pady=int(4 * s))
-        self.grammar_chip.bind("<ButtonRelease-1>", lambda e: self.show_grammar())
+        self.tab_chips = {}                 # those that aren't a dictionary
+        for key, name, show in (("grammar", "Grammar", self.show_grammar), ("family", "Family", self.show_family)):
+            c = tk.Label(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+                         padx=int(10 * s), pady=int(4 * s))
+            c.bind("<ButtonRelease-1>", lambda e, do=show: do())
+            self.tab_chips[key] = c
         tk.Frame(side, bg=LINE, height=1).grid(row=3, column=0, sticky="ew", padx=pad, pady=(4, 0))
 
         self.grammar = GrammarTab(reader, side)
         self.grammar.frame.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
+        self.relatives = FamilyTab(self, side)
+        self.relatives.frame.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
         dwrap = self.dict_wrap = tk.Frame(side, bg=SURFACE, padx=int(8 * s))
         dwrap.grid(row=4, column=0, sticky="nsew", pady=(0, int(10 * s)))
         dwrap.rowconfigure(0, weight=1)
@@ -125,6 +132,8 @@ class WordPanel:
         self.w_lemma.pack(fill="x")
         self.w_parse = ParseLine(self.app, head, self.lang, F_UI)
         self.w_parse.pack(fill="x", padx=(2, 0), pady=(2, 0))
+        self.w_dialect = DialectLine(self.app, head, self.family, 13, self.open_section)
+        self.w_dialect.pack(fill="x", padx=(2, 0))
         self.w_gloss = tk.Label(head, bg=SURFACE, fg=TEXT, font=ui_font(11), anchor="w",
                                 justify="left", wraplength=wl)
         self.w_gloss.pack(fill="x", pady=(6, 0))
@@ -196,6 +205,7 @@ class WordPanel:
         """Show a word from the text: its form, headword, parse and meaning, its card if there is one, and its
         entry. None clears the panel. With keep_dict, the dictionary stays on what it's showing."""
         ids = self.vocab.cards.get(info["unit"], []) if info and info["unit"] else []
+        self.w_dialect.look_up(info, self.lang, self.r.urn or self.r.work.get("urn") or "")
         forgettable = self.forget.show_for(ids)
         if info is None:
             self.w_form.config(text="")
@@ -250,6 +260,10 @@ class WordPanel:
         if self.side_tab == "grammar":
             self.dict_word = word
             self.grammar.show(self.r.sel, keep)
+        elif self.side_tab == "family":
+            self.dict_word = word
+            if not keep:
+                self.relatives.show(word)
         elif not keep:
             self.show_dict(word, self.dict_name)
 
@@ -259,6 +273,18 @@ class WordPanel:
         self._dict_chips()
         self.grammar.frame.tkraise()
         self.grammar.show(self.r.sel)
+
+    def show_family(self):
+        """The Family tab, at the word whose entry was open."""
+        self.side_tab = "family"
+        self._dict_chips()
+        self.relatives.frame.tkraise()
+        self.relatives.show(self.dict_word)
+
+    def open_section(self, number: str):
+        """A section of the grammar, by its number, in the Grammar tab."""
+        self.show_grammar()
+        self.grammar.open_number(number)
 
     def card_status(self, lvl: int, ids: list[int], info) -> str:
         """How well you know a word, and where its card is and when it's due."""
@@ -281,13 +307,13 @@ class WordPanel:
     def _dict_chips(self):
         """Light the open dictionary's chip; show only the chips of its language."""
         lang = self.lex.for_dict(self.dict_name).LANG
-        for c in self.dict_chips.values():
+        chips = self.dict_chips | self.tab_chips
+        for c in chips.values():
             c.pack_forget()
-        self.grammar_chip.pack_forget()
-        for k, c in list(self.dict_chips.items()) + [("grammar", self.grammar_chip)]:
-            if k != "grammar" and self.lex.for_dict(k).LANG != lang:
+        for k, c in chips.items():
+            if k in self.dict_chips and self.lex.for_dict(k).LANG != lang:
                 continue
-            on = k == "grammar" if self.side_tab == "grammar" else k == self.dict_name
+            on = k == (self.dict_name if self.side_tab == "dict" else self.side_tab)
             c.config(bg=SURFACE_HI if on else SURFACE, fg=TEXT if on else MUTED)
             c.pack(side="left", padx=(0, 4))
 
@@ -372,5 +398,6 @@ class WordPanel:
         self.w_form.config(text=word)
         self.w_lemma.config(text="")
         self.w_parse.say("")
+        self.w_dialect.look_up(None, "", "")
         self.w_gloss.config(text=(who(word, self.lex) if word[:1].isupper() else "") or self.lex.gloss(word))
         self.show_dict(word, self.dict_name)

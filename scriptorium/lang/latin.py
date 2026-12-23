@@ -92,6 +92,11 @@ GRAMMAR = re.compile(
     r"enclitic|interrog|indef|rel|demonstr|pers|refl|card|ord|1|2|3|4|5|i|ii|iii|iv)\.?$", re.I)
 
 
+# what the core list prints without a mark that both dictionaries have
+MISPRINTS = {"cornu": "cornū", "cōnsuētūdo": "cōnsuētūdō", "deficiō": "dēficiō", "respicio": "respiciō", "sui": "suī",
+             "tellus": "tellūs", "vanus": "vānus"}
+
+
 def tidy_card(card: str) -> str:
     """A core-list card front without the list's stray punctuation:
     'īnsula, -ae, f.:' → 'īnsula, -ae, f.';  'inquam,, inquis,, inquit' → 'inquam, inquis, inquit';
@@ -101,7 +106,9 @@ def tidy_card(card: str) -> str:
     card = re.sub(r",\s*or,\s*", " or ", card)
     card = re.sub(r",\s*(sum|est)\b", r" \1", card)
     card = re.sub(r",\s*\(", " (", card)
-    return card.strip().rstrip(":;,").strip()
+    card = card.strip().rstrip(":;,").strip()
+    head = re.split("[ ,]", card)[0]
+    return MISPRINTS.get(head, head) + card[len(head):]
 
 
 def headword_from_card(front: str) -> tuple[str | None, list[str]]:

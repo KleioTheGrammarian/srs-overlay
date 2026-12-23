@@ -10,6 +10,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [How the pop-up behaves](#how-the-pop-up-behaves)
   - [Typing your answers](#typing-your-answers)
   - [Fill-the-gap cards](#fill-the-gap-cards)
+  - [Cards of a form](#cards-of-a-form)
   - [Cards that won't stick](#cards-that-wont-stick)
 - [Undo an answer](#undo-an-answer)
 - [How many new cards a day](#how-many-new-cards-a-day)
@@ -26,6 +27,8 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [The reader](#the-reader)
   - [People and places](#people-and-places)
   - [Grammar terms](#grammar-terms)
+  - [Forms of other dialects](#forms-of-other-dialects)
+  - [Word families](#word-families)
   - [Finding words in the text](#finding-words-in-the-text)
   - [Saved quotes](#saved-quotes)
   - [Highlights and notes](#highlights-and-notes)
@@ -44,6 +47,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [The first weeks](#the-first-weeks)
 - [Letters](#letters)
 - [Sentences](#sentences)
+- [Forms](#forms)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
 - [Your reading log, and your week](#your-reading-log-and-your-week)
@@ -122,6 +126,18 @@ Choose the card on the Cards page and tick **Ask for it in a sentence, with the 
 once, select them and press **Yes**. It stays the same card with the same schedule, and it's another sentence each time.
 Sentences whose other words you know come first. While none of your texts has a whole sentence with the word, the card
 shows as it's written.
+
+### Cards of a form
+
+Any form of a word can have a card of its own: ἔλυσε, *3rd singular, aorist indicative active, of λύω*. Right-click the word
+in the reader and choose **Make a card of the form…**, or use **Make a card of it…** after a question on the
+[Forms](#forms) tab. You can change both sides before you save. Tick **Also make one that asks for the form** to get a second card,
+the other way round. They go into the deck *Forms* unless you choose another.
+
+- The pop-up asks *What form is this?* or *What's the form?*
+- A form card has its own schedule, and doesn't count as knowing the word.
+- If you type your answers, abbreviations will do (`gen pl`, `aor. ind. act. 3rd sg.`), and if a form can be more than one
+  thing, any of them is right.
 
 ### Cards that won't stick
 
@@ -283,7 +299,7 @@ Click the tray icon (or right-click → Manage cards) to open it.
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
 - **Practice**: has a tab for each kind of practice. **First weeks** takes you from the first letter to a page of a real text
   (see [The first weeks](#the-first-weeks)), and **Letters** says how each letter is pronounced (see [Letters](#letters)). **Sentences** gives you real sentences you can read already
-  (see *Sentences* below), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
+  (see *Sentences* below), **Forms** drills the forms of words (see [Forms](#forms)), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
   Greek or Latin of your own and have its grammar looked over (see *Production* below).
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
@@ -376,7 +392,8 @@ by (a horse for ἵππος).
 
 **+ Import** takes files or a whole folder. Each line can be:
 
-- `front, back` or `front, back, deck` (CSV or tab-separated), or
+- `front, back` or `front, back, deck` (CSV or tab-separated; a file that Scriptorium exported also says which are cards
+  of a form), or
 - `front : back`, with `#` comment lines
 
 Cards already in your collection are skipped, so importing twice is safe. Tick
@@ -565,6 +582,7 @@ goes on to the next, and the reader remembers it:
   A Greek word in an entry, and a word of a Latin quotation, is a link to its own entry.
 - **Grammar**, next to the dictionaries, shows what the grammar has on the word instead:
   see *Texts and grammars* below.
+- **Family**, next to that, shows the word's relatives: see [Word families](#word-families).
 - **Mark as forgotten**, under a word whose card you've studied, sends that card back to the
   pop-ups (with every card of the word, if it has more than one): see *Mark as forgotten*
   above. Straight after, it's **Undo**.
@@ -635,6 +653,28 @@ yourself: the lists are plain text files (see [their README](../resources/names/
 Point at a term in a word's parse, such as *aorist*, *ablative* or *deponent*, for a short explanation in plain English with
 an example. Click it, or **Grammar terms…** at the top of the Grammars page, for all of them in one window, by
 subject. They're explanations to get you started; Smyth and Allen & Greenough have the rest.
+
+### Forms of other dialects
+
+Click a word that Herodotus or Homer has in the form of his own dialect, and a line under it says what it is in Attic, the
+Greek that grammars teach first: πόλιος, *Ionic. In Attic: πόλεως*, and what the difference is (-ιος for -εως). **Smyth 268 D** opens
+that section of the grammar.
+
+It says nothing when a form is Attic already, or when it isn't sure. So a form without the line may still be a rare one of
+another dialect.
+
+### Word families
+
+The **Family** tab, next to **Grammar** in a word's panel, shows what the word comes from, what's made from it, and others that go
+back to the same word: δικαιοσύνη comes from δίκαιος, which is from δίκη, and so do ἄδικος and δικαστής. The dot before each has the
+colour of how well you know it. Click one for its entry.
+
+**English relatives** are there for most of the thousand commonest words of each language: *biology* for λόγος, *culture* for
+*colō*. *Akin to* means that the English word doesn't come from it but from the same ancestor, as *foot* does with πούς.
+
+What comes from what is taken from the notes in Middle Liddell and Lewis, about 18,000 Greek words and 9,000 Latin ones. The dictionaries
+are old, and now and then a newer one would say otherwise. The lists are plain text files that you can correct (see
+[their README](../resources/families/README.md)).
 
 ### Finding words in the text
 
@@ -1130,6 +1170,31 @@ changes when your cards are due.
 
 A sentence can be wrong now and then: when a word has been matched to the wrong headword, it may not be one you know. Of
 100 sentences checked in each language, 99 were right in Greek and 98 in Latin.
+
+## Forms
+
+The **Forms** tab of the **Practice** page has three drills, for Greek and Latin:
+
+- **Name the form**: you see a form, in a sentence of your own texts if there is one, and choose what it is: case, number, gender;
+  for a verb its mood first, then the rest. Many forms can be several things, and any of them is right.
+- **Give the form**: "Give the genitive plural." Type it. Beta Code will do for Greek (`lo/gwn`), and Latin needs no long marks.
+- **Fill in the table**: a whole table to fill in. Return goes to the next box.
+
+After each answer you see the whole table with the form in it, and where the grammar has a word like it. **Make a card of
+it…** gives the form [a card of its own](#cards-of-a-form).
+
+- Choose what to practise in the second row: nouns, adjectives, pronouns, the present, the other tenses, the moods, infinitives and
+  participles. With nothing chosen, you get everything.
+- The words are those you know, by your cards. If you know few, the commonest ones come too.
+- What you get wrong comes back later in the round, and first in later rounds, until you know it the first time.
+- **Accents count** decides whether leaving out accents and breathings matters. It's the same setting as for typed answers.
+
+Nothing here changes when your cards are due.
+
+**How sure it is.** A right answer should never be called wrong. So every form that the word's table, Morpheus or Whitaker's
+Words has is accepted: βασιλῆς as well as βασιλεῖς, *ēst* as well as *edit*, *amāsse* as well as *amāvisse*. If a form counts but
+isn't the usual one, it says so. Greek forms are only asked for when Morpheus has the same one that Smyth's endings give. Words for which the two
+don't agree well enough, such as μυριάς, never come up. If you find a mistake anyway, please say so.
 
 ## MnemoType
 

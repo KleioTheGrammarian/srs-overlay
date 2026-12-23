@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from scriptorium.core.reading import ReadingLog
 from scriptorium.core.store import Store
 from scriptorium.core.vocab import Vocab, lemma_unit
+from scriptorium.forms.words import Forms
 from scriptorium.lang.languages import match_key
 from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.dictionaries import Lexicon
@@ -45,6 +46,7 @@ class App:
         self.cutouts, self.notes, self.finished = Cutouts(self.store), Notes(self.store), Finished(self.store)
         self.reading = ReadingLog(self.store)
         self.lexicon = Lexicon(os.path.join(folder, "lexicon.db"))      # no dictionaries
+        self.forms = Forms(self.lexicon)
         self.vocab = Vocab(self.store, self.library, self.lexicon)
         self.readers = {}
         self.manuscript_window = None

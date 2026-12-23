@@ -354,7 +354,8 @@ def core_rows(path: str) -> list[dict]:
             else:
                 parts.append(w)
         variants = [w for w in words if not w.startswith("-") and not re.match(r"^[mfn]\.", w)]
-        out.append({"head": words[0], "card": latin.tidy_card(", ".join(parts)), "gloss": gloss, "pos": pos, "rank": int(rank),
+        out.append({"head": latin.MISPRINTS.get(words[0], words[0]), "card": latin.tidy_card(", ".join(parts)),
+                    "gloss": gloss, "pos": pos, "rank": int(rank),
                     "variants": variants if pos in ("Preposition", "Conjunction", "Adverb") else [words[0]]})
     return out
 

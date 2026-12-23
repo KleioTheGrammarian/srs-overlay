@@ -23,6 +23,7 @@ from scriptorium.core.reading import ReadingLog
 from scriptorium.core.store import Answered, Store, correct_welcome, seed_welcome
 from scriptorium.core.typed import Verdict
 from scriptorium.core.vocab import Vocab
+from scriptorium.forms.words import Forms
 from scriptorium.jobs import updates
 from scriptorium.paths import data_dir
 from scriptorium.startup import keep_startup_entry, launch_args
@@ -115,6 +116,7 @@ class App:
         self.library = Library(os.path.join(self.dir, "library.db"))
         self.lexicon = Lexicon(os.path.join(self.dir, "lexicon.db"))
         self.vocab = Vocab(self.store, self.library, self.lexicon)
+        self.forms = Forms(self.lexicon)
         self.sentences = Sentences(self.dir, self.library.path)
         self.my_translations = MyTranslations(self.store)
         self._library_seen = self.library.stamp

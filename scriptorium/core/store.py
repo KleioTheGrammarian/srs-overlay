@@ -119,6 +119,11 @@ CREATE TABLE IF NOT EXISTS reading (
     place TEXT NOT NULL,        -- what was on the page: "1.1–8"
     seconds REAL NOT NULL, words INTEGER NOT NULL, pages INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS reading_at ON reading(at);
+-- forms you didn't know in the drills (core/form_drill.py), till you know them the first time they're asked. what: the
+-- form, what it is, or the table's name, as the drill has it
+CREATE TABLE IF NOT EXISTS form_misses (
+    lang TEXT NOT NULL, drill TEXT NOT NULL, lemma TEXT NOT NULL, pos TEXT NOT NULL, what TEXT NOT NULL,
+    times INTEGER NOT NULL DEFAULT 1, at REAL NOT NULL, PRIMARY KEY (lang, drill, lemma, pos, what));
 -- the quotes' categories and order, like those of the texts in library.db (texts/schema.py); a quote is
 -- called "quote:<id>" in both tables
 CREATE TABLE IF NOT EXISTS quote_categories (
@@ -178,6 +183,11 @@ DEFAULT_SETTINGS = {
     "first_weeks_ticked": "",       # the steps there you've ticked yourself: JSON, {"grc": ["letters"]}
     "sentences_read": "",           # sentences read, counted for it: JSON, {"grc": 4}, up to first_weeks.WANTED
     "letters_lang": "",             # the Letters tab's language ('' = the first you study)
+    "forms_lang": "",               # the Forms tab's, its drill (form_drill.DRILLS; '' = the first),
+    "forms_drill": "",
+    "forms_topics": "",             # and what's asked for there: form_drill.TOPICS, with commas ('' = everything)
+    "forms_deck": "Forms",          # the deck cards made of forms go in (ui/form_card.py), the last one chosen
+    "forms_reverse": "0",           # 1 = such a card comes with one that asks for the form
     "production_lang": "",          # the Production tab's language ('' = the first you study)
     "sentences_lang": "",           # the Sentences tab's
     "sentences_new": "1",           # how many words of a sentence there are new to you
@@ -1190,14 +1200,14 @@ class Store:
     # import / export ----------------------------------------------------
     def import_text(self, text: str, default_deck: str, reverse: bool = False) -> tuple[int, int]:
         """Import cards from text. Understands:
-          * CSV or tab-separated:  front, back[, deck]   (a 'front,back' header is skipped)
+          * CSV or tab-separated:  front, back[, deck[, kind]]   (a 'front,back' header is skipped)
           * 'front : back' lines, with '#' comment lines
         Returns (added, skipped as duplicates)."""
         rows = parse_card_text(text)
         existing = {(r[0], r[1], r[2]) for r in self.q("SELECT front, back, deck FROM cards")}
         added = dupes = 0
         now = time.time()
-        for front, back, deck in rows:
+        for front, back, deck, kind in rows:
             deck = clean_deck(deck or default_deck)
             pairs = [(front, back)] + ([(back, front)] if reverse else [])
             for f, b in pairs:
@@ -1207,7 +1217,7 @@ class Store:
                     continue
                 existing.add(key)
                 # keep file order: each card a hair later than the one before
-                self.add(f, b, deck, now=now + added * 1e-3, commit=False)
+                self.add(f, b, deck, now=now + added * 1e-3, commit=False, kind=kind)
                 added += 1
         self._commit()
         return added, dupes
@@ -1251,11 +1261,11 @@ class Store:
         """Write a deck's cards, or all of them, to a tab-separated file that import_text() can read, and
         return how many. The schedule isn't in it."""
         cond, args = _in_deck(deck, "deck")
-        rows = self.q(f"SELECT front, back, deck FROM cards WHERE {cond} ORDER BY deck, created, id",
+        rows = self.q(f"SELECT front, back, deck, kind FROM cards WHERE {cond} ORDER BY deck, created, id",
                       args).fetchall()
         with open(path, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f, delimiter="\t", lineterminator="\n")
-            w.writerow(["front", "back", "deck"])
+            w.writerow(["front", "back", "deck", "kind"])
             w.writerows([tuple(r) for r in rows])
         return len(rows)
 
@@ -1294,10 +1304,10 @@ def clean_deck(name: str) -> str:
 _COLON = re.compile(r"\s+:\s+")
 
 
-def parse_card_text(text: str) -> list[tuple[str, str, str | None]]:
-    """The cards in a piece of text, as (front, back, deck or None). Whether it's tab-separated, CSV or lines
+def parse_card_text(text: str) -> list[tuple[str, str, str | None, str]]:
+    """The cards in a piece of text, as (front, back, deck or None, kind). Whether it's tab-separated, CSV or lines
     of 'front : back' is told from its first 50 lines. Comment lines, a header line and lines without both
-    sides are skipped."""
+    sides are skipped. The kind is "word" unless there's a column for it, as in what export_tsv() writes."""
     lines = [l for l in text.splitlines() if l.strip()]
     body = [l for l in lines if not l.lstrip().startswith("#")]
     sample = "\n".join(body[:50])
@@ -1306,20 +1316,23 @@ def parse_card_text(text: str) -> list[tuple[str, str, str | None]]:
         for l in body:
             parts = _COLON.split(l.strip(), maxsplit=1)
             if len(parts) == 2 and parts[0] and parts[1]:
-                out.append((parts[0].strip(), parts[1].strip(), None))
+                out.append((parts[0].strip(), parts[1].strip(), None, "word"))
         return out
     # tab-separated when every line has a tab, even if the cards have more commas
     # ('sum, esse, fuī, futūrum<tab>be'); otherwise whichever there's more of
     tabbed = all("\t" in l for l in body[:50])
     delimiter = "\t" if tabbed or sample.count("\t") >= sample.count(",") else ","
     out = []
+    kinds = False
     for i, row in enumerate(csv.reader(io.StringIO("\n".join(body)), delimiter=delimiter)):
         row = [c.strip() for c in row]
         if len(row) < 2 or not row[0] or not row[1]:
             continue
         if i == 0 and row[0].lower() == "front" and row[1].lower() == "back":
+            kinds = [c.lower() for c in row[3:]] == ["kind"]
             continue
-        out.append((row[0], row[1], row[2] if len(row) > 2 and row[2] else None))
+        kind = row[3] if kinds and len(row) > 3 and row[3] in KINDS else "word"
+        out.append((row[0], row[1], row[2] if len(row) > 2 and row[2] else None, kind))
     return out
 
 

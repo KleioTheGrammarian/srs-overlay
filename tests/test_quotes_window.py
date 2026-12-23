@@ -400,7 +400,7 @@ class TabTest(WindowTest):
         self.assertEqual(d.word.context(d.word.sel), self.app.readers[ILIAD].context(d.word.sel))
         self.press("οὐλομένην")
         self.assertEqual((d.word.sel["form"], self.lit()), ("οὐλομένην", ["οὐλομένην"]))
-        d.word.panel.grammar_chip.event_generate("<ButtonRelease-1>")
+        d.word.panel.tab_chips["grammar"].event_generate("<ButtonRelease-1>")
         self.root.update()
         self.assertIn("grammar isn't set up yet", d.word.panel.grammar.lt.t.get("1.0", "end"))
 

@@ -367,6 +367,13 @@ class GrammarTab:
         self.trail.append(what)
         self._show_section()
 
+    def open_number(self, number: str):
+        """A section by its number, as "268 D". Without the grammar, the tab offers to get it."""
+        b = self.book()
+        ord_ = b.number.get(number) if b is not None else None
+        if ord_ is not None:
+            self._open(("ord", ord_))
+
     def back(self):
         """Back to the section before, or to the word's page from the first one."""
         if self.trail:

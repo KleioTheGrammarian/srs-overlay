@@ -21,9 +21,10 @@ Inside `scriptorium/`:
 | Folder | What's in it | May import |
 |---|---|---|
 | `lang/` | The languages: spelling, forms, metre, how hard a text is | nothing else |
-| `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test; the theme | `lang`, `texts` |
+| `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test; the theme | `lang`, `texts`, `forms` |
 | `texts/` | The library: its tables, dictionaries, passages, citations, finding words, lining up a translation | `lang`, `core` |
 | `grammar/` | Smyth and Allen & Greenough, and their links with your texts | `lang`, `texts` |
+| `forms/` | A word's forms: Greek and Latin paradigms, and what a form can be | `lang`, `texts` |
 | `speech/` | How Greek sounded: spelling into sounds, and which vowels are long; and what the Letters tab says of each letter | `lang`, `texts` |
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
@@ -70,9 +71,11 @@ texts, call `app.changed()`, which redraws what's showing.
 `refresh()` that's called when it's shown. The bigger pages are in several files:
 
 - **Practice**: `practice_page.py`, with a tab for each kind of practice: `first_weeks.py`, `sentences_page.py`,
-  `letters_page.py`, `mnemotype_page.py` and `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+  `letters_page.py`, `forms_page.py`, `mnemotype_page.py` and `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
 - **First weeks** and **Letters**: which step you're at is worked out by `core/first_weeks.py`, and the tables of the first
   forms are in `lang/first_forms.py`. The letters, and how each is said, are in `speech/letters.py`.
+- **Forms**: `forms_page.py`, with a class for each kind of question in `form_questions.py`. `core/form_drill.py` makes the
+  questions, marks the answers and keeps what you missed. A form's card is made in `form_card.py`, wherever you ask for one.
 - **Recommended**: `library_recommended.py`. `texts/recommend.py` weighs the texts, in a thread: yours by their own words, and
   the catalog's by the lists in `resources/profiles` (`texts/profiles.py`). `texts/reading_sets.py` has the ready-made sets.
 - **Sentences**: `sentences_page.py`, with `sentence_answers.py` (what yours is compared with). `texts/sentences.py` cuts
@@ -195,6 +198,10 @@ rest.
 | what counts as knowing a word | `core/vocab.py` |
 | how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
 | who a name is | the lists in `resources/names/`; which man it is in which text, `texts/names.py` |
+| a word's forms | `forms/latin.py` and `forms/latin_irregular.py`; Greek: nouns `forms/greek_nouns.py`, verbs `forms/greek_verbs.py` and `greek_mi.py`, those of no pattern `greek_irregular.py`, accents `greek_accents.py`; its tests, `tests/test_forms.py`, get their words from `maintenance/make_test_forms.py` |
+| what the Forms tab asks, and what it takes for right | `core/form_drill.py`; the tab, `ui/forms_page.py` and `ui/form_questions.py` |
+| what a form of another dialect is in Attic | `lang/dialect.py`, and `forms/words.py: Forms.dialect` |
+| what a word comes from | `maintenance/family_fixes.tsv`, then `python -m maintenance.make_families`; its English relatives, `resources/families/english_*.tsv` |
 | the principal parts of a Greek verb | `resources/principal_parts/greek.txt`; a compound's, `texts/principal_parts.py` |
 | what a grammar term means | `lang/terms.py`, and the window, `ui/terms_window.py` |
 | where a sentence ends, or which ones are offered | `texts/sentences.py`: `RULES` and `cut()`, and `readable()` |

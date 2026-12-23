@@ -15,6 +15,7 @@ from scriptorium.lang.parses import case_of, word_class
 from scriptorium.texts import names
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate, sentence_around, shorten
+from scriptorium.ui.form_card import FormCardDialog
 from scriptorium.ui.reader_dialogs import AddWordDialog, FixHeadwordDialog
 from scriptorium.ui.theme import greek_family
 
@@ -22,7 +23,6 @@ if TYPE_CHECKING:
     import tkinter as tk
 
     from scriptorium.ui.word_panel import WordPanel
-
 
 
 def word_at(t: tk.Text, x: int, y: int, words: list) -> int | None:
@@ -160,6 +160,8 @@ class TextWords:
                 m.add_command(label="Add another card for it…", command=self.add_selected)
             else:
                 m.add_command(label=f"Add {self.panel.card_word(info)} to cards…", command=self.add_selected)
+            if self.form_said(info):
+                m.add_command(label=f"Make a card of the form {info['form']}…", command=self.add_form)
             split = self.panel.split_label(info)
             if split:
                 m.add_command(label=split, command=self.toggle_split)
@@ -183,6 +185,21 @@ class TextWords:
         """Open the window for adding the chosen word to your cards."""
         if self.sel and self.sel["unit"]:
             AddWordDialog(self, self.sel)
+
+    def form_said(self, info: dict) -> list[str]:
+        """What a word's form is here, in words, if it's worth a card of its own: the headword isn't."""
+        if not info["lemma"] or match_key(info["form"]) == match_key(info["lemma"]):
+            return []
+        return self.app.forms.said(self.lang, info["lemma"], info["form"], info["pos"], info["feats"])
+
+    def add_form(self):
+        """Open the window for making a card of the chosen word's form."""
+        info = self.sel
+        said = self.form_said(info) if info else []
+        if said:
+            sentence, cite = self.context(info)
+            FormCardDialog(self.app, self.top, self.lang, info["form"], info["lemma"], said, sentence, cite,
+                           self.cards_changed, self.panel.w_dialect.said)
 
     def edit_card(self, card_id: int):
         """Open one of your cards to change it."""

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from scriptorium.core.vocab import KNOWN_FROM, Vocab, parse_unit
-from scriptorium.lang.languages import LANGUAGES, bare, lang_of_urn, match_key
+from scriptorium.lang.languages import LANGUAGES, bare, lang_of, lang_of_urn, match_key
 from scriptorium.texts.library import NOT_WORDS
 from scriptorium.texts.quotes import Quote, excerpt
 
@@ -35,6 +35,7 @@ SHORTEST, LONGEST = 3, 30       # words in a sentence
 MOST_NEW = 3                    # new words in one: more isn't for reading
 FEW = 20                        # with fewer sentences than this to choose from, you're running short of them
 LOOK_AT = 300                   # sentences with a word in them that with_word() chooses from
+CHOOSE_FROM = 40                # and with_form(), which needs just one
 
 CLOSING = "”’»\"')\\]"
 MARKS = re.compile(r"[\[\]<>{}†‡*…=|\d]|\.\s*\.")
@@ -443,6 +444,49 @@ def with_word(path: str, vocab: Vocab, unit: str, limit: int = 40, rng=random) -
         db.close()
 
 
+class Form(NamedTuple):
+    """A form your texts have: its number on the list, the headword the text gives it, that headword with your fixes, its
+    part of speech, its key, and the word it counts as."""
+    id: int
+    listed: str
+    lemma: str
+    pos: str
+    form: str
+    unit: str
+
+
+def forms(path: str, vocab: Vocab, lang: str) -> list[Form]:
+    """Every form of a language's words in the whole sentences of your texts, in no order: for the background."""
+    if not os.path.exists(path):
+        return []
+    db, out = connect(path), []
+    try:
+        for i, listed, key, pos, form in db.execute("SELECT id, lemma, key, pos, form FROM words"):
+            if lang_of(listed) == lang and (unit := _unit(vocab, listed, key, pos, form)):
+                lemma, _, pos, _ = vocab.resolve(listed, key, pos, form)
+                out.append(Form(i, listed, lemma, pos, form, unit))
+        return out
+    finally:
+        db.close()
+
+
+def with_form(path: str, vocab: Vocab, form: Form, rng=random) -> Found | None:
+    """A sentence with this form in it, one of those with the fewest words that are new to you."""
+    db = connect(path)
+    try:
+        rows = db.execute(f"SELECT {COLUMNS} FROM sentences WHERE id IN (SELECT sentence FROM uses WHERE word = ?) "
+                          "LIMIT ?", (form.id, LOOK_AT)).fetchall()
+        if len(rows) > CHOOSE_FROM:
+            rows = rng.sample(rows, CHOOSE_FROM)
+        new = _new_words(db, vocab, {w for r in rows for w in array("I", r[-1])})
+        found = [_found(row, its) for row in rows if (its := _new_in(row[-1], new, LONGEST)) is not None]
+        fewest = min((len(f.new) for f in found), default=0)
+        best = [f for f in found if len(f.new) == fewest]
+        return rng.choice(best) if best else None
+    finally:
+        db.close()
+
+
 def as_quote(found: Found, library) -> Quote | None:
     """A sentence as a quote would be saved, so that its words can be shown and clicked as a quote's are. Its number is
     the sentence's, below 0. None if its text isn't as it was when the list was made."""
@@ -458,6 +502,31 @@ def as_quote(found: Found, library) -> Quote | None:
     part = excerpt(passages, library.sections(found.urn), (0, a), (j - i, b), words)
     return Quote(-found.id, found.urn, {k: work.get(k) or "" for k in ("author", "title", "author_grc", "title_grc")},
                  part.cite, part.verse, part.text, part.words, part.start, part.end, part.opening, 0.0)
+
+
+class Where(NamedTuple):
+    """Where a form is: from which letter to which of a sentence, as as_quote() makes it; the passage it's in (its seq) and
+    the letter it starts at there; and its parse."""
+    start: int
+    end: int
+    seq: int
+    at: int
+    feats: str
+
+
+def form_in(found: Found, quote: Quote, library, form: Form) -> Where | None:
+    """Where a form is in a sentence, the first time if it's there twice. quote: what as_quote() made of it."""
+    def is_it(text: str, headword: str) -> bool:
+        return headword == form.listed and match_key(text) == form.form
+    here = next(((a, b) for a, b, headword in quote.words if is_it(quote.text[a:b], headword)), None)
+    if here is None:
+        return None
+    lemmas, morphs = library.lemmas(), library.morphs()
+    for seq, _, _, text, toks in library.passages(found.urn, (found.start[0], found.end[0])):
+        for a, b, lid, mid in toks:
+            if (seq, a) >= found.start and is_it(text[a:b], lemmas.get(lid, ("",))[0]):
+                return Where(*here, seq, a, morphs.get(mid, ("", ""))[1])
+    return None
 
 
 def places_of(unit: str, quote: Quote, vocab: Vocab) -> tuple[tuple[int, int], ...]:

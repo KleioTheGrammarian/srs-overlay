@@ -157,12 +157,17 @@ those.
   [README](../resources/names/README.md) has the format.
 - **Principal parts**, `resources/principal_parts`: the commonest Greek verbs', written by hand and checked against Smyth's
   list of verbs and Morpheus's forms. A compound's are made from its simple verb's (`texts/principal_parts.py`).
+- **Word families**, `resources/families`: what a word comes from. `python -m maintenance.make_families` makes them from Middle
+  Liddell's and Lewis's notes and the corrections in `maintenance/family_fixes.tsv`. The English relatives beside them are
+  written by hand. Its [README](../resources/families/README.md) has the format.
 - **The printed editions**, `resources/editions`: which book each text was made from, for exported quotes.
   `python -m maintenance.list_editions <folders of the collections' files>` reads them from the files' headers.
 - **The words of the catalog's texts**, `resources/profiles`: which words each has and how often, to tell how much of it you'd know
   before you download it. Its [README](../resources/profiles/README.md) has the format and how good the estimates are.
   `python -m maintenance.make_profiles` makes them from the collections' files, with OdyCy and LatinCy.
 - **The reading sets**, `resources/reading_sets.json`: written by hand.
+- `python -m maintenance.make_test_forms <folder with lexicon.db, morph.db and latin.db>` writes `tests/data/forms.json`: the
+  part of those three that the words in the tests of forms need, as the tests can't use the databases themselves.
 - `python -m maintenance.convert_vocab_lists <folder of .txt lists> <output folder> "Deck name"` turns
   textbook-style `word : meaning` lists into card files the same way, one deck per list.
 - `python -m maintenance.voice_script` and `python -m maintenance.voice_cut` are for

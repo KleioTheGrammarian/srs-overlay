@@ -18,6 +18,7 @@ which words your cards already cover.
   Dictionary*. **Grammars**: Smyth and Allen & Greenough.
 - **Sentences**: real sentences from your own texts in which you know every word, or all but one, to read and translate,
   on the **Practice** page.
+- **Forms**: name a form, give it, or fill in a whole table, with the words you know, on the **Practice** page.
 - **MnemoType**: a typing test on passages from your texts, on the **Practice** page.
 
 For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux

@@ -9,7 +9,7 @@ from tkinter import messagebox
 
 from scriptorium.core.first_weeks import (FORMS, LEARNER, LETTERS, PAGE, SENTENCES, WANTED, WORDS, FirstWeeks, Step,
                                           words_known)
-from scriptorium.lang.first_forms import FIRST_FORMS, GRAMMAR, Table
+from scriptorium.lang.first_forms import FIRST_FORMS, Table
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts import reading_sets
 from scriptorium.ui.scroller import Scroller, wrapped
@@ -260,12 +260,7 @@ class FirstWeeksPage:
 
     def open_grammar(self, section: str):
         """Open the grammar at a section, by its number."""
-        page = self.mgr.pages["grammars"]
-        self.mgr.show_page("grammars")
-        book = GRAMMAR[self.lang]
-        ord_ = page.gram.find_number(book, section) if book in page.gram.books() else None
-        if ord_ is not None:                        # (without the grammar, the page offers to get it)
-            page.open_at(book, ord_)
+        self.mgr.open_grammar(self.lang, section)
 
     def languages_changed(self):
         """Settings changed the languages you study."""

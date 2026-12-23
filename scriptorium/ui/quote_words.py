@@ -15,6 +15,7 @@ from scriptorium.lang.lemmafix import shared_feats
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate
 from scriptorium.texts.quotes import Quote, by_itself, in_text
+from scriptorium.ui.dialect_line import DialectLine
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.terms_window import ParseLine
@@ -245,7 +246,7 @@ def own_words(passages) -> tuple[list, tuple]:
 
 
 class QuotePanel(WordPanel):
-    """A word of the quote and its Dictionary and Grammar tabs, under the quote. It says what the reader's panel does,
+    """A word of the quote and its Dictionary, Grammar and Family tabs, under the quote. It says what the reader's panel does,
     in less room."""
     PAD, OVER_TABS = 0, 8
     FIX = {"unrec": "Choose its headword…", "name": "Not a name?", "word": "Wrong headword?"}
@@ -253,7 +254,7 @@ class QuotePanel(WordPanel):
     def __init__(self, words: QuoteWords, details: ClickableQuote):
         self.close = details.close_word
         super().__init__(words, details.area)
-        for w in (self.dict_wrap, self.dict_text, self.grammar.frame, self.grammar.lt.t):
+        for w in (self.dict_wrap, self.dict_text, self.grammar.frame, self.grammar.lt.t, self.relatives.frame, self.relatives.t):
             w.config(padx=0)                            # in line with the quote
 
     def frame_in(self, area: tk.Frame) -> tk.Frame:
@@ -284,6 +285,8 @@ class QuotePanel(WordPanel):
 
         self.w_parse = ParseLine(self.app, head, self.lang, F_SMALL)
         self.w_parse.pack(fill="x", padx=(2, 0))
+        self.w_dialect = DialectLine(self.app, head, self.family, 12, self.open_section)
+        self.w_dialect.pack(fill="x", padx=(2, 0))
         self.w_gloss = line(fg=TEXT, font=F_UI)
         row = self.buttons = Flow(head, gap=int(4 * s))
         row.pack(fill="x", pady=(int(4 * s), 0))

@@ -49,7 +49,7 @@ class FirstWeeksTest(unittest.TestCase):
             a.store.add(f"λόγος {n}", "word", "Greek Top 1000::1–100")
         a.store.set_paused("Greek Top 1000", True)
         self.mgr = NS(app=a, s=1.0, top=self.root, nav={}, page="practice")
-        for name in ("show_page", "refresh_page", "open_practice", "showing"):
+        for name in ("show_page", "refresh_page", "open_practice", "showing", "open_grammar"):
             setattr(self.mgr, name, getattr(Manager, name).__get__(self.mgr))
         self.library = NS(frame=tk.Frame(self.root), refresh=lambda: None, show_tab=lambda k: self.did.append(k),
                           open_import=lambda **k: self.did.append(k))

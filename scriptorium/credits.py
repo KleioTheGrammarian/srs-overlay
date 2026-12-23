@@ -60,6 +60,11 @@ CREDITS = [
         ("Principal parts of Greek verbs", "The Scriptorium authors, checked against the list of verbs in Smyth's Greek "
          "Grammar and Morpheus", "CC BY-SA 4.0", "",
          "What a new card for a Greek verb shows: λαμβάνω, λήψομαι, ἔλαβον, … (principal_parts\\greek.txt)."),
+        ("Word families", "Made from Middle Liddell (Liddell and Scott; Perseus Digital Library, Unicode edition by Helma Dik) and "
+         "Lewis's Elementary Latin Dictionary (Perseus Digital Library), and corrected by hand", "CC BY-SA 4.0", "",
+         "What a word comes from and what's made from it, on the side panel's Family tab (families\\greek.tsv and latin.tsv)."),
+        ("English relatives", "The Scriptorium authors", "CC BY-SA 4.0", "",
+         "The English words that come from the Greek and Latin Top 1000 (families\\english_greek.tsv and english_latin.tsv)."),
         ("Printed editions", "The headers of the Perseus Digital Library's and the First Thousand Years of Greek's files",
          "CC BY-SA 4.0", "",
          "Which printed book a text was made from, for saved quotes exported to a paper (editions\\printed.tsv)."),

@@ -163,12 +163,15 @@ def latin_cards() -> list[tuple[str, str]]:
 
 # ---------------------------------------------------------------- Greek
 
+MISPRINTS = {"πεμπτός, -ή, -όν": "πέμπτος, -η, -ον", "ἔνατος, -α, -ον": "ἔνατος, -η, -ον"}
+
+
 def greek_front(head: str) -> str:
     """'χαλεπός –ή –όν' → 'χαλεπός, -ή, -όν';  'βουλή βουλῆς, ἡ' → 'βουλή, βουλῆς, ἡ'."""
     head = GREEK_FRONTS.get(head, head)
     head = re.sub(r"\s*[–—]\s*(?=" + GREEK + ")", ", -", head)        # endings
     head = re.sub(rf"({GREEK_WORD}) (?={GREEK})", r"\1, ", head)        # words side by side
-    return clean(head)
+    return MISPRINTS.get(clean(head), clean(head))
 
 
 def greek_back(head: str, gloss: str) -> str:
