@@ -2,6 +2,7 @@
   CardWord      Cards page → Find in texts: every place a card's word is (concordance.py)
   TopicWords    Grammars page: every word a section of a grammar is about (grammar/links.py)
   QuotedPlaces  Grammars page: the passages of your texts a section quotes
+  SearchResults  Library page → Search: words near each other (texts/search.py)
 
 Double-click a sentence (or press Enter) to open the text in the reader at that word;
 Ctrl+C copies the sentences you've selected, and right-click has more ways to copy. The
@@ -18,8 +19,9 @@ from tkinter import ttk
 from scriptorium.core.vocab import parse_unit
 from scriptorium.grammar import links as grammar_links
 from scriptorium.lang.languages import LANGUAGES
-from scriptorium.texts import concordance
+from scriptorium.texts import concordance, search
 from scriptorium.texts.library import work_names
+from scriptorium.texts.search import Query, in_scope
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, TEXT, TEXT_DIM,
@@ -78,13 +80,12 @@ class TopicWords:
 
     def job(self, urns, limit, stop):
         """What to call in the background to find the words; see CardWord.job()."""
-        v, lib = self.app.vocab, self.app.library
-        v.refresh()
+        lib = self.app.library
         lang = grammar_links.grammar_rules.LANG[self.search.book]
-        data, lemmas, morphs = self.app.dir, lib.lemmas(), lib.morphs()
-        fixes, here, path = dict(v.fixes), dict(v.fixes_here), lib.path
+        parsed = self.app.vocab.parsed(lang)
+        data, lemmas, morphs, path = self.app.dir, lib.lemmas(), lib.morphs(), lib.path
         return lambda: grammar_links.find(path, self.search, grammar_links.morph_for(lang, data), lemmas, morphs, urns,
-                                          limit, stop, fixes, here)
+                                          limit, stop, parsed)
 
 
 class QuotedPlaces:
@@ -105,14 +106,40 @@ class QuotedPlaces:
         return lambda: grammar_links.quoted(path, self.cites, lang, urns, limit, stop)
 
 
+class SearchResults:
+    """What a search on the Library page's Search tab finds. where: the texts it looks in, in words."""
+    greek, form = False, None
+
+    def __init__(self, app, query: Query, where: str):
+        self.app, self.query, self.key = app, query, ("search", query)
+        self.heading = query.said()
+        self.title = f"{self.heading}: your texts"
+        self.note = f"in {where}" if query.scope[0] else ""
+        self.nothing = self.none = "None of the texts searched has that."
+
+    def job(self, urns, limit, stop):
+        """What to call in the background for the search; see CardWord.job()."""
+        q, lib, self.none = self.query, self.app.library, self.nothing
+        parsed, path = self.app.vocab.parsed(q.lang), lib.path
+        urns = urns or in_scope(lib, q.scope)
+
+        def look():
+            try:
+                yield from search.find(path, q, parsed, urns, limit, stop)
+            except search.Unknown as e:
+                self.none = (f"None of your {LANGUAGES[q.lang].name} texts has the word {e}. To look for part of a word, "
+                             f"put * for the rest: {e}*")
+        return look
+
+
 class PlacesWindow:
-    """The window itself, for any of the three. There's one for each thing looked for: asking again brings it
+    """The window itself, for any of these. There's one for each thing looked for: asking again brings it
     forward."""
     _open: dict = {}                            # what it shows (its key) -> its window
 
     @classmethod
     def show(cls, app, what, parent=None) -> "PlacesWindow":
-        """what: a card's word ("L:λογοσ"), TopicWords or QuotedPlaces"""
+        """what: a card's word ("L:λογοσ"), TopicWords, QuotedPlaces or SearchResults"""
         source = CardWord(app, what) if isinstance(what, str) else what
         w = cls._open.get(source.key)
         if w is not None and w.top.winfo_exists():
@@ -209,6 +236,8 @@ class PlacesWindow:
         FlatButton(bar, "Open in the reader", self.open_selected, kind="primary", font=F_SMALL, pady=4
                    ).pack(side="left")
         FlatButton(bar, "Copy", self.copy, font=F_SMALL, pady=4).pack(side="left", padx=(8, 0))
+        if isinstance(source, CardWord):
+            FlatButton(bar, "Word profile", self.word_profile, font=F_SMALL, pady=4).pack(side="left", padx=(8, 0))
         self.note = tk.Label(bar, text=HINT, bg=BG, fg=MUTED, font=F_SMALL)
         self.note.pack(side="right")
 
@@ -223,6 +252,11 @@ class PlacesWindow:
             self._empty("No texts yet.")
             return
         self.search(None)
+
+    def word_profile(self):
+        """Open the profile of a card's word: who uses it, in which forms and with which words."""
+        from scriptorium.ui.word_profile import WordProfile         # (which opens this window for its places)
+        return WordProfile.show(self.app, self.source.lemma, parse_unit(self.source.key)[0], self.top)
 
     # ------------------------------------------------------------ searching
     def search(self, urn: str | None):

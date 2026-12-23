@@ -107,6 +107,22 @@ class ReadAgainTest(unittest.TestCase):
         carry_over(self.store, self.lib)                                    # once is enough
         self.assertEqual(self.fixes()["after"], (150, 4))
 
+    def test_your_parses_follow_too(self):
+        for seq, start, case in ((1, 0, "Gen"), (100, 4, "Dat")):
+            form = OLD[seq][2][start:start + 3]
+            self.store.set_parse_fix(form, form, ("NOUN", f"Case={case}"), urn=MEDEA, seq=seq, start=start)
+        self.store.set_parse_fix("ααα", "ααα", ("NOUN", "Case=Acc"), "NOUN Case=Nom")
+        self.read_again()
+        self.assertEqual({(f["feats"], f["was"]): (f["seq"], f["start"]) for f in self.store.parse_fixes()},
+                         {("Case=Gen", ""): (1, 0), ("Case=Dat", ""): (150, 4), ("Case=Acc", "NOUN Case=Nom"): (-1, -1)})
+
+    def test_your_parses_follow_a_headword_with_another_name(self):
+        self.store.set_parse_fix("ααα", "ααα", ("NOUN", "Case=Acc"), "NOUN Case=Nom")
+        self.store.set_parse_fix("βββ", "ααα", ("NOUN", "Case=Acc"), urn=MEDEA, seq=1, start=0)
+        self.store.rekey_lemma_fixes([("ααα", "ωωω")])
+        self.assertEqual(sorted((f["form_key"], f["lemma_key"], f["urn"]) for f in self.store.parse_fixes()),
+                         [("ααα", "ααα", ""), ("ααα", "ωωω", ""), ("βββ", "ωωω", MEDEA)])
+
     def test_a_word_that_is_gone_loses_its_headword(self):
         self.fix(100, 4, "after")
         self.read_again([r for r in NEW if r[0] != "151"])

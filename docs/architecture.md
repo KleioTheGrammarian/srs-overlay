@@ -93,7 +93,14 @@ texts, call `app.changed()`, which redraws what's showing.
 - **Statistics**: `stats_page.py` (the page, and your cards), `stats_reading.py` and `stats_week.py`, made of the pieces in
   `stats_parts.py` and `charts.py`. A week is added up by `core/look_back.py`.
 - **Reading sheets**: `reading_sheet.py` (which words, and the window); `texts/reading_sheet.py` makes the page.
-- **Library**: `library_page.py`, with a tab each for texts, what's recommended, saved quotes, notes and cutouts. The texts
+- **What a word of a text is**: `texts/parsed.py`, with your corrections of headwords and parses. The reader, searches, the grammar's
+  links, word profiles and exports all ask it, so they never differ.
+- **Search**: `library_search.py` (the tab), with `parse_picker.py` (the buttons for a parse) and `places_window.py` (what's
+  found). `texts/search.py` looks, in a thread, with a connection of its own; what can be asked of a parse is in `lang/parses.py`.
+- **About words**: `word_profile.py` and `rare_words.py`, windows with a list from `table.py`; `texts/word_profile.py` and
+  `texts/rare.py` do the counting.
+- **Exports**: `text_export_dialog.py`, and `texts/export.py`, with a function for each kind of file.
+- **Library**: `library_page.py`, with a tab each for texts, what's recommended, saved quotes, notes, cutouts and searching. The texts
   are in `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
   `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
   clicked), the cutouts in `library_cutouts.py`. Those three lists are a `ShelfList` (`library_shelf.py`):
@@ -146,7 +153,7 @@ All are in the data folder (`paths.data_dir()`).
 
 | File | What's in it | Written by |
 |---|---|---|
-| `cards.db` | cards, their history, settings, headword choices, saved sentences, your translations, quotes, notes, what you've finished, the reading log, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
+| `cards.db` | cards, their history, settings, your choices of headwords and parses, saved searches, saved sentences, your translations, quotes, notes, what you've finished, the reading log, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
 | `library.db` | imported texts, the catalog, categories, levels, page marks | the app and the import tool (`texts/schema.py`) |
 | `lexicon.db` | LSJ, Middle Liddell | `tools/build_lexicon.py` |
 | `latin.db` | Lewis & Short, Lewis, Whitaker's Words, the core list | `tools/build_latin.py` |
@@ -208,6 +215,10 @@ rest.
 | what rating a typed answer suggests | `core/typed.py` |
 | when a page counts as read | `core/reading.py: enough` and `Clock`; what's reading, `ui/reader_progress.py: Progress.tell`; the buttons, `Progress.finish` |
 | where a note lands when its text is read again | `texts/anchors.py: find`, and its tests, `tests/test_notes.py` |
+| what a search finds | `texts/search.py`, and its tests, `tests/test_search.py`, which count the same again in a plainer way |
+| what can be asked of a parse, and what it's called | `lang/parses.py: can_ask`, from each language's `ASKS` and `TENSES` |
+| which words count as going with a word | `texts/word_profile.py`: `NEAR`, `LEAST` and `SURE` |
+| what an exported text looks like | `texts/export.py` |
 | what a printed reading sheet looks like | `texts/reading_sheet.py: STYLE` |
 | saved quotes in a file | `texts/quote_export.py`: a function for each format; the editions, `texts/editions.py` |
 | τις (someone) or τίς (who?) | `lang/tis.py` |

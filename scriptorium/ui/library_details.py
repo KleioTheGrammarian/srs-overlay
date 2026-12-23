@@ -19,7 +19,7 @@ from scriptorium.texts.library import work_names
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.theme import (ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FlatButton, ui_semibold)
+                                  FlatButton, menu, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -115,9 +115,8 @@ class TextDetails:
         btns.grid(row=1, column=0, sticky="ew", pady=(int(12 * s), 0))
         FlatButton(btns, "Read", self.page.read, kind="primary").pack(side="left")
         FlatButton(btns, "Pre-read deck…", self.page.preread).pack(side="left", padx=(8, 0))
-        self.remove_btn = FlatButton(btns, "Remove", self.page.remove, kind="ghost", font=F_SMALL)
-        self.remove_btn.pack(side="right")
-        self.change_btn = FlatButton(btns, "Change…", self.page.change_own, kind="ghost", font=F_SMALL)     # your own texts'
+        self.more_btn = FlatButton(btns, "More ▾", self.more, kind="ghost", font=F_SMALL, padx=int(8 * s))
+        self.more_btn.pack(side="left", padx=(4, 0))
         self._bar_levels = [0] * 5
         self.colors_changed()               # the bar's colours: yours or the usual ones
         # a category selected: its own buttons in place of the text's details
@@ -160,10 +159,6 @@ class TextDetails:
             for _, n in self.leg:
                 n.config(text="")
             return
-        if own.is_own(urn):
-            self.change_btn.pack(side="right", after=self.remove_btn)
-        else:
-            self.change_btn.pack_forget()
         w, c = self.page.works[urn], self.page.covs.get(urn)
         self.show_finished()
         author, title = work_names(w)
@@ -211,6 +206,17 @@ class TextDetails:
         for unit, n in self.app.vocab.unknown(c, limit=150):
             word, lemma = unit_label(c, unit)
             u.insert("", "end", values=(word, (lex.short(lemma) or lex.gloss(lemma)) if ready else "", n))
+
+    def more(self):
+        """The menu of what else can be done with the text."""
+        m, at = menu(self.detail), self.more_btn
+        m.add_command(label="Rare words…", command=self.page.rare_words)
+        m.add_command(label="Export with parses…", command=self.page.export_text)
+        if own.is_own(self.page.selected or ""):
+            m.add_command(label="Change its text…", command=self.page.change_own)
+        m.add_separator()
+        m.add_command(label="Remove from library…", command=self.page.remove)
+        m.tk_popup(at.winfo_rootx(), at.winfo_rooty() + at.winfo_height())
 
     def show_finished(self):
         """Say how much of the text you've finished."""

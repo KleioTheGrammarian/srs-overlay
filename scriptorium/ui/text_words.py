@@ -10,14 +10,16 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.vocab import level_colors
 from scriptorium.lang.languages import LANGUAGES, lang_of, lang_of_urn, match_key
-from scriptorium.lang.lemmafix import possible_parse, shared_feats
 from scriptorium.lang.parses import case_of, word_class
 from scriptorium.texts import names
 from scriptorium.texts.library import work_names
+from scriptorium.texts.parsed import Parsed
 from scriptorium.texts.passages import paginate, sentence_around, shorten
 from scriptorium.ui.form_card import FormCardDialog
+from scriptorium.ui.parse_dialog import FixParseDialog
 from scriptorium.ui.reader_dialogs import AddWordDialog, FixHeadwordDialog
 from scriptorium.ui.theme import greek_family
+from scriptorium.ui.word_profile import WordProfile
 
 if TYPE_CHECKING:
     import tkinter as tk
@@ -56,6 +58,7 @@ class TextWords:
         self.level_colors = level_colors(app.store)     # yours, or the usual ones
         self.spans: list[tuple[int, int, dict]] = []
         self.sel: dict | None = None
+        self._parsed: Parsed | None = None
         self.can_fix = True                             # can its words be given other headwords?
         self.read()
 
@@ -70,23 +73,24 @@ class TextWords:
         self.sections = self.lib.sections(self.urn)     # sections starting inside paragraphs
 
     # ------------------------------------------------------------ its words
+    def parsed(self) -> Parsed:
+        """What its words are (texts/parsed.py), with your fixes as they are now."""
+        got, morph = self._parsed, self.lex.part(self.lang).morph
+        if got is None or got.fixes is not self.vocab.fixed or got.lemmas is not self.lemmas or got.morph is not morph:
+            got = self._parsed = Parsed(self.lang, self.lemmas, self.morphs, morph, self.vocab.fixed)
+        return got
+
     def token_info(self, pidx: int, s0: int, e0: int, lid, mid, text: str) -> dict:
-        """What's known of a word of the text: its form, headword, parse and level, with your headword fixes."""
-        lemma, lk, lpos = self.lemmas.get(lid, ("", "", ""))
-        mpos, feats = self.morphs.get(mid, ("", ""))
-        pos = mpos or lpos
+        """What's known of a word of the text: its form, headword, parse and level, with your headword and parse fixes."""
         form = text[s0:e0]
-        fk = match_key(form)
         seq = self.passages[pidx][0]
-        info = {"form": form, "form_key": fk, "seq": seq, "orig_lemma": lemma, "orig_key": lk,
-                "orig_pos": pos, "pidx": pidx, "start": s0, "end": e0, "unit": None, "level": None}
-        lemma, lk, new_pos, fixed = self.vocab.resolve(lemma, lk, pos, fk, self.urn, seq, s0)
-        if fixed:
-            tags = [t for l, t in self.lex.morph.analyses(form, loose=True) if match_key(l) == lk]
-            feats = shared_feats(tags) if tags else (feats if new_pos == pos else "")
-        elif not LANGUAGES[self.lang].many_forms:       # the lemmatizer's parse, unless the form can't be that
-            new_pos, feats = possible_parse(self.lex.part(self.lang).morph, form, lk, pos, feats)
-        pos = new_pos
+        parsed = self.parsed()
+        lemma, lk, pos, _ = parsed.as_read(form, lid, mid)
+        info = {"form": form, "form_key": parsed.form_key(form), "seq": seq, "orig_lemma": lemma, "orig_key": lk,
+                "orig_pos": pos, "pidx": pidx, "start": s0, "end": e0, "unit": None, "level": None,
+                "lid": lid, "mid": mid}
+        lemma, lk, pos, feats, fixed, parse_fixed = parsed.word(form, lid, mid, self.urn, seq, s0)
+        info["parse_fixed"] = parse_fixed
         kind = self.vocab.kind(lemma, pos, bool(fixed))
         # wclass: its part of speech (a name, whatever the parse says, when it's counted as one)
         info.update(lemma=lemma, key=lk, pos=pos, feats=feats, case=case_of(pos, feats), fixed=fixed, kind=kind,
@@ -152,6 +156,8 @@ class TextWords:
         m.add_command(label=f"Open the {part.DICTS[part.BIG]} entry for {lemma}",
                       command=lambda: self.panel.show_dict(lemma, part.BIG))
         m.add_command(label=f"What {self.panel.grammar.name} has on it", command=self.panel.show_grammar)
+        if info["lemma"] and info["kind"] != "unrec":
+            m.add_command(label=f"How {lemma} is used: its profile", command=lambda: self.word_profile(info))
         if info["unit"]:
             m.add_separator()
             ids = self.vocab.cards.get(info["unit"], [])
@@ -172,9 +178,15 @@ class TextWords:
             if info["fixed"]:
                 m.add_command(label=f"Back to the lemmatizer's {info['orig_lemma'] or info['form']}",
                               command=self.unfix_headword)
+            if info["kind"] != "unrec":
+                m.add_command(label="Wrong parse? Choose another…", command=self.fix_parse)
         m.add_separator()
         m.add_command(label="Copy word", command=lambda: self.copy(info["form"]))
         m.add_command(label="Copy sentence", command=lambda: self.copy(self.context(info)[0]))
+
+    def word_profile(self, info: dict):
+        """Open a word's profile: who uses it, in which forms and with which words."""
+        WordProfile.show(self.app, info["lemma"], info["key"], self.top)
 
     def copy(self, text: str):
         """Put a text on the clipboard."""
@@ -225,6 +237,19 @@ class TextWords:
             self.app.store.set_lemma_fix(info["form_key"], info["orig_key"], None)
         self.app.changed()
         self.cards_changed()
+
+    def fix_parse(self):
+        """Open the window for choosing what form the chosen word is in."""
+        if self.sel and self.sel["kind"] in ("word", "name"):
+            FixParseDialog(self, self.sel)
+
+    def fixed(self, info: dict):
+        """You corrected this word's headword or parse: show it as it is now, and still chosen."""
+        self.app.changed()
+        self.cards_changed()
+        k = self.find(info["pidx"], info["start"])
+        if k is not None:
+            self.select(k)
 
     def toggle_split(self):
         """Count the chosen form as a word of its own, or as part of its headword again."""

@@ -269,7 +269,18 @@ def placeholder(box: tk.Entry, text: str) -> None:
 
     box.bind("<FocusIn>", hide, add="+")
     box.bind("<FocusOut>", show, add="+")
+    box._hint = show
     show()
+
+
+def retype(box: tk.Entry, text: str) -> None:
+    """Put this in a box with a grey hint, in place of what's typed there. With nothing, the hint is back."""
+    box.delete(0, "end")
+    box._ph = False
+    box.config(fg=TEXT)
+    box.insert(0, text)
+    if box.focus_get() is not box:
+        box._hint()
 
 
 def typed(box: tk.Entry) -> str:

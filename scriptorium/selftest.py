@@ -3,7 +3,8 @@
 packaging/build.py runs this on every build, with SCRIPTORIUM_DATA, APPDATA and
 LOCALAPPDATA pointing at empty folders, so it starts like a brand-new copy. It opens
 the app with its windows invisible, checks the welcome window comes up, shows every
-page, a saved quote, the credits, the Find in texts window (for a card, and for a grammar's section) and
+page, a saved quote, the credits, the Find in texts window (for a card, for a grammar's section and for a search), a word's
+profile and
 the manuscript window (with no network: a text it has no manuscript of), checks Pillow
 shows pictures, websites' certificates can be checked (on a Mac, with the ones the app carries) and the
 manuscript list and its marks files, the list of English translations and those of names came along, makes sure every
@@ -344,6 +345,28 @@ def _run(out, report, check):
         win.close()
     except Exception:  # noqa: BLE001
         check(False, f"the Find in texts window opens: {traceback.format_exc()}")
+
+    try:                                 # the Library's Search tab, and a word's profile, with no texts yet either
+        from scriptorium.texts.search import Part, Query
+        from scriptorium.ui.word_profile import WordProfile
+        m.show_page("library")
+        page = m.pages["library"]
+        page.show_tab("search")
+        pump(0.3)
+        win = page.search.run(Query("la", (Part("ut"), Part("", False, (("mood", "Sub"),)))))
+        pump(0.5)
+        said = win.count_lbl.cget("text")
+        check("no texts" in said and win.source.heading == "ut + any subjunctive form, within 10 words",
+              f"the Library's Search tab searches ({win.source.heading}: {said})")
+        win.close()
+        _capture(m.top, os.path.join(out, "search.png"), pump)
+        page.show_tab("texts")
+        win = WordProfile.show(a, "λόγος", "λόγος", m.top)
+        pump(0.5)
+        check(win.done and "no texts" in win.said.cget("text"), f"a word's profile opens ({win.said.cget('text')})")
+        win.close()
+    except Exception:  # noqa: BLE001
+        check(False, f"the Library's Search tab searches: {traceback.format_exc()}")
 
     try:                                 # MnemoType's Keyboard cheatsheet, from its button
         from scriptorium.ui.keyboard_sheet import KeyboardSheet

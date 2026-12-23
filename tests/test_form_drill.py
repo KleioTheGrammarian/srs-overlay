@@ -311,7 +311,7 @@ class SentencesTest(Base):
         form = next(f for f in sentences.forms(self.path, vocab, "grc") if f.form == match_key("λόγου"))
         found = sentences.with_form(self.path, vocab, form, random.Random(1))
         quote = sentences.as_quote(found, self.library)
-        where = sentences.form_in(found, quote, self.library, form)
+        where = sentences.form_in(found, quote, self.vocab, form)
         self.assertEqual(quote.text, "ὁ λόγος ἔλυσε τοῦ λόγου.")
         self.assertEqual(quote.text[where.start:where.end], "λόγου")
 

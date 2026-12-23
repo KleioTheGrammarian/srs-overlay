@@ -302,6 +302,7 @@ class QuotePanel(WordPanel):
         self.forget = ForgetButton(self.app, row, lambda text: self.r.sel and self.show_word(self.r.sel, True),
                                    padx=int(5 * s), **small)
         self.fix_btn = FlatButton(row, "", self.r.fix_headword, kind="ghost", padx=int(5 * s), **small)
+        self.parse_btn = FlatButton(row, "Wrong parse?", self.r.fix_parse, kind="ghost", padx=int(5 * s), **small)
 
     def _fit(self, e):
         """Wrap what's said about the word's card in the width there is."""
@@ -318,4 +319,5 @@ class QuotePanel(WordPanel):
         menu."""
         self.state.update_idletasks()
         state = [self.state] if self.w_status.cget("text") else []
-        self.buttons.show(*state, *(b for b in (self.card_btn, self.forget.button, self.fix_btn) if b in buttons))
+        self.buttons.show(*state, *(b for b in (self.card_btn, self.forget.button, self.fix_btn, self.parse_btn)
+                                    if b in buttons))

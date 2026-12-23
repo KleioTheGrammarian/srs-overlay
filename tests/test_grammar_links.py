@@ -19,6 +19,7 @@ from scriptorium.lang.languages import bare, match_key
 from scriptorium.lang.lemmafix import feats_dict, possible_parse
 from scriptorium.texts import citations, schema
 from scriptorium.texts.library import Library
+from scriptorium.texts.parsed import Fixes, Parsed
 
 ANABASIS = "urn:cts:greekLit:tlg0032.tlg006"
 APOLOGY = "urn:cts:greekLit:tlg0059.tlg002"
@@ -372,9 +373,9 @@ class LinksTest(unittest.TestCase):
         self.lib.db.close()
         self.dir.cleanup()
 
-    def words(self, urn, morph=None, key_of=None, in_context=False):
+    def words(self, urn, morph=None, read=None, in_context=False):
         lang = "la" if "latinLit" in urn else "grc"
-        return grammar_links.Words(lang, self.lib.passages(urn), self.lib.lemmas(), self.lib.morphs(), morph, key_of,
+        return grammar_links.Words(lang, self.lib.passages(urn), self.lib.lemmas(), self.lib.morphs(), morph, read,
                                    in_context)
 
     def topics(self, urn, pidx, form, morph=None, in_context=False):
@@ -459,10 +460,21 @@ class LinksTest(unittest.TestCase):
 
     def test_your_headword_counts(self):
         passages = self.lib.passages(ANABASIS)
-        key_of = grammar_links.fixed_keys(ANABASIS, passages, {(match_key("ὄρη"), match_key("ὄρος")): ("θεάομαι", "VERB")}, {})
-        words = self.words(ANABASIS, key_of=key_of)
+        def yours(fixes):
+            parsed = Parsed("grc", self.lib.lemmas(), self.lib.morphs(), None, fixes)
+            return grammar_links.your_words(ANABASIS, passages, parsed)
+        words = self.words(ANABASIS, read=yours(Fixes({(match_key("ὄρη"), match_key("ὄρος")): ("θεάομαι", "VERB")})))
         self.assertEqual(words.word(0, 4).key, match_key("θεάομαι"))
-        self.assertIsNone(grammar_links.fixed_keys(ANABASIS, passages, {}, {}))
+        self.assertIsNone(yours(Fixes()))
+
+    def test_your_parse_counts(self):
+        passages = self.lib.passages(ANABASIS)
+        seq, start = passages[0][0], passages[0][4][4][0]
+        parsed = Parsed("grc", self.lib.lemmas(), self.lib.morphs(), None, Fixes(parses_here={
+            (ANABASIS, seq, start): ("NOUN", "Case=Voc|Number=Dual", match_key("ὄρος"))}))
+        words = self.words(ANABASIS, read=grammar_links.your_words(ANABASIS, passages, parsed))
+        self.assertEqual(words.word(0, 4).readings, [{"Case": "Voc", "Number": "Dual"}])
+        self.assertNotEqual(self.words(ANABASIS).word(0, 4).readings, [{"Case": "Voc", "Number": "Dual"}])
 
     # ------------------------------------------------------------ the grammar
     def test_finding_sections(self):
@@ -532,14 +544,16 @@ class LinksTest(unittest.TestCase):
         self.assertEqual(called("The dative", "1488-1494"), "datives near a perfect passive or a gerundive")
 
     def test_a_search_reads_verbs_by_your_headwords(self):
+        def yours(fixes):
+            return Parsed("grc", self.lib.lemmas(), self.lib.morphs(), None, Fixes(fixes))
         fixes = {(match_key("καλός"), match_key("καλός")): ("ἄν", "PART")}
         s = next(s for s in self.smyth.searches(5) if s.title.startswith("ἄν"))
         args = (self.path, s, None, self.lib.lemmas(), self.lib.morphs())
-        self.assertEqual(self.places(grammar_links.find(*args))[1], self.places(grammar_links.find(*args, fixes={}))[1])
+        self.assertEqual(self.places(grammar_links.find(*args))[1], self.places(grammar_links.find(*args, parsed=yours({})))[1])
         loose = grammar_links.Search("smyth", s.topic, grammar_links.Entry("1824", "", [], False))
         args = (self.path, loose, *args[2:])
         self.assertEqual(self.places(grammar_links.find(*args))[1], [(APOLOGY, 1), (ANABASIS, 1)])
-        self.assertEqual(self.places(grammar_links.find(*args, fixes=fixes))[1], [(APOLOGY, 2), (ANABASIS, 1)])
+        self.assertEqual(self.places(grammar_links.find(*args, parsed=yours(fixes)))[1], [(APOLOGY, 2), (ANABASIS, 1)])
 
     def test_the_quotations_in_a_section(self):
         blocks, cites = grammar_links.with_links("smyth", 5, self.smyth.blocks([5])[0][2], {ANABASIS, APOLOGY})

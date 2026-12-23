@@ -30,6 +30,9 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Forms of other dialects](#forms-of-other-dialects)
   - [Word families](#word-families)
   - [Finding words in the text](#finding-words-in-the-text)
+  - [Searching all your texts](#searching-all-your-texts)
+  - [Word profiles](#word-profiles)
+  - [Rare words of a text](#rare-words-of-a-text)
   - [Saved quotes](#saved-quotes)
   - [Highlights and notes](#highlights-and-notes)
   - [What you've finished](#what-youve-finished)
@@ -42,6 +45,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Words and forms](#words-and-forms)
   - [Importing texts](#importing-texts)
   - [Your own texts](#your-own-texts)
+  - [Exporting a text with its parses](#exporting-a-text-with-its-parses)
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
 - [What to read next](#what-to-read-next)
 - [The first weeks](#the-first-weeks)
@@ -308,7 +312,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   forgotten* above). Select several to move, reset, turn off or delete them together. Cards you keep
   forgetting (3+ lapses, or difficulty 9 or more) are *Struggling* and show in orange;
   cards that are off, in grey. **Find in texts** lists every sentence in your texts with
-  the card's word in it; double-click one to read it in its place. **Add principal parts** appears
+  the card's word in it; double-click one to read it in its place, and **Word profile** there says how the word is used (see
+  [Word profiles](#word-profiles)). **Add principal parts** appears
   on a card with a Greek verb that has no principal parts yet: λαμβάνω becomes *λαμβάνω, λήψομαι, ἔλαβον, εἴληφα,
   εἴλημμαι, ἐλήφθην*. Select several cards (`Ctrl+A` for all that are listed) to do them together. Straight after,
   the button is **Undo**. Only the front changes, not when the card is due. New cards you make from a text have them
@@ -443,8 +448,9 @@ meaning on the back.
 
 ## Reading Greek and Latin texts
 
-The manager's **Library** page has five tabs: **Texts**, **Recommended** (see [What to read
-next](#what-to-read-next)), **Saved Quotes** (see *Saved quotes* below), **Notes** (see *Highlights and notes*) and **Cutouts** (see *Cutouts*). Texts lists your Greek and Latin texts with each one's **level**
+The manager's **Library** page has six tabs: **Texts**, **Recommended** (see [What to read
+next](#what-to-read-next)), **Saved Quotes** (see *Saved quotes* below), **Notes** (see *Highlights and notes*), **Cutouts** (see *Cutouts*) and **Search** (see [Searching all your
+texts](#searching-all-your-texts)). Texts lists your Greek and Latin texts with each one's **level**
 and how much of its vocabulary your cards cover. Double-click a text (or **Read**) to open
 it in the reader. Greek authors and titles are shown in Greek with the English in
 brackets: Ξενοφῶν (Xenophon), Ἀνάβασις (Anabasis); Latin authors by their usual English
@@ -613,6 +619,12 @@ goes on to the next, and the reader remembers it:
   from, or type to search the dictionaries; tick **It's a name** to leave it out of the counts. Use it **everywhere**
   the lemmatizer read this form as that headword, or **only for this word here**.
   **Back to the lemmatizer's** undoes it.
+- **Wrong parse?**, in the panel or by right-clicking, puts a word's form right when it has been read as the wrong case, say.
+  The window lists what the tables of forms say this form of the headword can be; if the right one isn't there,
+  **Another parse…** lets you say it. Use it **only for this word here** (what it offers first) or **everywhere** the form was read
+  as that. The panel then says *(your choice)*, and the colours, searches, the grammar's links, word profiles and exports
+  use it. **Back to what it was** undoes it. If the headword is wrong too, choose that first: the parse is worked out again
+  from it.
 - **Drag** over some of the text to select it, then right-click it to **save it as a quote**
   (see *Saved quotes* below) or copy it. `Ctrl+C` copies it too, without the line numbers.
 - **Go to line…**, the box to the left of the page list, goes straight to a line of a poem or
@@ -687,7 +699,53 @@ bar says how many there are and which one you're at.
 - Right-click a word and choose **Find every form of … in this text** to look for it straight away.
 - `Escape` closes the bar.
 
-To look in all your texts at once, use **Find in texts** on the Cards page.
+To look in all your texts at once, see the next section.
+
+### Searching all your texts
+
+The Library's **Search** tab finds up to three words near each other in your texts: *ut* with a subjunctive within ten words,
+or a noun and a participle side by side, both in the ablative. For each word:
+
+- **Every form** finds the word in all its forms. Type the headword or any form of it. Without accents, λογος or *logos* will do;
+  with them, they count (εἶμι isn't εἰμί).
+- **As it's typed** finds just that form. A `*` stands for any letters: `*έβαλε` finds ἐξέβαλε and προσέβαλε, `*issim*` most Latin
+  superlatives. Without accents, `*ας` finds -ας, -άς and -ᾶς.
+- **Any parse** narrows it: an aorist participle, say. Choose as much or as little as you like. With the box left empty, any word with
+  that parse will do.
+
+Then choose how near they have to be: **Next to each other**, **Within** so many words (up to 50) from the first of them to the last, or **In one
+sentence**. They're always in the same sentence. **In this order** wants them in the order you gave. **In** narrows it to an
+author, a category or one text.
+
+What's found opens in the window that **Find in texts** uses, with the words in [brackets]: double-click a sentence to read it in
+its place. The number of places is how often the first word is there with the others. All your texts at once list the first 2,000
+sentences; choose a text at the top to see all of its own.
+
+**Save this search…** keeps one by a name, under *Your searches*, and there are some to try. Most searches take under a
+second. One that has to look at a great many words, such as every noun in the genitive, takes a few seconds the first time.
+
+It finds what the reader shows, so a word read wrongly is found wrongly, or missed. Correct it in the reader, and searches follow.
+
+### Word profiles
+
+A word's profile says how it's used. Right-click a word in the reader and choose **How … is used: its profile**, or click
+**Word profile** in a dictionary, or in the window **Find in texts** opens. It has three lists:
+
+- **Who uses it**: your texts that have it, those that use it most for their length first. Above the lists it says how many of the
+  catalogue's texts have it, counted in a sample of each, and where it's commonest.
+- **Its forms**: every form it has in your texts and how often, with how they share out: λαμβάνω is an aorist three
+  times in four.
+- **Words with it**: the words within four words of it, in the same sentence, clearly more often than chance would have them there:
+  *gerō* and *īnferō* with *bellum*. *By chance* says how often they would be there anyway.
+
+Double-click a line to see the places.
+
+### Rare words of a text
+
+In the Library, choose a text and click **More ▾ → Rare words…**. **Only in this text** lists the words that none of your
+other texts in that language has, and **Rare anywhere** the ones that no more than one in a hundred of the catalogue's
+other texts has, counted in a sample of each. Names are left out. A rare word can also be a common one read as the wrong
+headword, so look at the place: double-click it.
 
 ### Saved quotes
 
@@ -1058,9 +1116,26 @@ paragraph. A line that starts with `#` is a heading, and so is one in capitals o
 the numbers start again at 1, a new book starts. The line under the box says what will come of it before you add it: *12 sections,
 640 words, numbered 1.1–1.12 as in the text.*
 
-In the Library, **Change…** opens the text again to correct it, and imports it anew. **Remove** takes it out for good,
+In the Library, **More ▾ → Change its text…** opens the text again to correct it, and imports it anew. **Remove from library…**, there too, takes it out for good,
 as it can't be downloaded again. What you pasted is kept with your cards in `cards.db`, so it's in your
 [backups](#backups).
+
+### Exporting a text with its parses
+
+In the Library, choose a text and click **More ▾ → Export with parses…** to save it, or one of its books, with the headword and parse
+of every word:
+
+- **Spreadsheet** (.xlsx): a line for each word, with its place, headword, meaning and parse, and a column each for case,
+  number, gender, person, tense, mood, voice and degree, so you can sort and filter by them. The second sheet says what
+  the text is and what read it.
+- **Plain table** (.csv): the same, for R, Python and the like.
+- **CoNLL-U** (.conllu): the format of [Universal Dependencies](https://universaldependencies.org/format.html), for tools that
+  study texts. It has the punctuation too, and each word's place as `Ref=`. What goes with what in a sentence isn't in it, so those
+  columns are empty.
+
+Your corrections are in it, and the tables have a column that says which words they are. Headings and speakers' names are left out. The
+parses are a program's, so check what you rely on. The texts have licenses of their own: see **Credits and licenses** in Settings before
+you share a file.
 
 ### Lemmatizers (matching each word to its headword)
 

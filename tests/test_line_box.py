@@ -37,7 +37,7 @@ class LineBoxTest(unittest.TestCase):
         self.root.report_callback_exception = lambda *e: self.errors.append(e)
         for p in (mock.patch.object(reader, "style_window", lambda top: top.attributes("-alpha", 0.02)),
                   mock.patch.object(reader, "bring_forward", lambda *a, **k: None),
-                  mock.patch.object(line_box, "HOLD", 30), mock.patch.object(line_box, "FADE", 60),
+                  mock.patch.object(line_box, "HOLD", 60_000), mock.patch.object(line_box, "FADE", 60),
                   mock.patch.object(line_box, "STEP", 20)):
             p.start()
             self.addCleanup(p.stop)
@@ -93,6 +93,7 @@ class LineBoxTest(unittest.TestCase):
         self.type(b, "175c")
         self.assertEqual(self.lit(r), ["175c γεννᾶν", "ΑΓ.  ἀγαθὸς ἀνήρ."])
 
+    @mock.patch.object(line_box, "HOLD", 500)
     def test_the_light_goes_out(self):
         r, b = self.open(ILIAD)
         self.type(b, "2.7")

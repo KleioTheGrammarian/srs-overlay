@@ -203,9 +203,9 @@ class Words:
     (read_in_context), so in a language whose words have every form they can (Language.many_forms) a word's parse says
     which of them it has there."""
 
-    def __init__(self, lang: str, passages: list, lemmas: dict, morphs: dict, morph, key_of=None, in_context=False):
+    def __init__(self, lang: str, passages: list, lemmas: dict, morphs: dict, morph, read=None, in_context=False):
         self.lang, self.passages, self.lemmas, self.morphs, self.morph = lang, passages, lemmas, morphs, morph
-        self.key_of = key_of            # (pidx, token, key) -> the key after your headword fixes
+        self.read = read                # (pidx, token) -> the word after your fixes (a texts/parsed.Read)
         self.in_context = in_context
         # what's been worked out stays with the Morph, so the next search is quicker
         kept = {"seen": {}, "readings": {}} if morph is None else morph.__dict__.setdefault(
@@ -221,19 +221,24 @@ class Words:
         if lid is None:
             return None
         lemma, key, lpos = self.lemmas.get(lid, ("", "", ""))
-        if self.key_of is not None:
-            key = self.key_of(pidx, toks[k], key)
         pos, feats = self.morphs.get(mid, (lpos, ""))
-        form = text[s:e]
-        at = (form, key, pos, feats, self.in_context)
+        form, yours = text[s:e], None
+        if self.read is not None:
+            yours = self.read(pidx, toks[k])
+            key = yours.key or key
+            if yours.parse_fixed:
+                pos, feats = yours.pos, yours.feats
+        at = (form, key, pos, feats, "yours" if yours and yours.parse_fixed else self.in_context)
         if at not in self._seen:
-            self._seen[at] = self._readings(form, key, pos, feats)
+            self._seen[at] = self._readings(form, key, pos, feats, at[-1] == "yours")
         return Word(pidx, s, e, form, key, *self._seen[at])
 
-    def _readings(self, form: str, key: str, pos: str, feats: str) -> tuple[str, list, list]:
-        """(part of speech, the forms it can be here, those it could be elsewhere)"""
+    def _readings(self, form: str, key: str, pos: str, feats: str, yours: bool = False) -> tuple[str, list, list]:
+        """(part of speech, the forms it can be here, those it could be elsewhere). yours: it's a parse you chose."""
         found, others = [], []
-        if LANGUAGES[self.lang].many_forms:
+        if yours:
+            found = [feats_dict(feats)]
+        elif LANGUAGES[self.lang].many_forms:
             if self.morph is not None and self.morph.available and pos not in ("PROPN", "X"):
                 for lemma, tag in self.morph.analyses(form):
                     if match_key(lemma) == key:
@@ -868,10 +873,11 @@ class Search:
 
 
 def find(path: str, search: Search, morph, lemmas: dict, morphs: dict, urns=None, limit: int | None = LIMIT,
-         stop: threading.Event | None = None, fixes=None, fixes_here=None):
+         stop: threading.Event | None = None, parsed=None):
     """Every place a search finds in the texts of its language, told as concordance.search
     tells it: ("place", Place), ("work", urn, how many), and last ("more",) if there were
-    more than the limit. Words that only might be what's looked for are left out."""
+    more than the limit. Words that only might be what's looked for are left out. parsed: a
+    texts/parsed.Parsed of that language, for your fixes to count."""
     lang, topic, strict = grammar_rules.LANG[search.book], search.topic, not search.entry.loose
     wanted = {lid for lid, (_, key, _) in lemmas.items() if key in topic.words}
     verbal = any(k in topic.feats for k in ("Mood", "Tense", "VerbForm", "Voice", "Aspect", "Deponent"))
@@ -884,8 +890,8 @@ def find(path: str, search: Search, morph, lemmas: dict, morphs: dict, urns=None
             if stop is not None and stop.is_set():
                 return
             found.text(urn, passages, sections)
-            key_of = fixed_keys(urn, passages, fixes, fixes_here)
-            words = Words(lang, passages, lemmas, morphs, morph, key_of, read_in_context(lang, engines[urn]))
+            read = your_words(urn, passages, parsed)
+            words = Words(lang, passages, lemmas, morphs, morph, read, read_in_context(lang, engines[urn]))
             no: set[tuple] = set()              # (form, lemma, parse) that isn't what's looked for
             if not topic.by_word:
                 words.prepare(lambda lid, mid: (morphs.get(mid) or ("",))[0] in can_be)
@@ -898,14 +904,14 @@ def find(path: str, search: Search, morph, lemmas: dict, morphs: dict, urns=None
                     same = (p[3][s:e], lid, mid)
                     if same in no:
                         continue
-                    if key_of is None and (topic.by_word and lid not in wanted and not (
+                    if read is None and (topic.by_word and lid not in wanted and not (
                             topic.forms and bare(same[0]) in topic.forms) or verbal and
                             (morphs.get(mid) or ("",))[0] not in can_be):
                         no.add(same)
                         continue
                     w = words.word(pidx, k)
                     if w is None or matches(any_pos, w) != "sure":
-                        if key_of is None:
+                        if read is None:
                             no.add(same)
                         continue
                     if topic.by_word and w.key in TWO_WORDS.get(lang, ()):
@@ -967,19 +973,17 @@ MORPHS = {"grc": lambda data_dir: Morph(os.path.join(data_dir, "morph.db")),
           "la": lambda data_dir: LatinMorph(os.path.join(data_dir, "latin.db"), preload=True)}
 
 
-def fixed_keys(urn: str, passages: list, fixes: dict | None, fixes_here: dict | None):
-    """What Words needs to give each word the headword you chose for it in the reader
-    (Vocab.fixes and fixes_here), or None when you haven't changed any."""
-    if not fixes and not fixes_here:
+def your_words(urn: str, passages: list, parsed):
+    """What Words needs to give each word the headword and the parse you chose for it in the reader: (passage, token) →
+    its texts/parsed.Read. None when you haven't corrected any."""
+    if parsed is None or not any(parsed.fixes):
         return None
-    here = {(seq, at): match_key(lemma) for (u, seq, at), (lemma, *_) in (fixes_here or {}).items() if u == urn}
-    moved = {k: match_key(lemma) for k, (lemma, *_) in (fixes or {}).items()}
 
-    def key_of(pidx, tok, key):
-        seq, text = passages[pidx][0], passages[pidx][3]
-        return here.get((seq, tok[0])) or moved.get((match_key(text[tok[0]:tok[1]]), key)) or key
+    def read(pidx, tok):
+        s, e, lid, mid = tok
+        return parsed.word(passages[pidx][3][s:e], lid, mid, urn, passages[pidx][0], s)
 
-    return key_of
+    return read
 
 
 def quoted(path: str, cites: list, lang: str, urns=None, limit: int | None = LIMIT, stop: threading.Event | None = None):

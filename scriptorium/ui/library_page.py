@@ -1,8 +1,9 @@
-"""The Library page of the manager, with five tabs: Texts, the Greek and Latin texts and how much
+"""The Library page of the manager, with six tabs: Texts, the Greek and Latin texts and how much
 of each one's vocabulary you know, with the window for importing more; Recommended, what you could
 read next (library_recommended.py); Saved Quotes, what you've picked out of your texts
-(library_quotes.py); Notes, your highlights and notes in them (library_notes.py); and Cutouts, what
-you've cut out of their manuscripts' pages (library_cutouts.py)."""
+(library_quotes.py); Notes, your highlights and notes in them (library_notes.py); Cutouts, what
+you've cut out of their manuscripts' pages (library_cutouts.py); and Search, for words near each
+other in them (library_search.py)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -23,7 +24,10 @@ from scriptorium.ui.library_list import TextList
 from scriptorium.ui.library_notes import NotesTab
 from scriptorium.ui.library_quotes import QuotesTab
 from scriptorium.ui.library_recommended import RecommendedTab
+from scriptorium.ui.library_search import SearchTab
 from scriptorium.ui.own_text_dialog import OwnTextDialog
+from scriptorium.ui.rare_words import RareWordsWindow
+from scriptorium.ui.text_export_dialog import TextExportDialog
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
                                   TEXT_DIM, Chip, FitLabel, FlatButton, ui_semibold, wrap_inside)
 
@@ -39,7 +43,8 @@ class LibraryPage:
     """The Library page. On its Texts tab, the list of texts (`list`, a TextList), and at its right the one
     chosen (`details`, a TextDetails); words and levels not yet known are worked out a text at a time, so the
     window never waits. The other tabs are `recommended`, a RecommendedTab, `quotes`, a QuotesTab, `notes`, a NotesTab,
-    and `cutouts`, a CutoutsTab. `tab` is the one showing: "texts", "recommended", "quotes", "notes" or "cutouts"."""
+    `cutouts`, a CutoutsTab, and `search`, a SearchTab. `tab` is the one showing: "texts", "recommended", "quotes",
+    "notes", "cutouts" or "search"."""
 
     def __init__(self, mgr, parent):
         self.mgr, self.app = mgr, mgr.app
@@ -60,7 +65,7 @@ class LibraryPage:
         tk.Label(top, text="Library", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
         self.tab_chips = {}
         for key, name in (("texts", "Texts"), ("recommended", "Recommended"), ("quotes", "Saved Quotes"),
-                          ("notes", "Notes"), ("cutouts", "Cutouts")):
+                          ("notes", "Notes"), ("cutouts", "Cutouts"), ("search", "Search")):
             c = self.tab_chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
                                            padx=int(12 * s), pady=int(5 * s))
             c.pack(side="left", padx=(0, 4), pady=(4, 0))
@@ -118,6 +123,7 @@ class LibraryPage:
         self.quotes = QuotesTab(self, whole)
         self.notes = NotesTab(self, whole)
         self.cutouts = CutoutsTab(self, whole)
+        self.search = SearchTab(self, whole)
         self.tab = self.app.store.setting("library_tab")
         self._raise_tab()
 
@@ -126,7 +132,7 @@ class LibraryPage:
         if self.tab not in self.tab_chips:
             self.tab = "texts"
         frames = {"texts": self.texts, "recommended": self.recommended.frame, "quotes": self.quotes.frame,
-                  "notes": self.notes.frame, "cutouts": self.cutouts.frame}
+                  "notes": self.notes.frame, "cutouts": self.cutouts.frame, "search": self.search.frame}
         for key, chip in self.tab_chips.items():
             chip.set(key == self.tab)
             if key == self.tab:
@@ -135,7 +141,8 @@ class LibraryPage:
                 frames[key].grid_remove()
 
     def show_tab(self, key: str):
-        """Show the "texts", what's "recommended", the "quotes", the "notes" or the "cutouts". It's remembered."""
+        """Show the "texts", what's "recommended", the "quotes", the "notes", the "cutouts" or the "search". It's
+        remembered."""
         self.tab = key
         self.app.store.set_setting("library_tab", key)
         self._raise_tab()
@@ -176,6 +183,16 @@ class LibraryPage:
         """Open the window for marking the chosen text, or some of its books, as finished."""
         if self.selected in self.works:
             return FinishedDialog(self.app, self.mgr.top, self.selected)
+
+    def rare_words(self):
+        """Open the list of the chosen text's rare words."""
+        if self.selected in self.works:
+            return RareWordsWindow(self.app, self.selected, self.mgr.top)
+
+    def export_text(self):
+        """Open the window for exporting the chosen text with its headwords and parses."""
+        if self.selected in self.works:
+            return TextExportDialog(self.app, self.selected, self.mgr.top)
 
     def cutouts_changed(self):
         """A cutout was saved, changed or removed: count them again on the tab, and show it if the cutouts are
@@ -247,6 +264,8 @@ class LibraryPage:
         self.cutouts_changed()
         if self.tab == "recommended":
             self.recommended.refresh()
+        elif self.tab == "search":
+            self.search.refresh()
         if self.tab != "texts":
             return
         lib = self.app.library

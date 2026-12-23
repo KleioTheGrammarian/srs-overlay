@@ -37,6 +37,12 @@ def rows_of(p: Paradigm, table: Table) -> list[tuple[str, tuple[str | None, ...]
             [p.form(t or "") for t in cells] != [p.form(t or "") for t in first]]
 
 
+def in_a_table(forms: tuple[str, ...]) -> str:
+    """A word's forms for one place in a table: "υἱοῖς, υἱέσι(ν)", with the ν that some can have at the end in brackets."""
+    its = [f + "(ν)" if f + "ν" in forms else f for f in forms if not (f[-1:] == "ν" and f[:-1] in forms)]
+    return ", ".join(dict.fromkeys(its)) or "—"
+
+
 class FormTable(tk.Frame):
     """A table of a word's forms. What's in `lit` stands out. Its letters are smaller where a form wouldn't fit."""
 
@@ -53,10 +59,7 @@ class FormTable(tk.Frame):
             tk.Label(self, text=name, bg=bg, fg=MUTED, font=F_SMALL, anchor="w").grid(row=r, column=0, sticky="w")
             for k, tag in enumerate(cells):
                 forms = p.forms.get(tag or "", ())
-                shown = ", ".join(dict.fromkeys(f for f in forms if f + "ν" not in forms and
-                                                not (f[-1:] == "ν" and f[:-1] in forms)))
-                shown = shown or (forms[0] if forms else "—")
-                lbl = tk.Label(self, text=shown, bg=bg, fg=GOLD if tag in lit else TEXT if forms else MUTED,
+                lbl = tk.Label(self, text=in_a_table(forms), bg=bg, fg=GOLD if tag in lit else TEXT if forms else MUTED,
                                font=self.fonts[tag in lit], anchor="w", justify="left")
                 lbl.grid(row=r, column=k + 1, sticky="ew", padx=(10, 0), pady=1)
                 self.cells.append((lbl, k, tag in lit))
@@ -105,7 +108,7 @@ class NameView:
         if quote is None:
             return
         self.quote = quote
-        self.where = place = sentences.form_in(self.q.found, quote, self.page.app.library, self.q.listed)
+        self.where = place = sentences.form_in(self.q.found, quote, self.page.app.vocab, self.q.listed)
         its = here_only(self.q.can_be, place.feats if place else "")
         both = self.q.paradigm.either_voice
         if its and say_all(its, both) != say_all(self.q.can_be, both):

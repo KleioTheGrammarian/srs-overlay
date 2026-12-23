@@ -120,19 +120,20 @@ def sentence_around(passages, i: int, start: int, length: int, bounds: tuple[int
 SENTENCE_MAX = 260          # a longer sentence is cut to the part around its word
 
 
-def shorten(sentence: str, words: list[tuple[int, int]]) -> tuple[str, list[tuple[int, int]]]:
+def shorten(sentence: str, words: list[tuple[int, int]], every: bool = False) -> tuple[str, list[tuple[int, int]]]:
     """A sentence over SENTENCE_MAX letters cut to 240 around its first word, with … where
     it's cut. words are (start, end) in it: they come back moved to where they are in
-    what's kept, without any that were cut off."""
+    what's kept, without any that were cut off. every: keep as much as it takes to have all of them."""
     if len(sentence) <= SENTENCE_MAX:
         return sentence, list(words)
     lo = max(0, (words[0][0] if words else 0) - 120)
-    seg = sentence[lo:lo + 240]
+    hi = max(lo + 240, words[-1][1] + 60) if every and words else lo + 240
+    seg = sentence[lo:hi]
     lead = len(seg) - len(seg.lstrip())
     seg = seg.strip()
     shift = lo + lead - (1 if lo else 0)
     kept = [(s - shift, e - shift) for s, e in words if s >= lo + lead and e <= lo + lead + len(seg)]
-    return ("…" if lo else "") + seg + "…", kept
+    return ("…" if lo else "") + seg + ("…" if hi < len(sentence) or not every else ""), kept
 
 
 def page_label(passages, a: int, b: int, sections: dict | None = None) -> str:

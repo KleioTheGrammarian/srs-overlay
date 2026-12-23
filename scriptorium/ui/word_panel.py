@@ -10,7 +10,7 @@ from scriptorium.core import scheduler
 from scriptorium.core.vocab import LEVEL_NAMES, norm_form, parse_unit, should_split
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
-from scriptorium.lang.parses import describe_morph
+from scriptorium.lang.parses import UNCASED, describe_morph
 from scriptorium.texts.names import who
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
 from scriptorium.ui.dialect_line import DialectLine
@@ -26,13 +26,15 @@ from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
 
+UNINFLECTED = UNCASED - {"ADV"}             # words with just one form, whose parse can't be wrong
+
 
 class WordPanel:
     """Beside the text: a search box, the chosen word, and the Dictionary, Grammar and Family tabs. `r` is the text
     it's beside, a Reader or other TextWords."""
     PAD, OVER_TABS = 18, 16                 # space at its left and right, and over the tabs
     FIX = {"unrec": "Choose its headword…", "name": "Not a name? Choose its headword…",     # what fix_btn says
-           "word": "Wrong headword? Choose another…"}
+           "word": "Wrong headword?"}
 
     def __init__(self, reader: TextWords, body: tk.Frame):
         self.r, self.app = reader, reader.app
@@ -159,14 +161,15 @@ class WordPanel:
         self.fix_btn = FlatButton(fixes, "Wrong headword?", self.r.fix_headword, kind="ghost", font=F_SMALL,
                                   pady=4, padx=8)
         self.fix_btn.pack(side="left")
+        self.parse_btn = FlatButton(fixes, "Wrong parse?", self.r.fix_parse, kind="ghost", font=F_SMALL, pady=4, padx=8)
 
     def show_buttons(self, *buttons: FlatButton):
-        """Show these of the word's buttons (card_btn, split_btn, the forget button and fix_btn), and not the
+        """Show these of the word's buttons (card_btn, split_btn, the forget button, fix_btn and parse_btn), and not the
         others."""
-        for b in (self.card_btn, self.split_btn, self.forget.button, self.fix_btn):
+        for b in (self.card_btn, self.split_btn, self.forget.button, self.fix_btn, self.parse_btn):
             b.pack_forget()
             if b in buttons:
-                after = b is self.split_btn or (b is self.fix_btn and self.forget.button in buttons)
+                after = b in (self.split_btn, self.parse_btn) or (b is self.fix_btn and self.forget.button in buttons)
                 b.pack(side="left", padx=(8 if after else 0, 0))
 
     def _placeholder(self, e: tk.Entry, text: str):
@@ -224,13 +227,16 @@ class WordPanel:
         same = match_key(lemma) == match_key(info["form"])
         mine = "   (your choice)" if info["fixed"] else ""
         self.w_lemma.config(text=("" if same else f"from  {lemma}") + (mine if not same else mine.strip()))
-        self.w_parse.say(describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else "")
+        self.w_parse.say((describe_morph(info["pos"], info["feats"], self.lang) if info["pos"] else "")
+                         + ("  (your choice)" if info["parse_fixed"] else ""))
         self.w_gloss.config(text=self.r.about_name(info) if info["kind"] == "name"
                             else self.lex.gloss(lemma) if info["pos"] != "X" else "")
         buttons = []
         if self.r.can_fix and info["kind"] in ("word", "name", "unrec"):
             self.fix_btn.config(text=self.FIX[info["kind"]])
             buttons.append(self.fix_btn)
+            if info["kind"] != "unrec" and info["pos"] not in UNINFLECTED:
+                buttons.append(self.parse_btn)
         if info["unit"]:
             lvl = info["level"]
             self.w_dot.config(fg=self.r.level_colors[lvl] or TEXT)

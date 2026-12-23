@@ -121,7 +121,8 @@ class SmallWindowsTest(unittest.TestCase):
                                           "(1, ?, 7, 1, 0, 'new'), (2, ?, 1, 0, 0, 'review')", (time.time(), time.time()))
                 for page, tabs in (("cards", ""), ("practice", ("first_weeks", "sentences", "letters", "typing", "production")),
                                    ("stats", ("cards", "reading", "week")), ("grammars", ""),
-                                   ("library", ("texts", "recommended", "quotes", "notes", "cutouts")), ("dicts", "")):
+                                   ("library", ("texts", "recommended", "quotes", "notes", "cutouts", "search")),
+                                   ("dicts", "")):
                     m.show_page(page)
                     for tab in tabs or ("",):
                         if tab:

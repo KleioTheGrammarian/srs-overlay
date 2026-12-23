@@ -157,6 +157,9 @@ TENSES = {("Past", "Imp"): "imperfect", ("Past", "Perf"): "perfect", ("Past", No
           ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect", ("Pqp", "Perf"): "pluperfect"}
 POS_NAMES = {"DET": "adjective"}        # no article: hic, omnis
 CASES = ("Nom", "Gen", "Dat", "Acc", "Abl", "Voc", "Loc")       # in the order a grammar lists them
+# what else a parse can be asked for (parses.can_ask): _ for a space
+ASKS = {"tense": "present imperfect future perfect pluperfect future_perfect", "mood": "Ind Sub Imp Inf Part Ger Gdv Sup",
+        "voice": "Act Pass", "number": "Sing Plur"}
 
 
 # ---------------------------------------------------------------- names (texts/names.py)

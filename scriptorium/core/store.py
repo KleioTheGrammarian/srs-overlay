@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS lemma_fixes (
     seq INTEGER NOT NULL DEFAULT -1, start INTEGER NOT NULL DEFAULT -1,
     lemma TEXT NOT NULL, pos TEXT NOT NULL, created REAL,
     PRIMARY KEY (form_key, orig_key, urn, seq, start));
+-- parses you chose in the reader, in the same way: for a form of a headword (as it counts once your headword fixes are
+-- made) everywhere it has the parse in was ("NOUN Case=Dat|Number=Sing"), or, with was '', just for one word.
+CREATE TABLE IF NOT EXISTS parse_fixes (
+    form_key TEXT NOT NULL, lemma_key TEXT NOT NULL, was TEXT NOT NULL DEFAULT '', urn TEXT NOT NULL DEFAULT '',
+    seq INTEGER NOT NULL DEFAULT -1, start INTEGER NOT NULL DEFAULT -1,
+    pos TEXT NOT NULL, feats TEXT NOT NULL, created REAL,
+    PRIMARY KEY (form_key, lemma_key, was, urn, seq, start));
+-- searches of your texts that you saved (texts/search.py: Query.text())
+CREATE TABLE IF NOT EXISTS searches (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, query TEXT NOT NULL, created REAL NOT NULL);
 -- sentences of your own, saved on the Production page
 CREATE TABLE IF NOT EXISTS compositions (
     id INTEGER PRIMARY KEY, lang TEXT NOT NULL, text TEXT NOT NULL,
@@ -196,7 +206,8 @@ DEFAULT_SETTINGS = {
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
     "stats_tab": "cards",           # and the Statistics page: cards, reading or week
-    "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes or cutouts
+    "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes, cutouts or search
+    "search_query": "",             # the last search of its Search tab (texts/search.py: Query.text())
     "recommend_lang": "",           # its Recommended tab's language ('' = the first you study),
     "recommend_have": "0",          # 1 = recommend only texts that are in the library, and
     "recommend_hidden": "",         # those not to recommend any more, by their urns
@@ -858,15 +869,62 @@ class Store:
             self._commit()
 
     def rekey_lemma_fixes(self, pairs: list[tuple[str, str]]) -> None:
-        """The headwords you chose for a form everywhere follow it when the texts now give that form another headword
+        """The headwords and parses you chose for a form everywhere follow it when the texts now give that form another headword
         ([(before, now)], as Library.rekeyed() has it), so your choice still counts. Where you've chosen for both,
         both stay."""
         for before, now in pairs:
             self.q("INSERT OR IGNORE INTO lemma_fixes (form_key, orig_key, urn, seq, start, lemma, pos, created) "
                    "SELECT form_key, ?, urn, seq, start, lemma, pos, created FROM lemma_fixes "
                    "WHERE orig_key = ? AND urn = ''", (now, before))
+            self.q("INSERT OR IGNORE INTO parse_fixes (form_key, lemma_key, was, urn, seq, start, pos, feats, created) "
+                   "SELECT form_key, ?, was, urn, seq, start, pos, feats, created FROM parse_fixes "
+                   "WHERE lemma_key = ? AND urn = ''", (now, before))
+            self.q("UPDATE OR REPLACE parse_fixes SET lemma_key = ? WHERE lemma_key = ? AND urn != ''", (now, before))
         if pairs:
             self._commit()
+
+    def parse_fixes(self) -> list[sqlite3.Row]:
+        """The parses you've corrected in the reader: some for a form everywhere, some for one place in one text."""
+        return self.q("SELECT form_key, lemma_key, was, urn, seq, start, pos, feats, created FROM parse_fixes").fetchall()
+
+    def set_parse_fix(self, form_key: str, lemma_key: str, parse: tuple[str, str] | None, was: str = "",
+                      urn: str = "", seq: int = -1, start: int = -1) -> None:
+        """Use this parse, (part of speech, features), for this form of this headword (None: back to what it was). With
+        urn/seq/start only for that one word; otherwise wherever its parse is `was`."""
+        where = (form_key, lemma_key, was, urn, seq, start)
+        self.q("DELETE FROM parse_fixes WHERE form_key=? AND lemma_key=? AND was=? AND urn=? AND seq=? AND start=?", where)
+        if parse is not None:
+            self.q("INSERT INTO parse_fixes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (*where, *parse, time.time()))
+        self._commit()
+
+    def move_parse_fixes(self, moved: list) -> None:
+        """Put parses chosen for single words elsewhere in their text, as move_lemma_fixes() does with headwords."""
+        for fix, _ in moved:
+            self.q("DELETE FROM parse_fixes WHERE form_key=? AND lemma_key=? AND urn=? AND seq=? AND start=?",
+                   (fix["form_key"], fix["lemma_key"], fix["urn"], fix["seq"], fix["start"]))
+        for fix, at in moved:
+            if at is not None:
+                self.q("INSERT OR REPLACE INTO parse_fixes VALUES (?, ?, '', ?, ?, ?, ?, ?, ?)",
+                       (fix["form_key"], fix["lemma_key"], fix["urn"], *at, fix["pos"], fix["feats"], fix["created"]))
+        if moved:
+            self._commit()
+
+    # searches of your texts -------------------------------------------------
+    def searches(self) -> list[sqlite3.Row]:
+        """The searches you saved, by name."""
+        return self.q("SELECT id, name, query FROM searches ORDER BY name COLLATE NOCASE, id").fetchall()
+
+    def save_search(self, name: str, query: str) -> int:
+        """Save a search by this name, in place of one that has it already."""
+        self.q("DELETE FROM searches WHERE name = ? COLLATE NOCASE", (name,))
+        i = self.q("INSERT INTO searches (name, query, created) VALUES (?, ?, ?)", (name, query, time.time())).lastrowid
+        self._commit()
+        return i
+
+    def delete_search(self, search_id: int) -> None:
+        """Forget a search you saved."""
+        self.q("DELETE FROM searches WHERE id = ?", (search_id,))
+        self._commit()
 
     # catching up after a break (catch_up.py) -------------------------------
     def catching_up(self) -> catch_up.CatchUp | None:

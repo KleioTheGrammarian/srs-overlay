@@ -27,6 +27,7 @@ from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of, lang_of_urn, match_key
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import NOT_WORDS, Library
+from scriptorium.texts.parsed import Fixes, Parsed
 from scriptorium.texts.principal_parts import principal_parts
 
 WORDS_VERSION = "4"     # bump when card_word changes, so the cards' words are worked out again
@@ -251,6 +252,8 @@ class Vocab:
         self.units: dict[int, str] = {}       # card id -> the word it teaches, as the reader counts it
         self.fixes: dict[tuple[str, str], tuple[str, str]] = {}
         self.fixes_here: dict[tuple[str, int, int], tuple[str, str, str, str]] = {}
+        self.fixed = Fixes()                    # these two, and your parse fixes too
+        self._parsed: dict[str, tuple] = {}
         self._cov: dict[str, Coverage] = {}
         # each text's word counts, which don't depend on your cards: kept while the
         # library, the form rules and your headword fixes stay the same
@@ -354,6 +357,15 @@ class Vocab:
                                                                      r["orig_key"])
             else:
                 self.fixes[(r["form_key"], r["orig_key"])] = (r["lemma"], r["pos"])
+        parses, parses_here = {}, {}
+        for r in self.store.parse_fixes():
+            if r["urn"]:
+                parses_here[(r["urn"], r["seq"], r["start"])] = (r["pos"], r["feats"], r["lemma_key"])
+            else:
+                parses[(r["form_key"], r["lemma_key"], *r["was"].split(" ", 1))] = (r["pos"], r["feats"])
+        fixed = Fixes(self.fixes, self.fixes_here, parses, parses_here)
+        if fixed != self.fixed:
+            self.fixed = fixed
 
         self.levels, self.cards, self.units = {}, {}, {}
         for r in rows:
@@ -373,6 +385,17 @@ class Vocab:
             self._words_sig, self._base = sig, {}
 
     # ------------------------------------------------------------ words
+    def parsed(self, lang: str) -> Parsed:
+        """What every word of a language's texts is, as the reader shows it (texts/parsed.py). Kept until the library or
+        your fixes change."""
+        self.refresh()
+        stamp, got = self._parsed.get(lang, (None, None))
+        morph = self.lexicon.part(lang).morph               # (another one, once the dictionaries are set up)
+        if got is None or stamp != self.library.stamp or got.fixes is not self.fixed or got.morph is not morph:
+            got = Parsed(lang, self.library.lemmas(), self.library.morphs(), morph, self.fixed)
+            self._parsed[lang] = self.library.stamp, got
+        return got
+
     def resolve(self, lemma: str, lemma_key: str, pos: str, form_key: str, urn: str | None = None,
                 seq: int | None = None, start: int | None = None) -> tuple[str, str, str, str]:
         """The headword a word counts as, after the fixes you made in the reader:

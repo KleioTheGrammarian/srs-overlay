@@ -738,6 +738,8 @@ class Reader(TextWords):
             bits.append("(no dictionary has this headword: right-click to choose it)")
         if info["fixed"]:
             bits.append("headword chosen by you")
+        if info["parse_fixed"]:
+            bits.append("parse chosen by you")
         section = self.panel.grammar.pointer(info)
         if section:
             bits.append(section)

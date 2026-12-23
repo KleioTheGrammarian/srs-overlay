@@ -11,9 +11,9 @@ from scriptorium.texts.notes import Now, Notes
 
 
 def carry_over(store, library) -> None:
-    """Move your notes, what you've finished, the headwords you chose for single words, and where you stopped typing in
+    """Move your notes, what you've finished, the headwords and parses you chose for single words, and where you stopped typing in
     MnemoType, in the texts whose passages moved when they were imported again (Library.moved). A word that's no longer
-    there loses its headword, as another word is there now. The headwords you chose for a form everywhere stay with it
+    there loses its own, as another word is there now. The ones you chose for a form everywhere stay with it
     where the texts now give that form another one (Library.rekeyed)."""
     pairs = library.rekeyed()
     if pairs:
@@ -33,14 +33,15 @@ def carry_over(store, library) -> None:
 
         now = followed[urn] = _following(steps)
         passages = library.passages(urn)
-        moved = []
-        for fix in store.lemma_fixes():
-            if fix["urn"] == urn:
-                at = now(fix["seq"], fix["start"])
-                _, _, _, text, words = passages[at[0]] if at and at[0] < len(passages) else (0, "", "", "", [])
-                starts = [w[0] for w in words if match_key(text[w[0]:w[1]]) == fix["form_key"]]
-                moved.append((fix, (at[0], min(starts, key=lambda s: abs(s - at[1]))) if starts else None))
-        store.move_lemma_fixes(moved)
+        for fixes, move in ((store.lemma_fixes(), store.move_lemma_fixes), (store.parse_fixes(), store.move_parse_fixes)):
+            moved = []
+            for fix in fixes:
+                if fix["urn"] == urn:
+                    at = now(fix["seq"], fix["start"])
+                    _, _, _, text, words = passages[at[0]] if at and at[0] < len(passages) else (0, "", "", "", [])
+                    starts = [w[0] for w in words if match_key(text[w[0]:w[1]]) == fix["form_key"]]
+                    moved.append((fix, (at[0], min(starts, key=lambda s: abs(s - at[1]))) if starts else None))
+            move(moved)
 
         places = json.loads(store.setting("mnemotype_places"))
         if urn in places:

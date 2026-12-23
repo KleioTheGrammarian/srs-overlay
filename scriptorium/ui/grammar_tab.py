@@ -121,18 +121,18 @@ class GrammarTab:
         return self.text
 
     def changed(self):
-        """Your headword fixes may have changed."""
+        """Your headword and parse fixes may have changed."""
         self._words = None
 
     def words(self) -> grammar_links.Words:
-        """This text's words as the grammar's rules see them, with your headword fixes. Made once, when
+        """This text's words as the grammar's rules see them, with your fixes. Made once, when
         they're first needed."""
         if self._words is None:
             r = self.r
             engine = (r.lib.work(r.urn) or {}).get("engine")
             self._words = grammar_links.Words(
                 r.lang, r.passages, r.lemmas, r.morphs, r.lex.part(r.lang).morph,
-                grammar_links.fixed_keys(r.urn, r.passages, r.vocab.fixes, r.vocab.fixes_here),
+                grammar_links.your_words(r.urn, r.passages, r.parsed()),
                 grammar_links.read_in_context(r.lang, engine))
         return self._words
 

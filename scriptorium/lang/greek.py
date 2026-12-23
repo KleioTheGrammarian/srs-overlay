@@ -5,6 +5,7 @@ Standard library only, so the text-import tool can use it from any Python.
 """
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 
@@ -41,6 +42,7 @@ def fix_elision(word: str) -> str:
     return word
 
 
+@functools.lru_cache(maxsize=1 << 16)           # (a text's words are the same few thousand over and over)
 def match_key(word: str) -> str:
     """Key for matching the same word across sources: lower case, grave → acute,
     no macrons/breves, only the first acute kept (ἄνθρωπός → ἄνθρωπος), final ς."""
@@ -179,6 +181,9 @@ TENSES = {("Past", "Imp"): "imperfect", ("Past", "Perf"): "aorist", ("Past", Non
           ("Pres", "Perf"): "perfect", ("Fut", "Perf"): "future perfect"}
 POS_NAMES: dict[str, str] = {}          # parts of speech it calls something else than parses.POS_LABELS
 CASES = ("Nom", "Gen", "Dat", "Acc", "Voc")     # in the order a grammar lists them
+# what else a parse can be asked for (parses.can_ask): _ for a space
+ASKS = {"tense": "present imperfect future aorist perfect pluperfect future_perfect", "mood": "Ind Sub Opt Imp Inf Part Gdv",
+        "voice": "Act Mid Pass", "number": "Sing Dual Plur"}
 
 
 # ---------------------------------------------------------------- names (texts/names.py)

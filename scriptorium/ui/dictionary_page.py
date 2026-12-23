@@ -15,6 +15,7 @@ from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, GOLD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, entry, greek_family, ui_font, ui_semibold)
+from scriptorium.ui.word_profile import WordProfile
 
 DICT_INFO = {
     "ml": {
@@ -191,6 +192,8 @@ class DictionaryPage:
         self.fwd_btn.pack(side="left")
         self.title = tk.Label(bar, bg=BG, fg=TEXT, font=ui_semibold(15))
         self.title.pack(side="left", padx=(int(10 * s), 0))
+        self.profile_btn = FlatButton(bar, "Word profile", self.word_profile, kind="ghost", padx=8, pady=4)
+        self.profile_btn.pack(side="right")
         self.dict_chips = {}
         self.chip_bar = bar
         for key in DICT_INFO:
@@ -315,14 +318,18 @@ class DictionaryPage:
         lt.write(UI[self.lang()].dictionary_intro, "s_")
         lt.done()
 
+    def _shown_head(self) -> str:
+        """The headword whose entry is shown, or ""."""
+        if not self.shown or not self.shown["ids"]:
+            return ""
+        row = self.lex.for_dict(self.shown["dict"]).db.execute("SELECT head FROM entries WHERE id=?",
+                                                               (self.shown["ids"][0],)).fetchone()
+        return row[0] if row else ""
+
     def switch(self, d: str):
         """The same headword in the other dictionary."""
-        head = None
-        if self.shown and self.shown["ids"]:
-            row = self.lex.for_dict(self.shown["dict"]).db.execute(
-                "SELECT head FROM entries WHERE id=?", (self.shown["ids"][0],)).fetchone()
-            head = row[0] if row else None
-        self.open_dict(d, show_intro=head is None)
+        head = self._shown_head()
+        self.open_dict(d, show_intro=not head)
         if head:
             self.look_up(head, d)
 
@@ -557,6 +564,12 @@ class DictionaryPage:
         item = self.hist.forward()
         if item:
             self.show(item["dict"], item["ids"], item["note"], push=False, y=item["y"])
+
+    def word_profile(self):
+        """Open the profile of the word whose entry is shown: who uses it, in which forms and with which words."""
+        lemma = self._shown_head()
+        if lemma:
+            return WordProfile.show(self.app, lemma, match_key(lemma), self.mgr.top)
 
     def _nav_state(self):
         h = self.hist

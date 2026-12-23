@@ -30,7 +30,7 @@ from scriptorium.texts.library import NOT_WORDS
 from scriptorium.texts.quotes import Quote, excerpt
 
 FILE = "sentences.db"
-FORMAT = "2"                    # change it when cut() or the tables do, and the list is made again
+FORMAT = "3"                    # change it when cut() or the tables do, and the list is made again
 SHORTEST, LONGEST = 3, 30       # words in a sentence
 MOST_NEW = 3                    # new words in one: more isn't for reading
 FEW = 20                        # with fewer sentences than this to choose from, you're running short of them
@@ -117,16 +117,16 @@ def _next_letter(text: str, at: int) -> str:
     return next((c for c in text[at:at + 30] if c.isalpha()), "")
 
 
-def _capitals(runs: list[_Run], ends: re.Pattern) -> bool:
-    """Whether a text begins its sentences with a capital. Many Greek ones, and some Latin, don't."""
-    after = [c for r in runs for m in ends.finditer(r.text) if (c := _next_letter(r.text, m.end()))]
+def capitals_begin(texts: list[str], lang: str) -> bool:
+    """Whether a text, in these pieces, begins its sentences with a capital. Many Greek ones, and some Latin, don't."""
+    after = [c for text in texts for m in _ends(lang).finditer(text) if (c := _next_letter(text, m.end()))]
     return bool(after) and sum(c.isupper() for c in after) > 0.7 * len(after)
 
 
 def _goes_on(text: str, m: re.Match, rules: Rules, capitals: bool) -> bool:
     """Whether a mark that ends sentences doesn't end one here."""
     stop = text[m.start()] == "."
-    if stop and m.end() - m.start() == 1:
+    if stop and text[m.start() + 1:m.end()] in ("", "]"):           # (M. [et P.] M. Pisone consulibus)
         word = re.search(r"[^\W\d_]+$", text[max(0, m.start() - 16):m.start()])
         if word and rules.cut_short(word.group()):
             return True
@@ -137,6 +137,13 @@ def _goes_on(text: str, m: re.Match, rules: Rules, capitals: bool) -> bool:
         word = re.match(r"[^\w]*([^\W\d_]+)", text[m.end():m.end() + 30])
         return bool(word) and bare(word.group(1)) in rules.says
     return False
+
+
+def ends_in(text: str, lang: str, capitals: bool) -> list[int]:
+    """Where the sentences of a piece of text end: the place after each one's last mark. capitals: what capitals_begin()
+    says of the text it's from."""
+    rules = RULES[lang]
+    return [m.end() for m in _ends(lang).finditer(text) if not _goes_on(text, m, rules, capitals)]
 
 
 def _without_loose_marks(text: str, a: int, b: int) -> tuple[int, int]:
@@ -159,9 +166,8 @@ def _without_loose_marks(text: str, a: int, b: int) -> tuple[int, int]:
 def cut(passages, lang: str) -> Iterator[Cut]:
     """A text's sentences, in order: passages as Library.passages() gives them. In verse they run over from line to
     line, and in prose from paragraph to paragraph, but not past a heading or into another speaker's words."""
-    rules, ends = RULES[lang], _ends(lang)
     runs = list(_runs(passages))
-    capitals = _capitals(runs, ends)
+    capitals = capitals_begin([r.text for r in runs], lang)
     for run in runs:
         text, k, done = run.text, 0, 0
 
@@ -169,22 +175,20 @@ def cut(passages, lang: str) -> Iterator[Cut]:
             i = bisect.bisect_right(run.starts, at) - 1
             return run.seqs[i], at - run.starts[i]
 
-        for m in ends.finditer(text):
-            if _goes_on(text, m, rules, capitals):
-                continue
-            a = done + len(text[done:m.end()]) - len(text[done:m.end()].lstrip(" —-\n\t"))
+        for end in ends_in(text, lang, capitals):
+            a = done + len(text[done:end]) - len(text[done:end].lstrip(" —-\n\t"))
             words = []
-            while k < len(run.words) and run.words[k][0] < m.end():
+            while k < len(run.words) and run.words[k][0] < end:
                 words.append(run.words[k])
                 k += 1
             if words:
-                a, b = _without_loose_marks(text, a, m.end())
+                a, b = _without_loose_marks(text, a, end)
                 its = text[a:b]
                 whole = (not MARKS.search(its) and all(its.count(x) == its.count(y) for x, y in ("()", "“”", "«»"))
                          and not (capitals and _next_letter(text, a).islower()))
                 (i, x), (j, y) = place(a), place(b - 1)
                 yield Cut((i, x), (j, y + 1), its, [(s - a, e - a, *ids) for s, e, *ids in words], whole)
-            done = m.end()
+            done = end
 
 
 def _finite(feats: str) -> bool:
@@ -514,18 +518,18 @@ class Where(NamedTuple):
     feats: str
 
 
-def form_in(found: Found, quote: Quote, library, form: Form) -> Where | None:
+def form_in(found: Found, quote: Quote, vocab: Vocab, form: Form) -> Where | None:
     """Where a form is in a sentence, the first time if it's there twice. quote: what as_quote() made of it."""
     def is_it(text: str, headword: str) -> bool:
         return headword == form.listed and match_key(text) == form.form
     here = next(((a, b) for a, b, headword in quote.words if is_it(quote.text[a:b], headword)), None)
     if here is None:
         return None
-    lemmas, morphs = library.lemmas(), library.morphs()
-    for seq, _, _, text, toks in library.passages(found.urn, (found.start[0], found.end[0])):
+    parsed = vocab.parsed(lang_of(form.listed))
+    for seq, _, _, text, toks in vocab.library.passages(found.urn, (found.start[0], found.end[0])):
         for a, b, lid, mid in toks:
-            if (seq, a) >= found.start and is_it(text[a:b], lemmas.get(lid, ("",))[0]):
-                return Where(*here, seq, a, morphs.get(mid, ("", ""))[1])
+            if (seq, a) >= found.start and is_it(text[a:b], parsed.lemmas.get(lid, ("",))[0]):
+                return Where(*here, seq, a, parsed.word(text[a:b], lid, mid, found.urn, seq, a).feats)
     return None
 
 

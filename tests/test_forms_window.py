@@ -21,6 +21,7 @@ from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import form_card, forms_page
 from scriptorium.ui.dialect_line import DialectLine
 from scriptorium.ui.form_card import FormCardDialog, sides, turned_round
+from scriptorium.ui.form_questions import FormTable, in_a_table
 from scriptorium.ui.theme import apply_ttk_style
 from tests import test_gaps, test_places_window
 from tests.tables import make_forms
@@ -135,6 +136,19 @@ class PageTest(Base):
             self.assertIn(text, self.panel(page))
         page.enter()
         self.assertIn("You knew all 1 forms the first time.", self.said(page.scroller.body))
+
+    def test_the_table_has_every_form(self):
+        """Also beside one that can have a ν at its end: υἱέσι(ν) beside υἱοῖς, λύσειε(ν) beside λύσαι."""
+        for word, tag, form, shown in (("λύω", "v3saoa---", "λύσειεν", "λύσειε(ν), λύσαι"), ("λύω", "v3saia---", "ἔλυσεν", "ἔλυσε(ν)"),
+                                       ("λόγος", "n-p---mg-", "λόγων", "λόγων"), ("πᾶς", "a-p---md-", "πᾶσιν", "πᾶσι(ν)")):
+            with self.subTest(form):
+                p = self.of("grc", word)
+                table = next(t for t in p.tables() if tag in t.tags())
+                its = FormTable(self.root, p, table, "Segoe UI", {tag})
+                self.assertEqual([lbl.cget("text") for lbl, _, lit in its.cells if lit], [shown])
+                its.destroy()
+        self.assertEqual(in_a_table(("υἱοῖς", "υἱέσι", "υἱέσιν")), "υἱοῖς, υἱέσι(ν)")
+        self.assertEqual((in_a_table(("μέν",)), in_a_table(())), ("μέν", "—"))
 
     def test_a_wrong_answer_comes_back(self):
         p = self.of("grc", "λόγος")

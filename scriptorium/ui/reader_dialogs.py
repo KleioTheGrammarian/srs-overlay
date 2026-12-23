@@ -274,11 +274,7 @@ class FixHeadwordDialog:
 
     def _done(self):
         self.top.destroy()
-        self.app.changed()
-        self.reader.cards_changed()
-        k = self.reader.find(self.info["pidx"], self.info["start"])
-        if k is not None:
-            self.reader.select(k)
+        self.reader.fixed(self.info)
 
 
 POS_WORDS = {"NOUN": "noun", "VERB": "verb", "ADJ": "adjective", "ADV": "adverb", "PRON": "pronoun",
