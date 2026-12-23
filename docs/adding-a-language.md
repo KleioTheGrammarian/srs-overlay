@@ -47,6 +47,7 @@ yet, and names the file:
 | `importing/sources.py` | where its texts come from, which edition to take, and ten to start with |
 | `texts/dictionaries.py` | a `Dictionaries` class: its books, its file, and the numbers its entries start at |
 | `texts/scansion.py` | how to find the metre of its verse (`TextMetres`, if it can't be) |
+| `texts/sentences.py` | how its printed texts end a sentence (`RULES`) |
 | `texts/citations.py` | how its grammar cites its authors, and which style its quotations are in |
 | `core/vocab.py` | which word a card teaches, and the dictionary form that goes on a new card |
 | `jobs/setup.py`, `jobs/tools.py` | the steps that set it up, and how the import tool is given its model |

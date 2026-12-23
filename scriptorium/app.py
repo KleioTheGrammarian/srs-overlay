@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import platform
 import queue
+import sqlite3
 import subprocess
 import sys
 import time
@@ -16,9 +17,10 @@ import tkinter as tk
 import traceback
 from collections import deque
 
-from scriptorium.core import backups, look, scheduler, shipped_decks
+from scriptorium.core import backups, look, scheduler, shipped_decks, typed
 from scriptorium.core.carry import carry_over
 from scriptorium.core.store import Answered, Store, correct_welcome, seed_welcome
+from scriptorium.core.typed import Verdict
 from scriptorium.core.vocab import Vocab
 from scriptorium.jobs import updates
 from scriptorium.paths import data_dir
@@ -26,7 +28,10 @@ from scriptorium.startup import keep_startup_entry, launch_args
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
 from scriptorium.texts.cutouts import Cutouts
+from scriptorium.texts.gaps import clue, gap_for
+from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.quotes import Quotes
+from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import setup_window as firstrun
 from scriptorium.ui.dialogs import CardDialog, bring_forward
 from scriptorium.ui.manager import Manager
@@ -104,6 +109,8 @@ class App:
         self.library = Library(os.path.join(self.dir, "library.db"))
         self.lexicon = Lexicon(os.path.join(self.dir, "lexicon.db"))
         self.vocab = Vocab(self.store, self.library, self.lexicon)
+        self.sentences = Sentences(self.dir, self.library.path)
+        self.my_translations = MyTranslations(self.store)
         self._library_seen = self.library.stamp
         carry_over(self.store, self.library)        # (texts imported just before the app was closed)
         self.readers: dict = {}           # urn -> open Reader
@@ -135,6 +142,8 @@ class App:
 
         self.overlay = Overlay(self)
         self.changed()
+        if self.store.has_gaps():           # (the list of sentences they're from, a little after starting)
+            self.root.after(20_000, lambda: self.sentences.bring_up_to_date(self.library.stamp))
 
         self.root.after(50, self._pump)
         self.root.after(1000, self._tick)
@@ -377,8 +386,10 @@ class App:
             return
         now = time.time()
         cards = self.store.due_cards(now, self.store.setting_int("batch_size"), deck)
+        # a box to type in, if you want one: only when you've asked for the review yourself, as it takes the keyboard
+        typing = not quiet and self.store.setting("type_answers") == "1"
         if cards:
-            self.overlay.present(cards, engage=engage, prev_fg=prev_fg)
+            self.overlay.present(cards, engage=engage or typing, prev_fg=prev_fg, typing=typing)
         elif not quiet and (held := self.store.held_back(now, deck)):
             self.shell.balloon("That's today's share", f"{held:,} more can wait. To do some more today, open Scriptorium.")
         elif not quiet:
@@ -398,6 +409,30 @@ class App:
         elif not quiet:
             self.shell.balloon("No cards studied yet",
                                "Cards you've studied come up here; new ones never do.")
+
+    def gap_for(self, card) -> tuple:
+        """A sentence from your texts with the word a card teaches left out, and what the word means: (Gap, clue), or
+        (None, "") while there's none to show."""
+        unit = self.vocab.unit_of(card.id)
+        if not unit or not self.library.available:
+            return None, ""
+        self.sentences.bring_up_to_date(self.library.stamp)
+        try:
+            gap = gap_for(self.sentences.path, self.vocab, self.library, unit)
+        except sqlite3.Error:                   # (a damaged list, which is made again: the card shows as it's written)
+            self._log_exception(*sys.exc_info())
+            return None, ""
+        return (gap, clue(card, unit, self.lexicon)) if gap else (None, "")
+
+    def check_typed(self, card, typed_answer: str, gap=None) -> Verdict:
+        """What you typed for a card, against what it says (core/typed.py)."""
+        self.vocab.refresh()
+        return typed.check(card, typed_answer, self.vocab, self.store.setting("type_accents") == "1", gap)
+
+    def open_stuck_card(self, card_id: int, on_done=None, parent=None):
+        """Open the window for a card that won't stick, or go to that card in it."""
+        from scriptorium.ui.stuck_card import StuckCard
+        StuckCard.show(self, card_id, on_done, parent)
 
     def record(self, card, rating: int):
         """Save the answer to a card and when it comes up next. Practice only goes into the practice log: the
@@ -530,6 +565,7 @@ class App:
             self.import_job.stop()
         if self.manager is not None:
             self.manager.pages["practice"].close()
+        self.sentences.close()
         self.shell.stop()
         self.shell.join(2)
         self.root.destroy()

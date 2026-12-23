@@ -22,7 +22,7 @@ from scriptorium.lang.grade import GRADING
 from scriptorium.lang.languages import (LANGUAGES, bare, lang_of, lang_of_urn, match_key, sort_key, word_re)
 from scriptorium.lang.parses import CASE_NAMES, case_of, describe_morph
 from scriptorium.production import checker, gloss, reading
-from scriptorium.texts import citations, own
+from scriptorium.texts import citations, own, sentences
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.texts.scansion import METRES
 from scriptorium.ui import dictionary_page, import_dialog, mnemotype_page
@@ -37,7 +37,7 @@ class TablesTest(unittest.TestCase):
         for what, table in (("importing/importers.py", IMPORTERS), ("importing/names.py: METADATA", METADATA),
                             ("importing/sources.py: STARTERS", STARTERS), ("importing/sources.py: LISTINGS", LISTINGS),
                             ("jobs/tools.py: GIVE_MODEL", GIVE_MODEL), ("lang/grade.py: GRADING", GRADING),
-                            ("texts/scansion.py: METRES", METRES),
+                            ("texts/scansion.py: METRES", METRES), ("texts/sentences.py: RULES", sentences.RULES),
                             ("core/vocab.py: Vocab.CARD_WORD", vocab.Vocab.CARD_WORD),
                             ("core/vocab.py: DICTIONARY_FORM", vocab.DICTIONARY_FORM),
                             ("importing/sources.py: SOURCE_LANG", SOURCE_LANG.values()),

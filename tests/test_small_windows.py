@@ -15,8 +15,10 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scriptorium.core import look
-from scriptorium.texts.quotes import Quotes
-from scriptorium.ui import dialogs, manager, reader
+from scriptorium.texts.my_translations import MyTranslations
+from scriptorium.texts.quotes import Quote, Quotes
+from scriptorium.texts.sentences import Sentences
+from scriptorium.ui import dialogs, manager, reader, stuck_card
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
 from tests.test_reader_colors import App, ILIAD
 
@@ -71,7 +73,9 @@ class SmallWindowsTest(unittest.TestCase):
         a = self.app = App(self.root, tmp.name)
         self.addCleanup(a.close)
         a.scale = scale
-        vars(a).update(quotes=Quotes(a.store), newer=None, update_said="", bindings={}, hotkeys_failed=[],
+        its = Sentences(tmp.name, a.library.path)
+        its.bring_up_to_date = lambda stamp=None: None              # (a list is given it: see sentence())
+        vars(a).update(sentences=its, my_translations=MyTranslations(a.store), quotes=Quotes(a.store), newer=None, update_said="", bindings={}, hotkeys_failed=[],
                        last_answer=lambda: None, undo_answer=lambda: None, is_paused=lambda: False,
                        hotkey=lambda key: "", shell=mock.Mock(has_icon=True), log_text=lambda text: None)
         apply_ttk_style(self.root, scale)
@@ -97,7 +101,7 @@ class SmallWindowsTest(unittest.TestCase):
                 self.open(scale)
                 m = self.app.manager = manager.Manager(self.app)
                 self.smallest(m.top, look.LEAST_WIDTH, look.LEAST_HEIGHT)
-                for page, tabs in (("cards", ""), ("practice", ("typing", "production")), ("stats", ""), ("grammars", ""),
+                for page, tabs in (("cards", ""), ("practice", ("sentences", "typing", "production")), ("stats", ""), ("grammars", ""),
                                    ("library", ("texts", "quotes", "cutouts")), ("dicts", "")):
                     m.show_page(page)
                     for tab in tabs or ("",):
@@ -110,6 +114,8 @@ class SmallWindowsTest(unittest.TestCase):
                             m.pages["library"].details.show(ILIAD)
                         self.settle()
                         self.assertEqual(cut_off(m.top), [], f"{page} {tab}")
+                        if tab == "sentences":
+                            self.sentence(m)
                 cards = m.pages["cards"]
                 shown = cards.tree["displaycolumns"]
                 self.assertEqual(shown[:2], ("front", "back"))
@@ -120,6 +126,38 @@ class SmallWindowsTest(unittest.TestCase):
                 self.assertEqual(len(cards.tree["displaycolumns"]), 8, "all of them, where there's room")
                 self.assertEqual(self.errors, [])
                 m.pages["practice"].close()
+
+    def sentence(self, m):
+        """The Sentences tab with a long sentence: with a word open, compared, and with the list of yours."""
+        page = m.pages["practice"].page("sentences")
+        text = " ".join(["Πηληϊάδεω"] * 28) + "."
+        words = [(k * 10, k * 10 + 9, "Πηλεΐδης") for k in range(28)]
+        work = {"author": "Homer", "title": "Iliad", "author_grc": "", "title_grc": ""}
+        page._show(Quote(-1, "urn:cts:greekLit:tlg9999.tlg999", work, "1.1", False, text, words, (0, 0), (0, len(text)),
+                         text[:20], 0.0))
+        for what, do in (("a word", lambda: page.sentence.open_word(0)), ("compared", page.compare),
+                         ("no word", page.sentence.close_word), ("yours", page.toggle_mine)):
+            do()
+            self.settle()
+            self.assertEqual(cut_off(m.top), [], f"sentences: {what}")
+            if what == "no word":
+                self.assertTrue(page.answers.frame.winfo_viewable())
+                self.assertGreater(page.answers.frame.winfo_height(), 100 * self.app.scale, "it can be read")
+        page.toggle_mine()
+
+    def test_a_card_that_wont_stick(self):
+        for scale in SCALES:
+            with self.subTest(scale=scale):
+                self.open(scale)
+                self.app.vocab.refresh()
+                with mock.patch.object(stuck_card, "style_window", lambda top: top.attributes("-alpha", 0.02)), \
+                        mock.patch.object(stuck_card, "bring_forward", lambda top: None):
+                    win = stuck_card.StuckCard.show(self.app, 1)
+                self.smallest(win.top, 400, 360)
+                self.assertEqual(cut_off(win.top), [])
+                self.assertTrue(win.bar.winfo_ismapped(), "the rest can be scrolled to")
+                win.close()
+                self.assertEqual(self.errors, [])
 
     def test_the_reader(self):
         for scale in SCALES:

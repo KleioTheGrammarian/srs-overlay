@@ -57,7 +57,7 @@ from scriptorium.importing.lemmatizers import lemmatize_passages                
 from scriptorium.jobs import setup, tools                                                                 # noqa: E402
 from scriptorium.lang import grade                                                                        # noqa: E402
 from scriptorium.production import checker, gloss, reading                                                # noqa: E402
-from scriptorium.texts import citations, dictionaries, own, scansion                                      # noqa: E402
+from scriptorium.texts import citations, dictionaries, own, scansion, sentences                                      # noqa: E402
 from scriptorium.tools import build_lexicon, build_library                                                # noqa: E402
 from scriptorium.ui import dictionary_page, import_dialog, language_ui, mnemotype_page                    # noqa: E402
 
@@ -82,6 +82,7 @@ class RunicGrading:
 
 grade.GRADING[CODE] = RunicGrading()
 scansion.METRES[CODE] = scansion.TextMetres
+sentences.RULES[CODE] = sentences.Rules(STOP, frozenset(), lambda word: False)
 
 
 class NoForms:
@@ -263,6 +264,8 @@ class WordsTest(unittest.TestCase):
         self.assertEqual(grade.explain(grade.load(grade.dump(m))), "Runes, 121 to a sentence, in prose.")
 
     def test_its_verse_has_no_metre(self):
+        cut, = sentences.cut([(0, "1", "p", "ᚠᚢᚦ. ᚱᚲ᛭ ᚷ", [[0, 3, 1, 1], [5, 7, 2, 1], [9, 10, 3, 1]])], CODE)
+        self.assertEqual((cut.text, cut.end, len(cut.words)), ("ᚠᚢᚦ. ᚱᚲ᛭", (0, 8), 2))
         m = scansion.text_metres([(0, "1", "l", "ᚠᚢᚦ", [])], CODE, True, {}, (0, 1))
         self.assertEqual((bool(m), m.scan(0, "ᚠᚢᚦ"), m.describe((0, 1)), m.by_page), (False, None, "", False))
 

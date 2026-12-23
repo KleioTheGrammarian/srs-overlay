@@ -11,7 +11,7 @@ from types import SimpleNamespace as NS
 
 from scriptorium.core.store import Store
 from scriptorium.core.vocab import dictionary_form, with_parts
-from scriptorium.lang.greek import GREEK_LETTER, bare, headword_from_card
+from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
 from scriptorium.texts.principal_parts import PREVERBS, joined, principal_parts, the_list
 from scriptorium.ui.parts_button import PartsButton
 

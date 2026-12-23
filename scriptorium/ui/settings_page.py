@@ -145,6 +145,20 @@ class SettingsPage:
                  bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
+        self.type_answers = tk.BooleanVar(value=store.setting("type_answers") == "1")
+        self.type_accents = tk.BooleanVar(value=store.setting("type_accents") == "1")
+        self._check(body, "Type my answers in Review now", self.type_answers,
+                    lambda: (store.set_setting("type_answers", int(self.type_answers.get())), self._show_accents()))
+        self.accents = self._check(body, "Accents and breathings count", self.type_accents,
+                                   lambda: store.set_setting("type_accents", int(self.type_accents.get())))
+        self.accents.grid(padx=(int(24 * s), 0))
+        self._show_accents()
+        tk.Label(body, text="What you type is checked against the card and the dictionaries, and a rating suggested; "
+                            "you still choose. It's only in reviews you start yourself: pop-ups that come by "
+                            "themselves never have it, so they can't catch what you're typing somewhere else.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
         self.own_schedule = OwnSchedule(body, self.app, s, self.show_pace)
         self.own_schedule.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(int(10 * s), 0))
         self.row += 1
@@ -653,6 +667,10 @@ class SettingsPage:
         box.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=4)
         self.row += 1
         return box
+
+    def _show_accents(self):
+        """The accents' box can only be ticked while there's a box to type in."""
+        self.accents.state(["!disabled" if self.type_answers.get() else "disabled"])
 
     def _set_languages(self, changed: str):
         on = [k for k in LANGUAGES if self.lang_vars[k].get()]

@@ -69,8 +69,14 @@ texts, call `app.changed()`, which redraws what's showing.
 `ui/manager.py` is the main window. Each page is a class in a file of its own with a `frame`, and a
 `refresh()` that's called when it's shown. The bigger pages are in several files:
 
-- **Practice**: `practice_page.py`, with a tab for each kind of practice: `mnemotype_page.py` and `production_page.py`.
-  A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+- **Practice**: `practice_page.py`, with a tab for each kind of practice: `sentences_page.py`, `mnemotype_page.py` and
+  `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+- **Sentences**: `sentences_page.py`, with `sentence_answers.py` (what yours is compared with). `texts/sentences.py` cuts
+  the texts into sentences, keeps them in `sentences.db` with a thread of its own, and finds those you can read;
+  `texts/my_translations.py` keeps yours. The words are a `ClickableQuote` (`quote_words.py`), as a saved quote's are.
+- **The pop-up**: `overlay.py`. A card with `gap` set is shown as a sentence from `texts/gaps.py`. What you type is checked
+  by `core/typed.py`; only `App.review_now` that you started yourself turns that on. `stuck_card.py` is the window for a
+  card that won't stick, and `core/mixups.py` finds the words it's mixed up with.
 - **Library**: `library_page.py`, with a tab for texts, one for saved quotes and one for cutouts. The texts
   are in `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
   `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
@@ -124,12 +130,13 @@ All are in the data folder (`paths.data_dir()`).
 
 | File | What's in it | Written by |
 |---|---|---|
-| `cards.db` | cards, their history, settings, headword choices, saved sentences, quotes, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
+| `cards.db` | cards, their history, settings, headword choices, saved sentences, your translations, quotes, cutouts, and the pictures and images on cards | the app (`core/store.py`) |
 | `library.db` | imported texts, the catalog, categories, levels, page marks | the app and the import tool (`texts/schema.py`) |
 | `lexicon.db` | LSJ, Middle Liddell | `tools/build_lexicon.py` |
 | `latin.db` | Lewis & Short, Lewis, Whitaker's Words, the core list | `tools/build_latin.py` |
 | `grammar.db` | Smyth, Allen & Greenough | `tools/build_grammar.py` |
 | `morph.db` | Morpheus's Greek forms | the import tool |
+| `sentences.db` | every whole sentence in the library, with its words; made again when it's gone or `FORMAT` changes | `texts/sentences.py` |
 
 **Cards.** Each has a `kind` (`KINDS` in `core/store.py`): only a `word` card counts as a word you know. Its `uid` is the
 same on every computer, unlike its `id`. Columns are only ever added to `cards.db`, so an older version can still open it.
@@ -176,6 +183,8 @@ rest.
 | who a name is | the lists in `resources/names/`; which man it is in which text, `texts/names.py` |
 | the principal parts of a Greek verb | `resources/principal_parts/greek.txt`; a compound's, `texts/principal_parts.py` |
 | what a grammar term means | `lang/terms.py`, and the window, `ui/terms_window.py` |
+| where a sentence ends, or which ones are offered | `texts/sentences.py`: `RULES` and `cut()`, and `readable()` |
+| what rating a typed answer suggests | `core/typed.py` |
 | saved quotes in a file | `texts/quote_export.py`: a function for each format; the editions, `texts/editions.py` |
 | τις (someone) or τίς (who?) | `lang/tis.py` |
 | a level that's wrong | `lang/grade.py`; the catalog's, `importing/levels.py` |

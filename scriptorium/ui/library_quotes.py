@@ -17,12 +17,11 @@ from scriptorium.texts.quotes import Quote, found_words, narrow
 from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import ShelfList, panel_width
-from scriptorium.ui.platform import CTRL, bind_right_click
+from scriptorium.ui.platform import CTRL
 from scriptorium.ui.quote_export_dialog import QuoteExportDialog
-from scriptorium.ui.quote_words import QuoteWords
-from scriptorium.ui.text_words import word_at
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SELECT_BG, SURFACE,
-                                  SURFACE_HI, TEXT, TEXT_DIM, Chip, FlatButton, FitLabel, Flow, entry, greek_family,
+from scriptorium.ui.quote_words import ClickableQuote, QuoteWords
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, TEXT,
+                                  TEXT_DIM, Chip, FlatButton, FitLabel, Flow, entry, greek_family,
                                   menu, placeholder, typed, ui_semibold, wrap_inside)
 
 if TYPE_CHECKING:
@@ -103,16 +102,12 @@ class QuoteList(ShelfList):
         m.add_command(label="Remove quote…", command=self.page.remove)
 
 
-class QuoteDetails:
+class QuoteDetails(ClickableQuote):
     """The panel beside the list: the whole quote, with what was searched for lit up, or what's in a category. A word
     of the quote that's clicked opens in `area`, under the quote; `words` has a QuoteWords for each language."""
 
     def __init__(self, page: QuotesTab, parent: tk.Frame):
-        self.page, self.app = page, page.app
-        self.quote: Quote | None = None                 # the one that's shown
-        self.words: dict[str, QuoteWords] = {}
-        self.word: QuoteWords | None = None             # the one that's open, if a word is
-        self._hover: int | None = None
+        super().__init__(page)
         s = self.s = page.s
         d = self.detail = tk.Frame(parent, bg=SURFACE, width=int(440 * s), padx=int(18 * s), pady=int(14 * s))
         d.grid(row=3, column=1, sticky="ns", padx=(int(14 * s), 0))
@@ -139,14 +134,7 @@ class QuoteDetails:
         t.grid(row=0, column=0, sticky="nsew")
         t.tag_configure("found", background=FOUND_BG)
         t.tag_configure("line", lmargin2=int(24 * s))           # a line of verse too long for the panel
-        t.tag_configure("hover", background=SURFACE_HI)
-        t.tag_configure("word", background=SELECT_BG)
-        t.tag_raise("sel")
-        t.bind("<Motion>", lambda e: self._point(word_at(t, e.x, e.y, self.quote.words) if self.quote else None))
-        t.bind("<Leave>", lambda e: self._point(None))
-        t.bind("<ButtonRelease-1>", self._click)
-        bind_right_click(t, self._right_click)
-        t.bind("<Escape>", lambda e: self.close_word())
+        self.bind_words()
         sb = ttk.Scrollbar(wrap, orient="vertical", command=t.yview)
         sb.grid(row=0, column=1, sticky="ns")
         t.configure(yscrollcommand=sb.set)
@@ -223,51 +211,6 @@ class QuoteDetails:
             self.mark_word()
 
     # ------------------------------------------------------------ the quote's words
-    def _point(self, k: int | None):
-        """Light up the word under the pointer."""
-        if k != self._hover:
-            self._hover = k
-            self._mark("hover", *self.quote.words[k][:2] if k is not None else ())
-            self.text.config(cursor="arrow" if k is None else "hand2")
-
-    def _mark(self, tag: str, *ends: int):
-        """Put a tag on one stretch of the quote only, or with no ends, on nothing."""
-        self.text.tag_remove(tag, "1.0", "end")
-        if ends:
-            self.text.tag_add(tag, *(f"1.0+{n}c" for n in ends))
-
-    def _word_under(self, e) -> int | None:
-        """Where the word under the pointer starts in the quote."""
-        k = word_at(self.text, e.x, e.y, self.quote.words) if self.quote is not None else None
-        return None if k is None else self.quote.words[k][0]
-
-    def _click(self, e):
-        at = self._word_under(e)
-        if at is not None and not self.text.tag_ranges("sel"):
-            self.open_word(at)
-
-    def _right_click(self, e):
-        at = self._word_under(e)
-        if at is None or not self.open_word(at):
-            return
-        m = menu(self.text)
-        self.word.word_menu(m, self.word.sel)
-        m.tk_popup(e.x_root, e.y_root)
-
-    def open_word(self, at: int) -> bool:
-        """Open the word at this letter of the quote: what's known of it, its dictionary entry, and what the
-        grammar has on it. Whether there is one."""
-        quote = self.quote
-        words = self.words.get(quote.lang)
-        if words is None:
-            words = self.words[quote.lang] = QuoteWords(self, quote)
-        else:
-            words.set_quote(quote)
-        k = words.word_from(at)
-        if k is not None:
-            words.select(k)
-        return k is not None
-
     def word_opened(self, words: QuoteWords, start: int, end: int):
         """A word has been chosen: give it the room under the quote."""
         self._mark("word", start, end)
@@ -282,12 +225,6 @@ class QuoteDetails:
             self.detail.rowconfigure(5, weight=1)
             self._share_out()
         self.text.see(f"1.0+{start}c")
-
-    def mark_word(self):
-        """Light up the word that's open, if it's one of the quote's and not one that was looked up."""
-        at = self.word.at if self.word is not None else None
-        k = self.word.word_from(at) if at is not None else None
-        self._mark("word", *self.word.spans[k][:2] if k is not None else ())
 
     def close_word(self):
         """Put the word away, and give the quote the whole panel again."""

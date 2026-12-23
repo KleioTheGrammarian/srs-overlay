@@ -31,6 +31,34 @@ LICENCE = "https://creativecommons.org/licenses/by-sa/4.0/"
 SIZES = (9, 28)
 
 
+def picked(store) -> dict[str, str]:
+    """The translation you chose, of each text where you did: {urn: its file}"""
+    try:
+        its = json.loads(store.setting("translation_picked") or "{}")
+    except ValueError:
+        its = {}
+    return its if isinstance(its, dict) else {}
+
+
+def collection_of(entry: translations.Listed) -> str:
+    """The collection a translation is from."""
+    return "First1KGreek (Open Greek and Latin)" if entry.source == "first1k" else "the Perseus Digital Library"
+
+
+def credit(entry: translations.Listed, about: dict) -> str:
+    """Whose translation it is, where it's from and its licence. about: Translation.about."""
+    book = ", ".join(filter(None, (about["publisher"], entry.year)))
+    who = entry.translator
+    if who.startswith("World English Bible"):
+        whose = "The World English Bible"
+    else:
+        whose = f"Translated by {who or 'someone its file doesn’t name'}"
+    return (f"{whose}{f' ({book})' if book else ''}. From {collection_of(entry)}, under the Creative Commons "
+            "licence Attribution-ShareAlike 4.0." +
+            " It’s made from the Hebrew, and the Septuagint often says something else."
+            * who.endswith("from the Hebrew"))
+
+
 class TranslationWindow:
     """One for the app: opening another text's translation switches it to that text."""
 
@@ -177,21 +205,13 @@ class TranslationWindow:
                 w.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(int(6 * self.s), 0))
             else:
                 w.grid_remove()
-        last = self._picked().get(urn)
+        last = picked(self.app.store).get(urn)
         self.choose(next((i for i, e in enumerate(self.entries) if e.file == last), 0))
-
-    def _picked(self) -> dict[str, str]:
-        """The translation you chose, of each text where you did: {urn: its file}"""
-        try:
-            its = json.loads(self.app.store.setting("translation_picked") or "{}")
-        except ValueError:
-            its = {}
-        return its if isinstance(its, dict) else {}
 
     def _pick(self):
         """One was chosen from the list: show it, and next time too."""
         self.choose(self.pick.current())
-        self.app.store.set_setting("translation_picked", json.dumps({**self._picked(), self.urn: self.entry.file}))
+        self.app.store.set_setting("translation_picked", json.dumps({**picked(self.app.store), self.urn: self.entry.file}))
         self.text.focus_set()
 
     def choose(self, i: int):
@@ -290,17 +310,7 @@ class TranslationWindow:
         for i in range(0, len(pieces), 4000):
             t.insert("end", *pieces[i:i + 4000])
         t.configure(state="disabled")
-        about = lined.translation.about
-        book = ", ".join(filter(None, (about["publisher"], self.entry.year)))
-        who = self.entry.translator
-        if who.startswith("World English Bible"):
-            whose = "The World English Bible"
-        else:
-            whose = f"Translated by {who or 'someone its file doesn’t name'}"
-        self.credit.config(text=f"{whose}{f' ({book})' if book else ''}. From {self._from()}, under the Creative Commons "
-                                "licence Attribution-ShareAlike 4.0." +
-                                " It’s made from the Hebrew, and the Septuagint often says something else."
-                                * who.endswith("from the Hebrew"))
+        self.credit.config(text=credit(self.entry, lined.translation.about))
 
     def _index(self, place: tuple[int, int], before_number: bool = False) -> str:
         """Where a letter of the translation is in the text box. before_number: at the number that stands before it."""
@@ -359,9 +369,6 @@ class TranslationWindow:
         t.yview_scroll(-room // (3 if at != start else 6), "pixels")
 
     # ------------------------------------------------------------ where it's from
-    def _from(self) -> str:
-        return "First1KGreek (Open Greek and Latin)" if self.entry.source == "first1k" else "the Perseus Digital Library"
-
     def _licence(self) -> str:
         its = self.lined.translation.about["licence"] if self.lined else ""
         return its if its.startswith("https://creativecommons.org/") else LICENCE

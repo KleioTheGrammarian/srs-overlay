@@ -85,7 +85,14 @@ CREATE TABLE IF NOT EXISTS quotes (
     seq INTEGER NOT NULL, start INTEGER NOT NULL, end_seq INTEGER NOT NULL, stop INTEGER NOT NULL,
     opening TEXT NOT NULL,      -- how it starts, to find it again in a text that has changed
     created REAL NOT NULL);
--- their categories and order, like those of the texts in library.db (texts/schema.py); a quote is
+-- your own translations of sentences from the texts (Practice, Sentences): the sentence as a quote is kept, and yours
+CREATE TABLE IF NOT EXISTS my_translations (
+    id INTEGER PRIMARY KEY, urn TEXT NOT NULL,
+    author TEXT, title TEXT, author_grc TEXT, title_grc TEXT,
+    cite TEXT NOT NULL, verse INTEGER NOT NULL, text TEXT NOT NULL, words TEXT NOT NULL,
+    seq INTEGER NOT NULL, start INTEGER NOT NULL, end_seq INTEGER NOT NULL, stop INTEGER NOT NULL,
+    opening TEXT NOT NULL, created REAL NOT NULL, mine TEXT NOT NULL, changed REAL NOT NULL);
+-- the quotes' categories and order, like those of the texts in library.db (texts/schema.py); a quote is
 -- called "quote:<id>" in both tables
 CREATE TABLE IF NOT EXISTS quote_categories (
     id INTEGER PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE, parent INTEGER NOT NULL DEFAULT 0,
@@ -138,8 +145,12 @@ DEFAULT_SETTINGS = {
     "mnemotype_lang": "",           # grc or la ('' = the first language you study)
     "mnemotype_keyboard": "",       # the keyboard cheatsheet's layout (lang/greek_keyboards.py; '' = this system's)
     "mnemotype_places": "{}",       # where you stopped in each text: {urn: [seq, word]}
-    "practice_tab": "typing",       # what the Practice page shows (ui/practice_page.TABS)
+    "practice_tab": "sentences",       # what the Practice page shows (ui/practice_page.TABS)
     "production_lang": "",          # the Production tab's language ('' = the first you study)
+    "sentences_lang": "",           # the Sentences tab's
+    "sentences_new": "1",           # how many words of a sentence there are new to you
+    "sentences_kind": "",           # verse, prose, or '' for both
+    "sentences_from": "",           # where they're from: a text's name, cat:<id> for a category, '' = anywhere
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
     "library_tab": "texts",         # what the Library page shows: texts, quotes or cutouts
@@ -150,6 +161,8 @@ DEFAULT_SETTINGS = {
     "popup_minutes": "15",      # how often a batch may pop up
     "batch_size": "3",          # cards per pop-up
     "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
+    "type_answers": "0",        # 1 = a box to type the answers in, in a review you start yourself
+    "type_accents": "0",        # 1 = accents and breathings count in it
     "practice_popups": "0",     # 1 = when nothing is due, pop-ups bring studied cards as practice
     "theme": "dark",            # dark, light, or system: whichever the system uses (core/look.py)
     "text_size": "100",         # how big everything is, in %: one of look.SIZES
@@ -213,6 +226,12 @@ FILTERS = {
 }
 
 
+def struggling(card: Card) -> bool:
+    """Whether a card won't stick: the same as the "struggling" filter, for one card."""
+    sc = card.sched
+    return sc.lapses >= 3 or (sc.state == "review" and sc.difficulty >= STRUGGLING_DIFFICULTY)
+
+
 # a card you've answered today that comes back the same day (the ? is when today began)
 AGAIN_TODAY = "(state IN ('learning', 'relearning') AND COALESCE(last_review, 0) >= ?)"
 SIDES = ("front", "back")        # a card's sides, as card_pictures and card_images call them
@@ -234,6 +253,8 @@ class Card:
     practice: bool = False        # shown as practice (not due): answering it changes nothing
     kind: str = "word"            # one of KINDS
     uid: str = ""                 # the card's id for good, the same in every copy of cards.db (`id` is this file's)
+    gap: bool = False             # shown as a sentence from your texts with its word missing (texts/gaps.py)
+    hint: str = ""                # your own, for a card that won't stick (ui/stuck_card.py)
 
 
 @dataclass(frozen=True)
@@ -255,7 +276,8 @@ class Answered:
 
 def _row_to_card(row: sqlite3.Row) -> Card:
     return Card(row["id"], row["deck"], row["front"], row["back"], row["created"],
-                CardState(**{k: row[k] for k in STATE_FIELDS}), bool(row["off"]), kind=row["kind"], uid=row["uid"])
+                CardState(**{k: row[k] for k in STATE_FIELDS}), bool(row["off"]), kind=row["kind"], uid=row["uid"],
+                gap=bool(row["gap"]), hint=row["hint"])
 
 
 def _old_card_uid(card_id: int, created: float) -> str:
@@ -297,6 +319,10 @@ class Store:
         self.db.execute("UPDATE cards SET lang = lang_of_card(front, back) WHERE lang IS NULL")
         if "kind" not in cols:       # what it asks for (KINDS)
             self.db.execute("ALTER TABLE cards ADD COLUMN kind TEXT NOT NULL DEFAULT 'word'")
+        if "gap" not in cols:        # 1 = shown as a sentence with its word missing
+            self.db.execute("ALTER TABLE cards ADD COLUMN gap INTEGER NOT NULL DEFAULT 0")
+        if "hint" not in cols:       # your own hint for it
+            self.db.execute("ALTER TABLE cards ADD COLUMN hint TEXT NOT NULL DEFAULT ''")
         if "uid" not in cols:        # its id for good
             self.db.execute("ALTER TABLE cards ADD COLUMN uid TEXT")
         self.db.create_function("old_card_uid", 2, _old_card_uid, deterministic=True)
@@ -1009,6 +1035,20 @@ class Store:
     def set_off(self, ids: list[int], off: bool) -> None:
         """Turn cards off (kept, with their progress, but never shown) or back on."""
         self.db.executemany("UPDATE cards SET off=? WHERE id=?", [(int(off), i) for i in ids])
+        self._commit()
+
+    def set_gap(self, ids: list[int], on: bool) -> None:
+        """Show cards as a sentence with their word missing, or as they are written again. Their schedules stay."""
+        self.db.executemany("UPDATE cards SET gap=? WHERE id=?", [(int(on), i) for i in ids])
+        self._commit()
+
+    def has_gaps(self) -> bool:
+        """Whether any card is shown as a sentence with its word missing."""
+        return self.q("SELECT 1 FROM cards WHERE gap = 1 LIMIT 1").fetchone() is not None
+
+    def set_hint(self, card_id: int, hint: str) -> None:
+        """Keep your own hint for a card; with nothing in it, it has none."""
+        self.q("UPDATE cards SET hint=? WHERE id=?", (hint.strip(), card_id))
         self._commit()
 
     def rename_deck(self, old: str, new: str) -> None:

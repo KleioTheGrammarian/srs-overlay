@@ -8,7 +8,7 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
 from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap
-from scriptorium.core.store import pretty_deck, short_deck
+from scriptorium.core.store import pretty_deck, short_deck, struggling
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.parts_button import PartsButton
@@ -288,6 +288,8 @@ class Editor:
         self.badge = tk.Label(one, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, anchor="w")
         self.badge.grid(row=0, column=0, sticky="ew")
         tk.Label(one, text="Deck", bg=SURFACE, fg=MUTED, font=F_SMALL).grid(row=1, column=0, sticky="w", pady=(8, 0))
+        # for a card that won't stick (stuck_card.py)
+        self.stuck_btn = FlatButton(one, "Not sticking?", self._help, kind="ghost", font=F_SMALL, padx=6, pady=2)
         self.deck = ttk.Combobox(one)
         self.deck.grid(row=2, column=0, sticky="ew", pady=(3, 8))
         # each side: its name, with Add a cutout… and Add an image… at its right; its cutout from a manuscript and
@@ -326,6 +328,12 @@ class Editor:
                                   wraplength=int(290 * s))
         self.find_unit, self.find_why = "", ""
         self.parts = PartsButton(self.app, row, pady=4)     # there when the card is a Greek verb alone
+        # shown as a sentence from your texts with its word missing (texts/gaps.py), for a card that teaches one word
+        self.gap_on = tk.BooleanVar()
+        self.gap_tick = ttk.Checkbutton(row, text="Ask for it in a sentence, with the word missing",
+                                        variable=self.gap_on, command=self._set_gap, style="Surface.TCheckbutton")
+        self.gap_note = tk.Label(row, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
+                                 wraplength=int(290 * s))
         for w in (self.front, self.back):
             bind_shortcut(w, "<Control-s>", lambda e: (self.save(), "break")[1])
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
@@ -374,6 +382,14 @@ class Editor:
             row=4, column=0, sticky="w", pady=(18, 6))
         FlatButton(many, "Delete", lambda: self.page.delete(), pady=4).grid(row=5, column=0, sticky="w")
         self.many_parts = PartsButton(self.app, many, pady=4)
+        gaps = self.many_gaps = tk.Frame(many, bg=SURFACE)
+        self.noted: set[int] = set()        # the cards many_note is about
+        tk.Label(gaps, text="Ask for them in a sentence, with the word missing", bg=SURFACE, fg=MUTED, font=F_SMALL
+                 ).pack(anchor="w")
+        for text, on in (("Yes", True), ("No", False)):
+            FlatButton(gaps, text, lambda on=on: self._set_gaps(on), pady=4).pack(side="left", padx=(0, 6), pady=(3, 0))
+        self.many_note = tk.Label(many, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
+                                  wraplength=int(290 * s))
 
     def _show(self, which):
         for w in (self.empty, self.one, self.many):
@@ -423,6 +439,12 @@ class Editor:
                 self.many_parts.button.grid(row=7, column=0, sticky="w", pady=(18, 0))
             else:
                 self.many_parts.button.grid_forget()
+            if set(ids) != self.noted:
+                self.many_note.grid_forget()
+            if self._words(ids):
+                self.many_gaps.grid(row=8, column=0, sticky="w", pady=(18, 0))
+            else:
+                self.many_gaps.grid_forget()
             self.move_deck.config(values=decks)
             self._show(self.many)
             return
@@ -454,6 +476,11 @@ class Editor:
             self.parts.button.pack(anchor="w", pady=(8, 0))
         else:
             self.parts.button.pack_forget()
+        self._gap_state(card)
+        if struggling(card):
+            self.stuck_btn.grid(row=1, column=0, sticky="e", pady=(8, 0))
+        else:
+            self.stuck_btn.grid_forget()
         if self.note_for != card.id:
             self.forget_note.grid_forget()
         self._show(self.one)
@@ -482,6 +509,58 @@ class Editor:
         b.config(bg=b._bg, fg=TEXT if unit else MUTED, cursor="hand2" if unit else "arrow")
         if unit:
             self.find_note.pack_forget()
+
+    def _words(self, ids: list[int]) -> list[int]:
+        """The cards among these that teach one word, if there are texts to find sentences in."""
+        if not self.app.library.available:
+            return []
+        self.app.vocab.refresh()
+        return [i for i in ids if self.app.vocab.units.get(i)]
+
+    def _gap_state(self, card):
+        """The tick for asking in a sentence, and what's to be said of it."""
+        self.gap_on.set(card.gap)
+        self.gap_tick.pack_forget()
+        self.gap_note.pack_forget()
+        if not card.gap and not self._words([card.id]):
+            return
+        self.gap_tick.pack(anchor="w", pady=(8, 0))
+        if card.gap:
+            self.gap_note.config(text=self._gap_said(card))
+            self.gap_note.pack(fill="x", pady=(2, 0))
+
+    def _gap_said(self, card) -> str:
+        gap, _ = self.app.gap_for(card)
+        if gap is not None:
+            return f"Another sentence each time, such as: {gap.quote.line}"
+        if self.app.sentences.busy:
+            return "Your texts are being gone through for sentences. Until that's done, the card shows as it's written."
+        return "None of your texts has a whole sentence with this word, so the card shows as it's written."
+
+    def _set_gap(self):
+        if self.loaded:
+            self.app.store.set_gap([self.loaded[0]], self.gap_on.get())
+            self.app.changed()
+
+    def _set_gaps(self, on: bool):
+        ids = self.page.selected_ids()
+        words = self._words(ids)
+        self.app.store.set_gap(words, on)
+        if on:
+            self.app.sentences.bring_up_to_date(self.app.library.stamp)
+        self.app.changed()
+        n = len(words)
+        said = f"{n:,} {'card' if n == 1 else 'cards'} will {'' if on else 'no longer '}be asked for in a sentence."
+        if n < len(ids):
+            rest = len(ids) - n
+            said += " The other one doesn't teach one word." if rest == 1 else f" The other {rest:,} don't teach one word."
+        self.noted = set(ids)
+        self.many_note.config(text=said)
+        self.many_note.grid(row=9, column=0, sticky="ew", pady=(6, 0))
+
+    def _help(self):
+        if self.loaded:
+            self.app.open_stuck_card(self.loaded[0], parent=self.page.mgr.top)
 
     def _find_hint(self, on: bool):
         if on and self.find_why:

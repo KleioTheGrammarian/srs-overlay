@@ -123,6 +123,16 @@ class LiningUp(unittest.TestCase):
         self.assertEqual(self.at(x, "1.2"), (2, "1.2", "1.2", True))
         self.assertEqual(self.at(x, "2.1"), (3, "2.1", "2.1", True))        # (with the heading that's over it)
 
+    def test_the_whole_translation_of_a_stretch(self):
+        """What the Sentences tab shows: from the first place's to the last one's, without headings."""
+        x = Lined(text("1.1", "1.2", "1.3", "2.1"), marked("book 1/section 1", "book 1/section 2", "book 1/section 3"))
+        one, both = x.passage(1, 1), x.passage(0, 1)
+        self.assertEqual((one[1].first, one[1].last, both[1].first, both[1].last), (1, 1, 0, 1))
+        self.assertEqual([b.text for b in both[0]], [b.text for b in x.passage(0, 0)[0] + one[0]])
+        self.assertIsNone(x.passage(3, 3))
+        t = Translation([Block("p", "They are ready."), Block("p", "Chorus")], [Mark((("line", "1"),), 0, 0)], {})
+        self.assertEqual([b.text for b in Lined(text("1"), t).passage(0, 0)[0]], ["They are ready."])
+
     def test_only_chapters(self):
         x = Lined(text(*(f"1.{c}.{s}" for c in (1, 2) for s in (1, 2, 3, 4))), marked("book 1/chapter 1", "book 1/chapter 2"))
         self.assertEqual(self.at(x, "1.1.1"), (0, "1.1.1", "1.1.4", False))

@@ -215,11 +215,14 @@ class Library(Shelf):
         return (row[0], row[1] or "") if row else None
 
     # text -----------------------------------------------------------------
-    def passages(self, urn: str) -> list[tuple[int, str, str, str, list]]:
+    def passages(self, urn: str, part: tuple[int, int] | None = None) -> list[tuple[int, str, str, str, list]]:
         """[(seq, cite, kind, text, tokens)]; tokens are [start, end, lemma id, morph id]. Nothing if the text
-        isn't here."""
-        return [] if self.db is None else [(seq, cite or "", kind, text, json.loads(toks)) for seq, cite, kind, text, toks in self.q(
-            "SELECT seq, cite, kind, text, toks FROM passages WHERE urn=? ORDER BY seq", (urn,))]
+        isn't here. part: only the passages from one seq to another, for when you're waiting."""
+        if self.db is None:
+            return []
+        rows = self.q("SELECT seq, cite, kind, text, toks FROM passages WHERE urn=? "
+                      + ("AND seq BETWEEN ? AND ? " if part else "") + "ORDER BY seq", (urn, *(part or ())))
+        return [(seq, cite or "", kind, text, json.loads(toks)) for seq, cite, kind, text, toks in rows]
 
     def sections(self, urn: str) -> dict[int, list[tuple[int, str]]]:
         """{passage seq: [(offset, section)]}: the sections that start inside a paragraph

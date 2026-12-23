@@ -46,12 +46,13 @@ SECTIONS = [(PLATO, 3, 100, "327d")]            # 327d starts inside 327c's para
 WORD = lemma_unit(match_key("λόγος"))
 
 
-def make_library(path: str, texts: dict = TEXTS, sections=SECTIONS) -> dict:
-    """A library.db like the import tool's; the lemma id of each headword."""
+def make_library(path: str, texts: dict = TEXTS, sections=SECTIONS, words: dict = WORDS) -> dict:
+    """A library.db like the import tool's; the lemma id of each headword. words: what each form is, (headword, part of
+    speech) and, if it says, its parse."""
     db = sqlite3.connect(path)
     schema.prepare(db)
     lemmas: dict[str, int] = {}
-    morphs: dict[str, int] = {}
+    morphs: dict[tuple, int] = {}
 
     def lemma_id(lemma, pos):
         k = match_key(lemma)
@@ -60,11 +61,11 @@ def make_library(path: str, texts: dict = TEXTS, sections=SECTIONS) -> dict:
             db.execute("INSERT INTO lemmas VALUES (?, ?, ?, ?)", (lemmas[k], lemma, k, pos))
         return lemmas[k]
 
-    def morph_id(pos):
-        if pos not in morphs:
-            morphs[pos] = len(morphs) + 1
-            db.execute("INSERT INTO morphs VALUES (?, ?, '')", (morphs[pos], pos))
-        return morphs[pos]
+    def morph_id(pos, feats=""):
+        if (pos, feats) not in morphs:
+            morphs[pos, feats] = len(morphs) + 1
+            db.execute("INSERT INTO morphs VALUES (?, ?, ?)", (morphs[pos, feats], pos, feats))
+        return morphs[pos, feats]
 
     for urn, (author, title, passages) in texts.items():
         forms = Counter()
@@ -73,9 +74,9 @@ def make_library(path: str, texts: dict = TEXTS, sections=SECTIONS) -> dict:
             toks = []
             if kind != "h":
                 for m in re.finditer(r"\w+", text):
-                    lemma, pos = WORDS.get(m.group(), (m.group().lower(), "NOUN"))
+                    lemma, pos, *feats = words.get(m.group(), (m.group().lower(), "NOUN"))
                     lid = lemma_id(lemma, "NOUN" if pos == "PROPN" else pos)
-                    toks.append([m.start(), m.end(), lid, morph_id(pos)])
+                    toks.append([m.start(), m.end(), lid, morph_id(pos, *feats)])
                     forms[(lid, match_key(m.group()), pos)] += 1
                     n += 1
             db.execute("INSERT INTO passages (urn, seq, cite, kind, text, toks) VALUES (?, ?, ?, ?, ?, ?)",

@@ -1,5 +1,6 @@
-"""The words of a saved quote, on the Library page's Saved Quotes tab: click one, and what's known of it opens under the
-quote, with its dictionary entry and what the grammar has on it, as in the reader.
+"""The words of a saved quote, on the Library page's Saved Quotes tab, or of a sentence on the Practice page: click one,
+and what's known of it opens under the quote, with its dictionary entry and what the grammar has on it, as in the
+reader.
 
 QuoteWords finds the quote in its text, so a word has the headword and parse it has there, with your fixes, and the
 grammar knows the passage. If the text has gone from the library, or isn't the same any more, the quote is read by
@@ -7,7 +8,6 @@ itself, with the headwords that were saved with it."""
 from __future__ import annotations
 
 import tkinter as tk
-from typing import TYPE_CHECKING
 
 from scriptorium.core.vocab import LEVEL_NAMES, level_colors
 from scriptorium.lang.languages import match_key
@@ -16,22 +16,112 @@ from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate
 from scriptorium.texts.quotes import Quote, by_itself, in_text
 from scriptorium.ui.forget_button import ForgetButton
+from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.terms_window import ParseLine
-from scriptorium.ui.text_words import TextWords
-from scriptorium.ui.theme import F_SMALL, F_UI, SURFACE, TEXT, TEXT_DIM, FlatButton, Flow
+from scriptorium.ui.text_words import TextWords, word_at
+from scriptorium.ui.theme import F_SMALL, F_UI, SELECT_BG, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, Flow, menu
 from scriptorium.ui.word_panel import WordPanel
 
-if TYPE_CHECKING:
-    from scriptorium.ui.library_quotes import QuoteDetails
+
+class ClickableQuote:
+    """Where a quote is shown with words to click: the Saved Quotes tab's panel and the Sentences tab. `quote` is the
+    one shown, in the text box `text`; `words` has a QuoteWords for each language, and `word` is the one with a word
+    open, if one is. What's made from this has an `area` for the word's panel, and says with word_opened() and
+    close_word() how it makes room for it. Its `page` has the manager (`mgr`)."""
+    WHAT = "the quote"                  # what the panel calls it
+    area: tk.Frame
+    text: tk.Text
+
+    def __init__(self, page):
+        self.page, self.app = page, page.app
+        self.quote: Quote | None = None
+        self.words: dict[str, QuoteWords] = {}
+        self.word: QuoteWords | None = None
+        self._hover: int | None = None
+
+    def bind_words(self):
+        """Make the words in the text box, now that there is one, light up under the pointer and open when clicked."""
+        t = self.text
+        t.tag_configure("hover", background=SURFACE_HI)
+        t.tag_configure("word", background=SELECT_BG)
+        t.tag_raise("sel")
+        t.bind("<Motion>", lambda e: self._point(word_at(t, e.x, e.y, self.quote.words) if self.quote else None))
+        t.bind("<Leave>", lambda e: self._point(None))
+        t.bind("<ButtonRelease-1>", self._click)
+        bind_right_click(t, self._right_click)
+        t.bind("<Escape>", lambda e: self.close_word())
+
+    def _point(self, k: int | None):
+        """Light up the word under the pointer."""
+        if k != self._hover:
+            self._hover = k
+            self._mark("hover", *self.quote.words[k][:2] if k is not None else ())
+            self.text.config(cursor="arrow" if k is None else "hand2")
+
+    def _mark(self, tag: str, *ends: int):
+        """Put a tag on one stretch of the quote only, or with no ends, on nothing."""
+        self.text.tag_remove(tag, "1.0", "end")
+        if ends:
+            self.text.tag_add(tag, *(f"1.0+{n}c" for n in ends))
+
+    def _word_under(self, e) -> int | None:
+        """Where the word under the pointer starts in the quote."""
+        k = word_at(self.text, e.x, e.y, self.quote.words) if self.quote is not None else None
+        return None if k is None else self.quote.words[k][0]
+
+    def _click(self, e):
+        at = self._word_under(e)
+        if at is not None and not self.text.tag_ranges("sel"):
+            self.open_word(at)
+
+    def _right_click(self, e):
+        at = self._word_under(e)
+        if at is None or not self.open_word(at):
+            return
+        m = menu(self.text)
+        self.word.word_menu(m, self.word.sel)
+        m.tk_popup(e.x_root, e.y_root)
+
+    def read_words(self) -> QuoteWords:
+        """What's known of the quote's words."""
+        words = self.words.get(self.quote.lang)
+        if words is None:
+            words = self.words[self.quote.lang] = QuoteWords(self, self.quote)
+        else:
+            words.set_quote(self.quote)
+        return words
+
+    def open_word(self, at: int) -> bool:
+        """Open the word at this letter of the quote: what's known of it, its dictionary entry, and what the
+        grammar has on it. Whether there is one."""
+        words = self.read_words()
+        k = words.word_from(at)
+        if k is not None:
+            words.select(k)
+        return k is not None
+
+    def mark_word(self):
+        """Light up the word that's open, if it's one of the quote's and not one that was looked up."""
+        at = self.word.at if self.word is not None else None
+        k = self.word.word_from(at) if at is not None else None
+        self._mark("word", *self.word.spans[k][:2] if k is not None else ())
+
+    def word_opened(self, words: QuoteWords, start: int, end: int):
+        """A word has been chosen, from `start` to `end` in the quote: show its panel."""
+        raise NotImplementedError
+
+    def close_word(self):
+        """Put the word's panel away."""
+        raise NotImplementedError
 
 
 class QuoteWords(TextWords):
     """The words of the quote that's chosen (`quote`). There's one of these for each language, with the panel for
     its words, and it goes from quote to quote. `spans` has where each word is in the quote."""
-    PAGE, TEXT = "this passage", "the quote"
+    PAGE = "this passage"
 
-    def __init__(self, details: QuoteDetails, quote: Quote):
-        self.details, self.quote = details, quote
+    def __init__(self, details: ClickableQuote, quote: Quote):
+        self.details, self.quote, self.TEXT = details, quote, details.WHAT
         self.at: int | None = None                      # where in the quote the chosen word starts
         self.part = ((0, 0), (0, 0))                    # where the quote is in the passages
         self._text = None                               # which text was read, and as the library had it when
@@ -155,12 +245,12 @@ def own_words(passages) -> tuple[list, tuple]:
 
 
 class QuotePanel(WordPanel):
-    """A word of the quote and its Dictionary and Grammar tabs, under the quote. It says what the reader's panel does, in
-    less room."""
+    """A word of the quote and its Dictionary and Grammar tabs, under the quote. It says what the reader's panel does,
+    in less room."""
     PAD, OVER_TABS = 0, 8
     FIX = {"unrec": "Choose its headword…", "name": "Not a name?", "word": "Wrong headword?"}
 
-    def __init__(self, words: QuoteWords, details: QuoteDetails):
+    def __init__(self, words: QuoteWords, details: ClickableQuote):
         self.close = details.close_word
         super().__init__(words, details.area)
         for w in (self.dict_wrap, self.dict_text, self.grammar.frame, self.grammar.lt.t):

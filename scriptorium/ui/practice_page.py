@@ -1,5 +1,6 @@
-"""The Practice page of the manager: everything there is to practise with, a tab for each. So far a typing test
-(mnemotype_page.py) and sentences of your own (production_page.py).
+"""The Practice page of the manager: everything there is to practise with, a tab for each: sentences to
+read from your texts (sentences_page.py), a typing test (mnemotype_page.py) and sentences of your own
+(production_page.py).
 
 A tab is a class made with (the manager, the frame it goes in), like the manager's own pages: it has a `frame`
 and a `refresh()`, called when it's shown, and may have `languages_changed()` and `close()`. To add one, write its
@@ -11,10 +12,12 @@ import tkinter as tk
 
 from scriptorium.ui.mnemotype_page import MnemoTypePage
 from scriptorium.ui.production_page import TITLE, ProductionPage
+from scriptorium.ui.sentences_page import TITLE as SENTENCES, SentencesPage
 from scriptorium.ui.theme import BG, F_LABEL, F_TITLE, TEXT, Chip
 
 # {its key: (its name, its class)}, in the order they're shown
 TABS = {
+    "sentences": (SENTENCES, SentencesPage),
     "typing": ("MnemoType", MnemoTypePage),
     "production": (TITLE, ProductionPage),
 }

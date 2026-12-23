@@ -5,6 +5,10 @@ typing. Click it, or press the review shortcut, to answer with the keyboard;
 when you're done, focus goes back to the app you were in. A side of a card
 can have a picture cut out of a manuscript and an image of your own
 (card_pictures.SideView).
+
+A card can be shown as a sentence with its word missing (App.gap_for). In a
+review you started yourself, there can be a box to type the answer in
+(Settings); one that popped up by itself never has it.
 """
 from __future__ import annotations
 
@@ -12,13 +16,14 @@ import time
 import tkinter as tk
 
 from scriptorium.core import scheduler
-from scriptorium.core.store import short_deck
+from scriptorium.core.store import short_deck, struggling
 from scriptorium.ui.card_pictures import SideView
 from scriptorium.ui.platform import CTRL, shortcut_held, system
 from scriptorium.ui.theme import (BG, F_BACK, F_CARD, F_CHIP, F_SMALL, F_SMALL_BOLD, LINE, MUTED, ON_COLOR,
-                                  RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, hex_rgb, ui_font,
-                                  ui_semibold)
+                                  RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, hex_rgb,
+                                  ui_font, ui_semibold)
 
+F_SENTENCE = ui_font(14)            # a sentence with a gap, longer than what's on a card
 LEGEND = [("Forgot", 0, 3), ("Hard", 3, 2), ("Good", 5, 4), ("Easy", 9, 1)]   # scheduler.BANDS
 
 
@@ -45,6 +50,9 @@ class Overlay:
         self.prev_fg = 0
         self.area = (0, 0, 1920, 1080)
         self.previews: dict[int, str] = {}
+        self.typing = False                 # there's a box to type the answer in
+        self.suggested: int | None = None   # the rating that what you typed comes to
+        self.gaps: dict[int, tuple] = {}    # the sentences shown since it came up: {card's id: (Gap or None, clue)}
 
         win = self.win = tk.Toplevel(app.root, bg=BG)
         win.overrideredirect(True)
@@ -83,10 +91,21 @@ class Overlay:
                                   anchor="w", wraplength=self.width - 2 * pad)
         self.front_side = SideView(app, body, self.front_lbl, BG, *room)
         self.front_side.frame.pack(fill="x", pady=(int(10 * s), int(12 * s)))
+        # under a sentence with a gap: what the word means, and then where the sentence is from
+        self.clue_lbl = tk.Label(body, bg=BG, fg=TEXT_DIM, font=ui_font(11), justify="left", anchor="w",
+                                 wraplength=self.width - 2 * pad)
+        self.answer_box = entry(body)
+        self.answer_box.config(font=ui_font(13))
+        self.answer_box.bind("<Button-1>", lambda e: self.engage())
+        self.answer_box.bind("<KeyRelease>", lambda e: self._name_reveal())
+        self.verdict_lbl = tk.Label(body, bg=BG, fg=TEXT, font=F_SMALL, justify="left", anchor="w",
+                                    wraplength=self.width - 2 * pad)
         self.divider = tk.Frame(body, bg=LINE, height=1)
         self.back_lbl = tk.Label(body, bg=BG, fg=TEXT_DIM, font=F_BACK, justify="left",
                                  anchor="w", wraplength=self.width - 2 * pad)
         self.back_side = SideView(app, body, self.back_lbl, BG, *room)
+        self.own_hint_lbl = tk.Label(body, bg=BG, fg=TEXT_DIM, font=F_SMALL, justify="left", anchor="w",
+                                     wraplength=self.width - 2 * pad)
 
         self.actions = tk.Frame(body, bg=BG)
         self.actions.pack(fill="x")
@@ -94,12 +113,16 @@ class Overlay:
                                      kind="primary", pady=int(7 * s))
         self.rating = self._build_rating(self.actions)
 
-        self.hint_lbl = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, anchor="w",
-                                 justify="left")
-        self.hint_lbl.pack(fill="x", pady=(int(8 * s), 0))
+        foot = tk.Frame(body, bg=BG)
+        foot.pack(fill="x", pady=(int(8 * s), 0))
+        # your own hint for the card, if it has one; or, once the answer shows, help if it won't stick (stuck_card.py)
+        self.own_hint_btn = FlatButton(foot, "Hint", self.show_hint, kind="ghost", font=F_SMALL, padx=8, pady=0)
+        self.stuck_btn = FlatButton(foot, "Not sticking?", self._help, kind="ghost", font=F_SMALL, padx=8, pady=0)
+        self.hint_lbl = tk.Label(foot, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+        self.hint_lbl.pack(side="left", fill="x", expand=True)
 
         for w in (self.front_lbl, self.back_lbl, self.deck_lbl, self.progress_lbl, self.front_side.pic,
-                  self.back_side.pic, self.front_side.img, self.back_side.img):
+                  self.back_side.pic, self.front_side.img, self.back_side.img, self.clue_lbl):
             w.bind("<Button-1>", lambda e: self.engage())
         win.bind("<Key>", self._on_key)
 
@@ -112,6 +135,7 @@ class Overlay:
     def _build_rating(self, parent) -> tk.Frame:
         f = tk.Frame(parent, bg=BG)
         gap = int(4 * self.s)
+        self.chips: dict[int, tk.Label] = {}
         for i in range(10):
             r = i + 1
             f.columnconfigure(i, weight=1, uniform="chip")
@@ -119,6 +143,7 @@ class Overlay:
             chip = tk.Label(f, text=str(r), bg=SURFACE, fg=color, font=F_CHIP,
                             pady=int(6 * self.s), cursor="hand2")
             left = int(10 * self.s) if r == 4 else 0      # gap between forgot / remembered
+            self.chips[r] = chip
             chip.grid(row=0, column=i, sticky="ew", padx=(left, gap if r != 10 else 0))
             chip.bind("<Enter>", lambda e, c=chip, r=r: self._hover(c, r, True))
             chip.bind("<Leave>", lambda e, c=chip, r=r: self._hover(c, r, False))
@@ -130,10 +155,11 @@ class Overlay:
         return f
 
     # ------------------------------------------------------------ flow
-    def present(self, cards, engage: bool = False, prev_fg: int = 0):
+    def present(self, cards, engage: bool = False, prev_fg: int = 0, typing: bool = False):
         """Pop up with these cards, one after another. `engage` gives it the keyboard at once. When it closes,
-        the keyboard goes back to `prev_fg`, or else to the window that has it now."""
-        self.cards, self.index = cards, 0
+        the keyboard goes back to `prev_fg`, or else to the window that has it now. `typing`: with a box to type the
+        answers in."""
+        self.cards, self.index, self.typing, self.gaps = cards, 0, typing, {}
         self.prev_fg = prev_fg or system.foreground()
         self.area = system.work_area_of_main_monitor()
         self._show_card()
@@ -144,7 +170,7 @@ class Overlay:
 
     def _show_card(self):
         c = self.card = self.cards[self.index]
-        self.revealed = False
+        self.revealed, self.suggested = False, None
         self.deck_lbl.config(text=deck_label(c.deck))
         self.progress_lbl.config(text=f"{self.index + 1} of {len(self.cards)}"
                                  if len(self.cards) > 1 else "")
@@ -154,24 +180,95 @@ class Overlay:
             self.practice_lbl.pack_forget()
         self._show_undo()
         self._show_sides(c)
-        for w in (self.divider, self.back_side.frame, self.rating):
+        for w in (self.divider, self.back_side.frame, self.rating, self.answer_box, self.verdict_lbl,
+                  self.own_hint_lbl, self.own_hint_btn, self.stuck_btn):
             w.pack_forget()
+        self._mark_suggested()
+        if c.hint:
+            self.own_hint_btn.pack(side="right", before=self.hint_lbl)
+        self.answer_box.delete(0, "end")
+        if self.asks():
+            self.answer_box.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)), ipady=int(4 * self.s))
+        self._name_reveal()
         self.reveal_btn.pack(fill="x")
+        self._take_keys()
         self._default_hint()
         self._layout()
 
-    def reveal(self):
-        """Show the answer and the ratings, each with when the card would come up next."""
+    def asks(self) -> bool:
+        """Whether there's a box now to type the answer in: a card with only a picture to answer with has none."""
+        return self.typing and self.card is not None and not self.revealed and bool(self.card.back.strip())
+
+    def _name_reveal(self):
+        self.reveal_btn.config(text="Check" if self.asks() and self.answer_box.get().strip() else "Show answer")
+
+    def _take_keys(self):
+        """While it has the keyboard, what you type goes into the box, or, with no box, to the pop-up's own keys."""
+        if self.engaged:
+            (self.answer_box if self.asks() else self.win).focus_set()
+
+    def _gap(self, card) -> tuple:
+        """The sentence a card is shown as, and what its missing word means; (None, "") if it's shown as it's written.
+        It stays the same until the pop-up comes up again."""
+        if not card.gap:
+            return None, ""
+        if card.id not in self.gaps:
+            self.gaps[card.id] = self.app.gap_for(card)
+        return self.gaps[card.id]
+
+    def reveal(self, again: bool = False):
+        """Show the answer and the ratings, each with when the card would come up next. What you typed is checked, and
+        the rating it comes to marked: it's still yours to choose. `again`: the card was answered before."""
         if self.revealed or not self.card:
             return
+        typed = self.answer_box.get() if self.asks() and not again else None
         self.revealed = True
+        self.answer_box.pack_forget()
+        if typed is not None:
+            self._say_verdict(typed)
         self.previews = {} if self.card.practice else self.app.store.previews(self.card, time.time())
         self.reveal_btn.pack_forget()
         self.divider.pack(fill="x", before=self.actions, pady=(0, int(12 * self.s)))
         self.back_side.frame.pack(fill="x", before=self.actions, pady=(0, int(14 * self.s)))
         self.rating.pack(fill="x")
+        gap, _ = self._gap(self.card)
+        if gap is not None:
+            self.front_lbl.config(text=gap.quote.text)
+            self.clue_lbl.config(text=gap.place, font=F_SMALL, fg=MUTED)
+        self.show_hint()
+        if struggling(self.card):
+            self.stuck_btn.pack(side="right", before=self.hint_lbl)
+        self._take_keys()
         self._default_hint()
         self._layout()
+
+    def _say_verdict(self, typed: str):
+        """What was typed, and what it came to."""
+        verdict = self.app.check_typed(self.card, typed, self._gap(self.card)[0])
+        self.suggested = verdict.rating
+        typed = " ".join(typed.split())
+        self.verdict_lbl.config(text=f"You typed: {typed}\n{verdict.said}" if typed else verdict.said,
+                                fg=TEXT if verdict.rating is None else RATING_COLORS[verdict.rating])
+        self.verdict_lbl.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)))
+        self._mark_suggested()
+
+    def _mark_suggested(self):
+        """Fill in the number that's suggested."""
+        for r, chip in self.chips.items():
+            on = r == self.suggested
+            chip.config(bg=RATING_COLORS[r] if on else SURFACE, fg=ON_COLOR if on else RATING_COLORS[r])
+
+    def show_hint(self):
+        """Show your own hint for the card, if it has one."""
+        self.own_hint_btn.pack_forget()
+        if self.card and self.card.hint:
+            self.own_hint_lbl.config(text=f"Your hint: {self.card.hint}")
+            self.own_hint_lbl.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)))
+            self._layout()
+
+    def _help(self):
+        if self.card:
+            self.app.open_stuck_card(self.card.id, on_done=self._reload_card)
 
     def rate(self, r: int):
         """Record a rating, 1 to 10, and go on to the next card, or close after the last. Does nothing until
@@ -179,6 +276,10 @@ class Overlay:
         if not self.revealed:
             return
         self.app.record(self.card, r)
+        self._next()
+
+    def _next(self):
+        """Go on to the next card, or close after the last."""
         self.index += 1
         if self.index < len(self.cards):
             self._show_card()
@@ -202,7 +303,7 @@ class Overlay:
             else:                           # answered in an earlier pop-up
                 self.cards.insert(self.index, card)
             self._show_card()
-        self.reveal()
+        self.reveal(again=True)
 
     def dismiss(self):
         """Close it without answering. The cards left stay due."""
@@ -237,6 +338,7 @@ class Overlay:
         system.set_no_activate(self.hwnd, False)
         system.activate(self.hwnd)
         self.win.focus_force()
+        self._take_keys()
         self.kb_lbl.pack(side="left", padx=(10, 0))
         self._default_hint()
 
@@ -252,6 +354,11 @@ class Overlay:
         k = e.keysym
         if k.startswith("KP_"):
             k = k[3:]
+        if self.asks() and self.answer_box.focus_get() is self.answer_box and k not in ("Return", "Enter", "Escape"):
+            return                          # it's being typed
+        if self.suggested and k in ("Return", "Enter"):
+            self.rate(self.suggested)
+            return
         if shortcut_held(e) and k.lower() in ("z", "greek_zeta"):       # (Z's place with a Greek layout)
             self.undo()
         elif k in ("space", "Return", "Enter"):
@@ -282,21 +389,38 @@ class Overlay:
             return
         fresh = self.app.store.get(self.card.id)
         if fresh:
+            if fresh.off and not self.card.off:             # set aside: on to the next, with nothing recorded
+                self.cards[self.index] = fresh
+                self._next()
+                return
             fresh.practice = self.card.practice
             self.cards[self.index] = self.card = fresh
             self.deck_lbl.config(text=deck_label(fresh.deck))
+            revealed, self.revealed = self.revealed, False
             self._show_sides(fresh)
+            if revealed:
+                self.reveal(again=True)
             self._layout()
 
     def _show_sides(self, card):
         """Put a card's front and back in place, each with its cutout and its image, if it has them."""
         pics, imgs = self.app.store.card_pictures(card.id), self.app.store.card_images(card.id)
-        self.front_side.show(card.front, pics.get("front"), imgs.get("front"))
-        self.back_side.show(card.back, pics.get("back"), imgs.get("back"))
+        gap, clue = self._gap(card)
+        self.front_lbl.config(font=F_CARD if gap is None else F_SENTENCE)
+        self.clue_lbl.pack_forget()
+        if gap is None:
+            self.front_side.show(card.front, pics.get("front"), imgs.get("front"))
+            self.back_side.show(card.back, pics.get("back"), imgs.get("back"))
+            return
+        self.front_side.show(gap.text, None)
+        self.clue_lbl.config(text=clue, font=ui_font(11), fg=TEXT_DIM)
+        self.clue_lbl.pack(fill="x", after=self.front_side.frame, pady=(0, int(12 * self.s)))
+        self.back_side.show(f"{gap.word}\n{card.front}\n{card.back}", pics.get("back"), imgs.get("back"))
 
     def _hover(self, chip, r, on):
         color = RATING_COLORS[r]
-        chip.config(bg=color if on else SURFACE, fg=ON_COLOR if on else color)
+        full = on or r == self.suggested
+        chip.config(bg=color if full else SURFACE, fg=ON_COLOR if full else color)
         if on and self.card and self.card.practice:
             self.hint_lbl.config(fg=TEXT, text=f"{r}  ·  {scheduler.RATING_LABELS[r]}  ·  practice: still "
                                                f"due {self._due_text()}")
@@ -326,7 +450,11 @@ class Overlay:
         self.hint_lbl.config(fg=TEXT, text=f"Take back your {last.rating} for {front}  ·  {CTRL}+Z")
 
     def _default_hint(self):
-        if self.engaged:
+        if self.engaged and self.asks():
+            text = "Type the answer, then Enter  ·  Esc closes"
+        elif self.engaged and self.suggested:
+            text = f"Enter gives {self.suggested}, or press another number  ·  Esc closes"
+        elif self.engaged:
             undo = f"{CTRL}+Z undoes the last one  ·  " if self.app.last_answer() else ""
             text = (f"1–9, 0 = 10  ·  {undo}Esc closes" if self.revealed
                     else "Space shows the answer  ·  Esc closes")

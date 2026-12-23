@@ -166,6 +166,22 @@ def _run(out, report, check):
         except Exception:  # noqa: BLE001
             check(False, f"Practice, {key}: {traceback.format_exc()}")
 
+    try:                                 # Practice → Sentences: with no texts it says where to get some
+        page = m.open_practice("sentences")
+        pump(0.5)
+        check(page.found or page.note.cget("text"), f"the Sentences tab says how it stands ({page.note.cget('text')})")
+        from scriptorium.ui.stuck_card import StuckCard
+        card = a.store.q("SELECT id FROM cards WHERE word IS NOT NULL AND word != '' LIMIT 1").fetchone()
+        card = card or a.store.q("SELECT id FROM cards LIMIT 1").fetchone()
+        a.open_stuck_card(card[0], parent=m.top)
+        pump(0.5)
+        win = StuckCard._open
+        _capture(win.top, os.path.join(out, "stuck_card.png"), pump)
+        check(win.front.cget("text") and win.place.cget("text"), "the window for a card that won't stick opens")
+        win.close()
+    except Exception:  # noqa: BLE001
+        check(False, f"the Sentences tab and the window for a stuck card: {traceback.format_exc()}")
+
     try:                                 # Library → Saved Quotes, with one made up for this
         from scriptorium.texts.quotes import excerpt
         line = [(0, "1.1", "l", "μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος", [])]

@@ -8,6 +8,9 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 
 - [Start it](#start-it)
 - [How the pop-up behaves](#how-the-pop-up-behaves)
+  - [Typing your answers](#typing-your-answers)
+  - [Fill-the-gap cards](#fill-the-gap-cards)
+  - [Cards that won't stick](#cards-that-wont-stick)
 - [Undo an answer](#undo-an-answer)
 - [How many new cards a day](#how-many-new-cards-a-day)
 - [Review seen cards and practice](#review-seen-cards-and-practice)
@@ -34,6 +37,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Importing texts](#importing-texts)
   - [Your own texts](#your-own-texts)
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
+- [Sentences](#sentences)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
 - [Where data lives](#where-data-lives)
@@ -85,6 +89,39 @@ Scriptorium never asks GitHub (see "New versions" below).
   turn on *When nothing is due, keep popping up cards you've already studied, as practice*
   in Settings (off to start). Then each pop-up brings studied cards as practice (see below),
   so you can review all day.
+
+### Typing your answers
+
+Turn on **Type my answers in Review now** in Settings (under *Reviews*; it's off to start), and a review you start
+yourself, with **Review now** or its shortcut, has a box to type the answer in. `Enter` checks it: the pop-up says how
+close it is and fills in the rating it suggests. `Enter` again takes that rating, or press or click another: it's always
+yours to choose.
+
+- When the answer is English, any one of the card's meanings will do, and so will one that the dictionary gives. A
+  small slip in spelling is noticed as one. If yours isn't on the card but means the same, choose a higher number.
+- When it's Greek or Latin, type Greek or Beta Code (`lo/gos`), or Latin without its long marks. **Accents and breathings
+  count**, under the setting, decides whether leaving them out matters. In a sentence with a gap, the form that belongs
+  there is wanted; the right word in another form is suggested as *Hard*.
+- Pop-ups that come by themselves never have the box, so they can't catch what you're typing somewhere else. Nor has
+  **Review seen cards**.
+
+### Fill-the-gap cards
+
+Any card that teaches one word can ask for it in a real sentence from your own texts, with the word missing and its
+meaning underneath. Choose the card on the Cards page and tick **Ask for it in a sentence, with the word missing**; for
+several cards at once, select them and press **Yes**. It stays the same card with the same schedule, and it's another
+sentence each time. Sentences whose other words you know come first. While none of your texts has a whole sentence with the
+word, the card shows as it's written.
+
+### Cards that won't stick
+
+When you've forgotten a card three times or more, or its difficulty has reached 9, **Not sticking?** is on the pop-up once
+the answer shows, and on the Cards page beside *Deck*. It opens a window with:
+
+- the word in a real sentence, **Another** if you want more, and a button to be asked for it that way from now on;
+- the words on your other cards that look like it or mean nearly the same, the ones you've studied first;
+- room for a hint of your own. The pop-up then has a **Hint** button, and shows it with the answer;
+- **Set it aside**, which turns the card off and keeps its progress. Turn it on again here or on the Cards page.
 
 ## Undo an answer
 
@@ -234,8 +271,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   progress but never comes up in pop-ups or reviews and isn't counted as due, until you
   tick it again. A half-filled box means some of the decks under it are off. Useful for
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
-- **Practice**: has a tab for each kind of practice. **MnemoType** is a typing test on your
-  library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
+- **Practice**: has a tab for each kind of practice. **Sentences** gives you real sentences you can read already
+  (see *Sentences* below), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
   Greek or Latin of your own and have its grammar looked over (see *Production* below).
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
@@ -954,6 +991,32 @@ goes on, and says so in its window.
 
 How both work, and where everything comes from: [Data and tools](data-and-tools.md).
 
+## Sentences
+
+The **Sentences** tab of the **Practice** page finds whole sentences in your own texts in which you know every word, or
+all but one, two or three. You know a word when its card is past the first steps, as in the reader's colours; names don't count
+as words.
+
+- **Words new to you** chooses how many, and says how many sentences there are of each kind. Beside it you can keep to
+  prose or verse, and to one category or text.
+- Words that are new to you are underlined. Click any word for its dictionary entry, its parse and its card, as in the
+  reader.
+- **Your translation** is there if you'd like to try. **Compare** then shows the published translation of that place and
+  what each word means. The app doesn't mark yours, as there's more than one good way to put it. The published ones are
+  divided by chapter, section or some thirty lines, so it says when it shows more than your sentence. It's downloaded
+  the first time.
+- What you write is kept, with your cards and in their backups. **Your translations** lists them all: double-click one
+  to go back to it. Empty the box to remove one.
+- **Next sentence** goes on, and **Back** goes back. **Open in text** opens the reader there.
+
+The first time, your texts are gone through in the background, which takes a few seconds for some thirty of them. If
+there are few sentences to choose from, the tab says so, and what would help: allow more new words, add easy prose, or
+learn more of the commonest words. In Latin especially, with only a hundred words or so there won't be many yet. Nothing here
+changes when your cards are due.
+
+A sentence can be wrong now and then: when a word has been matched to the wrong headword, it may not be one you know. Of
+100 sentences checked in each language, 99 were right in Greek and 98 in Latin.
+
 ## MnemoType
 
 The **MnemoType** tab of the **Practice** page is a typing test on passages from your library.
@@ -1048,7 +1111,7 @@ Card pop-ups wait while a test is running.
 
 ## Production [EXPERIMENTAL]
 
-It's the other tab of the **Practice** page. Write a sentence of your own, press **Check**
+It's the last tab of the **Practice** page. Write a sentence of your own, press **Check**
 (or Ctrl+Enter), and the page says what may be wrong with its grammar. Take what it says
 with a grain of salt. A program reads the sentence and can misread it, most of all when the sentence has a mistake in it; its rules
 know only common mistakes; and when it notices nothing, that **doesn't mean the sentence is
@@ -1121,13 +1184,14 @@ the same version are the same to it.
 The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or
 uninstalling it never touches. Run from the sources, everything is in the **`data`**
 folder next to the program (Settings → *Open data folder* opens either):
-`cards.db` (your cards, settings, headword choices, saved quotes and the texts you added yourself), `library.db` (imported texts,
+`cards.db` (your cards, settings, headword choices, saved quotes, your translations and the texts you added yourself), `library.db` (imported texts,
 levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries, Whitaker's
 Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus
 forms), all SQLite, plus
 `backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English translations you've
 opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\`
-(manuscript pages kept for reading offline; Settings clears it). Errors are logged to
+(manuscript pages kept for reading offline; Settings clears it). `sentences.db` is the list of sentences that the Sentences
+tab and fill-the-gap cards choose from; if you delete it, it's made again. Errors are logged to
 `error.log`. Keep the `data` folder when you update or move the program. Set
 `SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two
 companions, `library.db-wal` and `library.db-shm`: the library is in WAL mode, so the

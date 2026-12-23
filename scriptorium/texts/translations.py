@@ -94,6 +94,9 @@ def renumbering(numbers: dict[str, str | None]) -> dict[str, str | None]:
     return out
 
 
+_NAME_ALONE = re.compile(r"[A-Z][A-Za-z]*(?: [A-Za-z]+){0,2}")
+
+
 class Lined:
     """A translation lined up with a text, by the text's own numbers: `places` are those of the original's that the
     translation has a mark at, in order, and `starts` where those are in it."""
@@ -302,6 +305,27 @@ class Lined:
         blocks = self.translation.blocks
         end = self._in_order[j] if j < len(self._in_order) else (len(blocks) - 1, len(blocks[-1].text))
         return Match(start, end, first, last, (k - first) / (last - first + 1))
+
+
+    def passage(self, first: int, last: int) -> tuple[list[Block], Match] | None:
+        """The translation of the original's places from `first` to `last`, as (its paragraphs or lines, what goes with
+        them). Headings are left out. None if the translation hasn't got the first of them."""
+        m = self.at(first)
+        if m is None:
+            return None
+        end = self.at(last) if last > m.last else None
+        if end is not None and end.end > m.end:
+            m = m._replace(end=end.end, last=end.last, about=(first - m.first) / (end.last - m.first + 1))
+        (b, at), (b2, at2) = m.start, m.end
+        out = []
+        for i in range(b, b2 + 1):
+            kind, text = self.translation.blocks[i]
+            text = text[at if i == b else 0:at2 if i == b2 else None].strip()
+            if text and kind != "h":
+                out.append(Block(kind, text))
+        while len(out) > 1 and _NAME_ALONE.fullmatch(out[-1].text):     # who speaks next
+            out.pop()
+        return out, m
 
 
 class Translations:

@@ -15,6 +15,8 @@ which words your cards already cover.
   Many texts open with an English translation beside them, and you can add texts of your own.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin
   Dictionary*. **Grammars**: Smyth and Allen & Greenough.
+- **Sentences**: real sentences from your own texts in which you know every word, or all but one, to read and translate,
+  on the **Practice** page.
 - **MnemoType**: a typing test on passages from your texts, on the **Practice** page.
 
 For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux

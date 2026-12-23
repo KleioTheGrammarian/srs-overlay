@@ -200,6 +200,24 @@ def _bare(text: str) -> str:
     return " ".join(bare(w) for w in text.split())
 
 
+COLUMNS = ("urn", "author", "title", "author_grc", "title_grc", "cite", "verse", "text", "words", "seq", "start",
+           "end_seq", "stop", "opening", "created")             # of the tables that part of a text is kept in
+
+
+def to_row(work: dict, part: Excerpt, now: float | None = None) -> tuple:
+    """Part of a text (a work from Library.works), as COLUMNS has it."""
+    return (work["urn"], *(work.get(k) or "" for k in ("author", "title", "author_grc", "title_grc")), part.cite,
+            int(part.verse), part.text, json.dumps(part.words, ensure_ascii=False, separators=(",", ":")),
+            *part.start, *part.end, part.opening, time.time() if now is None else now)
+
+
+def from_row(r) -> Quote:
+    """A row of a table with COLUMNS and an id."""
+    return Quote(r["id"], r["urn"], {k: r[k] or "" for k in ("author", "title", "author_grc", "title_grc")}, r["cite"],
+                 bool(r["verse"]), r["text"], [tuple(w) for w in json.loads(r["words"])], (r["seq"], r["start"]),
+                 (r["end_seq"], r["stop"]), r["opening"], r["created"])
+
+
 class Quotes(Shelf):
     """Your saved quotes, and their categories and order. New ones come first until you put them in an order.
 
@@ -215,11 +233,7 @@ class Quotes(Shelf):
     def all(self) -> list[Quote]:
         """Every quote, the latest first."""
         if self._all is None:
-            self._all = [
-                Quote(r["id"], r["urn"], {k: r[k] or "" for k in ("author", "title", "author_grc", "title_grc")},
-                      r["cite"], bool(r["verse"]), r["text"], [tuple(w) for w in json.loads(r["words"])],
-                      (r["seq"], r["start"]), (r["end_seq"], r["stop"]), r["opening"], r["created"])
-                for r in self.q('SELECT * FROM quotes ORDER BY created DESC, id DESC')]
+            self._all = [from_row(r) for r in self.q("SELECT * FROM quotes ORDER BY created DESC, id DESC")]
         return self._all
 
     def _listed(self, key=None) -> list[str]:
@@ -236,12 +250,8 @@ class Quotes(Shelf):
         have = self.find(urn, part)
         if have is None:
             with self.db:
-                self.q('INSERT INTO quotes (urn, author, title, author_grc, title_grc, cite, verse, text, words, '
-                       'seq, start, end_seq, stop, opening, created) '
-                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (urn, *(work.get(k) or "" for k in ("author", "title", "author_grc", "title_grc")), part.cite,
-                        int(part.verse), part.text, json.dumps(part.words, ensure_ascii=False, separators=(",", ":")),
-                        *part.start, *part.end, part.opening, time.time() if now is None else now))
+                self.q(f"INSERT INTO quotes ({', '.join(COLUMNS)}) VALUES ({', '.join('?' * len(COLUMNS))})",
+                       to_row(work, part, now))
             self._all = None
             have = self.find(urn, part)
         if cid != self.NONE:
