@@ -1,7 +1,7 @@
 # How the Greek is pronounced
 
-`scriptorium/speech/` turns Greek text into sounds: classical Attic, as Athens spoke it about 400 BC. Nothing in the
-app uses it yet. It's the first step towards a voice that reads the texts, which has to be told exactly what to say;
+`scriptorium/speech/` turns Greek text into sounds: classical Attic, as Athens spoke it about 400 BC. The
+app doesn't use this part yet (the Letters tab has its own notes, in `speech/letters.py`). It's the first step towards a voice that reads the texts, which has to be told exactly what to say;
 the next is [recording one](voice.md).
 
 To try it, in the project's folder:

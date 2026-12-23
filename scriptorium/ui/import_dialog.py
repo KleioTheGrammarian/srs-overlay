@@ -13,7 +13,7 @@ from scriptorium.jobs.tools import ImportJob
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of_urn, sort_key
 from scriptorium.manuscripts import catalogue as manuscripts
-from scriptorium.texts import own
+from scriptorium.texts import own, profiles
 from scriptorium.texts.library import group_of, work_names
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
@@ -32,13 +32,18 @@ class ImportDialog:
     """Pick works from the catalog of canonical-greekLit, First1KGreek and
     canonical-latinLit (or a local clone of one) and import them. Only the
     languages you study are listed. starter: True, or "grc"/"la" for one
-    language's starter set, ticked to begin with."""
+    language's starter set, ticked to begin with. urns: list just these, ticked;
+    at_once: and import them without waiting to be told, unless something they'd
+    be read better with isn't installed. The window closes itself then."""
 
-    def __init__(self, app, parent, on_done=None, starter: bool | str = False, urns=None):
+    def __init__(self, app, parent, on_done=None, starter: bool | str = False, urns=None, at_once: bool = False):
         self.app, self.on_done = app, on_done
         s = self.s = app.scale
+        self.at_once, self.closes = at_once, False
         if getattr(app, "import_dialog", None) and app.import_dialog.top.winfo_exists():
             bring_forward(app.import_dialog.top)
+            if urns:
+                app.import_dialog.pick(urns)
             return
         app.import_dialog = self
         self.langs = langs = app.store.languages()
@@ -48,8 +53,10 @@ class ImportDialog:
         top.rowconfigure(4, weight=1)
         top.protocol("WM_DELETE_WINDOW", self.close)
 
-        self.only_picked = bool(urns)          # re-reading: show just those texts
-        heading = (f"Re-read {len(urns)} text{'s' if len(urns) != 1 else ''}" if urns else "Import texts")
+        self.only_picked = bool(urns)          # re-reading, or getting some that were picked elsewhere: just those
+        have = {w["urn"] for w in app.library.works()}
+        heading = (f"{'Re-read' if have.issuperset(urns) else 'Import'} {len(urns)} text{'s' if len(urns) != 1 else ''}"
+                   if urns else "Import texts")
         self.heading = tk.Label(top, text=heading, bg=BG, fg=TEXT, font=ui_semibold(14), anchor="w")
         self.heading.grid(row=0, column=0, sticky="ew")
         self.own_btn = FlatButton(top, "Add your own text…", self.add_own, font=F_SMALL, pady=4)
@@ -160,7 +167,7 @@ class ImportDialog:
     def _engine(self, ok):
         if not self.top.winfo_exists():
             return
-        lines, good = [], True
+        lines, good, ready = [], True, set()
         both = len(self.langs) > 1
         self.lacking = []                   # the languages whose model could be installed
         for lang in self.langs:
@@ -170,10 +177,12 @@ class ImportDialog:
                              "imported. Set them up on the Dictionaries page first.")
                 good = False
             elif model_ok(self.app, lang):
+                ready.add(lang)
                 lines.append(f"{name}: {ui.read_with_model}")
             else:
                 lines.append(f"{name}: {ui.read_without_model}")
                 good = good and not ui.plain_is_poor
+                ready.update([] if ui.plain_is_poor else [lang])
                 self.lacking.append(lang)
         if self.lacking:
             self.model_btn.config(text="Install " + " and ".join(LANGUAGES[x].model.name for x in self.lacking))
@@ -183,6 +192,9 @@ class ImportDialog:
         prefix = "Lemmatizers: " if both else "Lemmatizer: "
         text = prefix + " ".join(lines) if both else prefix + lines[0].split(": ", 1)[1]
         self.engine_lbl.config(text=text, fg=GOOD if good else WARN)
+        if self.at_once and ready.issuperset(map(lang_of_urn, self.picked)):
+            self.closes = not getattr(self.app, "import_job", None)
+            self.start()
 
     def _load(self):
         lib = self.app.library
@@ -207,10 +219,10 @@ class ImportDialog:
             if t.lang in self.langs:
                 self.catalog.append({"urn": t.urn, "author": t.author, "title": t.title, "source": own.SOURCE,
                                      "size": 0, "author_grc": "", "title_grc": "", "grade_info": None})
-        # texts being re-read are listed even without a catalog
+        # texts being re-read, or picked elsewhere, are listed even without a catalog
         known = {c["urn"] for c in self.catalog}
         for urn in sorted(self.picked - known):
-            w = works.get(urn)
+            w = works.get(urn) or profiles.names_of(urn)
             if w:
                 self.catalog.append({"urn": urn, "author": w["author"], "title": w["title"],
                                      "source": w["source"], "size": 0, "author_grc": w["author_grc"],
@@ -356,6 +368,12 @@ class ImportDialog:
         if fill:
             self._fill()
 
+    def pick(self, urns):
+        """Tick these too: they were asked for elsewhere while the window was open."""
+        self.picked |= set(urns) - self.have
+        self._load()
+        self._fill()
+
     def _say(self, line: str):
         lg = self.log
         lg.configure(state="normal")
@@ -403,10 +421,14 @@ class ImportDialog:
                 self._say("Finished." if code == 0 else why[0] or f"Stopped (exit code {code}).")
                 self._load()
                 self.picked -= self.have
-                if self.only_picked and not self.picked:
-                    self.only_picked = False
-                    self.heading.config(text="Import texts")
-                self._fill()
+                if self.closes and code == 0 and not self.picked:
+                    self.close()
+                else:
+                    if self.only_picked and not self.picked:
+                        self.only_picked = False
+                        self.heading.config(text="Import texts")
+                    self._fill()
+                self.closes = False
             if self.on_done:
                 self.on_done()
 
@@ -419,6 +441,7 @@ class ImportDialog:
 
     def start(self):
         """Import the works that are ticked."""
+        self.at_once = False
         if not self.picked:
             self.status.config(text="Tick some works first.")
             return

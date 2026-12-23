@@ -231,7 +231,7 @@ class ProgressTest(WindowTest):
         r = self.long()
         said = lambda: [w.cget("text") for w in r.progress.end.shown]           # noqa: E731
         self.assertEqual(said(), ["Mark this page finished", "Reading sheet…", "Next page  ▶"])
-        r.progress.finish_page()
+        r.progress.finish()
         self.assertEqual(said(), ["✓ Finished", "Undo", "Reading sheet…", "Next page  ▶"])
         r.progress.unfinish_page()
         self.assertEqual(said()[0], "Mark this page finished")
@@ -251,13 +251,64 @@ class ProgressTest(WindowTest):
         r = self.long()
         r.progress.tell(self.now)
         self.read(r, 600)
-        r.progress.finish_page()
+        r.progress.finish()
         self.assertEqual(len(self.app.reading.lines()), 1)
         self.read(r, 600)
         r.progress.unfinish_page()
+        self.assertEqual(self.app.reading.lines(), [])              # the clock has its time again
         r.turn(1)
         self.assertEqual(r.progress.spans, [])
-        self.assertEqual([line.pages for line in self.app.reading.lines()], [0, 1])
+        self.assertEqual([(x.words, x.pages, round(x.seconds)) for x in self.app.reading.lines()], [(0, 0, 1200)])
+
+    def test_marking_it_again_after_all(self):
+        r = self.long()
+        words = r.progress.words()
+        r.progress.tell(self.now)
+        self.read(r, 600)
+        for _ in range(2):
+            r.progress.finish()
+            r.progress.unfinish_page()
+        r.progress.finish()
+        self.assertEqual([(x.words, round(x.seconds)) for x in self.app.reading.lines()], [(words, 600)])
+
+    def test_the_last_page_counts_when_all_of_it_is_marked(self):
+        r = self.long()
+        r.show_page(len(r.pages) - 1)
+        words = r.progress.words()
+        r.progress.tell(self.now)
+        self.read(r, 600)
+        r.progress.end.shown[1].command()                           # Mark all of Laws 3 finished
+        self.assertEqual([(x.words, x.pages, round(x.seconds)) for x in self.app.reading.lines()], [(words, 1, 600)])
+        self.assertIn("reading log", r.status.cget("text"))
+        self.read(r, 600)
+        r.progress.end.shown[2].command()                           # Mark all of Laws finished
+        r.close()
+        self.assertEqual([(x.words, x.pages, round(x.seconds)) for x in self.app.reading.lines()], [(words, 1, 1200)])
+
+    def test_a_page_isnt_counted_twice(self):
+        r = self.long()
+        words = r.progress.words()
+        r.progress.tell(self.now)
+        self.read(r, 600)
+        r.progress.finish()
+        self.read(r, 600)                                           # you look something up before you go on
+        r.turn(1)
+        self.assertEqual([(x.words, x.pages, round(x.seconds)) for x in self.app.reading.lines()], [(words, 1, 1200)])
+        r.turn(-1)
+        self.read(r, 600)
+        r.turn(1)                                                   # but reading it again counts again
+        self.assertEqual([x.words for x in self.app.reading.lines()], [words, words])
+
+    def test_it_says_so_when_marking_doesnt_count(self):
+        r = self.long()
+        r.progress.finish()
+        self.assertEqual(self.app.reading.lines(), [])
+        self.assertIn("not counted in your reading log", r.status.cget("text"))
+        self.app.store.set_setting("reading_log", "0")
+        r.turn(1)
+        r.say("")
+        r.progress.finish()
+        self.assertNotIn("log", r.status.cget("text"))
 
     def test_the_buttons_take_no_room_in_the_text(self):
         r = self.open(ILIAD)

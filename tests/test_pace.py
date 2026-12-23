@@ -13,6 +13,7 @@ from types import SimpleNamespace as NS
 from unittest import mock
 
 from scriptorium.core import pace, scheduler
+from scriptorium.core.first_weeks import FirstWeeks
 from scriptorium.core.store import DEFAULT_SETTINGS, Store
 from scriptorium.lang.languages import lang_of_card
 from scriptorium.ui import settings_page
@@ -210,7 +211,7 @@ class SettingsTest(TempTest):
         self.store = self.open()
         self.changes = []
         app = NS(store=self.store, root=self.root, dir=os.path.dirname(self.path), scale=1.0, sizes=[100],
-                 size=100, cutouts=None,
+                 size=100, cutouts=None, vocab=NS(levels={}, refresh=lambda: None),
                  changed=lambda: self.changes.append(1), hotkey=lambda hk: "Ctrl+Alt+N", newer=None, update_said="",
                  shell=NS(has_icon=True), model_ok={}, import_job=None, setup=None)
         with mock.patch.object(settings_page, "starts_at_sign_in", lambda: False):
@@ -222,6 +223,14 @@ class SettingsTest(TempTest):
         for job in self.root.tk.splitlist(self.root.tk.call("after", "info")):
             self.root.after_cancel(job)
         self.root.destroy()
+
+    def test_the_first_weeks_can_be_shown_again(self):
+        told = []
+        self.page.mgr.pages["practice"] = NS(tabs_changed=lambda: told.append(FirstWeeks(self.store).shown(None)))
+        for on in (False, True):
+            self.page.first_weeks.set(on)
+            self.page._toggle_first_weeks()
+        self.assertEqual(told, [False, True])
 
     def rows(self) -> list[str]:
         """The rows about how many new cards a day that can be seen."""

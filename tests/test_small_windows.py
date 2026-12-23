@@ -19,6 +19,7 @@ from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.quotes import Quote, Quotes
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import dialogs, manager, reader, stuck_card
+from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
 from tests.test_reader_colors import App, ILIAD
 
@@ -39,10 +40,24 @@ def inside(w: tk.Widget) -> bool:
     return True
 
 
+def too_wide(top: tk.Widget, right: int) -> list[str]:
+    """What's said in part of a window that goes on past this edge, or is squeezed."""
+    found = []
+    for w in top.winfo_children():
+        if w.winfo_viewable() and isinstance(w, tk.Label) and (
+                w.winfo_rootx() + w.winfo_width() > right or w.winfo_width() < w.winfo_reqwidth()):
+            found.append(str(w.cget("text")))
+        found += too_wide(w, right)
+    return found
+
+
 def cut_off(top: tk.Widget) -> list[str]:
     """The buttons and tick boxes in part of a window that are cut off or squeezed out, by what they say."""
     found = []
     for w in top.winfo_children():
+        if isinstance(w, Scroller) and w.winfo_viewable():          # (it scrolls up and down, not sideways)
+            found += too_wide(w.body, w.view.winfo_rootx() + w.view.winfo_width())
+            continue
         if isinstance(w, tk.Canvas) or not w.winfo_manager():       # (what's in a canvas can be scrolled to)
             continue
         if isinstance(w, (FlatButton, Chip, ttk.Checkbutton)):
@@ -104,9 +119,9 @@ class SmallWindowsTest(unittest.TestCase):
                 self.app.reading.add(ILIAD, "Iliad", "1.1 – 1.52", 754, 333)
                 self.app.store.db.execute("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state) VALUES "
                                           "(1, ?, 7, 1, 0, 'new'), (2, ?, 1, 0, 0, 'review')", (time.time(), time.time()))
-                for page, tabs in (("cards", ""), ("practice", ("sentences", "typing", "production")),
+                for page, tabs in (("cards", ""), ("practice", ("first_weeks", "sentences", "letters", "typing", "production")),
                                    ("stats", ("cards", "reading", "week")), ("grammars", ""),
-                                   ("library", ("texts", "quotes", "notes", "cutouts")), ("dicts", "")):
+                                   ("library", ("texts", "recommended", "quotes", "notes", "cutouts")), ("dicts", "")):
                     m.show_page(page)
                     for tab in tabs or ("",):
                         if tab:
@@ -116,6 +131,9 @@ class SmallWindowsTest(unittest.TestCase):
                             tree.selection_set(tree.get_children()[0])
                         if tab == "texts":
                             m.pages["library"].details.show(ILIAD)
+                        end = time.time() + 20
+                        while tab == "recommended" and m.pages["library"].recommended._looking and time.time() < end:
+                            self.settle(0.05)
                         self.settle()
                         self.assertEqual(cut_off(m.top), [], f"{page} {tab}")
                         if page == "stats" and tab != "cards":

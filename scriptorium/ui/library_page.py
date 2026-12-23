@@ -1,7 +1,8 @@
-"""The Library page of the manager, with four tabs: Texts, the Greek and Latin texts and how much
-of each one's vocabulary you know, with the window for importing more; Saved Quotes, what
-you've picked out of them (library_quotes.py); Notes, your highlights and notes in them
-(library_notes.py); and Cutouts, what you've cut out of their manuscripts' pages (library_cutouts.py)."""
+"""The Library page of the manager, with five tabs: Texts, the Greek and Latin texts and how much
+of each one's vocabulary you know, with the window for importing more; Recommended, what you could
+read next (library_recommended.py); Saved Quotes, what you've picked out of your texts
+(library_quotes.py); Notes, your highlights and notes in them (library_notes.py); and Cutouts, what
+you've cut out of their manuscripts' pages (library_cutouts.py)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -21,6 +22,7 @@ from scriptorium.ui.library_details import TextDetails
 from scriptorium.ui.library_list import TextList
 from scriptorium.ui.library_notes import NotesTab
 from scriptorium.ui.library_quotes import QuotesTab
+from scriptorium.ui.library_recommended import RecommendedTab
 from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
                                   TEXT_DIM, Chip, FitLabel, FlatButton, ui_semibold, wrap_inside)
@@ -36,8 +38,8 @@ GOT_BACK = {old_copies.SPEECHES: "the speeches it left out of plays", old_copies
 class LibraryPage:
     """The Library page. On its Texts tab, the list of texts (`list`, a TextList), and at its right the one
     chosen (`details`, a TextDetails); words and levels not yet known are worked out a text at a time, so the
-    window never waits. The other tabs are `quotes`, a QuotesTab, `notes`, a NotesTab, and `cutouts`, a CutoutsTab.
-    `tab` is the one showing: "texts", "quotes", "notes" or "cutouts"."""
+    window never waits. The other tabs are `recommended`, a RecommendedTab, `quotes`, a QuotesTab, `notes`, a NotesTab,
+    and `cutouts`, a CutoutsTab. `tab` is the one showing: "texts", "recommended", "quotes", "notes" or "cutouts"."""
 
     def __init__(self, mgr, parent):
         self.mgr, self.app = mgr, mgr.app
@@ -57,8 +59,8 @@ class LibraryPage:
         top.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
         tk.Label(top, text="Library", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
         self.tab_chips = {}
-        for key, name in (("texts", "Texts"), ("quotes", "Saved Quotes"), ("notes", "Notes"),
-                          ("cutouts", "Cutouts")):
+        for key, name in (("texts", "Texts"), ("recommended", "Recommended"), ("quotes", "Saved Quotes"),
+                          ("notes", "Notes"), ("cutouts", "Cutouts")):
             c = self.tab_chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
                                            padx=int(12 * s), pady=int(5 * s))
             c.pack(side="left", padx=(0, 4), pady=(4, 0))
@@ -112,6 +114,7 @@ class LibraryPage:
         # details
         self.details = TextDetails(self, f)
 
+        self.recommended = RecommendedTab(self, whole)
         self.quotes = QuotesTab(self, whole)
         self.notes = NotesTab(self, whole)
         self.cutouts = CutoutsTab(self, whole)
@@ -122,8 +125,8 @@ class LibraryPage:
     def _raise_tab(self):
         if self.tab not in self.tab_chips:
             self.tab = "texts"
-        frames = {"texts": self.texts, "quotes": self.quotes.frame, "notes": self.notes.frame,
-                  "cutouts": self.cutouts.frame}
+        frames = {"texts": self.texts, "recommended": self.recommended.frame, "quotes": self.quotes.frame,
+                  "notes": self.notes.frame, "cutouts": self.cutouts.frame}
         for key, chip in self.tab_chips.items():
             chip.set(key == self.tab)
             if key == self.tab:
@@ -132,7 +135,7 @@ class LibraryPage:
                 frames[key].grid_remove()
 
     def show_tab(self, key: str):
-        """Show the "texts", the "quotes", the "notes" or the "cutouts". It's remembered."""
+        """Show the "texts", what's "recommended", the "quotes", the "notes" or the "cutouts". It's remembered."""
         self.tab = key
         self.app.store.set_setting("library_tab", key)
         self._raise_tab()
@@ -166,6 +169,8 @@ class LibraryPage:
                 if before.get(u) != self.finished.get(u) and self.list.tree.exists(u):
                     self.list.tree.item(u, values=self.list.row(u))
             self.details.show_finished()
+        elif self.tab == "recommended":
+            self.recommended.refresh()
 
     def mark_finished(self):
         """Open the window for marking the chosen text, or some of its books, as finished."""
@@ -240,6 +245,8 @@ class LibraryPage:
         self.quotes_changed()
         self.notes_changed()
         self.cutouts_changed()
+        if self.tab == "recommended":
+            self.recommended.refresh()
         if self.tab != "texts":
             return
         lib = self.app.library
@@ -369,12 +376,15 @@ class LibraryPage:
         elif self.list.cat_id(self.selected) is not None and self.list.tree.exists(self.selected):
             self.list.fold(self.selected, self.list.tree.item(self.selected, "open"))
 
-    def preread(self):
-        """Offer cards for the words in the chosen text, or in one of its books, that you have none for."""
-        if self.selected not in self.works:
+    def preread(self, urn: str = "", part: str = ""):
+        """Offer cards for the words in a text (the chosen one, if it isn't said which), or in one of its books, that you
+        have none for."""
+        urn = urn or self.selected
+        w = self.app.library.work(urn) if urn else None
+        if w is None:
             return None
         from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
-        urn, w, vocab = self.selected, self.works[self.selected], self.app.vocab
+        vocab = self.app.vocab
 
         def offer(part: str | None) -> Offer:
             name, deck = work_names(w)[1], f"Pre-read::{w['title']}"
@@ -387,7 +397,11 @@ class LibraryPage:
             messagebox.showinfo("Pre-read", "Every word in this text is already in your cards.",
                                 parent=self.frame)
             return None
-        return PreReadDialog(self.app, self.mgr.top, offer, self.app.library.parts(urn), on_done=self.refresh)
+        dialog = PreReadDialog(self.app, self.mgr.top, offer, self.app.library.parts(urn), on_done=self.refresh)
+        if part:
+            dialog.part.set(part)
+            dialog.choose_part(part)
+        return dialog
 
     def remove(self):
         """Take the chosen text out of the library, after asking, and close its reader if it's open."""
@@ -430,6 +444,7 @@ class LibraryPage:
         """Your reader colours were changed in Settings."""
         self.details.colors_changed()
 
-    def open_import(self, starter: bool | str = False, urns: list[str] | None = None):
-        """Open the window for importing texts, with the starter texts or these urns ticked."""
-        ImportDialog(self.app, self.mgr.top, on_done=self.refresh, starter=starter, urns=urns)
+    def open_import(self, starter: bool | str = False, urns: list[str] | None = None, at_once: bool = False):
+        """Open the window for importing texts, with the starter texts or these urns ticked. at_once: begin, if there's
+        nothing you'd want to install first."""
+        ImportDialog(self.app, self.mgr.top, on_done=self.refresh, starter=starter, urns=urns, at_once=at_once)

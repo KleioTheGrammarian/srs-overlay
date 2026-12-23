@@ -348,6 +348,10 @@ class Translations:
         """How many texts have one."""
         return len(self._read())
 
+    def texts(self) -> set[str]:
+        """The texts that have one."""
+        return set(self._read())
+
     def of(self, urn: str) -> list[Listed]:
         """The translations of a text, the one that lines up most closely first. Empty if there are none."""
         return [Listed(urn, *entry) for entry in self._read().get(urn, ())]

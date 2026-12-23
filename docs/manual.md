@@ -40,6 +40,9 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Importing texts](#importing-texts)
   - [Your own texts](#your-own-texts)
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
+- [What to read next](#what-to-read-next)
+- [The first weeks](#the-first-weeks)
+- [Letters](#letters)
 - [Sentences](#sentences)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
@@ -278,7 +281,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   progress but never comes up in pop-ups or reviews and isn't counted as due, until you
   tick it again. A half-filled box means some of the decks under it are off. Useful for
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
-- **Practice**: has a tab for each kind of practice. **Sentences** gives you real sentences you can read already
+- **Practice**: has a tab for each kind of practice. **First weeks** takes you from the first letter to a page of a real text
+  (see [The first weeks](#the-first-weeks)), and **Letters** says how each letter is pronounced (see [Letters](#letters)). **Sentences** gives you real sentences you can read already
   (see *Sentences* below), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
   Greek or Latin of your own and have its grammar looked over (see *Production* below).
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
@@ -422,8 +426,8 @@ meaning on the back.
 
 ## Reading Greek and Latin texts
 
-The manager's **Library** page has four tabs: **Texts**, **Saved Quotes** (see *Saved
-quotes* below), **Notes** (see *Highlights and notes*) and **Cutouts** (see *Cutouts*). Texts lists your Greek and Latin texts with each one's **level**
+The manager's **Library** page has five tabs: **Texts**, **Recommended** (see [What to read
+next](#what-to-read-next)), **Saved Quotes** (see *Saved quotes* below), **Notes** (see *Highlights and notes*) and **Cutouts** (see *Cutouts*). Texts lists your Greek and Latin texts with each one's **level**
 and how much of its vocabulary your cards cover. Double-click a text (or **Read**) to open
 it in the reader. Greek authors and titles are shown in Greek with the English in
 brackets: Ξενοφῶν (Xenophon), Ἀνάβασις (Anabasis); Latin authors by their usual English
@@ -731,7 +735,8 @@ While the reading log is on, a page is also marked by itself when you turn on to
 it to have read it: see [Your reading log](#your-reading-log-and-your-week).
 
 The Library shows how far you are: the **Finished** column (if the window is wide enough) and a line in the panel on the right.
-**Finished…** there marks a whole text, or some of its books, at once: useful for what you read before.
+**Finished…** there marks a whole text, or some of its books, at once: useful for what you read before. It adds nothing to
+your reading log.
 
 ### Reading sheets to print
 
@@ -1045,6 +1050,59 @@ goes on, and says so in its window.
 
 How both work, and where everything comes from: [Data and tools](data-and-tools.md).
 
+## What to read next
+
+**Library → Recommended** suggests texts by the words you know now, one language at a time. You know a word when its card is past
+the first steps, as in the reader's colours.
+
+- **Read now**: you know at least 90% of the words in these, nine in ten.
+- **With a few more words**: you'd get to 90% by learning no more than 60 words.
+- **A stretch**: you know at least 80%.
+- **The nearest**: if there's hardly anything in those three, the texts that need the fewest words.
+
+Each text says why it's there: *You know about 88% of it. About 40 more words make it 90%.* Of a long work it names the one book you're most
+ready for. What you've finished isn't suggested. Authors you've read come sooner, and so do well-known authors, texts with an English
+translation, and easier ones. There are at most two texts by the same author in a list.
+
+- **Read** opens a text you have, and **Pre-read deck…** makes cards for its new words, of just that book if it names one.
+- **Download** gets a text you don't have yet, in the import window.
+- **Hide** takes a text off the lists. **Bring back** at the top undoes that for all of them.
+- **Only texts I have** leaves out what you'd have to download.
+
+For texts you have, the numbers are exact. For the others they're estimates, from lists of words that come with the app. Checked on 99 texts, for
+people who know from 150 to 3,500 words, they were within 5 points of the real number nearly every time (999 in 1,000), and
+mostly within 2. How many *more words* you'd need is less sure: for most texts it's within a fifth or so, but for a long one it can be
+half as many again. Names don't count as words. It can't see how hard the grammar is, so look at the level too.
+
+Below 100 words it doesn't recommend texts yet: the commonest words will help you more than any one text would.
+
+**Reading sets**, below the lists, are short lists on a theme, such as the trial of Socrates or Caesar in Gaul: 21 in all. **Add this set** downloads
+the texts you don't have, and puts the set in a category of its own in your Library. The percentage is how much of each you know now.
+
+## The first weeks
+
+**Practice → First weeks** is for somebody new to a language: five steps, one after another. It opens at the one you're at.
+
+1. **The letters**: a quiz on the [Letters](#letters) tab finishes it (the alphabet's in Greek, the consonants' in Latin).
+2. **The first 50 words**: turns on the deck of the commonest words. Fifty of them are about half of the words in any Greek text, and
+   about a third in Latin.
+3. **The first forms**: the article and the commonest endings, with a link to the grammar for each table.
+4. **10 real sentences**: on the [Sentences](#sentences) tab.
+5. **A page of a real text**: the Gospel of John for Greek, and Nepos' *Hannibal* for Latin, unless you choose something else.
+
+Tick a step you can do already, and it goes on to the next. **Hide this tab** takes it away when you don't need it. You get it back in **Settings**, under
+**Practice**. If you know 300 words or more of each language you study, it isn't shown unless you tick it there.
+
+## Letters
+
+**Practice → Letters** has the letters of Greek and Latin, the pairs of vowels, and the breathings, accents and other marks. Click
+one for how it's said, an example, and how many people say it today if that's different. The pronunciation is that of Athens about 400 BC, and of
+Rome in Cicero's day, as far as it can be worked out. If your class says some letters another way, keep to that.
+
+**Quiz me** asks about one group of letters until you've known each of them. One you get wrong comes back a little later.
+
+There's no sound yet: the pronunciation is written out.
+
 ## Sentences
 
 The **Sentences** tab of the **Practice** page finds whole sentences in your own texts in which you know every word, or
@@ -1243,10 +1301,12 @@ days. Below them is every page you were on.
 - **Time** counts while the reader (or its translation or manuscript window) is the window you're using. It stops when you haven't
   touched the mouse or keyboard for five minutes.
 - **Words** count when you turn on to the next page after spending long enough on this one to have read it, which is taken to
-  be a minute for every 250 words. Leafing through doesn't count. **Mark this page finished** counts it too, if you've been on it
-  that long.
+  be a minute for every 250 words. Leafing through doesn't count. **Mark this page finished**, or marking all of a book or text
+  at its end, counts the page you're on too, if you've been on it that long; if not, the bottom of the window says so. **Undo**
+  takes both back.
+- **Marking isn't reading**: what you only mark as finished shows under *Your week*, but adds no time or words here.
 - **To correct it**, choose a line. Change its minutes or its words and press **Save**, or take the line out with **Take it out**.
-  Words are 0 for a page you didn't finish.
+  A page whose words don't count, because you weren't on it long enough or didn't go on, says *not counted*.
 - Untick **Keep this log** to stop it. What's in it stays until you take it out.
 
 **Statistics → Your week** looks back at the last seven days: words learned, cards that slipped, and words and time read,

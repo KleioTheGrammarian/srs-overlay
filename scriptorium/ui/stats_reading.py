@@ -94,10 +94,10 @@ class ReadingStats:
         self.lines = {str(r.id): r for r in log.lines(start)}
         for key, r in self.lines.items():
             t.insert("", "end", iid=key, values=(when(r.at, now), r.title, r.place, duration(r.seconds),
-                                                 f"{r.words:,}" if r.words else "not finished"))
+                                                 f"{r.words:,}" if r.words else "not counted"))
         self.panel.say_empty("" if self.lines else "The log is off." if not log.on else
-                             "Nothing yet. Read a text from your library: a page counts once you turn on from it after "
-                             "spending long enough on it to have read it.")
+                             "Nothing yet. A page you've been reading comes up here when you turn to another or close the "
+                             "text. Marking something as finished doesn't add it by itself.")
         t.selection_set([i for i in chosen if i in self.lines])
         self.on.set(int(log.on))
         self._chosen()

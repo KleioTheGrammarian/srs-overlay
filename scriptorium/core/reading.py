@@ -81,9 +81,9 @@ class ReadingLog:
         """Whether it's kept at all (Statistics → Reading)."""
         return self.store.setting("reading_log") == "1"
 
-    def add(self, urn: str, title: str, place: str, seconds: float, words: int = 0, now: float | None = None):
+    def add(self, urn: str, title: str, place: str, seconds: float, words: int = 0, now: float | None = None) -> int:
         """You were on a page for so long, and read its words if there are any. A page you come back to on the same day
-        goes on the line it has, until you've read it."""
+        goes on the line it has, until you've read it. The line's id."""
         now = time.time() if now is None else now
         last = self.db.execute("SELECT id FROM reading WHERE urn = ? AND place = ? AND pages = 0 AND at >= ? "
                                "ORDER BY at DESC LIMIT 1", (urn, place, day_start_after(now, 0))).fetchone()
@@ -92,10 +92,25 @@ class ReadingLog:
             if last:
                 self.db.execute("UPDATE reading SET at = ?, seconds = seconds + ?, words = ?, pages = ? WHERE id = ?",
                                 (now, seconds, words, pages, last[0]))
-            else:
-                self.db.execute("INSERT INTO reading (uid, at, urn, title, place, seconds, words, pages) "
-                                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                                (secrets.token_hex(10), now, urn, title, place, seconds, words, pages))
+                return last[0]
+            return self.db.execute("INSERT INTO reading (uid, at, urn, title, place, seconds, words, pages) "
+                                   "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                   (secrets.token_hex(10), now, urn, title, place, seconds, words, pages)).lastrowid
+
+    def more(self, its_id: int, seconds: float):
+        """You stayed on a page for longer, after it was counted."""
+        with self.db:
+            self.db.execute("UPDATE reading SET seconds = seconds + ? WHERE id = ?", (seconds, its_id))
+
+    def take_back(self, its_id: int) -> float:
+        """A page wasn't finished after all: take its line out. How long you'd been on it."""
+        row = self.db.execute("SELECT seconds FROM reading WHERE id = ?", (its_id,)).fetchone()
+        self.remove([its_id])
+        return row[0] if row else 0.0
+
+    def texts(self) -> set[str]:
+        """The texts you've read any page of."""
+        return {u for u, in self.db.execute("SELECT DISTINCT urn FROM reading WHERE pages > 0")}
 
     def lines(self, since: float = 0.0, until: float | None = None) -> list[Read]:
         """What was read from one time to another, the latest first."""

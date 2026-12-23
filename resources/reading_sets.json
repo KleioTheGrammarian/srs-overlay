@@ -1,0 +1,145 @@
+{"sets": [
+  {"id": "first-greek", "lang": "grc", "name": "First Greek to read", "about": "Plain prose with short sentences and words that come back often. Start at the top.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0031.tlg004", "why": "The Gospel of John: the plainest Greek there is, with very few different words."},
+    {"urn": "urn:cts:greekLit:tlg0031.tlg002", "why": "The Gospel of Mark: just as plain, and quick to read."},
+    {"urn": "urn:cts:greekLit:tlg0032.tlg006", "part": "1", "why": "Xenophon's march inland with Cyrus: the usual first book of Attic."},
+    {"urn": "urn:cts:greekLit:tlg0540.tlg001", "why": "A husband explains to a jury why he killed his wife's lover."},
+    {"urn": "urn:cts:greekLit:tlg0059.tlg003", "why": "Crito: Plato at his simplest."}
+  ]},
+  {"id": "trial-of-socrates", "lang": "grc", "name": "The trial of Socrates", "about": "His last weeks in 399 BC, in the order they happened.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0059.tlg001", "why": "Euthyphro: outside the court, a few days before."},
+    {"urn": "urn:cts:greekLit:tlg0059.tlg002", "why": "Apology: his speech to the jury."},
+    {"urn": "urn:cts:greekLit:tlg0059.tlg003", "why": "Crito: in prison, he won't let his friends get him out."},
+    {"urn": "urn:cts:greekLit:tlg0059.tlg004", "why": "Phaedo: his last day. The end (115a to 118a) is easy, and famous."},
+    {"urn": "urn:cts:greekLit:tlg0032.tlg005", "why": "Xenophon's short account of the same trial."}
+  ]},
+  {"id": "ten-thousand", "lang": "grc", "name": "The march of the Ten Thousand", "about": "Greek soldiers stranded in Persia fight their way back to the sea, told by one of their leaders.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0032.tlg006", "part": "1", "why": "Cyrus gathers his army, and falls at Cunaxa."},
+    {"urn": "urn:cts:greekLit:tlg0032.tlg006", "part": "2", "why": "The generals are tricked and killed."},
+    {"urn": "urn:cts:greekLit:tlg0032.tlg006", "part": "3", "why": "Xenophon takes the lead."},
+    {"urn": "urn:cts:greekLit:tlg0032.tlg006", "part": "4", "why": "Over the mountains in the snow, to “The sea! The sea!”"}
+  ]},
+  {"id": "athenian-courts", "lang": "grc", "name": "Murder and scandal in Athens", "about": "Speeches written for real trials, and the best way into everyday Attic.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0540.tlg001", "why": "Lysias: a husband kills his wife's lover."},
+    {"urn": "urn:cts:greekLit:tlg0028.tlg001", "why": "Antiphon: a stepmother is accused of poisoning."},
+    {"urn": "urn:cts:greekLit:tlg0540.tlg024", "why": "Lysias: a disabled man defends his pension, with jokes."},
+    {"urn": "urn:cts:greekLit:tlg0014.tlg054", "why": "Demosthenes: beaten up by a gang of drunks."},
+    {"urn": "urn:cts:greekLit:tlg0540.tlg012", "why": "Lysias against one of the Thirty, who had his brother killed."},
+    {"urn": "urn:cts:greekLit:tlg0014.tlg059", "why": "Against Neaera: the life of a courtesan, told by her enemies."}
+  ]},
+  {"id": "troy", "lang": "grc", "name": "The war at Troy", "about": "The great scenes of the Iliad, and what became of the women.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0012.tlg001", "part": "1", "why": "The quarrel of Achilles and Agamemnon."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg001", "part": "6", "why": "Hector says goodbye to Andromache."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg001", "part": "22", "why": "Achilles kills Hector."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg001", "part": "24", "why": "Priam comes to Achilles for his son's body."},
+    {"urn": "urn:cts:greekLit:tlg0006.tlg011", "why": "Euripides' Trojan Women: the city has fallen."}
+  ]},
+  {"id": "odysseus", "lang": "grc", "name": "Odysseus comes home", "about": "Half a dozen books that hold the story of the Odyssey.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0012.tlg002", "part": "1", "why": "Ithaca without its king."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg002", "part": "6", "why": "Washed ashore, he meets Nausicaa."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg002", "part": "9", "why": "The Cyclops."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg002", "part": "11", "why": "Among the dead."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg002", "part": "22", "why": "He kills the suitors."},
+    {"urn": "urn:cts:greekLit:tlg0012.tlg002", "part": "23", "why": "Penelope tests him."}
+  ]},
+  {"id": "persian-wars", "lang": "grc", "name": "The Persian Wars", "about": "Marathon, Thermopylae and Salamis. Aeschylus was there, and Herodotus asked people who had been.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0016.tlg001", "part": "6", "why": "Herodotus, to the battle of Marathon."},
+    {"urn": "urn:cts:greekLit:tlg0016.tlg001", "part": "7", "why": "Xerxes crosses into Europe; the three hundred at Thermopylae."},
+    {"urn": "urn:cts:greekLit:tlg0016.tlg001", "part": "8", "why": "The sea battle at Salamis."},
+    {"urn": "urn:cts:greekLit:tlg0085.tlg002", "why": "Aeschylus' Persians: the news of Salamis reaches the Persian court."},
+    {"urn": "urn:cts:greekLit:tlg0007.tlg010", "why": "Plutarch's life of Themistocles, who won it."}
+  ]},
+  {"id": "oedipus", "lang": "grc", "name": "The house of Oedipus", "about": "A family's fall, by all three tragedians, in the order of the story.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0011.tlg004", "why": "Sophocles' Oedipus the King: he finds out who he is."},
+    {"urn": "urn:cts:greekLit:tlg0011.tlg007", "why": "Oedipus at Colonus: his death near Athens."},
+    {"urn": "urn:cts:greekLit:tlg0085.tlg004", "why": "Aeschylus' Seven Against Thebes: his sons kill each other."},
+    {"urn": "urn:cts:greekLit:tlg0011.tlg002", "why": "Antigone: his daughter buries her brother."},
+    {"urn": "urn:cts:greekLit:tlg0006.tlg015", "why": "Euripides' Phoenician Women: the same war, told his way."}
+  ]},
+  {"id": "agamemnon", "lang": "grc", "name": "Murder in the house of Agamemnon", "about": "A king comes home from Troy. Hard Greek, and worth it.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0085.tlg005", "why": "Aeschylus' Agamemnon: his wife is waiting."},
+    {"urn": "urn:cts:greekLit:tlg0085.tlg006", "why": "Libation Bearers: his son's revenge."},
+    {"urn": "urn:cts:greekLit:tlg0085.tlg007", "why": "Eumenides: the first murder trial."},
+    {"urn": "urn:cts:greekLit:tlg0011.tlg005", "why": "Sophocles' Electra: the same day, through his daughter."},
+    {"urn": "urn:cts:greekLit:tlg0006.tlg012", "why": "Euripides' Electra: and once more, without heroes."}
+  ]},
+  {"id": "gods", "lang": "grc", "name": "The gods", "about": "Where they came from, and what they get up to.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0020.tlg001", "why": "Hesiod's Theogony: how it all began."},
+    {"urn": "urn:cts:greekLit:tlg0013.tlg002", "why": "The hymn to Demeter: her daughter is carried off."},
+    {"urn": "urn:cts:greekLit:tlg0013.tlg004", "why": "The hymn to Hermes: a day old, and already a thief."},
+    {"urn": "urn:cts:greekLit:tlg0013.tlg005", "why": "The hymn to Aphrodite: she falls for a shepherd."},
+    {"urn": "urn:cts:greekLit:tlg0062.tlg068", "why": "Lucian's Dialogues of the Gods: how they talk among themselves. Short and funny."},
+    {"urn": "urn:cts:greekLit:tlg0548.tlg001", "why": "Apollodorus' Library: all of the myths in plain prose."}
+  ]},
+  {"id": "love", "lang": "grc", "name": "On love", "about": "What the Greeks had to say about it.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0059.tlg011", "why": "Plato's Symposium: seven speeches at a drinking party."},
+    {"urn": "urn:cts:greekLit:tlg0032.tlg004", "why": "Xenophon's Symposium: another party, and easier Greek."},
+    {"urn": "urn:cts:greekLit:tlg0561.tlg001", "why": "Longus' Daphnis and Chloe: two foundlings grow up."},
+    {"urn": "urn:cts:greekLit:tlg0655.tlg001", "why": "Parthenius: thirty-six short tales of unhappy love."}
+  ]},
+  {"id": "aristophanes", "lang": "grc", "name": "Laughing with Aristophanes", "about": "Four comedies about Athens at war with others and with itself.", "texts": [
+    {"urn": "urn:cts:greekLit:tlg0019.tlg003", "why": "Clouds: Socrates runs a school for cheats."},
+    {"urn": "urn:cts:greekLit:tlg0019.tlg007", "why": "Lysistrata: the women stop the war."},
+    {"urn": "urn:cts:greekLit:tlg0019.tlg006", "why": "Birds: two men found a city in the sky."},
+    {"urn": "urn:cts:greekLit:tlg0019.tlg009", "why": "Frogs: a god goes to Hades to fetch a poet."}
+  ]},
+  {"id": "first-latin", "lang": "la", "name": "First Latin to read", "about": "Plain prose and short poems, the easiest first.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0588.abo023", "why": "Nepos: the life of Hannibal, in a few pages."},
+    {"urn": "urn:cts:latinLit:phi0588.abo002", "why": "Nepos: Themistocles, who saved Greece, and died in the Persian king's service."},
+    {"urn": "urn:cts:latinLit:phi0448.phi001", "part": "1", "why": "Caesar's first summer in Gaul: long sentences, but few different words."},
+    {"urn": "urn:cts:latinLit:phi0975.phi001", "why": "Phaedrus: Aesop's fables, in simple verse."},
+    {"urn": "urn:cts:latinLit:phi0472.phi001", "why": "Catullus: many of his poems are only a few lines long."}
+  ]},
+  {"id": "caesar-in-gaul", "lang": "la", "name": "Caesar in Gaul", "about": "The books of the Gallic War that are read the most.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0448.phi001", "part": "1", "why": "The Helvetii move, and Ariovistus is driven back over the Rhine."},
+    {"urn": "urn:cts:latinLit:phi0448.phi001", "part": "4", "why": "A bridge over the Rhine, and the first landing in Britain."},
+    {"urn": "urn:cts:latinLit:phi0448.phi001", "part": "5", "why": "Britain again, and a legion is wiped out."},
+    {"urn": "urn:cts:latinLit:phi0448.phi001", "part": "6", "why": "How the Gauls and the Germans live."},
+    {"urn": "urn:cts:latinLit:phi0448.phi001", "part": "7", "why": "Vercingetorix, and the siege of Alesia."}
+  ]},
+  {"id": "catiline", "lang": "la", "name": "Catiline's conspiracy", "about": "A plot to take over Rome in 63 BC, by the consul who stopped it, and by a historian who was a young man at the time.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0474.phi013", "part": "1", "why": "Cicero to Catiline's face: “How long…?”"},
+    {"urn": "urn:cts:latinLit:phi0474.phi013", "part": "3", "why": "Cicero tells the people how the plot was found out."},
+    {"urn": "urn:cts:latinLit:phi0631.phi001", "why": "Sallust's history of all of it."},
+    {"urn": "urn:cts:latinLit:phi0474.phi013", "part": "4", "why": "Cicero: what's to be done with the prisoners?"}
+  ]},
+  {"id": "aeneas", "lang": "la", "name": "Aeneas", "about": "From the fall of Troy to the land of the dead: the half of the Aeneid that's read the most.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0690.phi003", "part": "1", "why": "The storm, and Dido's city."},
+    {"urn": "urn:cts:latinLit:phi0690.phi003", "part": "2", "why": "The wooden horse, and Troy's last night."},
+    {"urn": "urn:cts:latinLit:phi0690.phi003", "part": "4", "why": "Dido."},
+    {"urn": "urn:cts:latinLit:phi0690.phi003", "part": "6", "why": "Down among the dead, and what Rome will be."},
+    {"urn": "urn:cts:latinLit:phi0690.phi003", "part": "12", "why": "The duel with Turnus."}
+  ]},
+  {"id": "latin-love-poems", "lang": "la", "name": "Love poems", "about": "Four poets, in two generations.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0472.phi001", "why": "Catullus: Lesbia, kisses and sparrows."},
+    {"urn": "urn:cts:latinLit:phi0620.phi001", "part": "1", "why": "Propertius' first book: Cynthia."},
+    {"urn": "urn:cts:latinLit:phi0660.phi001", "part": "1", "why": "Tibullus: Delia, and a quiet life in the country."},
+    {"urn": "urn:cts:latinLit:phi0959.phi001", "part": "1", "why": "Ovid's Amores: the same thing, laughing."}
+  ]},
+  {"id": "ovid-tales", "lang": "la", "name": "Tales of change", "about": "Ovid's best-known stories. Each book has several.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0959.phi006", "part": "1", "why": "The making of the world, the flood, Daphne, Io."},
+    {"urn": "urn:cts:latinLit:phi0959.phi006", "part": "3", "why": "Actaeon, Echo and Narcissus, Pentheus."},
+    {"urn": "urn:cts:latinLit:phi0959.phi006", "part": "4", "why": "Pyramus and Thisbe, Perseus and Andromeda."},
+    {"urn": "urn:cts:latinLit:phi0959.phi006", "part": "8", "why": "Daedalus and Icarus, Philemon and Baucis."},
+    {"urn": "urn:cts:latinLit:phi0959.phi006", "part": "10", "why": "Orpheus, Pygmalion, Venus and Adonis."}
+  ]},
+  {"id": "emperors", "lang": "la", "name": "Under the emperors", "about": "The first century, by people who lived through some of it.", "texts": [
+    {"urn": "urn:cts:latinLit:phi1351.phi001", "why": "Tacitus' Agricola: his father-in-law, the governor of Britain."},
+    {"urn": "urn:cts:latinLit:phi1318.phi001", "part": "6", "why": "Pliny's letters, with the two on Vesuvius (6.16 and 6.20)."},
+    {"urn": "urn:cts:latinLit:phi1318.phi001", "part": "10", "why": "Pliny asks the emperor what to do about the Christians (10.96)."},
+    {"urn": "urn:cts:latinLit:phi1348.abo016", "why": "Suetonius' life of Nero."},
+    {"urn": "urn:cts:latinLit:phi1351.phi005", "part": "1", "why": "Tacitus' Annals: Augustus dies, and Tiberius takes over."}
+  ]},
+  {"id": "living-well", "lang": "la", "name": "How to live", "about": "Roman advice on friends, time and growing old. Clear prose in short pieces.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0474.phi051", "why": "Cicero on old age."},
+    {"urn": "urn:cts:latinLit:phi0474.phi052", "why": "Cicero on friendship."},
+    {"urn": "urn:cts:latinLit:stoa0255.stoa004", "why": "Seneca: life isn't short, we waste it."},
+    {"urn": "urn:cts:latinLit:phi1017.phi015", "part": "1", "why": "The first of Seneca's letters to Lucilius."}
+  ]},
+  {"id": "cicero-in-court", "lang": "la", "name": "Cicero in court", "about": "Four speeches for the defence.", "texts": [
+    {"urn": "urn:cts:latinLit:phi0474.phi016", "why": "For Archias: what poetry is good for. The shortest."},
+    {"urn": "urn:cts:latinLit:phi0474.phi002", "why": "For Roscius, accused of killing his father. It made Cicero's name."},
+    {"urn": "urn:cts:latinLit:phi0474.phi024", "why": "For Caelius: Clodia gets the worst of it."},
+    {"urn": "urn:cts:latinLit:phi0474.phi031", "why": "For Milo, who had killed Clodius on the Appian Way."}
+  ]}
+]}

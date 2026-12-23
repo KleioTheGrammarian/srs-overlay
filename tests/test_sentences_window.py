@@ -8,6 +8,7 @@ import os
 from types import SimpleNamespace as NS
 from unittest import mock
 
+from scriptorium.core.first_weeks import FirstWeeks
 from scriptorium.core.vocab import lemma_unit
 from scriptorium.importing import translation_tei
 from scriptorium.lang.languages import match_key
@@ -103,6 +104,15 @@ class SentencesTest(WindowTest):
     def underlined(self, page) -> list[str]:
         t = page.sentence.text
         return [t.get(a, b) for tag in ("new0", "new1") for a, b in zip(*[iter(t.tag_ranges(tag))] * 2)]
+
+    def test_a_sentence_youve_looked_at_counts_as_read(self):
+        """For the first weeks: not one you skip at once."""
+        page, weeks = self.make(), FirstWeeks(self.app.store)
+        page.next()
+        self.assertEqual(weeks.sentences_read("grc"), 0)
+        with mock.patch.object(sentences_page, "A_LOOK", 0):
+            page.next()
+        self.assertEqual(weeks.sentences_read("grc"), 1)
 
     def test_sentences_by_how_many_words_are_new(self):
         page = self.make()

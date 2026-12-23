@@ -9,6 +9,7 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
 from scriptorium.core import backups, look, pace
+from scriptorium.core.first_weeks import FirstWeeks
 from scriptorium.core.scheduler import format_gap
 from scriptorium.core.vocab import (CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, POS_COLORS, case_colors, level_colors,
                                     my_case_colors, my_pos_colors, pos_colors)
@@ -36,6 +37,7 @@ class SettingsPage:
         self.mgr, self.app = mgr, mgr.app
         s = self.s = mgr.s
         store = self.app.store
+        self.weeks = FirstWeeks(store)
         # the page scrolls: it's taller than the window's usual height
         outer = self.frame = tk.Frame(parent, bg=BG)
         canvas = tk.Canvas(outer, bg=BG, highlightthickness=0, bd=0)
@@ -188,6 +190,11 @@ class SettingsPage:
             "new_order", "random" if self.order.get() == "Shuffled" else "added"))
         self.order.grid(row=self.row, column=1, sticky="w", pady=4)
         self.row += 1
+
+        self._section(body, "Practice")
+        self.first_weeks = tk.BooleanVar(value=self.weeks.shown(self.app.vocab))
+        self._check(body, "Show First weeks, the steps for somebody new to a language", self.first_weeks,
+                    self._toggle_first_weeks)
 
         self._section(body, "Reader colours")
         tk.Label(body, text="Words in the reader are coloured by how well you know them, and the Library's "
@@ -438,6 +445,10 @@ class SettingsPage:
         self.app.store.regap_all()
         self.own_schedule.show()
         self.show_pace()
+
+    def _toggle_first_weeks(self):
+        self.weeks.show(self.first_weeks.get())
+        self.mgr.pages["practice"].tabs_changed()
 
     # ------------------------------------------------------------ new cards
     def show_pace(self):
@@ -761,6 +772,7 @@ class SettingsPage:
         """Called when the page is shown: which keys the shortcuts got, the manuscript pages' size, and what else
         may have changed since."""
         self.own_schedule.show()
+        self.first_weeks.set(self.weeks.shown(self.app.vocab))
         review = self.app.hotkey(system.HOTKEY_REVIEW) or system.hotkey_fallback(system.HOTKEY_REVIEW)
         add = self.app.hotkey(system.HOTKEY_ADD) or system.hotkey_fallback(system.HOTKEY_ADD)
         if self.app.shell.has_icon:

@@ -159,6 +159,10 @@ those.
   list of verbs and Morpheus's forms. A compound's are made from its simple verb's (`texts/principal_parts.py`).
 - **The printed editions**, `resources/editions`: which book each text was made from, for exported quotes.
   `python -m maintenance.list_editions <folders of the collections' files>` reads them from the files' headers.
+- **The words of the catalog's texts**, `resources/profiles`: which words each has and how often, to tell how much of it you'd know
+  before you download it. Its [README](../resources/profiles/README.md) has the format and how good the estimates are.
+  `python -m maintenance.make_profiles` makes them from the collections' files, with OdyCy and LatinCy.
+- **The reading sets**, `resources/reading_sets.json`: written by hand.
 - `python -m maintenance.convert_vocab_lists <folder of .txt lists> <output folder> "Deck name"` turns
   textbook-style `word : meaning` lists into card files the same way, one deck per list.
 - `python -m maintenance.voice_script` and `python -m maintenance.voice_cut` are for

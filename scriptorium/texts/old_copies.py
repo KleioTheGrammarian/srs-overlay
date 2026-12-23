@@ -36,13 +36,14 @@ LEFT_OUT = frozenset("""
     tlg2768.tlg001 tlg2959.tlg001 tlg4003.tlg001 tlg4024.tlg001 tlg4102.tlg006 tlg4102.tlg046 tlg5026.tlg001
     tlg5031.tlg001 tlg5034.tlg001b tlg5034.tlg001c tlg5034.tlg001d tlg5037.tlg004 tlg7000.tlg001""".split())
 
-# works with abbreviations spelled out, which the third version read as well as the abbreviation. They were found by reading
-# 834 texts with both versions; Nepos's lives, where they're one word (GaiumC.), show it
+# works with abbreviations or slips put right, which the third version read as well as what they stand for. They were found
+# by reading the whole catalog with both versions (of the longest texts, the first part); Nepos's lives, where they're one
+# word (GaiumC.), show it
 SPELLED_OUT = frozenset("""
     phi0119.phi001 phi0119.phi002 phi0119.phi003 phi0119.phi004 phi0119.phi005 phi0119.phi007 phi0119.phi008
     phi0119.phi009 phi0119.phi010 phi0119.phi012 phi0119.phi013 phi0119.phi014 phi0119.phi015 phi0119.phi017
     phi0119.phi018 phi0119.phi019 phi0119.phi020 phi0474.phi002 phi0474.phi013 phi0474.phi024 phi0474.phi031
-    phi1348.abo012 phi1348.abo016 phi1348.abo022""".split())
+    phi1348.abo012 phi1348.abo016 phi1348.abo022 tlg4036.tlg023""".split())
 
 
 def old_copies(db: sqlite3.Connection) -> dict[str, str]:

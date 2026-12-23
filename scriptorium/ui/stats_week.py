@@ -112,8 +112,13 @@ class WeekStats:
         t.delete(*t.get_children())
         for title, day in its.texts:
             t.insert("", "end", values=(title, duration(day.seconds), f"{day.words:,}", day.pages))
-        self.read.say_empty("" if its.texts else "Nothing in these days, by your reading log.")
         done = finished_between(app.library, app.finished, since, until)
+        self.read.say_empty("" if its.texts else
+                            "Your reading log is off, so there's no time or words here. You can turn it on under Reading."
+                            if not app.reading.on else
+                            "No reading time on these days. Marking something as finished doesn't add any: only time you "
+                            "spend on a page in the reader counts here." if done else
+                            "You weren't in a text on these days.")
         marked = [f"✓ Finished: {', '.join(done)}"] if done else []
         marked += [f"{its.notes} note{'s' * (its.notes != 1)} or highlight{'s' * (its.notes != 1)} made"] if its.notes else []
         self.done.config(text="   ·   ".join(marked), fg=GOOD if done else MUTED)

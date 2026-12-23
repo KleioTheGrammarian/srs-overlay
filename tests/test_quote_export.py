@@ -110,7 +110,7 @@ class FormatTest(unittest.TestCase):
 class EditionsTest(unittest.TestCase):
     def test_the_list(self):
         books = editions.the_list()
-        self.assertGreater(len(books), 800)
+        self.assertGreater(len(books), 2100)
         for name, book in books.items():
             self.assertRegex(name, r"^[\w-]+\.[\w-]+\.[\w-]+$")
             self.assertTrue(book.title and book.publisher, name)

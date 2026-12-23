@@ -17,6 +17,7 @@ means every check passed. (On a Mac it takes no pictures: they're taken with Win
 """
 from __future__ import annotations
 
+import contextlib
 import importlib
 import json
 import os
@@ -181,6 +182,40 @@ def _run(out, report, check):
         win.close()
     except Exception:  # noqa: BLE001
         check(False, f"the Sentences tab and the window for a stuck card: {traceback.format_exc()}")
+
+    try:                                 # Practice → Letters and First weeks; Library → Recommended
+        from scriptorium.speech.letters import ALPHABETS
+        letters = m.open_practice("letters")
+        letters.start_quiz(ALPHABETS[letters.lang].groups[0])
+        asked = letters.quiz.letter
+        letters.answer(asked.like)
+        pump(0.4)
+        _capture(m.top, os.path.join(out, "letters_quiz.png"), pump)
+        check(letters.quiz.right, f"the Letters tab asks how a letter is said ({asked.shown}: {asked.like})")
+        letters.choose_lang(letters.lang)
+        weeks = m.open_practice("first_weeks")
+        pump(0.3)
+        check(weeks.open == "letters", f"First weeks starts with the letters ({weeks.open})")
+        from scriptorium.texts import reading_sets
+        from scriptorium.texts.profiles import Profiles
+        known = []
+        for lang in LANGUAGES:
+            with contextlib.closing(Profiles(lang)) as its:
+                known.append(len(its.texts()))
+        check(all(known), f"the words of the catalog's texts are in the build ({' and '.join(map(str, known))} texts)")
+        check(all(reading_sets.sets_in(lang) for lang in LANGUAGES), "so are the reading sets")
+        m.show_page("library")
+        page = m.pages["library"]
+        page.show_tab("recommended")
+        for _ in range(40):
+            pump(0.3)
+            if page.recommended.note.cget("text"):
+                break
+        _capture(m.top, os.path.join(out, "recommended.png"), pump)
+        check(page.recommended.note.cget("text"), f"the Recommended tab says how it stands ({page.recommended.note.cget('text')})")
+        page.show_tab("texts")
+    except Exception:  # noqa: BLE001
+        check(False, f"the letters, the first weeks and the recommended texts: {traceback.format_exc()}")
 
     try:                                 # Library → Saved Quotes, with one made up for this
         from scriptorium.texts.quotes import excerpt

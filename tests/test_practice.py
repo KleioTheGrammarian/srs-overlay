@@ -96,7 +96,7 @@ class PracticeTest(unittest.TestCase):
         self.assertEqual((self.mgr.showing("production"), self.mgr.showing("typing")), (True, False))
         self.mgr.page = "cards"
         self.assertFalse(self.mgr.showing("production"))
-        self.assertEqual(self.store.setting("practice_tab"), "sentences", "only a tab you click is remembered")
+        self.assertEqual(self.store.setting("practice_tab"), "", "only a tab you click is remembered")
 
     def test_what_it_passes_on(self):
         app = NS(manager=self.mgr)
@@ -113,7 +113,7 @@ class PracticeTest(unittest.TestCase):
         self.assertEqual(self.did, [("languages", "writing"), ("let go", "la"), ("closed", "writing")])
 
     def test_the_real_tabs(self):
-        self.assertEqual(list(practice_page.TABS), ["sentences", "typing", "production"])
+        self.assertEqual(list(practice_page.TABS), ["first_weeks", "sentences", "letters", "typing", "production"])
         for name, page in practice_page.TABS.values():
             self.assertTrue(name and callable(page.refresh) and callable(page.languages_changed))
 

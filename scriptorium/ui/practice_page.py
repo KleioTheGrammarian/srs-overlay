@@ -1,6 +1,6 @@
-"""The Practice page of the manager: everything there is to practise with, a tab for each: sentences to
-read from your texts (sentences_page.py), a typing test (mnemotype_page.py) and sentences of your own
-(production_page.py).
+"""The Practice page of the manager: everything there is to practise with, a tab for each: the first steps
+in a language (first_weeks.py), sentences to read from your texts (sentences_page.py), the letters
+(letters_page.py), a typing test (mnemotype_page.py) and sentences of your own (production_page.py).
 
 A tab is a class made with (the manager, the frame it goes in), like the manager's own pages: it has a `frame`
 and a `refresh()`, called when it's shown, and may have `languages_changed()` and `close()`. To add one, write its
@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import tkinter as tk
 
+from scriptorium.core.first_weeks import FirstWeeks
+from scriptorium.ui.first_weeks import TITLE as FIRST_WEEKS, FirstWeeksPage
+from scriptorium.ui.letters_page import TITLE as LETTERS, LettersPage
 from scriptorium.ui.mnemotype_page import MnemoTypePage
 from scriptorium.ui.production_page import TITLE, ProductionPage
 from scriptorium.ui.sentences_page import TITLE as SENTENCES, SentencesPage
@@ -17,14 +20,17 @@ from scriptorium.ui.theme import BG, F_LABEL, F_TITLE, TEXT, Chip
 
 # {its key: (its name, its class)}, in the order they're shown
 TABS = {
+    "first_weeks": (FIRST_WEEKS, FirstWeeksPage),       # (this one can be hidden)
     "sentences": (SENTENCES, SentencesPage),
+    "letters": (LETTERS, LettersPage),
     "typing": ("MnemoType", MnemoTypePage),
     "production": (TITLE, ProductionPage),
 }
 
 
 class PracticePage:
-    """The Practice page: `tab` is the key of the tab chosen, and `built` has the tabs made so far, by theirs."""
+    """The Practice page: `tab` is the key of the tab chosen, `there` has those of the tabs that are shown, and `built`
+    the tabs made so far, by theirs."""
 
     def __init__(self, mgr, parent, tabs=None):
         self.mgr, self.app = mgr, mgr.app
@@ -40,10 +46,27 @@ class PracticePage:
         self.chips = {}
         for key, (name, _) in self.tabs.items():
             c = self.chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
-                                       padx=int(12 * s), pady=int(5 * s))
-            c.pack(side="left", padx=(0, 4), pady=(4, 0))
-        self.tab = ""
+                                       padx=int(10 * s), pady=int(5 * s))
+        self.tab, self.there = "", []
+        self._show_chips()
         self.choose(self.app.store.setting("practice_tab"))
+
+    def _show_chips(self):
+        """Show the tabs there are now: First weeks goes, and comes back, as you like."""
+        there = [k for k in self.tabs if k != "first_weeks" or FirstWeeks(self.app.store).shown(self.app.vocab)]
+        if there != self.there:
+            self.there = there
+            for k, chip in self.chips.items():
+                chip.pack_forget()
+            for k in there:
+                self.chips[k].pack(side="left", padx=(0, 4), pady=(4, 0))
+
+    def tabs_changed(self):
+        """First weeks has been hidden, or brought back."""
+        self._show_chips()
+        self.choose(self.tab)
+        if self.mgr.page == "practice":
+            self.refresh()
 
     def page(self, key: str):
         """A tab's own page, made now if it hasn't been."""
@@ -53,7 +76,7 @@ class PracticePage:
 
     def choose(self, key: str):
         """Make this the tab that shows when the page does. (One there isn't, as from another version: the first.)"""
-        self.tab = key if key in self.tabs else next(iter(self.tabs))
+        self.tab = key if key in self.there else self.there[0]
         for k, chip in self.chips.items():
             chip.set(k == self.tab)
 

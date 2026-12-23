@@ -234,7 +234,8 @@ class SettingsTest(ChoiceTest):
     def page(self, **more):
         the_app = NS(store=self.store(), root=self.root, dir=self.dir.name, scale=1.0, sizes=[100, 110, 125], size=100,
                      newer=None, update_said="", hotkey=lambda hk: "Ctrl+Alt+N", shell=NS(has_icon=True),
-                     changed=lambda: None, model_ok={"grc": True, "la": True}, import_job=None, setup=None, bindings={}, hotkeys_failed=[],
+                     changed=lambda: None, model_ok={"grc": True, "la": True}, import_job=None, setup=None, bindings={},
+                     hotkeys_failed=[], vocab=NS(levels={}, refresh=lambda: None),
                      restart=lambda: self.did.append("restart"))
         vars(the_app).update(more)
         for name, value in (("starts_at_sign_in", lambda: False), ("another_copy", lambda: self.another)):

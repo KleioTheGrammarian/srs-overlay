@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
@@ -33,7 +34,28 @@ AS = {"Oxonii": "Oxford", "Lipsiae": "Leipzig", "Oxford, UK": "Oxford", "Paris, 
       "Carolus Müllerus Karl Müller": "Karl Müller", "Louise Claude Purser": "Louis Claude Purser",
       "Maximilianus Bonnet": "Maximilian Bonnet", "Syndenham Society": "Sydenham Society", "FRAGMENTA": "Fragmenta",
       "C. Iuli Commentarii Rerum in Gallia Gestarum VII A. Hirti Commentarius VII":
-          "C. Iuli Caesaris Commentarii Rerum in Gallia Gestarum VII, A. Hirti Commentarius VIII"}
+          "C. Iuli Caesaris Commentarii Rerum in Gallia Gestarum VII, A. Hirti Commentarius VIII",
+      "London, UK": "London", "Cambridge, UK": "Cambridge", "Jurievi": "Jurjev", "Tevbneri": "Teubner",
+      "Typis et Impensis G. Reimeri": "Reimer", "Reimeri": "Reimer", "J.P. Migne": "J. P. Migne", "Petri Hanstein": "P. Hanstein",
+      "Oxford at the Clarendon Press": "Clarendon Press", "Berolini": "Berlin", "Bonnae": "Bonn", "Lepizig": "Leipzig", "Cantabrigiæ": "Cambridge",
+      "E Typographeo Clarendoniano": "Oxford", "Cambridge, Massachusetts": "Cambridge, MA",
+      "In Aedibus B.G. Teubneri": "Teubner", "B.G. Teubneri": "Teubner", "G. Reimer": "Reimer",
+      "Typ. et impensis G. Reimeri": "Reimer", "Typis Academicis, G. Reimer": "Reimer", "A.F. Didot": "A. F. Didot",
+      "William Heinemann Ltd": "William Heinemann Ltd.", "Les Belles Lettres": "Belles Lettres",
+      'Société d\'Édition "Les Belles Lettres"': "Belles Lettres",
+      **dict.fromkeys(("J. C. Hinrichs'Sche Buchhandlung", "J.C.Hinrichs'sche Buchhandlung", "J.C. Hinrich'sche Buchhandlung",
+                       "J.C.Hinrichs'Sche Buchhandlung", "J. C. Hinrichs'sche Bechhandlung", "J. C. Hinrich'sche Buchhandlung"),
+                      "J. C. Hinrichs'sche Buchhandlung"),
+      ">Erich Klostermann": "Erich Klostermann", "Adolfus Busse Adolf Busse": "Adolf Busse", "Adolfus Busse": "Adolf Busse",
+      "Karl Müller Karl Müller": "Karl Müller", "Richardus Foerster Richard Foerster": "Richard Foerster",
+      "Richard Schneider Gustav Uhlig": "Richard Schneider; Gustav Uhlig", "Frederick Hultsch": "Friedrich Hultsch",
+      "I. L. Heiberg H. Menge": "Johan Ludvig Heiberg; Heinrich Menge", "Gustav Helybut": "Gustav Heylbut",
+      "Heinrich Schenkle": "Heinrich Schenkl", "Maximillian Wallies": "Maximilian Wallies", "George Helmreich": "Georg Helmreich",
+      "Maximilianus Wallies": "Maximilian Wallies", "Max Wellman": "Max Wellmann", "Henricus Menge": "Heinrich Menge",
+      "Charles Daremburg": "Charles Daremberg", "Ernst Maas": "Ernst Maass", "Augustus Lentz": "August Lentz",
+      "Hermannus Schrader": "Hermann Schrader", "Hermenegildus Pistelli": "Ermenegildo Pistelli",
+      "Nicolaus Festa": "Nicola Festa", "Guilelmus Kroll": "Wilhelm Kroll", "Werner Guilelmus Jaeger": "Werner Jaeger"}
+PLACES = {"Leipzig", "Cambridge"}
 # editors that no header names, by the book's title and volume
 EDITORS = {("Lives of Eminent Philosophers", ""): "R. D. Hicks", ("Claudian", "2"): "Maurice Platnauer",
            ("The Attic Nights of Aulus Gellius", ""): "John C. Rolfe", ("Ammianus Marcellinus", "1–3"): "John C. Rolfe",
@@ -42,7 +64,7 @@ EDITORS = {("Lives of Eminent Philosophers", ""): "R. D. Hicks", ("Claudian", "2
 
 
 def _said(el) -> str:
-    return " ".join("".join(el.itertext()).split()) if el is not None else ""
+    return unicodedata.normalize("NFC", " ".join("".join(el.itertext()).split())) if el is not None else ""
 
 
 def _put_right(text: str) -> str:
@@ -76,13 +98,15 @@ def read(xml: str) -> tuple[str, Printed] | None:
     links = [r for r in books[0].iter("ref") if (r.get("target") or "").startswith("http")]
     links.sort(key=lambda r: r.get("type") == "login_restricted")
     series = next((_said(s) for s in books[0].iter("series") if _said(s)), "")
+    where, who = (_put_right(_said(imprint.find(tag)).split(";")[0].strip(" :,")) for tag in ("pubPlace", "publisher"))
+    if who in PLACES and where not in PLACES:               # (the wrong way round)
+        where, who = who, where
+    if where == "Clarendon Press" or not where and "London" in _said(imprint.find("publisher")):
+        where = "Oxford" if where else "London"
     return name.group(1), Printed(
-        _put_right(_said(titles[0])), "–".join(dict.fromkeys(v.replace("-", "–") for v in volumes[:1] + volumes[-1:])),
+        _put_right(_said(titles[0]).lstrip(">")), "–".join(dict.fromkeys(v.replace("-", "–") for v in volumes[:1] + volumes[-1:])),
         tuple(dict.fromkeys(e for said in editors for e in _put_right(said).split("; ") if e)),
-        _put_right(_said(imprint.find("pubPlace")).split(";")[0].strip(" :,"))
-        or ("London" if "London" in _said(imprint.find("publisher")) else ""),
-        "Clarendon Press" if (publisher := _put_right(_said(imprint.find("publisher")).split(";")[0].strip(" :,")))
-        == "Oxford" else publisher,
+        where, "Clarendon Press" if who == "Oxford" else who,
         re.search(r"\d{4}(?:\s*[-–]\s*\d{2,4})?", _said(dates[0])).group().replace("-", "–") if dates else "",
         "Oxford Classical Texts" if _OCT.search(series) else series,
         re.sub(r"^https?(?=https?:)", "", links[0].get("target").strip()) if links else "")

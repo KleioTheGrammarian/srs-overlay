@@ -64,7 +64,8 @@ class FinishedDialog:
     def _about(self) -> str:
         parts = len(self.spans) > 1
         return (f"Click {'the text or a part of it' if parts else 'the text'} to mark it as finished, and again to take "
-                "the mark back. Single pages are marked in the reader, at the end of each.")
+                "the mark back. Single pages are marked in the reader, at the end of each. This doesn't add anything to "
+                "your reading log.")
 
     def show(self):
         """Say how much of each is finished."""

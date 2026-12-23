@@ -172,7 +172,12 @@ DEFAULT_SETTINGS = {
     "mnemotype_lang": "",           # grc or la ('' = the first language you study)
     "mnemotype_keyboard": "",       # the keyboard cheatsheet's layout (lang/greek_keyboards.py; '' = this system's)
     "mnemotype_places": "{}",       # where you stopped in each text: {urn: [seq, word]}
-    "practice_tab": "sentences",       # what the Practice page shows (ui/practice_page.TABS)
+    "practice_tab": "",             # what the Practice page shows (ui/practice_page.TABS; '' = its first tab)
+    "first_weeks": "",              # its First weeks tab: 1 = shown, 0 = hidden, '' = shown to new learners
+    "first_weeks_lang": "",         # its language ('' = the first you're new to),
+    "first_weeks_ticked": "",       # the steps there you've ticked yourself: JSON, {"grc": ["letters"]}
+    "sentences_read": "",           # sentences read, counted for it: JSON, {"grc": 4}, up to first_weeks.WANTED
+    "letters_lang": "",             # the Letters tab's language ('' = the first you study)
     "production_lang": "",          # the Production tab's language ('' = the first you study)
     "sentences_lang": "",           # the Sentences tab's
     "sentences_new": "1",           # how many words of a sentence there are new to you
@@ -181,7 +186,10 @@ DEFAULT_SETTINGS = {
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
     "stats_tab": "cards",           # and the Statistics page: cards, reading or week
-    "library_tab": "texts",         # what the Library page shows: texts, quotes, notes or cutouts
+    "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes or cutouts
+    "recommend_lang": "",           # its Recommended tab's language ('' = the first you study),
+    "recommend_have": "0",          # 1 = recommend only texts that are in the library, and
+    "recommend_hidden": "",         # those not to recommend any more, by their urns
     "note_color": "yellow",         # the colour a note is given (texts/notes.COLORS): the last one used
     "sheet_words": "new",           # a reading sheet: which words it lists (ui/reading_sheet.WHICH), 1 = names too,
     "sheet_names": "1",

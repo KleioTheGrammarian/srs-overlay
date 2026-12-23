@@ -31,6 +31,7 @@ class Progress:
         self.clock = Clock(time.time())
         self.touched = 0.0                  # when the mouse or a key was last used here
         self.unread = False                 # you said you haven't finished this page after all
+        self.line: int | None = None        # its line in the log, once it's been counted while you're still on it
         self.end: Flow | None = None        # the buttons at the end of the page
         self._job: str | None = None
         self.new_text()
@@ -99,22 +100,29 @@ class Progress:
             return
         self.tell(time.time())
         words, seconds = self.words(), self.clock.seconds
-        read = going_on and not self.unread and enough(words, seconds)
-        if self.log.on and (read or seconds >= WORTH):
-            self._write(words if read else 0)
+        read = going_on and not self.unread and self.line is None and enough(words, seconds)
+        if self.log.on and self.line is not None:
+            if seconds:
+                self.log.more(self.line, seconds)
+                self.app.reading_changed(r)
+        elif self.log.on and (read or seconds >= WORTH):
+            says = self._write(words if read else 0)
             if read:
                 self.mark(*self._page(), quiet=True)
-                r.status.config(text=f"{r.labels[r.page]} is finished: {words:,} words in {duration(seconds)}   ·   it's in "
-                                     "your reading log, on the Statistics page")
+                r.status.config(text=says)
         self.clock.start_again()
-        self.unread = False
+        self.unread, self.line = False, None
 
-    def _write(self, words: int):
-        r = self.reader
+    def _write(self, words: int) -> str:
+        """Put the time on the page in the log, with its words if you've read it; what to say about that."""
+        r, seconds = self.reader, self.clock.seconds
         title = ", ".join(x for x in (r.work.get("author"), r.work.get("title")) if x)
-        self.log.add(r.urn, title, r.labels[r.page], self.clock.seconds, words)
+        line = self.log.add(r.urn, title, r.labels[r.page], seconds, words)
+        self.line = line if words else None
         self.clock.start_again()
         self.app.reading_changed(r)
+        return (f"{r.labels[r.page]} is finished: {words:,} words in {duration(seconds)}   ·   it's in your reading log, on "
+                "the Statistics page")
 
     # ------------------------------------------------------------ what's finished
     def _page(self) -> tuple[int, int]:
@@ -132,17 +140,25 @@ class Progress:
         if self.finished.mark({**r.work, "urn": r.urn}, r.passages, first, last):
             self.changed(quiet)
 
-    def finish_page(self):
-        """The button at the end of the page. If you've been on it long enough, it's in the log as read too."""
+    def finish(self, span: tuple[int, int] | None = None):
+        """The buttons at the end of the page: you've finished it, or all of what ends with it (`span`). If you've been on
+        the page long enough, it's in the log as read too."""
         self.unread = False
         self.tell(time.time())
-        if self.log.on and enough(self.words(), self.clock.seconds):
-            self._write(self.words())
-        self.mark(*self._page())
+        says = "Marked as finished"
+        if self.log.on and self.line is None:
+            words = self.words()
+            says = (self._write(words) if enough(words, self.clock.seconds) else
+                    f"{says}   ·   not counted in your reading log: you weren't on this page long enough to have read it")
+        self.mark(*(span or self._page()))
+        self.reader.say(says)
 
     def unfinish_page(self):
-        """Take the page's mark back."""
+        """Take the page's mark back, and if it was counted just now, that too."""
         r, self.unread = self.reader, True
+        if self.line is not None:
+            self.clock.seconds += self.log.take_back(self.line)
+            self.line = None
         self.finished.unmark({**r.work, "urn": r.urn}, r.passages, *self._page())
         self.changed()
 
@@ -193,9 +209,9 @@ class Progress:
             tick = tk.Label(f, text="✓ Finished", bg=BG, fg=GOOD, **small)
             row = [tick, FlatButton(f, "Undo", self.unfinish_page, kind="ghost", **small)]
         else:
-            row = [FlatButton(f, "Mark this page finished", self.finish_page, **small)]
+            row = [FlatButton(f, "Mark this page finished", self.finish, **small)]
         if larger := self._larger():
-            row.append(FlatButton(f, f"Mark all of {larger[0]} finished", lambda: self.mark(*larger[1]), **small))
+            row.append(FlatButton(f, f"Mark all of {larger[0]} finished", lambda: self.finish(larger[1]), **small))
         sheet = FlatButton(f, "Reading sheet…", r.reading_sheet, kind="ghost", **small)
         about = ("Make a sheet of this page to print, with room to write between the lines and the words you don't know "
                  f"below   ·   {CTRL}+P")

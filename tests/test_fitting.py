@@ -297,7 +297,8 @@ class SettingsTest(TempTest):
                       cutouts=None, newer=None, update_said="",
                       changed=lambda: self.changes.append(1), hotkey=lambda hk: "Ctrl+Alt+N", shell=NS(has_icon=True),
                       model_ok=dict.fromkeys(LANGUAGES, False), import_job=None, setup=None, log_text=self.log.append,
-                      overlay=NS(new_schedule=lambda: self.changes.append("pop-up")))
+                      overlay=NS(new_schedule=lambda: self.changes.append("pop-up")),
+                      vocab=NS(levels={}, refresh=lambda: None))
         from scriptorium.app import App
         self.app.use_schedule = lambda own: App.use_schedule(self.app, own)
         for patch in (mock.patch.object(settings_page, "starts_at_sign_in", lambda: False),

@@ -82,9 +82,10 @@ class LineBoxTest(unittest.TestCase):
         self.type(b, "175b")
         self.assertGreater(r.page, 0)
         self.assertEqual(self.lit(r), ["175b δεῖ ταῦτα εἰς τὸ "])
+        at = r.text.tag_ranges("glow")[0]                   # (the light goes out by itself after a while)
         self.assertEqual(self.app.library.position(PLATO), r.page)          # your place, as when you turn pages
         self.root.update()
-        self.assertIsNotNone(r.text.dlineinfo(r.text.tag_ranges("glow")[0]))    # it has been scrolled to
+        self.assertIsNotNone(r.text.dlineinfo(at))    # it has been scrolled to
         self.assertEqual(b.box.get(), "175b")
 
     def test_a_section_that_goes_on_in_the_next_speech(self):

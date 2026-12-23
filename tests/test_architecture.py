@@ -29,7 +29,7 @@ MAY_IMPORT = {
     "importing": {"lang", "texts", "production", "toolrun"},
     "tools": {"lang", "core", "texts", "grammar", "importing"},     # (core: for fit_schedule, which reads your cards)
     "jobs": {"lang", "toolrun"},
-    "ui": {"lang", "core", "texts", "grammar", "manuscripts", "production", "importing", "jobs", "toolrun",
+    "ui": {"lang", "core", "texts", "grammar", "speech", "manuscripts", "production", "importing", "jobs", "toolrun",
            "credits", "startup", "version"},
 }
 STARTS_THE_APP = {"start", "app", "selftest"}                # they may import anything

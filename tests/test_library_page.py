@@ -24,7 +24,7 @@ from scriptorium.texts.finished import Finished
 from scriptorium.texts.library import Library
 from scriptorium.texts.notes import Notes
 from scriptorium.texts.quotes import Quotes
-from scriptorium.ui import library_categories, library_page, library_shelf
+from scriptorium.ui import library_categories, library_page, library_shelf, reader_dialogs
 from tests.test_concordance import make_library
 
 APOLOGY, REPUBLIC, ILIAD, GAUL = ("urn:cts:greekLit:tlg0059.tlg002", "urn:cts:greekLit:tlg0059.tlg030",
@@ -351,6 +351,32 @@ class LibraryPageTest(unittest.TestCase):
         self.assertIn("running", self.wide(690))
         self.list.your_order()
         self.assertNotIn("running", list(self.tree["displaycolumns"]))
+
+    def test_the_recommended_tab(self):
+        self.page.show_tab("recommended")
+        self.page.refresh()
+        end = time.time() + 20
+        while not (said := self.page.recommended.note.cget("text")) and time.time() < end:
+            self.root.update()
+        self.assertTrue(said)
+        self.root.update()
+        self.assertTrue(self.page.recommended.frame.winfo_ismapped())
+        self.assertFalse(self.tree.winfo_ismapped())
+        self.assertEqual(self.store.setting("library_tab"), "recommended")
+        self.page.show_tab("texts")
+        self.root.update()
+        self.assertTrue(self.tree.winfo_ismapped())
+
+    def test_a_pre_read_deck_for_a_text_that_isnt_selected(self):
+        """As the Recommended tab makes one: of the text and the book it names."""
+        self.tree.selection_set(APOLOGY)
+        self.settle()
+        self.assertEqual(self.page.selected, APOLOGY)
+        with mock.patch.object(reader_dialogs, "PreReadDialog") as made:
+            d = self.page.preread(ILIAD, "1")
+            self.assertEqual(made.call_args.args[2]("1").deck, "Pre-read::Iliad::1")
+        d.part.set.assert_called_once_with("1")
+        d.choose_part.assert_called_once_with("1")
 
     def test_an_empty_library_offers_the_starter_texts(self):
         for urn in TEXTS:

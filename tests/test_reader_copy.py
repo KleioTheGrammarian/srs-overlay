@@ -87,6 +87,7 @@ class CopyTest(unittest.TestCase):
                  "urn:cts:latinLit:phi0588.abo001": (3, [("4", "p", "ferretur, GaiumC. Flaminium")], []),
                  "urn:cts:latinLit:phi0588.abo002": (3, [("1", "p", "Themistocles, Neocli filius")], []),
                  "urn:cts:latinLit:phi0119.phi001": (PARSER, [("1", "l", "Si in me exerciturus es")], []),
+                 "urn:cts:greekLit:tlg4036.tlg023": (3, [("1", "p", "ὁ δὲ λόγος")], []),
                  "urn:cts:latinLit:good": (2, [(str(n), *line) for n in (1, 2, 2, 3)], [])}
         with self.lib.db as db:
             for urn, (parser, passages, sections) in texts.items():
@@ -97,7 +98,7 @@ class CopyTest(unittest.TestCase):
         self.lib.reload()
         self.assertEqual(self.lib.outdated(), {
             REPUBLIC: old_copies.LETTERS, "urn:cts:greekLit:play": old_copies.SPEECHES,
-            "urn:cts:latinLit:phi1348.abo022": old_copies.PASSAGES,
+            "urn:cts:latinLit:phi1348.abo022": old_copies.PASSAGES, "urn:cts:greekLit:tlg4036.tlg023": old_copies.TWICE,
             "urn:cts:latinLit:phi0474.phi013": old_copies.TWICE, "urn:cts:latinLit:phi0588.abo001": old_copies.TWICE,
             **{f"urn:cts:{name}": old_copies.NUMBERS for name in ("latinLit:sallust", "greekLit:john", "latinLit:satires")}})
         r = self.app.open_reader("urn:cts:greekLit:play")

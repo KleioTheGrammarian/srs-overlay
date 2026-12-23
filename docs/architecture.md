@@ -24,7 +24,7 @@ Inside `scriptorium/`:
 | `core/` | Cards: the scheduler, the card file, the words your cards teach, Anki files, the typing test; the theme | `lang`, `texts` |
 | `texts/` | The library: its tables, dictionaries, passages, citations, finding words, lining up a translation | `lang`, `core` |
 | `grammar/` | Smyth and Allen & Greenough, and their links with your texts | `lang`, `texts` |
-| `speech/` | How Greek sounded: spelling into sounds, and which vowels are long. Nothing in the app uses it yet | `lang`, `texts` |
+| `speech/` | How Greek sounded: spelling into sounds, and which vowels are long; and what the Letters tab says of each letter | `lang`, `texts` |
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
 | `importing/` | A text from download, or from what you pasted, to `library.db`; reading a translation's file | `lang`, `texts`, `production` |
@@ -69,8 +69,12 @@ texts, call `app.changed()`, which redraws what's showing.
 `ui/manager.py` is the main window. Each page is a class in a file of its own with a `frame`, and a
 `refresh()` that's called when it's shown. The bigger pages are in several files:
 
-- **Practice**: `practice_page.py`, with a tab for each kind of practice: `sentences_page.py`, `mnemotype_page.py` and
-  `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+- **Practice**: `practice_page.py`, with a tab for each kind of practice: `first_weeks.py`, `sentences_page.py`,
+  `letters_page.py`, `mnemotype_page.py` and `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+- **First weeks** and **Letters**: which step you're at is worked out by `core/first_weeks.py`, and the tables of the first
+  forms are in `lang/first_forms.py`. The letters, and how each is said, are in `speech/letters.py`.
+- **Recommended**: `library_recommended.py`. `texts/recommend.py` weighs the texts, in a thread: yours by their own words, and
+  the catalog's by the lists in `resources/profiles` (`texts/profiles.py`). `texts/reading_sets.py` has the ready-made sets.
 - **Sentences**: `sentences_page.py`, with `sentence_answers.py` (what yours is compared with). `texts/sentences.py` cuts
   the texts into sentences, keeps them in `sentences.db` with a thread of its own, and finds those you can read;
   `texts/my_translations.py` keeps yours. `texts/in_translation.py` finds the sentence in the published translation's
@@ -86,7 +90,7 @@ texts, call `app.changed()`, which redraws what's showing.
 - **Statistics**: `stats_page.py` (the page, and your cards), `stats_reading.py` and `stats_week.py`, made of the pieces in
   `stats_parts.py` and `charts.py`. A week is added up by `core/look_back.py`.
 - **Reading sheets**: `reading_sheet.py` (which words, and the window); `texts/reading_sheet.py` makes the page.
-- **Library**: `library_page.py`, with a tab for texts, one for saved quotes, one for notes and one for cutouts. The texts
+- **Library**: `library_page.py`, with a tab each for texts, what's recommended, saved quotes, notes and cutouts. The texts
   are in `library_list.py` (the list) and `library_details.py` (the panel on the right), the quotes in
   `library_quotes.py` (the list, the filters and the panel) and `quote_words.py` (the word of a quote that's
   clicked), the cutouts in `library_cutouts.py`. Those three lists are a `ShelfList` (`library_shelf.py`):
@@ -195,14 +199,17 @@ rest.
 | what a grammar term means | `lang/terms.py`, and the window, `ui/terms_window.py` |
 | where a sentence ends, or which ones are offered | `texts/sentences.py`: `RULES` and `cut()`, and `readable()` |
 | what rating a typed answer suggests | `core/typed.py` |
-| when a page counts as read | `core/reading.py: enough` and `Clock`; what's reading, `ui/reader_progress.py: Progress.tell` |
+| when a page counts as read | `core/reading.py: enough` and `Clock`; what's reading, `ui/reader_progress.py: Progress.tell`; the buttons, `Progress.finish` |
 | where a note lands when its text is read again | `texts/anchors.py: find`, and its tests, `tests/test_notes.py` |
 | what a printed reading sheet looks like | `texts/reading_sheet.py: STYLE` |
 | saved quotes in a file | `texts/quote_export.py`: a function for each format; the editions, `texts/editions.py` |
 | τις (someone) or τίς (who?) | `lang/tis.py` |
 | a level that's wrong | `lang/grade.py`; the catalog's, `importing/levels.py` |
 | how a line scans | `lang/meter.py`, `lang/latin_meter.py` |
-| how a Greek letter is pronounced | `speech/sounds.py` |
+| how a Greek letter is pronounced | `speech/sounds.py`; what the Letters tab says of it, `speech/letters.py` |
+| which texts are recommended, and in what order | `texts/recommend.py`: `choose` and `_merit` |
+| the reading sets | `resources/reading_sets.json` |
+| the steps of the first weeks | `core/first_weeks.py`, and the tab, `ui/first_weeks.py` |
 | whether an α, ι or υ is long | `speech/known_lengths.py`, the words and endings by heart |
 | which grammar section a word leads to | the tables in `grammar/rules.py` |
 | which passages a grammar cites | `texts/citations.py` |
@@ -215,6 +222,7 @@ rest.
 | what the windows say about a language | `ui/language_ui.py` |
 | colours and fonts | `ui/theme.py`; the words' colours, `core/vocab.py`. Both themes are checked by `tests/test_look.py` |
 | the theme, or the size of everything | `core/look.py`, `start.py` |
+| a page that scrolls | `ui/scroller.py: Scroller`, and lines of text that wrap in it, `wrapped` |
 | what a row says when there isn't room for it | `ui/theme.py: FitLabel`; small windows are checked by `tests/test_small_windows.py` |
 | a new kind of practice | `ui/practice_page.py: TABS` |
 | anything that's different on Windows, a Mac and Linux | `ui/platform/`, and docs/mac.md and docs/linux.md |

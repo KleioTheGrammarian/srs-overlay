@@ -17,6 +17,7 @@ from datetime import datetime
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 
+from scriptorium.core.first_weeks import FirstWeeks
 from scriptorium.core.vocab import KNOWN_FROM, level_colors
 from scriptorium.lang.languages import LANG_NAMES
 from scriptorium.texts import sentences
@@ -35,6 +36,7 @@ HOW_MANY = ("None", "One", "Two", "Three")          # words that are new to you
 KINDS = {"Prose and verse": "", "Prose": "prose", "Verse": "verse"}
 ANYWHERE = "All your texts"
 MOST_LINES = 7              # of a sentence shown at once: a longer one scrolls
+A_LOOK = 4                  # seconds: a sentence passed over sooner than this hasn't been read
 SHORT = 480                 # a lower page than this has no room under the sentence for what it can be compared with
 
 
@@ -254,6 +256,7 @@ class SentencesPage:
         self._results: queue.Queue = queue.Queue()
         self._job = None
         self._kept = ""                                     # your translation, as it was last saved
+        self._since = 0.0                                   # when the sentence was shown
         self.short = False                                  # the window has no room for much under the sentence
 
         f = self.frame = tk.Frame(parent, bg=BG, padx=int(6 * s), pady=int(8 * s))
@@ -536,6 +539,7 @@ class SentencesPage:
     def _show(self, quote: Quote | None):
         """Show a sentence, with what you've made of it if you have."""
         self.answers.clear()
+        self._since = time.monotonic()
         self.sentence.show(quote)
         self.lay_out()
         mine = self.app.my_translations.of(quote.urn, quote.text, quote.cite) if quote else None
@@ -573,6 +577,8 @@ class SentencesPage:
         self.keep()
         if self.sentence.quote is not None:
             self.past.append(self.sentence.quote)
+            if time.monotonic() - self._since >= A_LOOK:
+                FirstWeeks(self.app.store).count_sentence(self.lang)
         if not self.queue:
             self._line_up()
         self._show_next()

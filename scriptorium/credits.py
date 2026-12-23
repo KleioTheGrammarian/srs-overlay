@@ -63,6 +63,10 @@ CREDITS = [
         ("Printed editions", "The headers of the Perseus Digital Library's and the First Thousand Years of Greek's files",
          "CC BY-SA 4.0", "",
          "Which printed book a text was made from, for saved quotes exported to a paper (editions\\printed.tsv)."),
+        ("The words of the catalog's texts", "Counted in the texts of the Perseus Digital Library and the First Thousand Years of "
+         "Greek, with OdyCy, LatinCy and Morpheus to find the headwords", "CC BY-SA 4.0", "",
+         "How much of a text you'd know before you download it, on the Library's Recommended tab (profiles\\greek.db and "
+         "latin.db)."),
         ("Greek keyboard cheatsheet", "The Scriptorium authors, from Windows' own Greek Polytonic keyboard, the "
          "GreekKeys Unicode User's Guide (Society for Classical Studies), Unicode CLDR's keyboard data and "
          "xkeyboard-config's gr(polytonic) with X11's Compose tables", "Part of Scriptorium (GPL); CLDR's data: "
