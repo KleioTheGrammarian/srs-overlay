@@ -12,6 +12,8 @@ from scriptorium.core import pack
 from scriptorium.core.pack import ENDING, BadPack, Brought, Chosen, Pack
 from scriptorium.core.store import deck_order
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
+from scriptorium.notebook import graph, packing
+from scriptorium.notebook.files import Notebook, inside, is_graph, parent, title
 from scriptorium.texts import own
 from scriptorium.texts.reading_sets import MySets
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window, within_screen
@@ -21,13 +23,19 @@ from scriptorium.ui.tick_tree import Row, TickTree
 
 TITLE = "Class pack"
 FILES = [("Class packs", f"*{ENDING}"), ("All files", "*.*")]
-SECTIONS = {"deck": "Decks", "text": "Texts", "note": "Your highlights and their notes", "set": "Your reading sets"}
+SECTIONS = {"deck": "Decks", "paper": "Your notes and graphs", "text": "Texts", "note": "Your highlights and their notes",
+            "set": "Your reading sets"}
 LISTED = 8                      # how many of a kind the window names, before "and 12 more"
 
 
 def things(n: int, one: str, more: str = "") -> str:
     """"1 card", "1,200 cards"."""
     return f"{n:,} {one if n == 1 else more or one + 's'}"
+
+
+def notebook(app) -> Notebook:
+    """Your notes and graphs."""
+    return Notebook(os.path.join(app.dir, "notes"))
 
 
 def name_of(work: dict) -> str:
@@ -39,7 +47,8 @@ class MakePack:
     """Choose what goes in, and save it. What you chose is remembered for the next time."""
 
     def __init__(self, app, parent):
-        self.app = app
+        self.app, self.book = app, notebook(app)
+        self._on_it: dict[str, list[str]] = {}          # {a note or graph: the notes that are on it}
         s = self.s = app.scale
         try:
             last = json.loads(app.store.setting("pack_last") or "{}")
@@ -53,8 +62,8 @@ class MakePack:
         tk.Label(top, text="Make a class pack", bg=BG, fg=TEXT, font=ui_semibold(15), anchor="w"
                  ).grid(row=0, column=0, columnspan=2, sticky="ew")
         wrapped(top, "One file to hand to your students, who open it in Scriptorium. Your answers, when your cards come back, "
-                "your hints and what you've read are never in it.", fg=TEXT_DIM, font=F_UI
-                ).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(2 * s), int(12 * s)))
+                "your hints and what you've read are never in it. A note or a graph goes in as you wrote it.",
+                fg=TEXT_DIM, font=F_UI).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(2 * s), int(12 * s)))
         self.fields = {}
         for i, (key, label) in enumerate((("name", "Name"), ("by", "Made by")), 2):
             tk.Label(top, text=label, bg=BG, fg=TEXT, font=F_UI).grid(row=i, column=0, sticky="w", padx=(0, int(14 * s)))
@@ -96,6 +105,12 @@ class MakePack:
             up, _, name = node.rpartition("::")
             n = sum(c for deck, c in counts.items() if deck == node or deck.startswith(node + "::"))
             out.append(Row(f"deck:{node}", f"deck:{up}", name, f"{n:,}", node in counts))
+        its = self.book.walk()
+        if any(not e.folder for e in its):
+            out.append(Row("paper:", "", SECTIONS["paper"], real=False))
+            full = {e.path for e in its if not e.folder}
+            out += [Row(f"paper:{e.path}", f"paper:{parent(e.path)}", e.name, "graph" if e.graph else "", not e.folder)
+                    for e in its if not e.folder or any(inside(p, e.path) for p in full)]
         works = sorted(self.app.library.works(), key=lambda w: name_of(w).casefold())
         here = {w["urn"]: name_of(w) for w in works}
         if works:
@@ -128,10 +143,26 @@ class MakePack:
         texts = {*its.texts, *its.notes, *(u for i in its.sets for u in self.sets[i].urns())}
         mine = sum(own.is_own(u) for u in texts)
         parts = ((sum(self.cards[d] for d in its.decks), "card"), (len(texts) - mine, "text to download", "texts to download"),
-                 (mine, "text of your own", "texts of your own"), (sum(self.noted[u] for u in its.notes), "note"),
-                 (len(its.sets), "reading set"))
+                 (mine, "text of your own", "texts of your own"), (len(self.ticked("paper")), "note or graph", "notes and graphs"),
+                 (sum(self.noted[u] for u in its.notes), "highlight"), (len(its.sets), "reading set"))
         said = [things(*p) for p in parts if p[0]]
-        self.said.config(text=f"In the pack: {', '.join(said)}." if said else "Tick what goes in.")
+        without = self.without()
+        self.said.config(text=(f"In the pack: {', '.join(said)}." if said else "Tick what goes in.") + (
+            f" Your graphs show {things(len(without), 'note')} that {'is' if len(without) == 1 else 'are'}n't ticked: "
+            f"{', '.join(title(p) for p in without[:3])}{' and others' if len(without) > 3 else ''}." if without else ""))
+
+    def without(self) -> list[str]:
+        """The notes that are on a graph that's ticked, and aren't ticked themselves: your students would miss them."""
+        ticked, out = set(self.ticked("paper")), {}
+        for path in ticked:
+            if path not in self._on_it:
+                try:
+                    its = graph.links(self.book.read(path).text) if is_graph(path) else []
+                except OSError:
+                    its = []
+                self._on_it[path] = [target for target, kind in its if kind == 2 and f"paper:{target}" in self.tree.real]
+            out |= dict.fromkeys(p for p in self._on_it[path] if p not in ticked)
+        return sorted(out)
 
     def save(self):
         """Ask where, and write the file."""
@@ -152,7 +183,9 @@ class MakePack:
         self.top.config(cursor="watch")
         self.top.update_idletasks()
         try:
-            pack.save(pack.gather(self.app.store, self.app.library, its), path)
+            made = pack.gather(self.app.store, self.app.library, its)
+            left = packing.gather(self.book, self.ticked("paper"), made)
+            pack.save(made, path)
         except OSError as e:
             messagebox.showerror(TITLE, f"It couldn't be saved there: {e.strerror or e}", parent=self.top)
             return
@@ -160,8 +193,11 @@ class MakePack:
             self.top.config(cursor="")
         size = os.path.getsize(path) / 1024
         size = f"{size / 1024:,.1f} MB" if size > 900 else f"{size:,.0f} KB"
-        messagebox.showinfo(TITLE, f"Saved {os.path.basename(path)} ({size}).\n\nYour students open it with Settings, Class "
-                            "packs, or with + Import above the decks.", parent=self.top)
+        more = f" and {len(left) - 5} more" if len(left) > 5 else ""
+        without = ("" if not left else "\n\nThis couldn't go in, as it's too large, or no PNG or JPG picture: "
+                   + ", ".join(x.rpartition("/")[2] for x in left[:5]) + more + ".")
+        messagebox.showinfo(TITLE, f"Saved {os.path.basename(path)} ({size}).{without}\n\nYour students open it with Settings, "
+                            "Class packs, or with + Import above the decks.", parent=self.top)
         self.top.destroy()
 
     def _remember(self):
@@ -196,6 +232,7 @@ class OpenPack:
         self.app, self.pack, self.get_texts = app, its, get_texts
         s = self.s = app.scale
         found = pack.look(its, app.store, app.library)
+        found.papers, found.papers_had = packing.look(its, notebook(app), app.store)
         top = self.top = tk.Toplevel(parent, bg=BG, padx=int(22 * s), pady=int(18 * s))
         top.title(TITLE)
         top.transient(parent)
@@ -216,7 +253,8 @@ class OpenPack:
         self.said.grid(row=3, column=0, sticky="ew", pady=(int(12 * s), int(14 * s)))
         self.bar = tk.Frame(top, bg=BG)
         self.bar.grid(row=4, column=0, sticky="ew")
-        nothing = found == Brought(cards_had=found.cards_had, notes_had=found.notes_had, to_get=found.to_get)
+        nothing = found == Brought(cards_had=found.cards_had, notes_had=found.notes_had, to_get=found.to_get,
+                                   papers_had=found.papers_had)
         if nothing and not found.to_get:
             self.said.config(text="You have everything in it already.")
             self._buttons(("Close", top.destroy, "primary"))
@@ -251,6 +289,11 @@ class OpenPack:
             decks = its.decks()
             out.append((f"{things(len(its.cards), 'card')}{had(found.cards) if found.cards_had else ''}",
                         some([f"{d.replace('::', ' › ')}: {decks[d]:,}" for d in sorted(decks, key=deck_order)])))
+        if its.papers:
+            n = sum(p.path.lower().endswith(".canvas") for p in its.papers)
+            both = " and ".join(things(*x) for x in ((len(its.papers) - n, "note"), (n, "graph")) if x[0])
+            out.append((f"{both}, for the folder “{packing.folder_of(its)}” on the Notes page"
+                        f"{had(found.papers) if found.papers_had else ''}", some([title(p.path) for p in its.papers])))
         names, mine = pack.names_of(its), {t.urn for t in its.own}
         def there(new: int, n: int) -> str:
             return "" if new else " (you have it)" if n == 1 else " (you have them all)"
@@ -265,7 +308,7 @@ class OpenPack:
             count: dict[str, int] = {}
             for n in its.notes:
                 count[n["urn"]] = count.get(n["urn"], 0) + 1
-            out.append((f"{things(len(its.notes), 'note or highlight', 'notes and highlights')}"
+            out.append((f"{things(len(its.notes), 'highlight')} in texts"
                         f"{had(found.notes) if found.notes_had else ''}",
                         some(sorted(f"{names.get(u, u)}: {n:,}" for u, n in count.items()))))
         if its.sets:
@@ -287,20 +330,32 @@ class OpenPack:
     def add(self):
         """Add it, and say what came of it."""
         app = self.app
+        try:
+            papers = packing.bring_in(self.pack, notebook(app), app.store)
+        except OSError as e:
+            messagebox.showerror(TITLE, f"Its notes couldn't be written: {e.strerror or e}. Nothing else was added.",
+                                 parent=self.top)
+            return
         got = pack.bring_in(self.pack, app.store, app.library)
+        page = app.manager.pages.get("notes") if getattr(app, "manager", None) is not None else None
+        if papers and page is not None:
+            page.came([])
         app.cutouts.read_again()
         app.changed()
         app.notes_changed()
         app.cutouts_changed()
         app.reading_changed()
-        said = [things(n, *what) for n, *what in ((got.cards, "card"), (got.notes, "note"), (got.own, "text"),
+        said = [things(n, *what) for n, *what in ((got.cards, "card"), (len(papers), "note or graph", "notes and graphs"),
+                                                  (got.notes, "highlight"), (got.own, "text"),
                                                   (got.sets, "reading set")) if n]
         text = f"Added {', '.join(said)}." if said else "You had all of it already."
+        if papers:
+            text += f" The notes are in the folder “{packing.folder_of(self.pack)}” on the Notes page."
         if got.sets:
             text += " Reading sets are in the Library, under Recommended."
         if got.to_get:
             n = len(got.to_get)
-            text += (f" {things(n, 'text')} {'has' if n == 1 else 'have'} to be imported now, and then the notes in "
+            text += (f" {things(n, 'text')} {'has' if n == 1 else 'have'} to be imported now, and then the highlights in "
                      f"{'it' if n == 1 else 'them'} find their places.")
             self._buttons(("Later", self.top.destroy, "ghost"),
                           ("Import it…" if n == 1 else "Import them…", self._get, "primary"))

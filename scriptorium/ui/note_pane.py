@@ -81,8 +81,9 @@ class NotePane:
         btns = tk.Frame(empty, bg=SURFACE)
         btns.pack(anchor="w")
         FlatButton(btns, "New note", lambda: notes.new_note(), kind="primary").pack(side="left")
-        self.example_btn = FlatButton(btns, "Show me an example", notes.make_example)
-        self.example_btn.pack(side="left", padx=int(8 * s))
+        FlatButton(btns, "From a template…", notes.from_template).pack(side="left", padx=int(8 * s))
+        self.example_btn = FlatButton(btns, "Show me an example", notes.make_example, kind="ghost")
+        self.example_btn.pack(side="left")
 
     # ------------------------------------------------------------ opening
     def refresh(self):

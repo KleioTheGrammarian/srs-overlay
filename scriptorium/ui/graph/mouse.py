@@ -11,7 +11,7 @@ from scriptorium.notebook.arrange import (OUT, Box, around, curve, fine, nearest
 from scriptorium.notebook.graph import APP, FRAME, HEADING, TEXT, Edge, new_id
 from scriptorium.ui.clicks import WITHIN, TwoClicks
 from scriptorium.ui.graph.board import DOT, DOT_OUT, word_side
-from scriptorium.ui.graph.painter import BOARD
+from scriptorium.ui.graph.colors import BOARD
 from scriptorium.ui.graph.pen import ERASER, PEN
 from scriptorium.ui.graph.writer import LARGE, NEAR
 from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held

@@ -1,4 +1,5 @@
-"""Keeping in step with another computer while the app is running (Settings → Two computers; core/sync.py does the work).
+"""Keeping in step with another computer while the app is running (Settings → Two computers; core/sync.py does the work, and
+notebook/in_step.py that for your notes and graphs, which are files and come after the cards).
 
 Every half a minute the app asks whether there's anything to do (tick). What another computer wrote is taken in at once,
 and what you've done here goes to the folder every few minutes. Working it out and writing in the folder happen in the
@@ -7,6 +8,7 @@ there's a last round (last), which is given a few seconds."""
 from __future__ import annotations
 
 import gc
+import os
 import sqlite3
 import sys
 import threading
@@ -16,6 +18,8 @@ from collections.abc import Callable
 from scriptorium.core import look, sync
 from scriptorium.core.carry import carry_over
 from scriptorium.lang.languages import lang_of_urn
+from scriptorium.notebook.files import Notebook
+from scriptorium.notebook.in_step import Done, NotesInStep
 from scriptorium.texts.own import OwnTexts, is_own
 
 EVERY = 5 * 60                  # what you do here goes to the folder at most this often
@@ -31,6 +35,10 @@ class Keeper:
     def __init__(self, app):
         self.app = app
         self.step = sync.InStep(app.store, app.library, app.backups_dir)
+        self.papers = NotesInStep(Notebook(os.path.join(app.dir, "notes")))     # your notes and graphs
+        self.papers_done = Done()                   # what came of their last round,
+        self.twice: list[tuple[str, str, str]] = []     # and what was changed on two computers since the app was opened
+        self._papers_due = 0.0
         self.doing = False                          # a round is under way,
         self.busy = False                           # and it's one you've asked for
         self.said = ""
@@ -98,6 +106,7 @@ class Keeper:
             try:
                 found = self.step.prepare(begun)
                 found.files.close()
+                found.papers = self.papers.count(begun.folder, begun.me)
             except Exception as e:  # noqa: BLE001  (the window says so, and it's in the log)
                 wrong = e
             self._tell(lambda: self._looked(found, wrong, then))
@@ -112,6 +121,8 @@ class Keeper:
         """Begin a round. own: also if no other computer has written anything."""
         begun = self._first()
         self.doing = True
+        if self.busy:                               # (you've asked for it: the notes too)
+            self._papers_due = 0.0
         self.show()
 
         def work():
@@ -177,9 +188,40 @@ class Keeper:
         done.files.close()
         self._tell(lambda: self._over() if wrong is None else self._went_wrong(wrong))
 
-    def _over(self, said: str = ""):
+    def _over(self, said: str = "", papers: bool = True):
+        """The cards are done: the notes are next, unless they have been."""
+        if papers and not self.away and self.step.on and not self.app.quitting:
+            folder, me = self.step.folder, self.step.me
+            self._run(lambda: self._papers(folder, me, said))
+            return
         self.doing, self.busy, self.said = False, False, said
         self.show()
+
+    # ------------------------------------------------------------ your notes and graphs
+    def _papers(self, folder: str, me: tuple[str, str], said: str):
+        """Their round, in the thread: every few minutes, or when another computer has written. (Files are all it changes, one
+        at a time and only if they're as they were, so it needn't wait for anything.)"""
+        done = wrong = None
+        try:
+            if time.time() >= self._papers_due or self.papers.changed_there(folder, me[0]):
+                done = self.papers.round(folder, me)
+        except Exception as e:  # noqa: BLE001  (Settings says so, and it's in the log)
+            wrong = e
+        self._tell(lambda: self._papers_over(done, wrong, said))
+
+    def _papers_over(self, done: Done | None, wrong: Exception | None, said: str):
+        if wrong is not None:
+            self._papers_due = time.time() + AGAIN
+            self.app._log_exception(type(wrong), wrong, wrong.__traceback__)
+            said = said or ("folder" if isinstance(wrong, OSError) else "failed")
+        elif done is not None:
+            self._papers_due = time.time() + EVERY
+            self.papers_done = done
+            self.twice += done.twice
+            page = self.app.manager.pages.get("notes") if self.app.manager is not None else None
+            if done.changed and page is not None:
+                page.came(done.twice)
+        self._over(said, papers=False)
 
     def _went_wrong(self, wrong: Exception):
         if isinstance(wrong, sync.NoFolder):        # (it's gone before anything was ever put in it)
@@ -245,18 +287,30 @@ class Keeper:
         if self._thread is not None:
             self._thread.join(AT_THE_END)           # (its event isn't heard any more: what it did is done again)
         step, app = self.step, self.app
-        if not step.on or self.said == "older" or app.import_job or app.setup or not (step.changed_here or step.to_send):
-            return
-        if self._thread is not None and self._thread.is_alive():
+        if not step.on or self._thread is not None and self._thread.is_alive():
             return
         gc.collect()                                # (nothing of a window may be freed in a thread while this one waits)
         gc.disable()
         try:
-            begun, came = self._first(), []
-            self._run(lambda: came.append(step.prepare(begun)))
-            self._thread.join(AT_THE_END)
-            if came and self._commit(came[0]):
-                self._run(lambda: self._send(came[0]))
+            if self.said != "older" and not (app.import_job or app.setup) and (step.changed_here or step.to_send):
+                begun, came = self._first(), []
+                self._run(lambda: came.append(step.prepare(begun)))
                 self._thread.join(AT_THE_END)
+                if came and self._commit(came[0]):
+                    self._run(lambda: self._send(came[0]))
+                    self._thread.join(AT_THE_END)
+            if not self._thread or not self._thread.is_alive():
+                folder, me, wrong = step.folder, step.me, []
+
+                def work():
+                    try:
+                        if sync.there(folder):
+                            self.papers.round(folder, me)
+                    except Exception as e:  # noqa: BLE001
+                        wrong.append(e)
+                self._run(work)
+                self._thread.join(AT_THE_END)
+                if wrong:
+                    raise wrong[0]
         except Exception:  # noqa: BLE001  (it mustn't keep the app from closing)
             app._log_exception(*sys.exc_info())

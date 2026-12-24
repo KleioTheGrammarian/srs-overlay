@@ -17,6 +17,8 @@ from scriptorium.notebook.markdown import CODE, MARKED, STRUCK
 from scriptorium.notebook.nodes import Chart
 from scriptorium.notebook.nodes.base import REST
 from scriptorium.ui.bookview import HIT_BG
+from scriptorium.ui.graph import miniature
+from scriptorium.ui.graph.colors import BOARD, CARD, color_of
 from scriptorium.ui.graph.contents import PADDING
 from scriptorium.ui.note_fonts import font
 from scriptorium.ui.note_view import CALLOUTS, CODE_FG
@@ -27,12 +29,6 @@ from scriptorium.ui.theme import (ACCENT_HI, GOLD, LINE, MUTED, SURFACE_HI, TEXT
 if TYPE_CHECKING:
     from scriptorium.ui.graph.board import Board
 
-# the six colours of the format, as Obsidian has them: red, orange, yellow, green, cyan, purple
-COLORS = {"1": pick("#E5605E", "#C0322F"), "2": pick("#E9973F", "#B35F00"), "3": pick("#E0C64A", "#8A6D00"),
-          "4": pick("#5FB46B", "#2E7D3A"), "5": pick("#4FB8BE", "#127A80"), "6": pick("#A585F0", "#6D45CF")}
-COLOR_NAMES = {"1": "Red", "2": "Orange", "3": "Yellow", "4": "Green", "5": "Blue-green", "6": "Purple"}
-BOARD = pick("#17181C", "#FFFFFF")                      # what the canvas is
-CARD = pick("#23242B", "#F7F5F0")                       # and a note on it
 GRID = mix(BOARD, LINE, .45)
 SHADE = pick("#2C2D36", "#EBE8DF")
 LOOKS = {"": TEXT, "dim": TEXT_DIM, "muted": MUTED, "link": ACCENT_HI, "nowhere": MUTED, "tag": GOLD, "program": CODE_FG}
@@ -47,15 +43,6 @@ MARKS = re.compile(r"\\(?=[^\w\s])|[*_`#>=~|]+|\[\[|\]\]|(?<=[-*] )\[.\]|^\s*[-*
 FAR = 20_000                                            # pixels past the canvas's sides where a box is cut off
 ROW_HIGH = 21                                           # units: a bar of a chart that has one to a line
 TITLE = 16                                              # units: a frame's title
-
-
-def color_of(color: str, usual: str) -> str:
-    """The colour that a node's or an edge's says, or the usual one."""
-    if color in COLORS:
-        return COLORS[color]
-    if len(color) == 7 and color[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in color[1:]):
-        return color
-    return usual
 
 
 class Painter:
@@ -118,6 +105,8 @@ class Painter:
             self._pad(n, box, u, tag, chosen)
         elif n.picture:
             self._picture(n, box, tag, chosen)
+        elif n.nested:
+            self._nested(n, box, u, tag, chosen)
         else:
             self._card(n, box, u, tag, chosen)
 
@@ -242,6 +231,37 @@ class Painter:
             self.c.create_text((box[0] + box[2]) / 2, box[3] - .75 * high, text="▾ more", fill=MUTED, tags=(tag, "node",
                                                                                                             "more", "drawn"),
                                font=_pixels(ui_font(9), high * .8))
+
+    def _nested(self, n: Node, box: Box, u: float, tag: str, chosen: bool):
+        """Another graph: its name, and a small picture of it."""
+        its, contents = color_of(n.color, ""), self.board.contents
+        if box[2] - box[0] < 22 and not chosen:
+            self.c.create_rectangle(*box, fill=mix(CARD, its or LINE, .6), outline="", tags=(tag, "node", "drawn"))
+            return
+        there = contents.there(n)
+        self.c.create_rectangle(*self._cut(box), fill=BOARD, width=2 if chosen else 1, tags=(tag, "node", "drawn"),
+                                outline=ACCENT_HI if chosen else mix(CARD, its, .7) if its else LINE,
+                                **{} if there else {"dash": (5, 4)})
+        px = min(LARGEST, SIZES[0] * UNIT * u)
+        head = HEAD * u if px >= EVERY_LINE else 0
+        if head:
+            its_font = font(self.family, 0, "b", False, u)
+            left = box[0] + PADDING * u
+            self.c.create_text(left, box[1] + head / 2, font=its_font,
+                               text=self.shortened(its_font, contents.name(n), box[2] - left - PADDING * u), fill=TEXT if there else MUTED, anchor="w", tags=(tag, "node", "name", "drawn"))
+            self.c.create_line(box[0], box[1] + head, box[2], box[1] + head, fill=SHADE, tags=(tag, "node", "drawn"))
+        graph, edge = contents.graph_of(n), min(PADDING * u, (box[2] - box[0]) * .06)
+        area = box[0] + edge, box[1] + head + edge, box[2] - edge, box[3] - edge
+        if graph is not None and (graph.nodes or graph.strokes):
+            miniature.draw(self, graph, area, (tag, "node", "drawn"))
+        elif head and area[3] - area[1] > 2 * px:
+            said = ("This graph isn't there any more." if not there else "There's nothing on it yet." if graph is not None
+                    else "It can't be read.")
+            self.c.create_text((area[0] + area[2]) / 2, (area[1] + area[3]) / 2, text=said, fill=MUTED, justify="center",
+                               font=font(self.family, 0, "", False, u), width=max(10, area[2] - area[0]),
+                               tags=(tag, "node", "drawn"))
+        elif not head:
+            self._from_afar(n, contents.name(n), box, tag)
 
     def _chart(self, chart: Chart, box: Box, u: float, tag: str):
         """The bars of a node's chart: beside each other, or as the parts of one that lies on its side."""

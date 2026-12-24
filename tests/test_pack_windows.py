@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import unittest
+from types import SimpleNamespace as NS
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -109,7 +110,7 @@ class MakeTest(Case):
         self.assertEqual(win.said.cget("text"), "Tick what goes in.")
         for its_id in ("deck:Greek", f"note:{ILIAD}", f"set:{self.set.id}"):
             win.tree._toggle(its_id)
-        self.assertEqual(win.said.cget("text"), "In the pack: 3 cards, 2 texts to download, 1 note, 1 reading set.")
+        self.assertEqual(win.said.cget("text"), "In the pack: 3 cards, 2 texts to download, 1 highlight, 1 reading set.")
         win.close()
 
     def test_nothing_to_choose(self):
@@ -177,18 +178,46 @@ class OpenTest(Case):
         said = self.said(win.top)
         for text in ("Greek 101", "By A Teacher · class.scriptorium", "For term one.", "3 cards (2 of them new to you)",
                      "Greek: 1\nGreek › One: 1\nLatin: 1", "1 text, in the pack itself", "Me, Mine", "3 texts from the collections",
-                     "A, Gallic War (you have it)\nA, Iliad\nA, Medea (you have it)", "1 note or highlight", "A, Iliad: 1",
+                     "A, Gallic War (you have it)\nA, Iliad\nA, Medea (you have it)", "1 highlight in texts", "A, Iliad: 1",
                      "1 reading set", "Caesar"):
             self.assertIn(text, said)
         self.assertEqual(self.b.fronts(), {"λόγος Latin"})                          # nothing yet
         self.press(win.top, "Add it")
         self.assertEqual(self.b.fronts(), {"λόγος Latin", "λόγος Greek", "λόγος Greek::One"})
-        self.assertIn("Added 2 cards, 1 note, 1 text, 1 reading set.", win.said.cget("text"))
+        self.assertIn("Added 2 cards, 1 highlight, 1 text, 1 reading set.", win.said.cget("text"))
         self.assertIn("2 texts have to be imported now", win.said.cget("text"))
         self.assertIn("cards", self.b.told)
         self.press(win.top, "Import them…")
         self.assertEqual([sorted(x) for x in self.asked_for], [sorted([self.own.urn, ILIAD])])
         self.assertFalse(win.top.winfo_exists())
+
+    def test_notes_and_graphs(self):
+        """They're chosen in their folders, and come in a folder with the pack's name."""
+        book = pack_windows.notebook(self.a)
+        for path in ("Homer/One.md", "Homer/Two.md", "Homer/Map.canvas", "Mine/Private.md"):
+            os.makedirs(os.path.dirname(book.full(path)), exist_ok=True)
+            book.write(path, b"" if path.endswith(".canvas") else path.encode())
+        book.new_folder("", "Nothing in it")
+        win = MakePack(self.a, self.root)
+        self.assertNotIn("paper:Nothing in it", win.tree.below("paper:"))
+        win.fields["name"].insert(0, "Greek 101")
+        win.tree._toggle("paper:Homer")
+        self.assertEqual(win.said.cget("text"), "In the pack: 3 notes and graphs.")
+        win.save()
+        came = []
+        self.b.manager = NS(pages={"notes": NS(came=came.append)})
+        win = pack_windows.open_pack(self.b, self.root, None)
+        said = " ".join(self.said(win.top))
+        self.assertIn("2 notes and 1 graph, for the folder “Greek 101” on the Notes page", said)
+        win.add()
+        self.assertIn("Added 3 notes and graphs. The notes are in the folder “Greek 101”", win.said.cget("text"))
+        self.assertEqual({e.path for e in pack_windows.notebook(self.b).walk() if not e.folder},
+                         {"Greek 101/Homer/One.md", "Greek 101/Homer/Two.md", "Greek 101/Homer/Map.canvas"})
+        self.assertEqual(came, [[]])
+        win.top.destroy()
+        win = pack_windows.open_pack(self.b, self.root, None)
+        self.assertIn("You have everything in it already", win.said.cget("text"))
+        win.top.destroy()
 
     def test_saying_no(self):
         self.make(decks={"Greek"})

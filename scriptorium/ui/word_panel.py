@@ -13,6 +13,7 @@ from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
 from scriptorium.lang.parses import UNCASED, describe_morph
 from scriptorium.texts.names import who
 from scriptorium.ui.across_line import AcrossLine, to_other
+from scriptorium.ui.in_notes_line import InNotesLine
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
 from scriptorium.ui.dialect_line import DialectLine
 from scriptorium.ui.family_tab import FamilyTab
@@ -148,6 +149,7 @@ class WordPanel:
                                 justify="left", wraplength=wl)
         self.w_gloss.pack(fill="x", pady=(6, 0))
         self.w_across = AcrossLine(self.app, head, self.family, wl, self.show_across)
+        self.w_notes = InNotesLine(self.app, head, wl, self._place_notes)
         st = tk.Frame(head, bg=SURFACE)
         st.pack(fill="x", pady=(8, 0))
         self.w_dot = tk.Label(st, text="●", bg=SURFACE, font=F_UI)
@@ -220,6 +222,10 @@ class WordPanel:
         else:
             self.w_across.pack_forget()
 
+    def _place_notes(self, line: tk.Label):
+        """The line that says which of your notes have the word goes under that, or under the meaning."""
+        line.pack(fill="x", pady=(3, 0), after=self.w_across if self.w_across.winfo_manager() else self.w_gloss)
+
     def show_across(self, word: str):
         """A word's entry in the dictionary to the other language."""
         its = to_other(self.app, lang_of(word))
@@ -240,6 +246,7 @@ class WordPanel:
                              f"a form like {UI[self.lang].example_form} as a word of its own.")
             self.w_gloss.config(text="")
             self.say_across("")
+            self.w_notes.say("")
             self.w_dot.config(fg=SURFACE)
             self.w_status.config(text="")
             self.show_buttons()
@@ -255,6 +262,7 @@ class WordPanel:
         self.w_gloss.config(text=self.r.about_name(info) if info["kind"] == "name"
                             else self.lex.gloss(lemma) if info["pos"] != "X" else "")
         self.say_across(lemma if info["pos"] != "X" else "")
+        self.w_notes.say(lemma)
         buttons = []
         if self.r.can_fix and info["kind"] in ("word", "name", "unrec"):
             self.fix_btn.config(text=self.FIX[info["kind"]])
@@ -438,4 +446,5 @@ class WordPanel:
         self.w_dialect.look_up(None, "", "")
         self.w_gloss.config(text=(who(word, self.lex) if word[:1].isupper() else "") or self.lex.gloss(word))
         self.say_across(word)
+        self.w_notes.say(word)
         self.show_dict(word, self.dict_name)

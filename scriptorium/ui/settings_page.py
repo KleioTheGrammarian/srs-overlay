@@ -201,6 +201,9 @@ class SettingsPage:
         self.across = tk.BooleanVar(value=store.setting("across_line") == "1")
         self._check(body, "In the reader, show the Latin for a Greek word and the Greek for a Latin one (if you study both)",
                     self.across, lambda: store.set_setting("across_line", int(self.across.get())))
+        self.in_notes = tk.BooleanVar(value=store.setting("notes_line") == "1")
+        self._check(body, "In the reader, say which of your notes and graphs have the word you click", self.in_notes,
+                    lambda: store.set_setting("notes_line", int(self.in_notes.get())))
 
         self._section(body, "Reader colours")
         tk.Label(body, text="Words in the reader are coloured by how well you know them, and the Library's "

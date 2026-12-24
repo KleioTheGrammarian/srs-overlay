@@ -7,7 +7,7 @@ import tkinter as tk
 from scriptorium.notebook.arrange import around
 from scriptorium.notebook.graph import FRAME, HEADING
 from scriptorium.ui.graph.board import Board
-from scriptorium.ui.graph.painter import BOARD, color_of
+from scriptorium.ui.graph.colors import BOARD, color_of
 from scriptorium.ui.theme import ACCENT_HI, LINE, MUTED, mix
 
 SIZE = (180, 120)                                       # pixels

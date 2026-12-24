@@ -8,6 +8,7 @@ import re
 import threading
 import time
 import urllib.error
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -151,6 +152,11 @@ class Sources:
                 its.append(replace(n, h=max(high, KINDS[n.of["kind"]].lowest * n.scale)))
         if its:
             self.pane.settle(*its)
+
+    def wait_for(self, ids: Iterable[str]):
+        """These have just been put on the graph: they're to be as high as they must once what they show is known."""
+        self._waiting |= set(ids)
+        self.pane.frame.after_idle(self._make_room)
 
     def _as_shown(self, n: Node) -> Node:
         """A node with a copy of what it shows now, and with what was found out for it."""

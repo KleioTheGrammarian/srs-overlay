@@ -105,9 +105,9 @@ texts, call `app.changed()`, which redraws what's showing.
   card that won't stick, and `core/mixups.py` finds the words it's mixed up with.
 - **Highlights and notes**: `reader_notes.py` (in the reader, with the box a note is written in), `library_notes.py`
   (the Library's tab) and `note_parts.py` (the colours, and what both use). `texts/notes.py` keeps them.
-- **Notes** (the page, not to be confused with those on a text): `notes_page.py` has the two tabs, the folders beside them
+- **Notes** (the page, not to be confused with those on a text): `notes_page.py` has the three tabs, the folders beside them
   (`notes_tree.py`) and what's done to the files: making, renaming, moving, the trash (`notes_trash.py`). At the right
-  is a pane: `note_pane.py` on the Notes tab, `graph/pane.py` on the other. What both need is in `notes_desk.py`: the
+  is a pane: `note_pane.py` on the Notes tab, `graph/pane.py` and `link_map_pane.py` on the others. What they need is in `notes_desk.py`: the
   index and the thread that keeps it up, where links lead, what's Latin. A note is shown by `note_view.py`, with its
   words in `note_words.py` (a `ClickableQuote`), and written in `note_editor.py`, in the type of `note_fonts.py`. Below
   them is `notebook/`, which has no windows. `files.py` is the only thing that writes a note: under another name first,
@@ -147,6 +147,19 @@ texts, call `app.changed()`, which redraws what's showing.
   draws what's on the surface on see-through tiles above everything else, and what's on a pad in the pad's picture. It does so
   a few at a time, and after a change only what's different. (Tk is very slow with pictures that have wholly see-through
   parts, so theirs are always 1/255 there.) `ui/graph/pictures.py` reads pictures and makes them as large as they're shown.
+- **A graph as a picture**: `ui/graph/sheet.py: Sheet` is a `Board` on a canvas that's never seen. It's drawn as any board is,
+  and what's on it is read off as `notebook/drawing.py: Shape`s, which `png()` or `svg()` writes. So whatever `painter.py` draws
+  is in a saved picture too. For a dark window's graph on white, `core/look.py: light_for()` knows each colour's
+  counterpart, since `pick()` and `theme.mix()` note both as they're asked: **get colours from those**, or a picture on white
+  won't have the light one. `picture_dialog.py` is the window.
+- **Presenting**: `ui/graph/present.py`, a window with a `Board` of its own on the same graph. `notebook/present.py: stops()` says
+  what's shown after what.
+- **A graph on a graph** is a `FILE` node (`Node.nested`), drawn by `ui/graph/miniature.py`: coloured boxes with their first words.
+- **Templates**: `notebook/templates.py` makes a note's text or a `Plan` (what's in which frame, and the lines), and
+  `ui/graph/planned.py: lay()` puts a plan on a graph, once it's known how large things are. `template_dialog.py` asks.
+- **The link map**: `notebook/link_map.py` works out the places (what's linked pulls, everything pushes; it's done in a thread),
+  from `Index.links_between()` and `tagged()`. `link_map_pane.py` draws it.
+- **Which notes have a word**: `notebook/in_notes.py`, with `Index.with_any()`, and `ui/in_notes_line.py` under a word's meaning.
 - **What you've read**: `reader_progress.py` counts the time on a page and has the buttons at its end; `core/reading.py` is the
   log, and `texts/finished.py` what's marked as finished, with `finished_dialog.py` to mark whole books.
 - **Statistics**: `stats_page.py` (the page, and your cards), `stats_reading.py` and `stats_week.py`, made of the pieces in
@@ -251,6 +264,11 @@ can all see. Each writes only in its own folder there, so nothing can be saved o
 - `core/sync_tables.py` turns the tables into records and back. Nothing stamps a change as it's made: what's in the file
   is compared with what there was the last time (`sync_state` in `cards.db`). So the rest of the app needs to know
   nothing of it, and changes an older version made are found too.
+- `notebook/in_step.py` does the notes, which are files and not in a table. A computer keeps a list of its files in the
+  shared folder, with a stamp for each computer that changed one, and the files themselves by the sum of what's in them, so a
+  file is only sent once. If one version has seen the other it takes its place; if neither has, both are kept, under two
+  names. Every step first checks that the file on the disk is still as it was read, and everything is sent before anything is
+  changed. `tests/test_notes_in_step.py` has made-up computers do the same as those below.
 - `ui/in_step.py` does the rounds: reading and joining in a thread, on copies in memory, and changing the real files in the
   main thread, only if nothing in them has changed meanwhile.
 
@@ -297,6 +315,10 @@ rest.
 | what a graph can show of the app's | a `Source` in `notebook/nodes/` |
 | what Grow brings for a kind of node | `notebook/nodes/growing.py` |
 | what a working node has the window do | `ui/graph/doing.py` |
+| the templates | `notebook/templates.py: TEMPLATES`: each is a function that gives a `Plan` or a note's text |
+| in which order a graph is presented | `notebook/present.py: stops` |
+| how the link map is laid out | the numbers at the top of `notebook/link_map.py`; its colours, `ui/link_map_pane.py` |
+| what counts as a word being in a note | `notebook/in_notes.py` |
 | which words count as having a like meaning | `texts/meanings.py` |
 | which Latin goes with a Greek word, and the other way round | the lists in `maintenance/` (`greek_latin_common.tsv` and its neighbours), then `python -m maintenance.build_greek_latin write` |
 | which rules, texts or lookalikes of Greek and Latin go together | `resources/greek_latin`: `grammar.tsv`, `models.tsv`, `lookalikes.tsv` |
@@ -339,8 +361,8 @@ rest.
 | how a Greek letter is pronounced | `speech/sounds.py`; what the Letters tab says of it, `speech/letters.py` |
 | which texts are recommended, and in what order | `texts/recommend.py`: `choose` and `_merit` |
 | the reading sets | `resources/reading_sets.json`; your own, `texts/reading_sets.py: MySets` |
-| what goes in a class pack | `core/pack.py: gather`, and what's taken from one, `read` and `bring_in` |
-| what's kept in step on two computers | `core/sync_tables.py`; which of two changes counts, `core/sync_state.py: join` |
+| what goes in a class pack | `core/pack.py: gather`, and what's taken from one, `read` and `bring_in`; the notes and graphs in it, `notebook/packing.py` |
+| what's kept in step on two computers | `core/sync_tables.py`; which of two changes counts, `core/sync_state.py: join`; notes and graphs, `notebook/in_step.py` |
 | when they're put together | `ui/in_step.py`; what's said about it, `ui/two_computers.py` |
 | the steps of the first weeks | `core/first_weeks.py`, and the tab, `ui/first_weeks.py` |
 | whether an α, ι or υ is long | `speech/known_lengths.py`, the words and endings by heart |

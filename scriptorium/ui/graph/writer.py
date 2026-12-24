@@ -13,7 +13,8 @@ from scriptorium.notebook.arrange import on_curve
 from scriptorium.notebook.files import NameProblem, title
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, TEXT, WEB, Node
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
-from scriptorium.ui.graph.painter import BOARD, CARD, HEAD, TITLE
+from scriptorium.ui.graph.colors import BOARD, CARD
+from scriptorium.ui.graph.painter import HEAD, TITLE
 from scriptorium.ui.note_editor import NoteEditor
 from scriptorium.ui.note_pane import SAVE_AFTER, TRY_AGAIN
 from scriptorium.ui.theme import ACCENT, ACCENT_HI, ON_ACCENT, TEXT as TEXT_COLOR, ui_font, ui_semibold

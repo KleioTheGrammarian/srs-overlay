@@ -1,5 +1,6 @@
 """The Notes page of the main window. Your folders are at the left (notes_tree.py), with your notes and graphs in them. At the
-right is what's open: on the Notes tab a note (note_pane.py), on the Notes graph tab a graph (graph/pane.py).
+right is what's open: on the Notes tab a note (note_pane.py), on the Notes graph tab a graph (graph/pane.py), and on the Link
+map tab how they're all linked (link_map_pane.py).
 
 Notes are Markdown files and graphs .canvas files, in the notes folder (notebook/files.py). What's done to the files
 themselves is here: making them, renaming, moving, the trash. What both tabs need to know about them is in notes_desk.py."""
@@ -11,26 +12,27 @@ import re
 import tkinter as tk
 from dataclasses import replace
 
-from scriptorium.notebook import graph
+from scriptorium.notebook import graph, templates
 from scriptorium.notebook.arrange import free_place
 from scriptorium.notebook.files import (GRAPH, NOTE, Entry, NameProblem, Page, Saved, clean_name, ending, inside,
-                                        is_graph, join,
-                                        parent, title)
+                                        ink_of, is_graph, join, parent, title)
 from scriptorium.notebook.index import MOST_FOUND, Found, plain
 from scriptorium.paths import RESOURCES
 from scriptorium.ui.graph.pane import GraphPane
+from scriptorium.ui.link_map_pane import LinkMapPane
 from scriptorium.ui.note_pane import NotePane
 from scriptorium.ui.notes_desk import Desk
 from scriptorium.ui.notes_trash import NotesTrash
 from scriptorium.ui.notes_tree import FoundNotes, NoteTree
 from scriptorium.ui.platform import CTRL, system
+from scriptorium.ui.template_dialog import TemplateDialog
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, MUTED, TEXT, WARN, Chip, FitLabel,
                                   FlatButton, entry, menu, placeholder, retype, typed)
 
 SEARCH_AFTER = 180                                      # thousandths of a second after the last key
 SAID_FOR = 9000                                         # how long something said at the bottom stays
 EXAMPLE = os.path.join(RESOURCES, "example_note.txt")
-TABS = {"notes": "Notes", "graph": "Notes graph"}
+TABS = {"notes": "Notes", "graph": "Notes graph", "links": "Link map"}
 
 
 class NotesPage:
@@ -63,10 +65,10 @@ class NotesPage:
         self.new_btn.pack(side="right")
         self._build_left(f)
         self._build_bottom(f)
-        self.note, self.graph = NotePane(self, f), GraphPane(self, f)
+        self.note, self.graph, self.links = NotePane(self, f), GraphPane(self, f), LinkMapPane(self, f)
         self._send_to: str | None = None                # the graph that something was sent to last, or was chosen for it
         self.tree.tree.bind("<KeyPress>", self.graph.mouse.pen_key, add="+")
-        self.panes = {"notes": self.note, "graph": self.graph}
+        self.panes = {"notes": self.note, "graph": self.graph, "links": self.links}
         self.tab = store.setting("notes_tab") if store.setting("notes_tab") in TABS else "notes"
         self._show_tab()
         mgr.top.bind("<FocusIn>", self._window_focus, add="+")
@@ -106,7 +108,7 @@ class NotesPage:
 
     # ------------------------------------------------------------ the tabs
     @property
-    def pane(self) -> NotePane | GraphPane:
+    def pane(self) -> NotePane | GraphPane | LinkMapPane:
         """What's at the right now."""
         return self.panes[self.tab]
 
@@ -191,6 +193,17 @@ class NotesPage:
         if changed and self.searched():
             self.do_search()
 
+    def came(self, twice: list[tuple[str, str, str]]):
+        """Notes came from another computer (ui/in_step.py). twice: what was changed there and here at once, (its path, where the
+        other version is, which computer that's from)."""
+        self.desk.pictures_changed()
+        self.desk.look(now=True)
+        if twice:
+            path, other, whose = twice[-1]
+            more = f", and so were {len(twice) - 1} more" if len(twice) > 1 else ""
+            self.say(f"“{title(path)}” was changed on two computers at once{more}. {whose}'s version is beside it.",
+                     ("Open it", lambda: self.open(other, "read")), stay=True)
+
     def _window_focus(self, e):
         if e.widget is self.mgr.top and self.mgr.page == "notes":
             self.desk.look()
@@ -263,7 +276,9 @@ class NotesPage:
     def clicked(self, path: str):
         """A row of the tree was clicked: open it. But a note that's clicked beside a graph is shown there, or offered to
         it."""
-        if self.tab == "graph" and not is_graph(path):
+        if self.tab == "links":
+            self.links.go_to(path)
+        elif self.tab == "graph" and not is_graph(path):
             self.graph.offered(path)
         else:
             self.open(path)
@@ -417,16 +432,37 @@ class NotesPage:
         """Make a note and open it, with its name ready to be typed. Its path."""
         return self._new(folder, name, text, NOTE)
 
-    def new_graph(self, folder: str | None = None, name: str = "Untitled graph", text: str = "") -> str:
-        """Make a graph and open it, with its name ready to be typed. Its path."""
-        return self._new(folder, name, text or graph.Graph().dump(), GRAPH, not text)
+    def new_graph(self, folder: str | None = None, name: str = "Untitled graph", text: str = "", ink: str = "",
+                  blank: bool | None = None) -> str:
+        """Make a graph and open it, with its name ready to be typed if it's a new one with nothing on it (`blank` says so if that
+        can't be seen). Its path."""
+        return self._new(folder, name, text or graph.Graph().dump(), GRAPH, not text if blank is None else blank, ink)
 
-    def _new(self, folder: str | None, name: str, text: str, kind: str, blank: bool = False) -> str:
+    def from_template(self, folder: str | None = None):
+        """Begin a note or a graph from a template."""
+        TemplateDialog(self, self._folder_now() if folder is None else folder)
+
+    def keep_template(self, path: str):
+        """Put a copy of a note or a graph among your own templates."""
+        if not all([pane.save() for pane in self.panes.values()]):
+            return
+        try:
+            to = templates.keep(self.book, path)
+        except (OSError, NameProblem) as e:
+            self.say(f"It couldn't be copied: {getattr(e, 'strerror', None) or e}", wrong=True)
+            return
+        self.desk.index.put(to, self.book.read(to))
+        self.list()
+        self.say(f"“{title(to)}” is a template now, in the folder {templates.FOLDER}.", ("Use it…", self.from_template))
+
+    def _new(self, folder: str | None, name: str, text: str, kind: str, blank: bool = False, ink: str = "") -> str:
         if not self.pane.leave():
             return ""
         path = self.new_file(self._folder_now() if folder is None else folder, name, text, kind)
         if not path:
             return ""
+        if ink:
+            self.book.write(ink_of(path), ink.encode("utf-8"))
         if typed(self.search):
             self.clear_search()
         self._open_up_to(path)
@@ -607,6 +643,11 @@ class NotesPage:
     def _more(self, button):
         """The page's own menu."""
         m = menu(self.frame)
+        m.add_command(label="From a template…", command=self.from_template)
+        if self.tab == "graph" and self.graph.path:
+            m.add_command(label="Save the graph as a picture…", command=self.graph.save_picture)
+            m.add_command(label="Present the graph", command=self.graph.present)
+            m.add_separator()
         m.add_command(label="Trash…", command=self.open_trash)
         m.add_command(label="Open the notes folder", command=self.open_folder)
         m.add_command(label="Make an example note", command=self.make_example)
@@ -619,8 +660,9 @@ class NotesPage:
             m.add_command(label="Open", command=lambda: self.open(path, "read"))
             if not is_graph(path):
                 m.add_command(label="Edit", command=lambda: self.open(path, "edit"))
-                if self.tab == "graph" and self.graph.path:
-                    m.add_command(label="Put it on the graph", command=lambda: self.graph.add_note(path))
+            if self.tab == "graph" and self.graph.path and path != self.graph.path:
+                m.add_command(label="Put it on the graph",
+                              command=lambda: self.graph.add_graph(path) if is_graph(path) else self.graph.add_note(path))
             m.add_command(label="Copy a link to it",
                           command=lambda: self.desk.copy(f"[[{self.desk.index.link_to(path)}]]"))
             m.add_separator()
@@ -629,8 +671,11 @@ class NotesPage:
         m.add_command(label=f"New note{its}", command=lambda: self.new_note(folder))
         m.add_command(label=f"New graph{its}", command=lambda: self.new_graph(folder))
         m.add_command(label=f"New folder{its}", command=lambda: self.new_folder(folder))
+        m.add_command(label="From a template…", command=lambda: self.from_template(folder))
         if path:
             m.add_separator()
+            if path not in self.tree.folders:
+                m.add_command(label="Keep a copy as a template", command=lambda: self.keep_template(path))
             m.add_command(label="Rename", command=lambda: self.tree.rename(path))
             m.add_command(label="Delete", command=lambda: self.delete(path))
         m.tk_popup(e.x_root, e.y_root)

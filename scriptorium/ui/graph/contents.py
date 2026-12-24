@@ -7,7 +7,8 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from scriptorium.notebook.files import NameProblem, Page as Read, title
-from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Graph, Node
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Graph, Node, NotAGraph, read
+from scriptorium.notebook.ink import NotInk
 from scriptorium.notebook.layout import Measure, Page, lay_out
 from scriptorium.notebook.markdown import Link, parse, written
 from scriptorium.notebook.nodes import KINDS, Shown, Things, shown
@@ -36,6 +37,7 @@ class Contents:
         self.at = ""
         self._notes: dict[str, Read | None] = {}        # {a note's path: the note, or None if it isn't there}
         self._pages: dict[str, tuple[tuple, Page]] = {}
+        self._graphs: dict[str, tuple[tuple | None, Graph | None]] = {}     # {a graph's path: (its stamp, what's on it)}
         self._there: dict[str, bool] = {}               # {a note's path: is it there?}, without reading it
 
     def forget(self):
@@ -47,6 +49,22 @@ class Contents:
         self._notes.clear()
         self._there.clear()
         self._pages.clear()
+        self._graphs.clear()
+
+    def graph_of(self, n: Node) -> Graph | None:
+        """The graph that a node shows, or None if it isn't there or can't be read."""
+        if n.text not in self._graphs:
+            book, got, stamp = self.desk.book, None, None
+            try:
+                stamp = book.stamp(n.text)
+                got = read(book.read(n.text).text)
+                ink = book.read_ink(n.text)
+                if ink is not None:
+                    got.read_ink(ink.text)
+            except (OSError, NameProblem, NotAGraph, NotInk):
+                pass
+            self._graphs[n.text] = stamp, got
+        return self._graphs[n.text][1]
 
     def note(self, path: str) -> Read | None:
         """A note as it was last read, or None if there isn't one there."""
@@ -74,6 +92,14 @@ class Contents:
                 stamp = None
             if stamp != (note.stamp if note is not None else None):
                 del self._notes[path]
+                out.add(path)
+        for path, (was, _) in list(self._graphs.items()):
+            try:
+                stamp = self.desk.book.stamp(path)
+            except NameProblem:
+                stamp = None
+            if stamp != was:
+                del self._graphs[path]
                 out.add(path)
         self._reads += bool(out)
         return out
@@ -159,7 +185,7 @@ class Contents:
         if n.kind == APP:
             got = self._shown.get(n.id)
             return got is None or got[1] is not None
-        return n.kind != NOTE or self._is_there(n.text)
+        return n.kind != NOTE and not n.nested or self._is_there(n.text)
 
     def _is_there(self, path: str) -> bool:
         if path not in self._there:
@@ -178,7 +204,7 @@ class Contents:
             room = max(12, int((n.w / n.scale - 2 * PADDING) / 7.6))
             shown = n.text if len(n.text) <= room else n.text[:room - 1] + "…"
             return f"[{re.sub(r'([^A-Za-z0-9 ])', _slashed, shown)}](<{n.text}>)"
-        return {TEXT: n.text}.get(n.kind, "" if n.kind in (HEADING, FRAME, PAD) or n.picture else n.text or
+        return {TEXT: n.text}.get(n.kind, "" if n.kind in (HEADING, FRAME, PAD) or n.picture or n.nested else n.text or
                                   "Another program put this here. It's kept as it is.")
 
     def said(self, n: Node) -> str:
@@ -192,7 +218,7 @@ class Contents:
             if got is None or got[1] is not None and got[1].waiting and n.title:
                 return n.title
             return got[1].title if got[1] is not None else f"{n.title} · {GONE}" if n.title else GONE[:1].upper() + GONE[1:]
-        return title(n.text) if n.kind == NOTE else (n.title or called(n.text)) if n.kind == WEB else ""
+        return title(n.text) if n.kind == NOTE or n.nested else (n.title or called(n.text)) if n.kind == WEB else ""
 
     def picture_file(self, n: Node, link: Link | None = None) -> str | None:
         """Where the file of a picture is: a node's own, or one in a note."""

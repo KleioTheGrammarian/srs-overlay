@@ -213,7 +213,8 @@ def _run(out, report, check):
         from scriptorium.texts.greek_and_latin import lookalikes, models, rules
         both = next(iter(across.values())).across
         verse, lists = both.chapter("JOH", "1")[0], (rules(), models(), lookalikes())
-        check(verse.pairs and all(lists), f"the Bible in both, and what's matched by hand ({', '.join(str(len(x)) for x in lists)})")
+        check(verse.pairs and all(lists),
+              f"the Bible in both, and what's matched by hand ({', '.join(str(len(x)) for x in lists)})")
         m.show_page("library")
         page = m.pages["library"]
         page.show_tab("recommended")
@@ -310,6 +311,46 @@ def _run(out, report, check):
         pump(0.3)
         _capture(m.top, os.path.join(out, "notes_ink.png"), pump)
         desk.graph.pen.turn("pen")
+        from scriptorium.notebook import drawing        # saved as a picture, shown like slides, made from a template
+        from scriptorium.ui.graph.picture_dialog import PictureDialog, fonts
+        from scriptorium.ui.template_dialog import TemplateDialog
+        picture = PictureDialog(desk.graph)
+        shapes, size, back = picture.drawn()
+        picture.close()
+        im = drawing.png(shapes, *size, back, fonts())
+        im.save(os.path.join(out, "notes_picture.png"))
+        colors = len(im.resize((200, 200)).getcolors(40_000) or range(40_000))
+        check(im.size == size and colors > 20 and "</svg>" in drawing.svg(shapes, *size, back),
+              f"the graph can be saved as a picture ({size[0]} × {size[1]}, {len(shapes)} things on it)")
+        desk.graph.present()
+        slides = desk.graph.presenting
+        slides.next()
+        pump(1.0)
+        _capture(slides.top, os.path.join(out, "notes_present.png"), pump)
+        check(slides.at == 0 and "1 / " in slides.said.cget("text"), f"the graph is presented ({slides.said.cget('text')})")
+        slides.close()
+        first = desk.graph.path
+        dialog = TemplateDialog(desk, "")
+        dialog.choose("essay")
+        dialog.boxes["subject"][0].insert(0, "An essay")
+        dialog.make()
+        pump(0.5)
+        made = desk.graph.path, len(desk.graph.graph.nodes)
+        desk.graph.add_graph(first)                     # with the first graph on it
+        pump(0.5)
+        _capture(m.top, os.path.join(out, "notes_template.png"), pump)
+        desk.graph.save()
+        check(made[0] == "An essay.canvas" and made[1] > 5, f"a graph is made from a template ({made[1]} things)")
+        desk.show_tab("links")
+        end = time.time() + 15
+        while time.time() < end and (desk.links.busy or len(desk.links.map.lines) < 2):
+            pump(0.1)
+        _capture(m.top, os.path.join(out, "notes_links.png"), pump)
+        check((made[0], first) in {tuple(sorted(x)) for x in desk.links.map.lines} | set(desk.links.map.lines),
+              f"the link map shows a graph that's on another ({len(desk.links.map.lines)} links)")
+        desk.graph.open(first)
+        desk.show_tab("graph")
+        pump(0.3)
         m.show_page("library")
         file = desk.book.read(desk.graph.path).text if desk.graph.path else ""
         check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 5,

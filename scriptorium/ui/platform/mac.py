@@ -313,6 +313,11 @@ def work_area_of_main_monitor() -> tuple[int, int, int, int]:
     return top_left(screens[0].frame(), screens[0].visibleFrame())
 
 
+def font_folders() -> list[str]:
+    """Where the files of the fonts are: everybody's, and your own."""
+    return ["/System/Library/Fonts", "/Library/Fonts", os.path.expanduser("~/Library/Fonts")]
+
+
 def open_path(target: str) -> None:
     """Open a folder in the Finder, or a file or a web address in the app the Mac has for it."""
     subprocess.Popen(["open", target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

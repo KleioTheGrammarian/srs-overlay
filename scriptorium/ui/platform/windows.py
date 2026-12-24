@@ -338,6 +338,14 @@ def foreground_is_fullscreen() -> bool:
     return is_fullscreen(user32.GetForegroundWindow())
 
 
+def font_folders() -> list[str]:
+    """Where the files of the fonts are: everybody's, and your own."""
+    its = [os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "Fonts")]
+    if os.environ.get("LOCALAPPDATA"):
+        its.append(os.path.join(os.environ["LOCALAPPDATA"], "Microsoft", "Windows", "Fonts"))
+    return its
+
+
 def open_path(target: str) -> None:
     """Open a folder in Explorer, or a file or a web address in the program Windows has for it."""
     os.startfile(target)

@@ -3,6 +3,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
+from scriptorium.core import look
 from scriptorium.core.look import pick
 from scriptorium.ui.platform import LINUX, MAC
 
@@ -363,6 +364,15 @@ class Chip(tk.Label):
 
 def mix(c1: str, c2: str, t: float) -> str:
     """Colour c1 with a share t of c2 mixed in."""
+    out = _mixed(c1, c2, t)
+    if not look.is_light():                         # (what the light theme would have made of it)
+        its = look.light_for(c1), look.light_for(c2)
+        if its != (c1, c2):
+            look.pair(out, _mixed(*its, t))
+    return out
+
+
+def _mixed(c1: str, c2: str, t: float) -> str:
     a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(u + (v - u) * t):02X}" for u, v in zip(a, b))

@@ -20,14 +20,16 @@ from scriptorium.notebook.markdown import Link, parse, tick
 from scriptorium.paths import RESOURCES
 from scriptorium.ui.dialogs import ask_text
 from scriptorium.ui.graph.board import Board
+from scriptorium.ui.graph.colors import COLORS
 from scriptorium.ui.graph.contents import Contents
 from scriptorium.ui.graph.finder import Finder
 from scriptorium.ui.graph.menus import Menus
 from scriptorium.ui.graph.mouse import Mouse, new_edge
 from scriptorium.ui.graph.overview import Overview
-from scriptorium.ui.graph.painter import COLORS
 from scriptorium.ui.graph.pen import ERASER, NIB_NAMES, PEN, SIZE_NAMES, Pen
+from scriptorium.ui.graph.picture_dialog import PictureDialog
 from scriptorium.ui.graph.pictures import GraphPictures
+from scriptorium.ui.graph.present import Present
 from scriptorium.ui.graph.sources import Sources
 from scriptorium.ui.graph.words import GraphWords
 from scriptorium.ui.graph.writer import Writer
@@ -42,6 +44,7 @@ if TYPE_CHECKING:
     from scriptorium.ui.notes_page import NotesPage
 
 NOTE_SIZE, TEXT_SIZE, FRAME_SIZE = (400, 320), (260, 60), (520, 360)           # units, of what's new
+GRAPH_SIZE = (420, 300)
 QUESTION = "Question\n\n---\n\nAnswer"                 # what a question and its answer are at first
 PAD_SIZE, PICTURE_SIZE, WEB_SIZE = (440, 320), (420, 420), (280, 76)
 MARGIN = 24                                             # units a frame leaves round what it's put around
@@ -70,6 +73,7 @@ class GraphPane:
         self.full = False                               # is the rest of the window out of the way?
         self._save_job = None
         self._cut_off = 0                               # how often what was copied has been pasted
+        self.came_from: list[str] = []                  # the graphs this one was gone into from, the last one last
         r = self.frame = tk.Frame(parent_frame, bg=BG)
         r.columnconfigure(0, weight=1)
         r.rowconfigure(3, weight=1)
@@ -81,10 +85,15 @@ class GraphPane:
         head.columnconfigure(0, weight=1)
         self.name.box.grid(row=0, column=0, sticky="ew", padx=(0, int(8 * s)))
         self.chips: dict[str, Chip] = {}
+        self.presenting: Present | None = None
         for n, (key, text, do) in enumerate((("list", "Folders", self._toggle_list), ("map", "Map", self._toggle_map),
-                                             ("full", "Full window", lambda: self.set_full(not self.full)))):
+                                             ("full", "Full window", lambda: self.set_full(not self.full)),
+                                             ("present", "Present", self.present))):
             c = self.chips[key] = Chip(head, text, do, BG, font=F_SMALL_BOLD, padx=int(9 * s), pady=int(4 * s))
             c.grid(row=0, column=n + 1)
+        self.back_btn = FlatButton(head, "", self.go_back, kind="ghost", font=F_SMALL_BOLD, padx=int(4 * s), pady=int(2 * s))
+        self.back_btn.grid(row=1, column=0, columnspan=5, sticky="w")
+        self.back_btn.grid_remove()
         bars = self.bars = tk.Frame(r, bg=BG)
         bars.grid(row=2, column=0, sticky="ew", pady=(0, int(6 * s)))
         bars.columnconfigure(0, weight=1)
@@ -120,7 +129,8 @@ class GraphPane:
         btns = tk.Frame(empty, bg=SURFACE)
         btns.pack(anchor="w")
         FlatButton(btns, "New graph", lambda: notes.new_graph(), kind="primary").pack(side="left")
-        FlatButton(btns, "Show me an example", self.make_example).pack(side="left", padx=int(8 * s))
+        FlatButton(btns, "From a template…", notes.from_template).pack(side="left", padx=int(8 * s))
+        FlatButton(btns, "Show me an example", self.make_example, kind="ghost").pack(side="left")
         self.hint = tk.Label(self.board.c, text=HINT, bg=self.board.c.cget("bg"), fg=MUTED, font=ui_font(10), justify="center")
 
     def _tools(self, bars):
@@ -257,6 +267,7 @@ class GraphPane:
             self.shut()
             return
         self._keep_view()
+        self.came_from = []
         self.path, self.page = path, page
         self.app.store.set_setting("graph_last", path)
         self.contents.forget()
@@ -304,6 +315,7 @@ class GraphPane:
         for w in (self.where, self.head, self.bars, self.body):
             w.grid() if there else w.grid_remove()
         self.show_empty()
+        self._show_back()
         if there:
             self.name.show(self.path)
         self._changed()
@@ -417,6 +429,19 @@ class GraphPane:
             self.chips["full"].set(on)
             self.mgr.show_sidebar(not on)
             self.notes.show_list(not on and self.app.store.setting("graph_list") == "1")
+
+    def present(self):
+        """Show the graph a frame at a time, on the whole screen."""
+        if self.path and self.leave():
+            self.presenting = Present(self)
+
+    def save_picture(self):
+        """Save the graph as a picture, or what's chosen of it."""
+        if self.ready():
+            if self.graph.nodes or self.graph.strokes:
+                PictureDialog(self)
+            else:
+                self.notes.say("There's nothing on it yet.")
 
     def open_find(self):
         """Show the box that finds things on the graph."""
@@ -750,6 +775,46 @@ class GraphPane:
             self._put(NOTE, NOTE_SIZE, path, at, connect)
             self.board.c.focus_set()
 
+    def add_graph(self, path: str, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Put another graph on this one, as a small picture of it."""
+        if path == self.path:
+            self.notes.say("A graph can't be put on itself.")
+        elif self.ready():
+            self._put(FILE, GRAPH_SIZE, path, at, connect)
+            self.board.c.focus_set()
+            self.notes.say("Double-click it to go into it.")
+
+    def enter(self, n: Node):
+        """Go into a graph that's on this one. There's a way back over it."""
+        if not self.contents.there(n):
+            self.notes.say(f"“{title(n.text)}” isn't there any more.")
+            return
+        back = [*self.came_from, self.path]
+        self.notes.open(n.text)
+        if self.path == n.text:
+            self.came_from = back
+            self._show_back()
+
+    def go_back(self):
+        """Go back to the graph that this one was opened from."""
+        if self.came_from:
+            *rest, last = self.came_from
+            if not self.desk.book.exists(last):
+                self.came_from = rest
+                self._show_back()
+                return
+            self.notes.open(last)
+            if self.path == last:
+                self.came_from = rest
+                self._show_back()
+
+    def _show_back(self):
+        if self.came_from and self.path:
+            self.back_btn.config(text=f"‹  Back to {title(self.came_from[-1])}")
+            self.back_btn.grid()
+        else:
+            self.back_btn.grid_remove()
+
     def new_frame(self, at: tuple[float, float] | None = None):
         """Put a frame on the graph, and ask for its title."""
         if self.ready():
@@ -855,7 +920,7 @@ class GraphPane:
         elif path.lower().endswith(".md"):
             self.add_note(path, at)
         else:
-            self.notes.say("A graph can't be put on a graph yet.")
+            self.add_graph(path, at)
         return True
 
     def offered(self, path: str):
@@ -906,6 +971,8 @@ class GraphPane:
                 self.pen.turn(PEN)
         elif n is not None and n.picture:
             self.open_picture(n)
+        elif n is not None and n.nested:
+            self.enter(n)
         elif n is not None and (n.kind == WEB or n.kind == NOTE and at is not None and self.board.item_at(*at, "name")):
             self.writer.open_name(i)
         else:
@@ -988,7 +1055,7 @@ class GraphPane:
         its = []
         for i in ids:
             n = self.graph.nodes[i]
-            if n.kind not in (HEADING, FRAME, PAD) and not n.picture:
+            if n.kind not in (HEADING, FRAME, PAD) and not n.picture and not n.nested:
                 high = arrange.fine(self.board.full_height(n), self.board.camera.zoom)
                 if smaller or high > n.h:
                     its.append(replace(n, h=max(high, 36 * n.scale)))

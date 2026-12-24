@@ -15,6 +15,7 @@ SIZES = (100, 110, 125, 135, 150, 175)              # and "text_size", in %
 LEAST_WIDTH, LEAST_HEIGHT = 980, 560                # the smallest the main window can be, at 100% on a usual screen
 
 _chosen = {"light": False, "size": 100}
+_pairs: dict[str, str] = {}                         # {a colour of the dark theme: the light one's in its place}
 
 
 def choose(light: bool, size: int) -> None:
@@ -34,7 +35,19 @@ def size() -> int:
 
 def pick(dark: str | None, light: str | None) -> str | None:
     """The first of two colours in the dark theme, the second in the light one."""
+    if dark and light:
+        pair(dark, light)
     return light if _chosen["light"] else dark
+
+
+def pair(dark: str, light: str) -> None:
+    """These two stand for each other in the two themes: for what's shown in the one and saved in the other."""
+    _pairs.setdefault(dark.upper(), light)
+
+
+def light_for(color: str) -> str:
+    """The light theme's colour in place of one of the dark theme's; one that isn't the theme's stays as it is."""
+    return _pairs.get(color.upper(), color)
 
 
 def setting(name: str) -> str:

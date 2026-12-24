@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from scriptorium.core import sync
 from scriptorium.core.scheduler import format_gap
+from scriptorium.notebook.files import title
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.table import Column, Table
@@ -18,7 +19,7 @@ from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFAC
 
 TITLE = "Two computers"
 COUNTS = {"cards": "Cards", "answers": "Answers", "notes": "Highlights and their notes", "quotes": "Saved quotes",
-          "cutouts": "Cutouts", "texts": "Texts of your own"}
+          "cutouts": "Cutouts", "texts": "Texts of your own", "papers": "Notes and graphs"}
 # what was changed twice: {its kind: what it's called}, and the parts of a card
 KINDS = {"cards": "Card", "notes": "Note on a text", "written": "Written in Production", "translations": "Your translation",
          "pages": "Manuscript page you typed", "cutouts": "Cutout's name", "own": "Text of your own"}
@@ -79,9 +80,9 @@ class TwoComputers(tk.Frame):
             return (f"These files are a copy of another computer's or folder's ({step.me[1]}), so this one isn't kept in "
                     "step yet. To begin, choose the folder again.", [("", [choose])])
         if not step.on:
-            return ("If you use Scriptorium on two computers, it can keep them in step: your cards and answers, notes, quotes, "
-                    "cutouts, what you've finished and your own texts. Choose a folder that both can see, such as one in "
-                    "OneDrive or Dropbox, or on a USB stick, and do the same on the other computer. It's all kept in that "
+            return ("If you use Scriptorium on two computers, it can keep them in step: your cards and answers, notes and "
+                    "graphs, highlights, quotes, cutouts, what you've finished and your own texts. Choose a "
+                    "folder that both can see, such as one in OneDrive or Dropbox, or on a USB stick, and do the same on the other computer. It's all kept in that "
                     "folder and goes nowhere else.", [("", [choose])])
         if keeper.said == "older":
             return ("Your cards here are older than what this computer last put in the folder, so a backup was probably put "
@@ -102,7 +103,29 @@ class TwoComputers(tk.Frame):
             rows.append((f"{things(kept, 'thing')} {'was' if kept == 1 else 'were'} changed on two computers at once. The later "
                          "change counts, and the other one is kept for you to look at.",
                          [("Look…", lambda: ChangedTwice(self.app, self.winfo_toplevel(), self.show), "normal")]))
+        rows += [(note, []) for note in self.about_notes()]
         return self.how_it_stands() + f"\n{step.folder}", rows
+
+    def about_notes(self) -> list[str]:
+        """What there is to say of your notes and graphs, if anything: those that were changed on two computers, and those that
+        can't be kept in step."""
+        done, out = self.keeper.papers_done, []
+
+        def named(paths: list[str]) -> str:
+            its = [f"“{title(p)}”" for p in paths]
+            return names(its if len(its) <= 3 else [*its[:3], f"{len(its) - 3} more"])
+        if self.keeper.twice:
+            n = len(self.keeper.twice)
+            out.append(f"{named([path for path, _, _ in self.keeper.twice])} {'was' if n == 1 else 'were'} changed on two "
+                       "computers at once. Both versions are among your notes: the earlier one has the other computer's name after its own.")
+        if done.missing:
+            out.append(f"{things(done.missing, 'file')} of your notes {'has' if done.missing == 1 else 'have'}n't arrived in the "
+                       "folder yet.")
+        if done.large:
+            out.append(f"{named(done.large)} {'is' if len(done.large) == 1 else 'are'} larger than 100 MB, so "
+                       f"{'it stays' if len(done.large) == 1 else 'they stay'} on this computer only.")
+        out += [f"“{title(path)}” can't be kept in step: {why}" for path, why in list(done.failed.items())[:3]]
+        return out
 
     def how_it_stands(self) -> str:
         """Whom it's in step with, or why it isn't."""
@@ -250,8 +273,10 @@ class JoinWindow:
         box = tk.Frame(self.body, bg=SURFACE, padx=int(14 * s), pady=int(10 * s))
         box.pack(fill="x", pady=(0, int(12 * s)))
         box.columnconfigure(0, weight=1)
-        columns = [("This computer", found.here), *((c.name, c.counts) for c in found.others[:2]),
-                   ("Together", sync.counts_of(found.state))]
+        here, there, whole = found.papers or (0, {}, 0)
+        columns = [("This computer", found.here | {"papers": here}),
+                   *((c.name, c.counts | {"papers": there.get(c.name, 0)}) for c in found.others[:2]),
+                   ("Together", sync.counts_of(found.state) | {"papers": whole})]
         for j, (name, _) in enumerate(columns):
             tk.Label(box, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, wraplength=int(110 * s), justify="right"
                      ).grid(row=0, column=j + 1, sticky="se", padx=(int(18 * s), 0))

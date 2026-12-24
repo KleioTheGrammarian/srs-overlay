@@ -87,6 +87,7 @@ class Round:
     deleted: int = 0                            # how many cards go
     differ: int = 0                             # how many cards say something else on another computer (first only)
     alone: bool = False                         # the folder wasn't there: only what changed here was noted
+    papers: tuple = ()                          # how many notes and graphs there are, as notebook/in_step.py counts them
 
 
 class Busy(Exception):
@@ -143,7 +144,7 @@ def computers(folder: str) -> list[Computer]:
     return out
 
 
-def _put(path: str, data: bytes):
+def put_whole(path: str, data: bytes):
     """Write a file so that it's never there half."""
     part = path + ".part"
     with open(part, "wb") as f:
@@ -248,7 +249,7 @@ class InStep:
         """Begin keeping in step through this folder. The next round does the rest. (mine: see prepare.)"""
         folder = the_folder(chosen)
         os.makedirs(folder, exist_ok=True)
-        _put(os.path.join(folder, "About this folder.txt"), ABOUT.encode())
+        put_whole(os.path.join(folder, "About this folder.txt"), ABOUT.encode())
         known = self.me[0]
         if not known or self.moved:
             self.store.set_setting("sync_me", json.dumps([secrets.token_hex(4), self.computer, self.place]))
@@ -456,7 +457,7 @@ class InStep:
 
     def _send(self, done: Round) -> bool:
         mine = next((c for c in computers(done.folder) if c.id == done.me[0]), None)
-        its = mine.folder if mine else os.path.join(done.folder, f"{_safe(done.me[1])}-{done.me[0]}")
+        its = mine.folder if mine else os.path.join(done.folder, f"{safe_name(done.me[1])}-{done.me[0]}")
         for sub in (PIECES, PICTURES):
             os.makedirs(os.path.join(its, sub), exist_ok=True)
         there = set(os.listdir(os.path.join(its, PIECES)))
@@ -468,10 +469,10 @@ class InStep:
         for name in pictures:
             data = done.files.picture(name)
             if data is not None:
-                _put(os.path.join(its, PICTURES, name), data)
+                put_whole(os.path.join(its, PICTURES, name), data)
         for its_sum, name in missing.items():
-            _put(os.path.join(its, PIECES, its_sum), zlib.compress(done.pieces[name]))
-        _put(os.path.join(its, INDEX), json.dumps({
+            put_whole(os.path.join(its, PIECES, its_sum), zlib.compress(done.pieces[name]))
+        put_whole(os.path.join(its, INDEX), json.dumps({
             "format": FORMAT, "computer": done.me[0], "name": done.me[1], "serial": done.serial,
             "time": max(done.now, done.state.latest(done.me[0])), "seen": done.seen, "counts": counts_of(done.state),
             "texts": sorted(done.files.texts), "pieces": done.sums}, ensure_ascii=False, indent=1).encode())
@@ -519,7 +520,7 @@ def _tidy(folder: str, wanted: set[str], now: float):
             pass
 
 
-def _safe(name: str) -> str:
+def safe_name(name: str) -> str:
     """A computer's name as part of a folder's."""
     return re.sub(r"[^\w .-]", "", name).strip(" .")[:40] or "Computer"
 

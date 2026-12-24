@@ -23,7 +23,7 @@ from scriptorium.notebook import graph
 from scriptorium.notebook.files import NOTE, Entry, NameProblem, Notebook, Page, inside, is_graph, parent, title
 from scriptorium.notebook.markdown import mentions, parse, tags
 
-MADE_BY = 2                                             # goes up when what's kept changes: then it's made again
+MADE_BY = 3                                             # goes up when what's kept changes: then it's made again
 AT_ONCE, READERS = 100, 8                               # notes read before what they say is put down, and by how many at once
 MOST_FOUND = 200                                        # of a search
 AROUND = 60                                             # letters of a line shown before and after what's found
@@ -37,7 +37,13 @@ CREATE INDEX IF NOT EXISTS links_key ON links(key);
 CREATE INDEX IF NOT EXISTS links_note ON links(note);
 CREATE TABLE IF NOT EXISTS tags(note INTEGER, tag TEXT, shown TEXT);
 CREATE INDEX IF NOT EXISTS tags_note ON tags(note);
+CREATE TABLE IF NOT EXISTS words(word TEXT, note INTEGER, PRIMARY KEY(word, note)) WITHOUT ROWID;
 """
+TOKEN = re.compile(r"[^\W\d_]+")
+SKIPPED = frozenset(                                      # (in nearly every English note, and none is worth keeping)
+    "a an and are as at be but by for from has have he her his i if in is it its no not of on or she so that the their them then "
+    "there they this to was we were what when which who will with you your".split()
+    ) - {"a", "at", "an", "in", "is", "me", "no", "he"}
 
 
 @dataclass(frozen=True)
@@ -83,6 +89,11 @@ def _last(path: str) -> str:
 def plain(text: str) -> str:
     """A text for searching: without accents, breathings and capitals. Its lines stay lines."""
     return nfc(text).translate(_BARE)
+
+
+def tokens(text: str) -> set[str]:
+    """The words in a (plain) text."""
+    return {w for w in TOKEN.findall(text) if w not in SKIPPED}
 
 
 def words_of(line: str) -> str:
@@ -229,11 +240,13 @@ class Index:
         self._drop(path)
         n = self.db.execute("INSERT INTO notes(path, key, changed, size, text, bare) VALUES(?,?,?,?,?,?)",
                             (path, _last(path), *page.stamp, page.text, text)).lastrowid
+        self.db.executemany("INSERT INTO words VALUES(?,?)", [(w, n) for w in sorted(tokens(text))])
         self.db.executemany("INSERT INTO links VALUES(?,?,?,?)", [(n, *link) for link in links])
         self.db.executemany("INSERT INTO tags VALUES(?,?,?)", [(n, *tag) for tag in its_tags])
 
     def _drop(self, path: str):
-        for n, in self.db.execute("SELECT id FROM notes WHERE path=?", (path,)).fetchall():
+        for n, text in self.db.execute("SELECT id, bare FROM notes WHERE path=?", (path,)).fetchall():
+            self.db.executemany("DELETE FROM words WHERE word=? AND note=?", [(w, n) for w in tokens(text)])
             for table, col in (("notes", "id"), ("links", "note"), ("tags", "note")):
                 self.db.execute(f"DELETE FROM {table} WHERE {col}=?", (n,))
 
@@ -317,6 +330,42 @@ class Index:
             out.append(Found(at, line if len(line) <= 4 * AROUND else line[:4 * AROUND].rsplit(" ", 1)[0] + " …",
                              number=number))
         return out
+
+    def links_between(self) -> list[tuple[str, str]]:
+        """Every link that leads from a note or a graph to another: (from which, to which)."""
+        its, leads = set(self.paths()), {}
+        by_key: dict[str, list[str]] = {}
+        for p in its:
+            by_key.setdefault(key_of(p), []).append(p)
+        out: dict[tuple[str, str], None] = {}
+        for at, target, kind in self._all("SELECT n.path, l.target, l.wiki FROM links l JOIN notes n ON n.id=l.note"):
+            if kind == 2:
+                to = target if target in its else next(iter(by_key.get(key_of(target), ())), None)
+            else:
+                key = target, parent(at)
+                if key not in leads:
+                    leads[key] = self.resolve(target, at)
+                to = leads[key]
+            if to is not None and to != at:
+                out[at, to] = None
+        return list(out)
+
+    def with_any(self, words: Iterable[str]) -> list[str]:
+        """The notes with one of these (plain) words in them, those changed last first."""
+        its, found = [w for w in words if w], {}
+        for i in range(0, len(its), 500):
+            some = its[i:i + 500]
+            found |= dict(self._all("SELECT DISTINCT n.path, n.changed FROM words w JOIN notes n ON n.id=w.note WHERE w.word IN "
+                                    f"({','.join('?' * len(some))})", *some))
+        return sorted(found, key=lambda p: (-found[p], p))
+
+    def tagged(self) -> list[tuple[str, str]]:
+        """Which note has which #tag: (its path, "#tag"), each tag as it's mostly written."""
+        rows = self._all("SELECT n.path, t.tag, t.shown FROM tags t JOIN notes n ON n.id=t.note")
+        shown: dict[str, Counter] = {}
+        for _, key, said in rows:
+            shown.setdefault(key, Counter())[said] += 1
+        return list(dict.fromkeys((path, "#" + shown[key].most_common(1)[0][0]) for path, key, _ in rows))
 
     def text(self, path: str) -> str:
         """A note's text as it was last read or saved; of a graph, what's written on it."""

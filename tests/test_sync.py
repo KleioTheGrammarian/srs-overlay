@@ -21,8 +21,8 @@ DAY = 86400.0
 # The settings that belong to a computer and stay there. A new one goes here, or in sync_tables.py if it's about you
 STAY = """across_line auto_backup batch_size both_part check_updates compare_font compare_marks compare_picked compare_window cutout_deck
     cutout_reverse cutouts_loose_folded exercise_kinds exercise_level find_forms first_weeks_lang graph_kinds graph_last graph_list graph_map graph_pen graph_sides graph_views forms_deck forms_drill
-    forms_lang forms_reverse forms_topics letters_lang library_lang library_tab manuscript_window mnemotype_custom
-    mnemotype_keyboard mnemotype_lang mnemotype_seconds note_color notes_greek notes_last notes_open notes_tab pack_last popup_minutes practice_popups practice_tab
+    forms_lang forms_reverse forms_topics letters_lang library_lang links_alone links_tags library_tab manuscript_window mnemotype_custom
+    mnemotype_keyboard mnemotype_lang mnemotype_seconds note_color notes_greek notes_last notes_line notes_open notes_tab pack_last pack_papers popup_minutes practice_popups practice_tab
     production_lang production_mode quotes_loose_folded reader_alone reader_colors reader_font reader_scansion reading_deck
     reading_log recommend_have recommend_lang scan_kinds scan_lang scan_way scheduler search_query seeded sentences_from
     sentences_kind sentences_lang sentences_new setup_offered setup_pending sheet_at_end sheet_names sheet_space sheet_words
@@ -685,7 +685,7 @@ class FolderTest(TwoDesks):
         uid = self.a.card("λόγος", "word")
         self.begin()
         self.a.store.set_hint(self.a.id_of(uid), "logic")
-        with mock.patch("scriptorium.core.sync._put", side_effect=OSError("the disk is full")):
+        with mock.patch("scriptorium.core.sync.put_whole", side_effect=OSError("the disk is full")):
             with self.assertRaises(OSError):
                 self.a.sync()
         self.assertTrue(self.a.step.changed_there(self.a.step.begin()))

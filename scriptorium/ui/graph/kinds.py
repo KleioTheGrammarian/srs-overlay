@@ -7,7 +7,8 @@ import tkinter as tk
 from collections.abc import Callable
 
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.graph.painter import BOARD, COLORS, DASHES
+from scriptorium.ui.graph.colors import BOARD, COLORS
+from scriptorium.ui.graph.painter import DASHES
 from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, LINE, MUTED, TEXT, Chip, FlatButton, entry, ui_font, ui_semibold
 
 USUAL = [{"name": "alludes to", "color": "6"}, {"name": "contrasts with", "color": "2", "line": "dashed"},

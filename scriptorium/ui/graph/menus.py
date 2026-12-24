@@ -14,8 +14,8 @@ from scriptorium.notebook.markdown import Link
 from scriptorium.notebook.nodes import WORKING, options
 from scriptorium.notebook.nodes.working import works
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.graph.colors import COLOR_NAMES, COLORS, color_of
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
-from scriptorium.ui.graph.painter import COLOR_NAMES, COLORS, color_of
 from scriptorium.ui.graph.sources import WAYS
 from scriptorium.ui.theme import (ACCENT, BG, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, TEXT as TEXT_COLOR, FlatButton,
                                   entry, menu,
@@ -66,6 +66,7 @@ class Menus:
             if b.graph.nodes:
                 m.add_command(label="Choose everything", command=pane.choose_all)
                 m.add_command(label="Show everything", command=b.fit)
+                m.add_command(label="Save as a picture…", command=pane.save_picture)
         m.tk_popup(e.x_root, e.y_root)
 
     def open_new(self, e, connect: tuple[str, str]):
@@ -88,8 +89,10 @@ class Menus:
         m.add_command(label="A picture…", command=lambda: pane.new_picture(at, connect))
         m.add_command(label="A web link…", command=lambda: pane.new_web(at, connect))
         m.add_command(label="Something from Scriptorium…", command=lambda: pane.sources.choose(at, connect))
-        m.add_command(label="A note you have…", command=lambda: NoteChooser(pane, lambda path: pane.add_note(path, at,
-                                                                                                             connect)))
+        m.add_command(label="A note you have…", command=lambda: NoteChooser(pane, lambda path: pane.add_note(path, at, connect)))
+        if len(pane.notes.graphs()) > 1:
+            m.add_command(label="A graph you have…",
+                          command=lambda: NoteChooser(pane, lambda path: pane.add_graph(path, at, connect), graphs=True))
 
     def _nodes(self, m, i: str, x: float, y: float):
         """What can be done with the nodes that are chosen, one of which is under the pointer."""
@@ -124,6 +127,8 @@ class Menus:
                 m.add_command(label="Change its address…", command=lambda: pane.change_address(i))
             if n.picture:
                 m.add_command(label="Open the picture", command=lambda: pane.open_picture(n))
+            if n.nested:
+                m.add_command(label="Go into it", command=lambda: pane.enter(n))
             if n.kind == PAD:
                 sub = self._menu()
                 for paper, name in PAPER_NAMES.items():
@@ -136,7 +141,7 @@ class Menus:
                 m.add_command(label="Show the answer at once" if n.cover else "Hide its answer until it’s clicked",
                               command=lambda: pane.set_cover(i, not n.cover))
                 m.add_command(label="Make it a note of its own", command=lambda: pane.text_to_note(i))
-        if any(k.kind not in (FRAME, HEADING, PAD) and not k.picture for k in its):
+        if any(k.kind not in (FRAME, HEADING, PAD) and not k.picture and not k.nested for k in its):
             m.add_command(label="Fit to what's in it" if len(its) == 1 else "Fit to what's in them",
                           command=lambda: pane.grow([k.id for k in its], smaller=True))
         all_ = [*its, *strokes]
@@ -169,6 +174,8 @@ class Menus:
         if its:
             m.add_command(label="Bring to the front", command=lambda: pane.reorder(True))
             m.add_command(label="Send to the back", command=lambda: pane.reorder(False))
+        m.add_command(label="Save it as a picture…" if len(all_) == 1 else "Save them as a picture…",
+                      command=pane.save_picture)
         m.add_separator()
         m.add_command(label="Copy", command=pane.copy)
         m.add_command(label="Duplicate", command=pane.duplicate)
@@ -269,15 +276,17 @@ def _ticked(name: str, on: bool) -> str:
 
 
 class NoteChooser:
-    """A window to choose one of your notes in, by typing some of its name. `on_chosen(path)` is called with it."""
+    """A window to choose one of your notes in, or of your `graphs`, by typing some of its name. `on_chosen(path)` is called with
+    it."""
 
-    def __init__(self, pane: GraphPane, on_chosen: Callable[[str], None]):
-        self.pane, self.on_chosen = pane, on_chosen
+    def __init__(self, pane: GraphPane, on_chosen: Callable[[str], None], graphs: bool = False):
+        self.pane, self.on_chosen, self.graphs = pane, on_chosen, graphs
         s = pane.s
         top = self.top = tk.Toplevel(pane.mgr.top, bg=BG, padx=int(20 * s), pady=int(16 * s))
-        top.title("Put a note on the graph")
+        top.title("Put a graph on the graph" if graphs else "Put a note on the graph")
         top.transient(pane.mgr.top)
-        tk.Label(top, text="Which note?", bg=BG, fg=TEXT_COLOR, font=ui_semibold(12)).pack(anchor="w")
+        tk.Label(top, text="Which graph?" if graphs else "Which note?", bg=BG, fg=TEXT_COLOR, font=ui_semibold(12)
+                 ).pack(anchor="w")
         self.box = entry(top)
         self.box.pack(fill="x", ipady=int(4 * s), pady=(int(8 * s), int(6 * s)))
         bar = tk.Frame(top, bg=BG)
@@ -303,7 +312,7 @@ class NoteChooser:
 
     def fill(self):
         """Show the notes that go with what's typed."""
-        self.its = self.pane.desk.notes_called(self.box.get().strip(), 200)
+        self.its = self.pane.desk.notes_called(self.box.get().strip(), 200, self.pane.path, self.graphs)
         self.list.delete(0, "end")
         for path in self.its:
             where = parent(path).replace("/", " › ")

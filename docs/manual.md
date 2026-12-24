@@ -60,6 +60,11 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Writing a note](#writing-a-note)
   - [Links and tags](#links-and-tags)
   - [Folders, searching and the trash](#folders-searching-and-the-trash)
+  - [Templates](#templates)
+  - [Which notes have a word](#which-notes-have-a-word)
+  - [Presenting a graph](#presenting-a-graph)
+  - [Saving a graph as a picture](#saving-a-graph-as-a-picture)
+  - [The link map](#the-link-map)
   - [Notes and other programs](#notes-and-other-programs)
 - [What to read next](#what-to-read-next)
 - [The first weeks](#the-first-weeks)
@@ -1054,7 +1059,7 @@ the next page is fetched ahead. They're kept for reading offline in `manuscript_
 300 MB (the pages you haven't looked at longest go first); **Settings → Your data** shows
 how much is kept and clears it. Without the network, pages you've seen still open and the
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
-only its name and version (`Scriptorium/1.4.0`).
+only its name and version (`Scriptorium/2.0.0`).
 
 ### Reading a manuscript yourself
 
@@ -1283,15 +1288,17 @@ How both work, and where everything comes from: [Data and tools](data-and-tools.
 
 ## Notes
 
-The **Notes** page has two tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
-**Notes graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). The
-folders at the left are the same for both.
+The **Notes** page has three tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
+**Notes graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). **Link map**
+draws itself, from the links between them: see [The link map](#the-link-map). The folders at the left are the same for all
+three.
 
 Notes are for what you want to write down about what you read: a page on a book, a word you're following
 through several authors, questions for class. (What you mark in a text as you read is a
 [highlight](#highlights-and-notes), and is on the Library page.) Your folders and notes are at the left, and the note
-that's open at the right. **New note** makes one in the folder you're in, with its name ready to be typed. If you'd like
-to see first what a note can do, choose **Show me an example**, or later **More… → Make an example note**.
+that's open at the right. **New note** makes one in the folder you're in, with its name ready to be typed. **More… → From a
+template…** makes one with something in it already: see [Templates](#templates). If you'd like to see first what a note can
+do, choose **Show me an example**, or later **More… → Make an example note**.
 
 **Read** shows the note as it reads, and **Edit** as it's written; `Ctrl+E` goes from one to the other, and so do a
 double-click beside a word and `Escape`. There's nothing to save: a note is saved a moment after you stop typing, and
@@ -1354,6 +1361,32 @@ capitals: `μηνιν` finds μῆνιν. Put words in quotation marks to find t
 What you delete goes to the trash, and **Undo** at the bottom of the page brings it straight back. **More… → Trash…**
 has everything deleted before. It's kept until you choose **Empty the trash…** there.
 
+### Templates
+
+**From a template…** is under **More…**, in a folder's menu, and on a graph with nothing on it. Say what it's for, a
+passage like `Il. 1.1-7`, a word or a subject, and it's made:
+
+| A graph for | has |
+|---|---|
+| **Passage study** | the passage, its scansion, the words you don't know (ready to become cards), and room for what you see in it |
+| **Word study** | the word's entry, forms and relatives, words of like meaning, who uses it in your texts, and room for where you met it |
+| **Two passages compared** | both beside each other, and what they share |
+| **Essay plan** | the question, what you'll say, three points with what shows them, and an [outline](#nodes-that-use-whats-connected-to-them) that writes itself from those |
+
+And as notes: **Passage notes** (with the lines themselves in it), **Word notes**, **Reading journal** and **Lesson notes**.
+What's made is an ordinary graph or note, so change anything you like.
+
+**Your own templates**: right-click a note or graph in the list and choose **Keep a copy as a template**. The copy goes in a
+folder called *Templates*, and from then on it's in that window too. Change it like any other note. Where it says
+`{{date}}` or `{{name}}`, what's made from it has the day's date or its own name.
+
+### Which notes have a word
+
+When you click a word in the reader, the panel says which of your notes and graphs have it: *In your notes: Anger, Glory and 2
+more*. Click it to open one, at that place. Any form of the word counts, with or without the right accents. As *me* and *in* are
+English too, a Latin word only counts in *italics*, in a list or a table, in a link, or in a line that's Latin. **Settings →
+In the reader, say which of your notes and graphs have the word you click** turns it off.
+
 ### The Notes graph
 
 A graph is a surface without edges to lay things out on: two passages and what they share, a word through four authors,
@@ -1381,6 +1414,8 @@ the plan of an essay. You can have as many as you like. They're in the folders a
   [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph).
 - **A web link** (**+ Web link…**, or paste an address): a name and an address. Click the address to open it in your
   browser, and double-click the name to change it.
+- **Another graph** (drag it from the list, or right-click → **A graph you have…**): a small picture of it, which changes when
+  it does. Double-click it to go into it, and **‹ Back to…** above it brings you back.
 
 **Click** something to choose it. **Click it again**, or double-click it, to write in it: you see its Markdown, and when you
 click elsewhere (or press `Escape`) you see it formatted. In what you're not writing in, links, tick boxes and Greek and
@@ -1540,6 +1575,36 @@ works as a mouse does: how hard you press isn't seen, so the line is a little th
 - **Find** (`Ctrl+F`) looks through everything on the graph, the notes on it too. `Enter` goes to the next.
 - **Folders** hides the list at the left, and **Full window** (`F11`) everything else as well.
 
+### Presenting a graph
+
+**Present** shows the graph on the whole screen, one frame after another, like slides. `→`, `Space` or a click goes on,
+`←` or the right button goes back, `Home` shows all of it, and `Esc` ends it. You can still drag it and zoom.
+
+The frames come as they'd be read, from left to right and from top to bottom. To choose the order yourself, connect them: a
+line from one frame to another says which is next. A frame inside another comes after it. On a graph without frames, everything
+on it is shown in turn. A question's answer stays hidden till you go on, and is hidden again on the graph afterwards.
+
+### Saving a graph as a picture
+
+Right-click where there's nothing and choose **Save as a picture…**, or right-click a frame, or what you've chosen, for only
+that. **PNG** can be opened by every program. **SVG** stays sharp however large it's printed, and its letters stay letters:
+they look right where the same fonts are installed, so for another computer PNG is safer. If you use the dark theme, **On
+white, for printing** gives it the light theme's colours.
+
+### The link map
+
+The third tab is a map of all your notes and graphs, drawn from the `[[links]]` between them. Each is a dot, larger
+the more links it has, and what's linked is near each other. It's made again when you change a note.
+
+- **Click** a dot to light up what it's linked to, and double-click it to open it. Drag one to move it. The wheel and the right
+  button work as on a graph.
+- **Tags** adds your tags as dots of their own, so that notes with the same one come together.
+- **Notes without links** shows or hides the ones that nothing leads to. They're in rows underneath.
+- **Only what's round it** leaves the chosen one, what it's linked to, and what those are linked to.
+- **Put these on a graph** makes a Notes graph of what you see, to move about and write on.
+
+With thousands of notes the first drawing takes a while (about 15 seconds for 5,000). You can go on in the meantime.
+
 ### Notes and other programs
 
 Each note is an ordinary Markdown file (`.md`) in the `notes` folder of your data (**More… → Open the notes folder**), so
@@ -1554,8 +1619,8 @@ it shows the copy, and Scriptorium still knows what they are, unless the program
 by hand is in a file beside the graph, *Map.ink* for *Map.canvas*. Other programs can't show it, and can't lose it
 either. If you move a graph by hand in a folder's window, move both.
 
-Your notes and graphs are in the [daily backup](#backups). They aren't kept in step between
-[two computers](#two-computers-in-step) yet, and class packs don't have them.
+Your notes and graphs are in the [daily backup](#backups). They can be kept in step between [two
+computers](#two-computers-in-step), and put in a [class pack](#class-packs).
 
 ## What to read next
 
@@ -1885,9 +1950,9 @@ mistakes. They're in plain files that you can correct: `resources\exercises\gree
 
 Once a day Scriptorium asks GitHub, where it's published, whether there's a newer version than yours. When
 there is, and it has a file for your kind of computer, the bottom of the main window's sidebar says
-*Scriptorium 1.4.0 is out*, with **See what's new**, which opens that version's page on GitHub in your browser
+*Scriptorium 2.1.0 is out*, with **See what's new**, which opens that version's page on GitHub in your browser
 (what's new in it, and its installer for Windows, Mac and Linux), and **Skip this version**, after which only
-the one after it is offered. The tray icon says so once, and its menu gets *Get Scriptorium 1.4.0…*. Nothing
+the one after it is offered. The tray icon says so once, and its menu gets *Get Scriptorium 2.1.0…*. Nothing
 is downloaded or installed for you: install it from that page as you did the first time, and your cards and
 texts stay as they are (see "Where data lives").
 
@@ -1936,15 +2001,15 @@ arrived on the other computer, choose the same one there. Before anything is don
 come to together. If some cards say something else on the two, you choose which counts. **Put them together** copies
 your cards into the `backups` folder first.
 
-**What's kept in step**: cards with their pictures, every answer you've given, highlights and their notes, saved quotes,
+**What's kept in step**: cards with their pictures, every answer you've given, your [notes](#notes) and graphs with their
+folders, pictures and handwriting, highlights and what you wrote on them, saved quotes,
 cutouts, what you've finished, the reading log, your translations, what you wrote in Production, what you've read in
 manuscripts, your own texts and editions you pasted, reading sets of your own, saved searches, your Library's
 categories, headwords and parses you've put right, where you are in each text, and the settings that are about how you
 learn (the languages, how much you aim to remember, new cards a day, the reader's colours).
 
-**What isn't**: the [Notes](#notes) page, for now; texts from the collections, dictionaries and grammars, which each
-computer downloads for itself; and
-settings that are about the computer, such as light or dark, the size of the text and when pop-ups come. If the other
+**What isn't**: texts from the collections, dictionaries and grammars, which each computer downloads for itself; files over
+100 MB among your notes; and settings that are about the computer, such as light or dark, the size of the text and when pop-ups come. If the other
 computer has texts that this one hasn't, Settings says so, with **Get them…**.
 
 **How it goes together**
@@ -1953,6 +2018,9 @@ computer has texts that this one hasn't, Settings says so, with **Get them…**.
 - What you change, add or delete on one is changed, added or deleted on the other. If you changed the same thing on both
   before they'd met, the later change counts. When that was something you wrote (a card, a hint, a note, a translation),
   the other version is kept: **Look…** in Settings shows it, to copy what you want from it.
+- If you changed the same note or graph on both, both stay among your notes. The later one keeps the name, and the
+  other is beside it with the computer's name and the day after its own, as *Anger (Laptop, 2026-12-24)*. What's deleted on one
+  goes to the trash on the other, and a note that you changed there in the meantime stays.
 - It looks in the folder shortly after Scriptorium starts and every 30 seconds after that, and writes there at most
   every five minutes and as you quit. It waits while a card is up or something's being imported. **Do it now** does it
   at once, or as soon as the card is answered.
@@ -1973,7 +2041,7 @@ its files only make sense to Scriptorium.
 
 ## Class packs
 
-If you teach, you can give your students one file with your decks, texts, notes and reading sets: a class pack.
+If you teach, you can give your students one file with your decks, texts, notes, graphs and reading sets: a class pack.
 
 **To make one**, choose **Settings → Class packs → Make a class pack…**. Give it a name, say who made it and what it's
 for, and tick what goes in. Ticking a deck or a heading ticks everything in it. The line at the bottom says what it
@@ -1984,6 +2052,9 @@ their files. What you ticked is remembered for the next time.
   cards you've turned off don't.
 - **Texts** from the collections go in as a list: each student's Scriptorium downloads them. Texts of your own go in
   whole, so make sure that you may pass them on.
+- **Notes and graphs** go in as you wrote them, with their pictures and handwriting. If a graph has notes on it that you
+  haven't ticked, the line at the bottom says so. How well you know a card, your statistics and your answers are taken out of
+  the copies on a graph.
 - **Highlights and their notes** go in text by text, with the texts they're about.
 - **Reading sets** are the ones you made (see [What to read next](#what-to-read-next)). Their texts go with them too.
 
@@ -1992,7 +2063,8 @@ What you've read, your statistics and your settings are never in a pack.
 **To open one**, choose **+ Import → A class pack…** above the decks, or **Settings → Class packs → Open one…**. You see
 what's in it, and how much of it you have already, before anything is added. **Add it** only adds: cards come in as new,
 cards you have already are left as they are, and nothing of yours is changed or deleted. If the pack names texts that
-you don't have, **Import them…** gets them, and the notes in them find their places as they arrive. Opening the same
+you don't have, **Import them…** gets them, and the notes in them find their places as they arrive. Notes and graphs go in
+a folder with the pack's name, where you can change them as you like. Opening the same
 pack twice adds nothing twice, so a teacher can send a longer one later in the term.
 
 ## Where data lives

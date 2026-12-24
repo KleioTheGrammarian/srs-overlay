@@ -277,6 +277,10 @@ DEFAULT_SETTINGS = {
     "reader_colors": "1",       # colour words: 1 = by how well you know them, 2 = by case, 3 = by part of speech,
                                 # 0 = not
     "reader_scansion": "1",     # mark long and short syllables over verse
+    "pack_papers": "[]",        # the notes and graphs that class packs have brought in already (notebook/packing.py)
+    "links_tags": "0",          # whether the Notes page's Link map shows tags,
+    "links_alone": "1",         # and the notes without any links
+    "notes_line": "1",          # whether the side panel says which of your notes have a word
     "both_part": "match",       # the part of Practice → Greek and Latin that's shown
     "across_line": "1",         # the reader's side panel says the Latin for a Greek word, and the other way round
     "reader_alone": "0",        # 1 = show only the line or section gone to, not the rest of its page

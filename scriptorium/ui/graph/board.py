@@ -17,9 +17,10 @@ from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, Graph, Node
 from scriptorium.notebook.layout import Page
 from scriptorium.notebook.nodes import Shown
 from scriptorium.ui.graph.camera import Camera
+from scriptorium.ui.graph.colors import BOARD
 from scriptorium.ui.graph.contents import Contents
 from scriptorium.ui.graph.ink import InkLayer
-from scriptorium.ui.graph.painter import BOARD, GRID, HEAD, PADDING, ROW_HIGH, Painter
+from scriptorium.ui.graph.painter import GRID, HEAD, PADDING, ROW_HIGH, Painter
 from scriptorium.ui.theme import ACCENT, ACCENT_HI, SELECT_BG
 
 CHART_HIGH, SHARE_HIGH, LEGEND_HIGH = 118, 34, 40       # units: room for a chart; for one that lies on its side, and its names
@@ -72,7 +73,8 @@ class Board:
         self._ids: dict[str, str] = {}
         self._shown: set[str] = set()                   # the ids of what's drawn
         self._large: set[str] = set()                   # and of what's cut off, which is drawn again when it's shifted
-        self._places: dict[str, int] = {}               # where each node is in the graph's order
+        self._places: dict[str, int] = {}               # where each node is in the order of the graph,
+        self._places_of: Graph | None = None            # and of which graph that is
         self._to_set: set[str] = set()                  # nodes whose text isn't set yet
         self._job = self._draw_job = None
         self.guides: list = []
@@ -101,8 +103,8 @@ class Board:
 
     def order(self) -> dict[str, int]:
         """Each node's place in what lies on what."""
-        if len(self._places) != len(self.graph.nodes):
-            self._places = {i: k for k, i in enumerate(self.graph.nodes)}
+        if self._places_of is not self.graph or len(self._places) != len(self.graph.nodes):
+            self._places, self._places_of = {i: k for k, i in enumerate(self.graph.nodes)}, self.graph
         return self._places
 
     def extent(self) -> Box | None:

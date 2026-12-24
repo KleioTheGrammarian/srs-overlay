@@ -200,6 +200,29 @@ class Notebook:
         look("", self.folder)
         return out
 
+    def other_files(self) -> dict[str, str]:
+        """{the name of a file that's no note and no graph, whatever its capitals: its path}: the pictures, mostly."""
+        out: dict[str, str] = {}
+        for where, inner, names in os.walk(self.folder):
+            inner[:] = [n for n in inner if not n.startswith(".")]
+            for n in names:
+                if not ending(n) and not n.startswith(".") and not n.lower().endswith(INK):
+                    out.setdefault(n.casefold(), os.path.relpath(os.path.join(where, n), self.folder).replace(os.sep, "/"))
+        return out
+
+    def beside(self, target: str, at: str, others: dict[str, str]) -> str | None:
+        """The path of a picture, or another file that's no note, that the note `at` calls `target`: beside the note, from the
+        top, or anywhere by its name (`others` is what other_files() gave)."""
+        if "://" in target or ending(target):
+            return None
+        for place in (join(parent(at), target), target):
+            try:
+                if os.path.isfile(self.full(place)):
+                    return place
+            except NameProblem:
+                continue
+        return others.get(target.replace("\\", "/").rpartition("/")[2].casefold())
+
     # ------------------------------------------------------------ reading and writing
     def stamp(self, path: str) -> tuple[int, int] | None:
         """When a note was last changed, and its size; None if it isn't there."""
@@ -238,7 +261,11 @@ class Notebook:
             if (had is None or there.text != had.text) and there.text != text:
                 other = self._set_aside(path)
         ending, mark = (had.ending, had.mark) if had is not None else ("\n", False)
-        data = (("\ufeff" if mark else "") + text.replace("\n", ending)).encode("utf-8", "replace")
+        self.write(path, (("\ufeff" if mark else "") + text.replace("\n", ending)).encode("utf-8", "replace"))
+        return Saved(Page(text, self.stamp(path) or (0, 0), ending, mark), other)
+
+    def write(self, path: str, data: bytes) -> None:
+        """Write a file, whatever is there, so that it's never there half."""
         full = self.full(path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
         part = os.path.join(os.path.dirname(full), f".{os.path.basename(full)[:80]}{PART}")
@@ -254,7 +281,6 @@ class Notebook:
             except OSError:
                 pass
             raise
-        return Saved(Page(text, self.stamp(path) or (0, 0), ending, mark), other)
 
     def tidy(self, older: float = 86400.0) -> None:
         """Delete what's left of saves that were cut short, a day old or more. The notes themselves are as they were before."""
@@ -305,8 +331,9 @@ class Notebook:
             shutil.copy2(self.full(ink_of(path)), self.full(ink_of(to)))
         return to
 
-    def _move(self, path: str, to: str):
-        """Move a file or a folder, and with a graph its handwriting."""
+    def move_to(self, path: str, to: str) -> None:
+        """Move a file or a folder to another path, where there's nothing, and with a graph its handwriting."""
+        os.makedirs(os.path.dirname(self.full(to)), exist_ok=True)
         _patiently(os.rename, self.full(path), self.full(to))
         if is_graph(path) and self.exists(ink_of(path)):
             _patiently(os.rename, self.full(ink_of(path)), self.full(ink_of(to)))
@@ -359,7 +386,7 @@ class Notebook:
             return path
         if self.taken(to) and not same_name(path, to):      # (Iliad to iliad is the same file)
             raise NameProblem(f"There's already something called {title(to)} there.")
-        self._move(path, to)
+        self.move_to(path, to)
         return to
 
     def move(self, path: str, folder: str) -> str:
@@ -369,8 +396,7 @@ class Notebook:
         if self.is_folder(path) and inside(folder, path):
             raise NameProblem("A folder can't go inside itself.")
         to = self.free(folder, path.rpartition("/")[2])
-        os.makedirs(self.full(folder), exist_ok=True)
-        self._move(path, to)
+        self.move_to(path, to)
         return to
 
     def add_file(self, folder: str, name: str, data: bytes) -> str:

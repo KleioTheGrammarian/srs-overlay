@@ -14,7 +14,7 @@ import webbrowser
 from collections.abc import Callable
 from tkinter import filedialog, messagebox
 
-from scriptorium.notebook.files import NameProblem, Notebook, ending, is_graph, join, parent, title
+from scriptorium.notebook.files import Notebook, is_graph, parent, title
 from scriptorium.notebook.index import Index, plain
 from scriptorium.notebook.markdown import Link
 from scriptorium.notebook.references import References
@@ -53,6 +53,11 @@ class Desk:
         if self._index is None:
             self._index = Index(os.path.join(self.app.dir, "notes.db"), self.book)
         return self._index
+
+    @property
+    def looked_through(self) -> bool:
+        """Whether the folder has been looked through since the app was started, and nothing new is being read now."""
+        return self._looked_before and self.thread is None
 
     def look(self, now: bool = False):
         """Look through the folder for what's new, in a thread. Not again and again: once in a while is enough."""
@@ -159,22 +164,23 @@ class Desk:
         return [(title(p), self.index.link_to(p, at), parent(p).replace("/", " › "))
                 for p in self.notes_called(begun, most, but=at)]
 
-    def notes_called(self, begun: str, most: int = 8, but: str = "") -> list[str]:
-        """The notes with this in their names, the likeliest first."""
+    def notes_called(self, begun: str, most: int = 8, but: str = "", graphs: bool = False) -> list[str]:
+        """The notes with this in their names, or the graphs, the likeliest first."""
         wanted, its = plain(begun), []
         for path in self.index.paths():
             name = plain(title(path))
             at = name.find(wanted)
-            if at >= 0 and path != but and not is_graph(path):
+            if at >= 0 and path != but and is_graph(path) == graphs:
                 its.append(((at > 0 and not name[at - 1].isspace(), at > 0, len(name), name), path))
         return [p for _, p in sorted(its)[:most]]
 
     # ------------------------------------------------------------ words
     def is_latin(self, text: str, alone: bool) -> bool:
         """Whether a line of a note is Latin."""
-        return is_latin(text, self._knows, alone)
+        return is_latin(text, self.knows, alone)
 
-    def _knows(self, word: str) -> bool:
+    def knows(self, word: str) -> bool:
+        """Whether a word can be a Latin form."""
         got = self._latin.get(word)
         if got is None:
             try:
@@ -188,21 +194,10 @@ class Desk:
     def picture_path(self, target: str, at: str) -> str | None:
         """Where a picture in the note `at` is: beside the note, from the top, or anywhere by its name. Only in the notes'
         folder."""
-        for place in (join(parent(at), target), target):
-            try:
-                full = self.book.full(place)
-            except NameProblem:
-                continue
-            if os.path.isfile(full):
-                return full
         if self._pictures is None:
-            self._pictures = {}
-            for folder, inner, names in os.walk(self.book.folder):
-                inner[:] = [n for n in inner if not n.startswith(".")]
-                for n in names:
-                    if not ending(n):
-                        self._pictures.setdefault(n.casefold(), os.path.join(folder, n))
-        return self._pictures.get(target.replace("\\", "/").rpartition("/")[2].casefold())
+            self._pictures = self.book.other_files()
+        path = self.book.beside(target, at, self._pictures)
+        return self.book.full(path) if path is not None else None
 
     def picture(self, target: str, at: str) -> bytes | None:
         """A picture's file, or None if there isn't one here."""

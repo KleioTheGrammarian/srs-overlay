@@ -1,11 +1,12 @@
-"""A class pack: one file with cards, texts, notes and reading sets, to hand to your students (ui/pack_windows.py).
+"""A class pack: one file with cards, texts, notes, graphs and reading sets, to hand to your students (ui/pack_windows.py).
 
 It's a zip file with pack.json in it, which says what there is, and the pictures on the cards. Texts from the collections
 are only named, as anyone can download them; a text of your own goes in whole. What's yours alone stays out: your answers
 and when cards come back, your hints, what you've finished and what you've paused.
 
 A pack comes from somebody else, so nothing in it is taken on trust: read() makes sure that everything is what it should
-be, and nothing in it is ever run, or written anywhere but in cards.db. bring_in() only adds. What's there already stays as
+be, and nothing in it is ever run, or written anywhere but in cards.db and, as notes, graphs and pictures, in the notes folder
+(notebook/packing.py does that part). bring_in() only adds. What's there already stays as
 it is, so opening the same pack twice does nothing the second time."""
 from __future__ import annotations
 
@@ -38,7 +39,12 @@ CUT_NUMBERS = ("x", "y", "w", "h")
 # how much there can be of anything: far more than anyone would put in, and nothing a computer can't take
 MOST_INDEX, MOST_PICTURE, MOST_PICTURES = 100 * 2 ** 20, 12 * 2 ** 20, 600 * 2 ** 20
 MOST_SIDE = 8000                    # pixels
-MOST = {"cards": 100_000, "cutouts": 5_000, "own": 1_000, "texts": 5_000, "notes": 100_000, "sets": 1_000}
+MOST = {"cards": 100_000, "cutouts": 5_000, "own": 1_000, "texts": 5_000, "notes": 100_000, "sets": 1_000, "papers": 5_000,
+        "shown": 5_000}
+LONG_PAPER = 8 * 2 ** 20            # letters in a note or a graph
+PAPERS = (".md", ".canvas")         # what a note's file and a graph's end in
+SHOWN = (".png", ".jpg", ".jpeg")   # and the pictures in them
+NO_NAME = re.compile(r'[\\:*?"<>|\x00-\x1f]|(^|/)(\.|\s|(con|prn|aux|nul|com\d|lpt\d)(\.|/|$)|/|$)|[. ](/|$)', re.IGNORECASE)
 LONG, SHORT = 200_000, 2_000        # letters in a text on a card or a note; and in a name
 URN = re.compile(rf"urn:cts:({'|'.join(x.namespace for x in LANGUAGES.values())}):[A-Za-z0-9_.-]{{1,120}}")
 SET_ID = re.compile(r"my-[0-9a-f]{8}")
@@ -68,6 +74,14 @@ class PackCard:
         return _uid("card", self.deck, self.front, self.back, self.kind)
 
 
+@dataclass(frozen=True)
+class Paper:
+    """A note, or a graph with its handwriting: its path among the notes of whoever made the pack, and what's in it."""
+    path: str
+    text: str
+    ink: str = ""
+
+
 @dataclass
 class Pack:
     """What's in one."""
@@ -81,6 +95,8 @@ class Pack:
     notes: list[dict] = field(default_factory=list)         # as the table has them
     sets: list[ReadingSet] = field(default_factory=list)
     pictures: dict[str, bytes] = field(default_factory=dict)
+    papers: list[Paper] = field(default_factory=list)       # notes and graphs
+    shown: dict[str, str] = field(default_factory=dict)     # and the pictures in them: {a path: its name in pictures}
 
     def decks(self) -> dict[str, int]:
         """How many cards each deck has."""
@@ -112,6 +128,8 @@ class Brought:
     notes_had: int = 0
     own: int = 0
     sets: int = 0
+    papers: int = 0                                         # notes and graphs (notebook/packing.py brings them in),
+    papers_had: int = 0                                     # and those you've had from it before
     to_get: list[str] = field(default_factory=list)         # the texts that have to be imported now, by their urns
 
 
@@ -180,7 +198,9 @@ def save(pack: Pack, path: str) -> None:
             ("images", c.images or None), ("cutouts", c.cutouts or None)) if v is not None} for c in pack.cards],
         "cutouts": pack.cutouts, "texts": pack.texts, "notes": pack.notes,
         "own": [{"urn": t.urn, "author": t.author, "title": t.title, "text": t.text, "verse": t.verse} for t in pack.own],
-        "sets": [{"id": x.id, **x.as_dict()} for x in pack.sets]}
+        "sets": [{"id": x.id, **x.as_dict()} for x in pack.sets],
+        "papers": [{"path": p.path, "text": p.text} | ({"ink": p.ink} if p.ink else {}) for p in pack.papers],
+        "shown": [{"path": path, "picture": name} for path, name in pack.shown.items()]}
     part = path + ".part"
     try:
         with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
@@ -301,7 +321,26 @@ def _look_at(its: dict, z: zipfile.ZipFile) -> Pack:
             raise ValueError("a reading set")
         out.sets.append(ReadingSet(r["id"], r["lang"], _text(r, "name"), _text(r, "about", LONG), tuple(
             SetText(_urn(t), _text(t, "part"), _text(t, "why", LONG)) for t in r["texts"][:1000])))
+    paths = set()
+    for r in _list(its, "papers"):
+        out.papers.append(Paper(_path(r, PAPERS, paths), _text(r, "text", LONG_PAPER), _text(r, "ink", LONG_PAPER)))
+    for r in _list(its, "shown"):
+        out.shown[_path(r, SHOWN, paths)] = picture(r["picture"])
     return out
+
+
+def can_go(path: str, endings: tuple[str, ...] = PAPERS) -> bool:
+    """Whether a note or a picture of that path can be in a pack: it can be in any computer's folder, and only in it."""
+    return 0 < len(path) <= 600 and not NO_NAME.search(path) and path.lower().endswith(endings) and \
+        all(len(part) <= 150 for part in path.split("/"))
+
+
+def _path(r: dict, endings: tuple[str, ...], paths: set[str]) -> str:
+    path = _text(r, "path", 600, 1)
+    if not can_go(path, endings) or path.casefold() in paths:
+        raise ValueError(f"no note is called {path[:80]!r}")
+    paths.add(path.casefold())
+    return path
 
 
 def _note(r: dict) -> dict:

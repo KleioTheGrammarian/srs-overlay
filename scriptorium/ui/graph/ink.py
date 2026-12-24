@@ -15,7 +15,7 @@ from scriptorium.core.look import pick
 from scriptorium.notebook.arrange import Box
 from scriptorium.notebook.graph import Node
 from scriptorium.notebook.ink import BROAD, Stroke, curve, edge, touched
-from scriptorium.ui.graph.painter import color_of
+from scriptorium.ui.graph.colors import color_of
 from scriptorium.ui.theme import LINE, TEXT, mix
 
 try:
@@ -558,6 +558,7 @@ def _broad(d, pts: list[tuple[float, float, float]], x: float, y: float, w: int,
         if max(ax, bx) < -half or min(ax, bx) > w + half or max(ay, by) < -half or min(ay, by) > h + half or half > WIDEST:
             continue                                    # this bit can't be seen
         dx, dy, thick = edge(a[2])
-        its = [(v[0] * FINE, v[1] * FINE) for v in ((ax - dx, ay - dy), (ax + dx, ay + dy), (bx + dx, by + dy), (bx - dx, by - dy))]
+        its = [(x * FINE, y * FINE) for x, y in ((ax - dx, ay - dy), (ax + dx, ay + dy), (bx + dx, by + dy),
+                                                 (bx - dx, by - dy))]
         d.polygon(its, fill=255)
         d.line([*its, its[0]], fill=255, width=max(1, round(thick * FINE)))

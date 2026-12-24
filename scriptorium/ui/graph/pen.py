@@ -12,7 +12,7 @@ from scriptorium.notebook import ink
 from scriptorium.notebook.graph import FRAME, PAD, Node
 from scriptorium.notebook.ink import BROAD, Stroke
 from scriptorium.ui.graph.ink import swept
-from scriptorium.ui.graph.painter import COLORS, color_of
+from scriptorium.ui.graph.colors import COLORS, color_of
 from scriptorium.ui.theme import MUTED, TEXT
 
 if TYPE_CHECKING:

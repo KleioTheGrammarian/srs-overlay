@@ -739,6 +739,11 @@ def work_area_of_main_monitor() -> tuple[int, int, int, int]:
     return main_work_area(monitors(), numbers(root_window(), "_NET_WORKAREA"), whole)
 
 
+def font_folders() -> list[str]:
+    """Where the files of the fonts are: everybody's, and your own."""
+    return ["/usr/share/fonts", "/usr/local/share/fonts", os.path.expanduser("~/.local/share/fonts"), os.path.expanduser("~/.fonts")]
+
+
 def open_path(target: str) -> None:
     """Open a folder in the file manager, or a file or a web address in the program the desktop has for it."""
     subprocess.Popen(["xdg-open", target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

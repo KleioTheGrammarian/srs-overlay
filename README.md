@@ -21,7 +21,8 @@ which words your cards already cover.
   to passages (Il. 1.1) and to the grammars (Smyth 1882). Lay them out on a **graph** without edges, connect them, and
   write between them by hand. Passages, scanned lines, sentences taken apart, dictionary entries, cards, searches, manuscript
   pages, grammar and statistics go on it too, and a line can join one word to another. Some nodes work with
-  what's connected to them: they count its cases, quiz you on it, or make cards or an outline of it.
+  what's connected to them: they count its cases, quiz you on it, or make cards or an outline of it. Begin from a template,
+  show a graph to a class like slides, save it as a picture, and see on a map how your notes lead to each other.
 - **Search** all your texts for words near each other, by word, form or parse: *ut* with a subjunctive within ten words. See who
   uses a word, in which forms and with which others, and export a text with every word's headword and parse.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin
@@ -34,8 +35,8 @@ which words your cards already cover.
 - **Greek and Latin together**, if you study both: match pairs, put a verse into the other language, see forms side by side, read the
   Bible in both with the words that go together lit, open Virgil beside Homer, and see which Greek words are in a Latin text.
 
-- **Two computers in step**, through a folder of yours such as one in OneDrive: cards, answers, notes and all. No account, no server.
-- **Class packs**: decks, texts, notes and reading sets in one file for your students.
+- **Two computers in step**, through a folder of yours such as one in OneDrive: cards, answers, notes, graphs and all. No account, no server.
+- **Class packs**: decks, texts, notes, graphs and reading sets in one file for your students.
 
 For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux
 desktop yet: see [docs/mac.md](docs/mac.md) and [docs/linux.md](docs/linux.md).) Free software under the GNU GPL, version 3 or later (see [License](#license)).

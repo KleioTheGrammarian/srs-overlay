@@ -39,7 +39,7 @@ INTERFACE = (
     "title_bar",
     # the keyboard, the screen and the user
     "foreground", "activate", "idle_ms", "foreground_is_fullscreen", "work_area_of_main_monitor",
-    "open_path",
+    "font_folders", "open_path",
     # the tray icon (a Mac's menu-bar icon) and the global shortcuts
     "Shell",
 )

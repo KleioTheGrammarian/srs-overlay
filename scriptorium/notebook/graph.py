@@ -29,6 +29,7 @@ SIDES = ("top", "right", "bottom", "left")
 OURS = "scriptorium"                                    # the name of the field that's our own
 MOST_STEPS = 500                                        # that can be undone
 FARTHEST = 1e12                                         # no place on a graph is farther out than this
+FOUND_OUT = ("file", "canvas", "tokens", "fill")         # what a node of the app's is of that was found out by showing it
 STANDARD = {"text": TEXT, "group": FRAME, "link": WEB}
 
 
@@ -60,6 +61,11 @@ class Node:
     def picture(self) -> bool:
         """Whether it's a picture."""
         return self.kind == FILE and self.text.lower().endswith(PICTURES)
+
+    @property
+    def nested(self) -> bool:
+        """Whether it's another graph."""
+        return self.kind == FILE and self.text.lower().endswith(".canvas")
 
     @property
     def box(self) -> tuple[float, float, float, float]:
@@ -548,6 +554,26 @@ def about(text: str) -> tuple[str, list[tuple[str, int]]]:
                                                                                            APP) for m in mentions(n.text)]
 
 
+def same_graph(a: str, b: str) -> bool:
+    """Whether two files have the same graph, but for the copies that the app's own nodes keep of what they show (and how high
+    those are): they're made anew wherever the graph is looked at."""
+    try:
+        g, other = read(a), read(b)
+    except NotAGraph:
+        return False
+    if (list(g.nodes), g.edges, g.rest, g.more) != (list(other.nodes), other.edges, other.rest, other.more):
+        return False
+    for x, y in zip(g.nodes.values(), other.nodes.values()):
+        if x.kind == APP == y.kind:
+            if any(x.of.get(k) != y.of.get(k) and (k not in FOUND_OUT or k in x.of and k in y.of)
+                   for k in x.of.keys() | y.of.keys()):
+                return False
+            x, y = (replace(n, text="", title="", h=1.0, of={}) for n in (x, y))
+        if x != y:
+            return False
+    return True
+
+
 def links(text: str) -> list[tuple[str, int]]:
     """What a graph leads to, as about() has it."""
     return about(text)[1]
@@ -571,17 +597,17 @@ def relinked(text: str, new: Callable[[str, int], str | None]) -> str:
                     end = m.end
             if parts:
                 graph.nodes[n.id] = replace(n, text="".join(parts) + n.text[end:])
-    return graph.dump(lambda e: _written_sides(text, e))
+    return graph.dump(lambda e: written_sides(text, e))
 
 
 def added(text: str, node: Node) -> str:
     """A graph's file with one more node, over the others."""
     graph = read(text)
     graph.nodes[node.id] = node
-    return graph.dump(lambda e: _written_sides(text, e))
+    return graph.dump(lambda e: written_sides(text, e))
 
 
-def _written_sides(text: str, edge: Edge) -> tuple[str, str]:
+def written_sides(text: str, edge: Edge) -> tuple[str, str]:
     """The sides a file says a line has, whether they're the nearest or chosen."""
     raw = next((r for r in json.loads(text).get("edges", []) if isinstance(r, dict) and r.get("id") == edge.id), {})
     return tuple(side if (side := raw.get(k)) in SIDES else "" for k in ("fromSide", "toSide"))

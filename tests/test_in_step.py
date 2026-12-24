@@ -19,6 +19,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scriptorium.core import look, sync
+from scriptorium.notebook.in_step import Done
 from scriptorium.ui import in_step, two_computers
 from scriptorium.ui.in_step import Keeper
 from scriptorium.ui.theme import FlatButton, apply_ttk_style
@@ -325,7 +326,7 @@ class KeeperTest(Case):
     def test_it_can_t_write_there(self):
         self.on()
         self.a.store.add("λόγος", "word", "Greek")
-        with mock.patch.object(sync, "_put", side_effect=OSError("the disk is full")):
+        with mock.patch.object(sync, "put_whole", side_effect=OSError("the disk is full")):
             self.a.keeper.now()
             self.settle()
         self.assertEqual((self.a.keeper.said, [str(e) for e in self.a.logged]), ("folder", ["the disk is full"]))
@@ -347,6 +348,63 @@ class KeeperTest(Case):
         self.b.keeper.tick()
         self.settle(self.b)
         self.assertEqual((self.b.fronts(), self.a.logged), ({"λόγος"}, []))
+
+    def test_your_notes_and_graphs(self):
+        """They go with the cards, every few minutes, and as the app closes."""
+        def write(app, path: str, text: str):
+            app.keeper.papers.book.write(path, text.encode())
+
+        def there(app) -> dict[str, str]:
+            book = app.keeper.papers.book
+            return {e.path: book.read(e.path).text for e in book.walk() if not e.folder}
+        for app in (self.a, self.b):
+            os.makedirs(app.keeper.papers.book.folder)
+        write(self.a, "x.md", "one")
+        self.on()
+        self.assertEqual(there(self.b), {"x.md": "one"})
+        write(self.b, "x.md", "two")
+        self.b.keeper.tick()                                    # (it was looked at just now)
+        self.settle()
+        self.a.keeper.tick()
+        self.settle()
+        self.assertEqual(there(self.a), {"x.md": "one"})
+        self.b.keeper._papers_due = 0.0
+        came = []
+        self.a.manager = NS(pages={"notes": NS(came=came.append)}, settings_changed=lambda **k: None)
+        self.b.keeper.tick()
+        self.settle()
+        self.a.keeper.tick()                                    # (and what comes from there is taken in at once)
+        self.settle()
+        self.assertEqual((there(self.a), came), ({"x.md": "two"}, [[]]))
+        write(self.a, "x.md", "at the desk")
+        write(self.b, "x.md", "on the laptop")
+        self.a.keeper.now()                                     # what you ask for is done at once
+        self.settle()
+        self.b.keeper.now()
+        self.settle()
+        self.assertEqual(sorted(there(self.b).values()), ["at the desk", "on the laptop"])
+        self.assertEqual(len(self.b.keeper.twice), 1)
+        write(self.a, "y.md", "as it closes")
+        with mock.patch("gc.disable"):
+            self.a.keeper.last()
+        self.b.keeper.tick()
+        self.settle()
+        self.assertEqual(there(self.b)["y.md"], "as it closes")
+        self.assertEqual((self.a.logged, self.b.logged, self.a.keeper.said, self.b.keeper.said), ([], [], "", ""))
+
+    def test_notes_that_can_t_be_written(self):
+        self.on()
+        os.makedirs(self.a.keeper.papers.book.folder)
+        self.a.keeper.papers.book.write("x.md", b"one")
+        with mock.patch.object(self.a.keeper.papers, "round", side_effect=OSError("the disk is full")):
+            self.a.keeper.now()
+            self.settle()
+        self.assertEqual((self.a.keeper.said, len(self.a.logged), self.a.keeper.doing), ("folder", 1, False))
+        self.a.keeper.now()
+        self.settle()
+        self.b.keeper.tick()
+        self.settle()
+        self.assertEqual((self.a.keeper.said, self.b.keeper.papers.book.read("x.md").text), ("", "one"))
 
     def test_closing_doesn_t_wait_for_ever(self):
         self.on()
@@ -410,6 +468,18 @@ class SettingsTest(Case):
         self.settle()
         self.assertEqual(self.b.fronts(), {"λόγος", "νόμος", "amor"})
         self.assertTrue(any(n.startswith("cards-before-in-step") for n in os.listdir(self.b.backups_dir)))
+
+    def test_what_it_says_of_notes(self):
+        self.on()
+        part, keeper = self.part(self.a), self.a.keeper
+        self.assertEqual(part.about_notes(), [])
+        keeper.twice = [(f"Homer/{n}.md", f"Homer/{n} (Desk, 2026-12-24).md", "Desk") for n in "abcde"]
+        keeper.papers_done = Done(missing=1, large=["film.mp4"], failed={"x?.md": "No."})
+        part.show()
+        said = " ".join(self.said(part))
+        for text in ("“a”, “b”, “c” and 2 more were changed on two computers at once", "1 file of your notes hasn't arrived",
+                     "“film.mp4” is larger than 100 MB, so it stays", "“x?” can't be kept in step: No."):
+            self.assertIn(text, said)
 
     def test_which_side_counts(self):
         for mine, back in ((False, "there"), (True, "here")):
