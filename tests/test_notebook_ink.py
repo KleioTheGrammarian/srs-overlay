@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scriptorium.notebook import files, ink
 from scriptorium.notebook.graph import PAD, Graph, Node, copied, pasted, read
-from scriptorium.notebook.ink import NotInk, Stroke, curve, dump, rubbed, touched, written
+from scriptorium.notebook.ink import BROAD, NotInk, Stroke, curve, dump, edge, rubbed, touched, written
 from tests.test_notebook_files import InAFolder
 
 
@@ -50,6 +50,22 @@ class StrokeTest(unittest.TestCase):
     def test_quick_and_slow(self):
         quick, slow = (written([(i * d, 0, i * 8) for i in range(30)], 3)[2][2::3] for d in (30, 1))
         self.assertLess(min(quick), .75 * min(slow[1:-1] or slow))
+
+    def test_a_broad_nib(self):
+        """Its line is as wide everywhere, whatever the speed: what makes it thin or thick is its direction."""
+        for d in (1, 9):
+            x, y, points = written([(i * d, i % 2, i * 8) for i in range(30)], 10, 1.0, BROAD)
+            self.assertEqual(set(points[2::3]), {10})
+        dx, dy, thick = edge(10)
+        self.assertAlmostEqual(math.hypot(dx, dy), 5)
+        self.assertEqual((dx > 0, dy < 0, thick), (True, True, 1))      # from lower left to upper right
+
+    def test_a_nib_of_a_later_version(self):
+        text = dump([Stroke("s", 0, 0, (0, 0, 1, 9, 9, 1), nib=BROAD)])
+        self.assertEqual(ink.read(text)[0]["s"].nib, BROAD)
+        later = text.replace(BROAD, "brush")
+        its, _ = ink.read(later)
+        self.assertEqual((its["s"].nib, dump(its.values())), ("", later))
 
     def test_curve(self):
         pts = (0, 0, 2, 30, 0, 4, 30, 40, 4)

@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook import ink
 from scriptorium.notebook.graph import FRAME, PAD, Node
-from scriptorium.notebook.ink import Stroke
+from scriptorium.notebook.ink import BROAD, Stroke
+from scriptorium.ui.graph.ink import swept
 from scriptorium.ui.graph.painter import COLORS, color_of
 from scriptorium.ui.theme import MUTED, TEXT
 
@@ -19,13 +20,15 @@ if TYPE_CHECKING:
 
 PEN, ERASER = "pen", "eraser"
 SIZES = {"fine": 1.7, "medium": 2.8, "thick": 5.5}      # pixels, at the usual size: how wide the pen's line is
+EDGES = {"fine": 6, "medium": 10, "thick": 18}          # and how wide the edge of a broad nib is
+NIB_NAMES = {"": "Round", BROAD: "Broad edge"}
 SIZE_NAMES = {"fine": "Fine", "medium": "Medium", "thick": "Thick"}
 RUB = {False: 7, True: 12}                              # pixels: how far the eraser reaches, for whole lines and for parts
 
 
 class Pen:
-    """Which of the two is on (`tool`, "" for neither), and how they are: the pen's `color` and `size`, and whether the eraser
-    takes only the `part` of a line that it's on. That's remembered."""
+    """Which of the two is on (`tool`, "" for neither), and how they are: the pen's `color`, `size` and `nib` (NIB_NAMES), and
+    whether the eraser takes only the `part` of a line that it's on. That's remembered."""
 
     def __init__(self, pane: GraphPane):
         self.pane, self.board, self.c = pane, pane.board, pane.board.c
@@ -35,9 +38,9 @@ class Pen:
         except ValueError:
             its = {}
         its = its if isinstance(its, dict) else {}
-        color = its.get("color")
-        self.color = color if color in COLORS else ""
-        self.size = its.get("size") if its.get("size") in SIZES else "medium"
+        self.color, self.size, self.nib = (
+            v if isinstance(v := its.get(key), str) and v in known else usual
+            for key, known, usual in (("color", COLORS, ""), ("size", SIZES, "medium"), ("nib", NIB_NAMES, "")))
         self.part = its.get("part") is True
         self._raw: list[tuple[float, float, float]] = []            # where it has been, on the canvas, and when
         self._pad: Node | None = None
@@ -56,8 +59,15 @@ class Pen:
         """Change the pen or the eraser, and remember it."""
         for k, v in its.items():
             setattr(self, k, v)
-        self.pane.app.store.set_setting("graph_pen", json.dumps({"color": self.color, "size": self.size, "part": self.part}))
+        self.pane.app.store.set_setting("graph_pen", json.dumps({"color": self.color, "size": self.size, "nib": self.nib,
+                                                                        "part": self.part}))
+        self.c.delete("rubber")
         self.pane.tool_changed()
+
+    @property
+    def width(self) -> float:
+        """How wide what it writes is, in pixels."""
+        return (EDGES if self.nib else SIZES)[self.size] * self.board.s
 
     @property
     def busy(self) -> bool:
@@ -72,6 +82,7 @@ class Pen:
             self._strokes += 1
             self._rub([(x, y)])
             return
+        self.c.delete("rubber")
         self._pad = self.pad_at(x, y)
         self._raw = [(x, y, e.time)]
         self._dab(x, y, x + .1, y)
@@ -101,9 +112,11 @@ class Pen:
 
     def _dab(self, x: float, y: float, x2: float, y2: float):
         """Show a bit of the line at once, until the whole of it is made smooth."""
-        self.c.create_line(x, y, x2, y2, fill=color_of(self.color, TEXT), width=max(1.0,
-                                                                                    SIZES[self.size] * self.board.s * .95),
-                           capstyle="round", tags=("ink", "wet", "drawn"))
+        color, tags = color_of(self.color, TEXT), ("ink", "wet", "drawn")
+        if self.nib:
+            swept(self.c, x, y, x2, y2, self.width, color, tags)
+        else:
+            self.c.create_line(x, y, x2, y2, fill=color, width=max(1.0, self.width * .95), capstyle="round", tags=tags)
 
     def release(self):
         """It was taken up: what was written is made smooth, and is on the graph."""
@@ -113,14 +126,15 @@ class Pen:
         cam, pad = self.board.camera, self._pad
         unit = cam.k * (pad.scale if pad is not None else 1)
         x0, y0 = raw[0][:2]
-        width = SIZES[self.size] * self.board.s
-        its = ink.written([(x - x0, y - y0, t) for x, y, t in raw], width, unit)
+        width = self.width
+        its = ink.written([(x - x0, y - y0, t) for x, y, t in raw], width, unit, self.nib)
         if its is not None:
             x, y = cam.into(x0, y0)
             if pad is not None:
                 x, y = (x - pad.x) / pad.scale, (y - pad.y) / pad.scale
             digits = max(0, math.ceil(-math.log10(width / unit / 40)))
-            s = Stroke(ink.new_id(), round(x, digits), round(y, digits), its[2], self.color, pad.id if pad is not None else "")
+            s = Stroke(ink.new_id(), round(x, digits), round(y, digits), its[2], self.color, pad.id if pad is not None else "",
+                       self.nib)
             self.pane.change([s], name="write")
         self.c.delete("wet")
 
@@ -164,8 +178,12 @@ class Pen:
             self.pane.change(put, gone, name=f"rub {self._strokes}", joined=True)
 
     def show_rubber(self, x: float, y: float):
-        """Show how far the eraser reaches."""
+        """Show how far the eraser reaches, or how the edge of a broad nib lies."""
         self.c.delete("rubber")
+        if self.tool == PEN and self.nib:
+            dx, dy, thick = ink.edge(self.width)
+            self.c.create_line(x - dx, y - dy, x + dx, y + dy, fill=color_of(self.color, TEXT), width=max(1.0, thick),
+                               tags="rubber")
         if self.tool == ERASER:
             r = RUB[self.part] * self.board.s
             self.c.create_oval(x - r, y - r, x + r, y + r, outline=MUTED, tags="rubber")

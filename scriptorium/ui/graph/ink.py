@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from scriptorium.core.look import pick
 from scriptorium.notebook.arrange import Box
 from scriptorium.notebook.graph import Node
-from scriptorium.notebook.ink import Stroke, curve, touched
+from scriptorium.notebook.ink import BROAD, Stroke, curve, edge, touched
 from scriptorium.ui.graph.painter import color_of
 from scriptorium.ui.theme import LINE, TEXT, mix
 
@@ -187,7 +187,7 @@ class InkLayer:
             if b[0] <= x0 + TILE and b[2] >= x0 and b[1] <= y0 + TILE and b[3] >= y0:
                 x, y = cam.out((s.x, s.y))
                 its_curve, box = self._curve(s, cam.k)
-                its.append((its_curve, x - x0, y - y0, color_of(s.color, TEXT), box))
+                its.append((its_curve, x - x0, y - y0, color_of(s.color, TEXT), box, s.nib))
         old = self._tiles.pop(at, None)
         if not its:
             if old is not None:
@@ -214,7 +214,7 @@ class InkLayer:
             if old is None:                             # (there can be something on it that's just out of view)
                 self._tile(at)
                 continue
-            new = painted([(its, x - at[0] * TILE, y - at[1] * TILE, color, box)], TILE, TILE)
+            new = painted([(its, x - at[0] * TILE, y - at[1] * TILE, color, box, s.nib)], TILE, TILE)
             self._put(at, Image.alpha_composite(old[2], new), old)
 
     def _plain(self, strokes: Iterable[Stroke], tag: str = "plain"):
@@ -229,9 +229,16 @@ class InkLayer:
             row = [0.0] * (len(s.points) // 3 * 2)
             row[0::2] = [v * k + x for v in s.points[0::3]]
             row[1::2] = [v * k + y for v in s.points[1::3]]
-            self.c.create_line(*row, fill=color_of(s.color, TEXT), width=max(1.0, wide * .85), capstyle="round",
-                               joinstyle="round",
-                               tags=("ink", tag, "drawn"))
+            self._lines(row, wide, s, ("ink", tag, "drawn"))
+
+    def _lines(self, row: list[float], wide: float, s: Stroke, tags: tuple):
+        """A stroke through these places, as Tk can draw it."""
+        color = color_of(s.color, TEXT)
+        if s.nib != BROAD:
+            self.c.create_line(*row, fill=color, width=max(1.0, wide * .85), capstyle="round", joinstyle="round", tags=tags)
+            return
+        for x, y, x2, y2 in zip(row[0::2], row[1::2], row[2::2], row[3::2]):
+            swept(self.c, x, y, x2, y2, wide, color, tags)
 
     def shifted(self):
         """The view was shifted: draw what has come into view, and let go of what's far out of it."""
@@ -387,7 +394,7 @@ class InkLayer:
 
     def _write(self, got: _PadPicture, strokes: list[Stroke], picture, at: tuple[int, int]):
         """Draw strokes on a picture that's a part of a pad's, from this place."""
-        its = [(row, s.x * got.u - got.x - at[0], s.y * got.u - got.y - at[1], color_of(s.color, TEXT), b) for s in strokes
+        its = [(row, s.x * got.u - got.x - at[0], s.y * got.u - got.y - at[1], color_of(s.color, TEXT), b, s.nib) for s in strokes
                for row, b in (self._curve(s, got.u),)]
         over = painted(its, *picture.size)
         picture.paste(over, (0, 0), over)
@@ -443,9 +450,14 @@ class InkLayer:
         for s in self.board.graph.on_pad(n.id):
             its = self._curve(s, u)[0]
             row = [v for q in its for v in (box[0] + s.x * u + q[0], box[1] + s.y * u + q[1])]
-            self.c.create_line(*row, fill=color_of(s.color, TEXT), width=max(1.0, max(q[2] for q in its) * .85),
-                               capstyle="round",
-                               tags=(tag, "node", "drawn"))
+            self._lines(row, max(q[2] for q in its), s, (tag, "node", "drawn"))
+
+
+def swept(c, x: float, y: float, x2: float, y2: float, wide: float, color: str, tags: tuple):
+    """What a broad nib leaves on a canvas from one place to another."""
+    dx, dy, thick = edge(wide)
+    c.create_polygon(x - dx, y - dy, x + dx, y + dy, x2 + dx, y2 + dy, x2 - dx, y2 - dy, fill=color, outline=color,
+                     width=max(1.0, thick), joinstyle="round", tags=tags)
 
 
 def paper_of(n: Node) -> str:
@@ -476,9 +488,9 @@ def ruling(n: Node, u: float, top: float, bottom: float) -> list[tuple[float, bo
     return [q for q in out if q[0] >= top and q[0] < n.h / n.scale * u - 1]
 
 
-def painted(its: list[tuple[list, float, float, str, Box]], w: int, h: int):
-    """A see-through picture of strokes, each (its curve, where it begins, its colour, the box the curve is in), the last on
-    top."""
+def painted(its: list[tuple[list, float, float, str, Box, str]], w: int, h: int):
+    """A see-through picture of strokes, each (its curve, where it begins, its colour, the box the curve is in, its nib), the
+    last on top."""
     out, n = Image.new("RGBA", (w, h)), 0
     while n < len(its):
         first = n                                       # (those of one colour that follow each other are drawn together)
@@ -493,7 +505,7 @@ def painted(its: list[tuple[list, float, float, str, Box]], w: int, h: int):
         mask = Image.new("L", (size[0] * FINE, size[1] * FINE))
         d = ImageDraw.Draw(mask)
         for q in row:
-            _stroke(d, q[0], q[1] - left, q[2] - top, *size)
+            (_broad if q[5] == BROAD else _stroke)(d, q[0], q[1] - left, q[2] - top, *size)
         layer = Image.new("RGBA", size, row[0][3])
         layer.putalpha(mask.reduce(FINE))
         out.alpha_composite(layer, (left, top))
@@ -538,3 +550,14 @@ def _stroke(d, pts: list[tuple[float, float, float]], x: float, y: float, w: int
         if -r < px < w * FINE + r and -r < py < h * FINE + r and r < WIDEST:
             d.ellipse((px - r, py - r, px + r, py + r), fill=255)
 
+
+def _broad(d, pts: list[tuple[float, float, float]], x: float, y: float, w: int, h: int):
+    """Draw one stroke of a broad nib, FINE times as large: what its edge passes over from each point to the next."""
+    for a, b in zip(pts, pts[1:]):
+        ax, ay, bx, by, half = x + a[0], y + a[1], x + b[0], y + b[1], a[2] / 2
+        if max(ax, bx) < -half or min(ax, bx) > w + half or max(ay, by) < -half or min(ay, by) > h + half or half > WIDEST:
+            continue                                    # this bit can't be seen
+        dx, dy, thick = edge(a[2])
+        its = [(v[0] * FINE, v[1] * FINE) for v in ((ax - dx, ay - dy), (ax + dx, ay + dy), (bx + dx, by + dy), (bx - dx, by - dy))]
+        d.polygon(its, fill=255)
+        d.line([*its, its[0]], fill=255, width=max(1, round(thick * FINE)))

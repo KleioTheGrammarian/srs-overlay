@@ -18,6 +18,8 @@ VERSION = 1
 FARTHEST = 1e12
 QUICK = 2.4                                             # pixels a millisecond: writing this fast, the line is at its thinnest
 SHAKES = 10                                             # pixels: how far on a hand is two points later, that isn't shaking
+BROAD = "broad"                                         # a nib with an edge, held at 45°: see edge()
+NIBS = ("", BROAD)
 THIN, WIDE, TIP = .62, 1.18, .8                         # how wide it is for its pen: at its quickest, slowest, and at its ends
 
 
@@ -35,6 +37,7 @@ class Stroke:
     points: tuple[float, ...]
     color: str = ""                                     # as a node's: "" is the colour of the text
     pad: str = ""
+    nib: str = ""                                       # "" is a round one, as wide as its points say
     more: dict = field(default_factory=dict)
 
     @property
@@ -46,16 +49,24 @@ class Stroke:
 
 # ---------------------------------------------------------------- from the mouse
 
-def written(raw: list[tuple[float, float, float]], width: float, unit: float = 1.0) -> tuple[float, float,
-                                                                                             tuple[float, ...]] | None:
+def edge(width: float) -> tuple[float, float, float]:
+    """A broad nib that's so wide: how far across and down its edge goes from the middle to its end, and how thick that edge is.
+    It goes from lower left to upper right, so a line up to the right is thin, and one down to the right as wide as can be."""
+    far = width / 2 * math.sqrt(.5)
+    return far, -far, max(width * .1, .5)
+
+
+def written(raw: list[tuple[float, float, float]], width: float, unit: float = 1.0, nib: str = ""
+            ) -> tuple[float, float, tuple[float, ...]] | None:
     """What a hand wrote, as a Stroke has it: (x, y, points). `raw` is where the pointer was, in pixels, and when (in ms);
-    `width` the pen's, in pixels; `unit` how many pixels a unit takes. None if there's nothing."""
+    `width` the pen's, in pixels; `unit` how many pixels a unit takes; `nib` which one it has. None if there's nothing."""
     if not raw:
         return None
     raw = [p for n, p in enumerate(raw) if not n or p[:2] != raw[n - 1][:2]]
     x0, y0, _ = raw[0]
     if len(raw) == 1:                                   # a dot
-        return _placed([(x0, y0, width * 1.25), (x0 + .01, y0, width * 1.25)], unit, width)
+        wide = width if nib else width * 1.25
+        return _placed([(x0, y0, wide), (x0 + .01, y0, wide)], unit, width)
     # the hand's little shakes and the whole pixels of the mouse are taken out: each point is drawn toward its neighbours, if
     # they're near. (Where the hand was quick they're far apart, and it would make small letters rounder than they are.)
     pts = [(x, y) for x, y, _ in raw]
@@ -65,6 +76,8 @@ def written(raw: list[tuple[float, float, float]], width: float, unit: float = 1
             k = .5 * max(0.0, 1 - (math.dist(a, b) + math.dist(b, c)) / SHAKES)
             now.append((b[0] + k * ((a[0] + c[0]) / 2 - b[0]), b[1] + k * ((a[1] + c[1]) / 2 - b[1])))
         pts = [*now, pts[-1]]
+    if nib:                                             # (how wide a line of a broad nib is goes by its direction, not its speed)
+        return _placed(_fewer([(x, y, width) for x, y in pts], .4), unit, width)
     widths, now = [], 1.0
     for n, (x, y, t) in enumerate(raw):
         if n:
@@ -212,6 +225,8 @@ def dump(strokes: Iterable[Stroke], rest: Iterable = ()) -> str:
             out["color"] = s.color
         if s.pad:
             out["pad"] = s.pad
+        if s.nib:
+            out["nib"] = s.nib
         lines.append(json.dumps(out | s.more, ensure_ascii=False, separators=(",", ":")))
     lines += [json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in rest]
     return f'{{"version":{VERSION},"strokes":[\n' + ",\n".join(lines) + "\n]}\n"
@@ -249,5 +264,6 @@ def _stroke(raw) -> Stroke | None:
         return None
     if not (_number(raw.get("x")) and _number(raw.get("y")) and isinstance(color, str) and isinstance(pad, str)):
         return None
-    return Stroke(raw["id"], raw["x"], raw["y"], tuple(p), color, pad,
-                  {k: v for k, v in raw.items() if k not in ("id", "x", "y", "p", "color", "pad")})
+    nib = raw["nib"] if raw.get("nib") in NIBS else ""  # (a later version's is kept, and drawn as a round one)
+    known = ("id", "x", "y", "p", "color", "pad", *["nib"] * bool(nib))
+    return Stroke(raw["id"], raw["x"], raw["y"], tuple(p), color, pad, nib, {k: v for k, v in raw.items() if k not in known})

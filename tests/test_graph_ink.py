@@ -139,11 +139,45 @@ class PenTest(InkTest):
         self.hand((0, 100), (50, 120), (90, 100))
         self.assertEqual(self.strokes[0].color, "4")
         self.assertGreater(max(self.strokes[0].points[2::3]), 4)
-        self.assertEqual(json.loads(self.app.store.setting("graph_pen")), {"color": "4", "size": "thick", "part": False})
-        for odd in ("[1]", "{", '{"color": 5, "size": "huge", "part": 3}'):
+        self.assertEqual(json.loads(self.app.store.setting("graph_pen")), {"color": "4", "size": "thick", "nib": "",
+                                                                                "part": False})
+        for odd in ("[1]", "{", '{"color": 5, "size": "huge", "nib": ["x"], "part": 3}'):
             self.app.store.set_setting("graph_pen", odd)
             pen = pane.Pen(g)
-            self.assertEqual((pen.color, pen.size, pen.part), ("", "medium", False))
+            self.assertEqual((pen.color, pen.size, pen.nib, pen.part), ("", "medium", "", False))
+
+    @unittest.skipUnless(Image, "needs Pillow")
+    def test_a_broad_nib(self):
+        """Up to the right it writes thin, and down to the right thick; and it's shown so, and kept."""
+        g = self.draw(A)
+        g.pen.turn("pen")
+        self.root.update()
+        g.nib_opts["broad"].event_generate("<ButtonRelease-1>")
+        x, y = self.spot(150, 150)
+        self.c.event_generate("<Motion>", x=x, y=y)
+        self.assertEqual(len(self.c.find_withtag("rubber")), 1)
+        inks = []
+        for way in (1, -1):
+            self.hand(*((100 + i * 5, 150 + way * i * 5) for i in range(20)), up=False)
+            self.assertEqual({self.c.type(i) for i in self.c.find_withtag("wet")}, {"polygon"})
+            x, y = self.spot(195, 150 + way * 95)
+            self.c.event_generate("<ButtonRelease-1>", x=x, y=y)
+            inks.append(sum(sum(its[2].getchannel("A").histogram()[128:]) for its in self.b.ink._tiles.values()))
+        self.assertGreater(inks[0], 3 * (inks[1] - inks[0]))
+        self.assertEqual([s.nib for s in self.strokes], ["broad"] * 2)
+        self.assertEqual(self.kept().strokes, g.graph.strokes)
+        self.assertEqual(json.loads(self.app.store.setting("graph_pen"))["nib"], "broad")
+        with mock.patch.object(ink, "Image", None):
+            self.b.draw()
+            self.assertEqual({self.c.type(i) for i in self.c.find_withtag("ink")}, {"polygon"})
+
+    def test_its_choices_in_a_narrow_window(self):
+        g = self.draw(A)
+        self.root.geometry("460x600")
+        self.root.update()
+        g.pen.turn("pen")
+        self.root.update()
+        self.assertLess(g.palette.winfo_x() + g.palette.winfo_width(), self.c.winfo_width())
 
     def test_moving_about_while_the_pen_is_on(self):
         g = self.draw(A)

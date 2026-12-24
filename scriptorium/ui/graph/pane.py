@@ -26,7 +26,7 @@ from scriptorium.ui.graph.menus import Menus
 from scriptorium.ui.graph.mouse import Mouse, new_edge
 from scriptorium.ui.graph.overview import Overview
 from scriptorium.ui.graph.painter import COLORS
-from scriptorium.ui.graph.pen import ERASER, PEN, SIZE_NAMES, Pen
+from scriptorium.ui.graph.pen import ERASER, NIB_NAMES, PEN, SIZE_NAMES, Pen
 from scriptorium.ui.graph.pictures import GraphPictures
 from scriptorium.ui.graph.words import GraphWords
 from scriptorium.ui.graph.writer import Writer
@@ -138,7 +138,8 @@ class GraphPane:
         bar.show(*its, self.hand_chip, self.undo_btn, self.redo_btn, find)
         p = self.palette = tk.Frame(self.board.c, bg=SURFACE, padx=int(8 * s), pady=int(4 * s), highlightthickness=1,
                                     highlightbackground=LINE)
-        self.color_dots, self.pen_opts, self.rub_opts = {}, {}, {}
+        self.palette_rows = [tk.Frame(p, bg=SURFACE) for _ in range(4)]
+        self.color_dots, self.pen_opts, self.nib_opts, self.rub_opts = {}, {}, {}, {}
         for key in ("", *COLORS):
             dot = self.color_dots[key] = tk.Label(p, bg=SURFACE, fg=COLORS.get(key, TEXT_COLOR), font=ui_font(14),
                                                   cursor="hand2", padx=int(3 * s))
@@ -146,29 +147,30 @@ class GraphPane:
         few = {"font": F_SMALL, "padx": int(7 * s), "pady": int(2 * s)}
         for key, name in SIZE_NAMES.items():
             self.pen_opts[key] = Chip(p, name, lambda k=key: self.pen.set(size=k), SURFACE, **few)
+        for key, name in NIB_NAMES.items():
+            self.nib_opts[key] = Chip(p, name, lambda k=key: self.pen.set(nib=k), SURFACE, **few)
         for part, name in ((False, "Whole lines"), (True, "Only what it's on")):
             self.rub_opts[part] = Chip(p, name, lambda v=part: self.pen.set(part=v), SURFACE, **few)
         p.bind("<ButtonPress-1>", lambda e: "break")
+        self.board.c.bind("<Configure>", self._lay_palette, add="+")
 
     def tool_changed(self):
         """The pen or the eraser was turned on or off, or is different: show which, and what there is to choose about it."""
         pen, p = self.pen, self.palette
         for key, chip in self.pen_chips.items():
             chip.set(pen.tool == key)
-        for w in p.pack_slaves():
-            w.pack_forget()
         if pen.tool:
             self.writer.finish()
             self.board.choose(())
             self.mouse.hand = False
             self.hand_chip.set(False)
-            its = [*self.color_dots.values(), *self.pen_opts.values()] if pen.tool == PEN else list(self.rub_opts.values())
-            for w in its:                               # (a dot stands a little lower than the words beside it)
-                w.pack(side="left", pady=(0, int(4 * self.s)) if w in self.color_dots.values() else 0)
+            self._lay_palette()
             for key, dot in self.color_dots.items():
                 dot.config(text="◉" if key == pen.color else "●")
             for key, chip in self.pen_opts.items():
                 chip.set(key == pen.size)
+            for key, chip in self.nib_opts.items():
+                chip.set(key == pen.nib)
             for part, chip in self.rub_opts.items():
                 chip.set(part == pen.part)
             p.place(x=int(10 * self.s), y=int(10 * self.s))
@@ -178,6 +180,28 @@ class GraphPane:
             p.place_forget()
         self.board.c.config(cursor={PEN: "pencil", ERASER: "dotbox"}.get(pen.tool, "arrow"))
         self.board.c.focus_set()
+
+    def _lay_palette(self, e=None):
+        """Put what there is to choose about the pen or the eraser in as many rows as it takes."""
+        for r in self.palette_rows:
+            for w in r.pack_slaves():
+                w.pack_forget()
+            r.pack_forget()
+        if not self.pen.tool:
+            return
+        its = [*self.color_dots.values(), *self.pen_opts.values(), *self.nib_opts.values()] if self.pen.tool == PEN else \
+            list(self.rub_opts.values())
+        self.palette.update_idletasks()                 # (until then they don't know how wide they are)
+        room, n, used = self.board.c.winfo_width() - int(40 * self.s), 0, 0
+        for w in its:                                   # (a dot stands a little lower than the words beside it)
+            wide = w.winfo_reqwidth()
+            if used and used + wide > room and n < len(self.palette_rows) - 1:
+                n, used = n + 1, 0
+            r = self.palette_rows[n]
+            if not used:
+                r.pack(anchor="w")
+            w.pack(in_=r, side="left", pady=(0, int(4 * self.s)) if w in self.color_dots.values() else 0)
+            used += wide
 
     def _corner(self):
         """How far it's zoomed, at the bottom left of the canvas."""
