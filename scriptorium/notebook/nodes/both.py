@@ -28,8 +28,9 @@ def studies_both(things: Things) -> bool:
 
 class PairNode(Source):
     """A Greek and a Latin word that go together, and how that's known."""
-    kind, name = "across", "Greek–Latin pair"
-    about = "The two words, and how they’re linked"
+    kind, name = "across", "Greek ↔ Latin"
+    about = "The word in the other language"
+    known_as = "greek latin pair translation equivalent"
     what = "Which word? Greek, Beta Code or Latin"
     nothing = "Type a Greek or a Latin word."
     size = (380.0, 200.0)
@@ -100,8 +101,9 @@ class PairNode(Source):
 
 class CounterpartNode(Source):
     """The same rule in both languages: where each grammar has it, how it begins there, and how the two compare."""
-    kind, name = "counterpart", "Greek and Latin counterpart"
-    about = "Genitive absolute beside ablative absolute"
+    kind, name = "counterpart", "Greek vs Latin"
+    about = "The same rule in both"
+    known_as = "greek and latin counterpart compare"
     what = "Which rule? Words to look for, or a section’s number"
     nothing = "There’s no rule here with those words."
     size = (560.0, 300.0)

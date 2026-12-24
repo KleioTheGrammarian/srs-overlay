@@ -91,7 +91,7 @@ def of_word(things: Things, w: Item) -> list[Growth]:
         out.append(Growth("Its relatives, as branches", [KINDS["meaning"].of(x) for x in dict.fromkeys(near)
                                                          if app.lexicon.gloss(x)][:BRANCHES]))
     out += _across(things, word, lang)
-    out.append(Growth("Words of like meaning", [{**KINDS["like"].of([word]), "fill": True}]))
+    out.append(Growth("Synonyms", [{**KINDS["like"].of([word]), "fill": True}]))
     if app.library.available:
         out.append(Growth("Its profile in your texts", [KINDS["profile"].of(word)]))
         out.append(Growth("Every place in your texts", [KINDS["search"].of(Query(lang, (Sought(word),)))]))
@@ -172,7 +172,7 @@ def _of_part(things: Things, part: Part, here: dict, kind: str) -> list[Growth]:
     if kind != "clauses":
         its = sentences_at(things, urn, *part.quote.start, most=6)
         its = [s for s in its if tuple(s["from"]) < part.quote.end]
-        out.append(Growth("Its sentence, taken apart" if len(its) == 1 else "Its sentences, taken apart", its))
+        out.append(Growth("A diagram of its sentence" if len(its) == 1 else "A diagram of each sentence", its))
     words, seen = [], set()
     for w in part.words:
         if w.level == 0 and w.read.key not in seen and things.app.lexicon.gloss(w.read.lemma):

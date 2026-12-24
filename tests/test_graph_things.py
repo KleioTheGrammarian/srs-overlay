@@ -21,7 +21,7 @@ from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.notes import part_of
 from scriptorium.texts.quotes import Quotes
-from scriptorium.ui.graph import chooser, send
+from scriptorium.ui.graph import send
 from tests.tables import make_forms
 from tests.test_graph_tab import CTRL, GraphTest
 from tests.test_grammar_links import make_grammar
@@ -182,54 +182,44 @@ class PuttingTest(ThingsTest):
         self.assertEqual(g.finder.found, [i])
 
 
-class ChooserTest(ThingsTest):
-    def open(self, **more) -> chooser.Chooser:
-        for name in ("style_window", "bring_forward"):
-            p = mock.patch.object(chooser, name, lambda top, *_: top.attributes("-alpha", 0.02))
-            p.start()
-            self.addCleanup(p.stop)
-        made = []
-        o = chooser.Chooser.__init__
-        with mock.patch.object(chooser.Chooser, "__init__", lambda c, *a, **k: (made.append(c), o(c, *a, **k))[1]):
-            self.g.sources.choose(**more)
+class ChoosingTest(ThingsTest):
+    """The search that everything's added with, once a kind is chosen (ui/graph/add_menus.py; the rest is in
+    test_graph_adding)."""
+
+    def ask(self, kind: str, text: str = "", **more):
+        self.g.adder.close()
+        self.g.adder.ask(kind, **more)
+        w = self.g.adder.menu
+        w.box.insert(0, text)
+        w.look()
         self.root.update()
-        return made[0]
+        return w
 
     def test_every_kind_can_be_looked_through(self):
         self.draw()
         self.quote()
-        w = self.open()
         for kind in KINDS:
-            w.kinds.selection_set(kind)
-            self.root.update()
-            self.assertEqual(w.kind, kind)
-            self.assertTrue(w.offers or w.said.cget("text"), kind)
-        w.close()
+            w = self.ask(kind)
+            self.assertEqual(w.what.cget("text"), KINDS[kind].name)
+            self.assertTrue(w.list.rows or w.said.cget("text"), kind)
+        w.leave()
 
     def test_choosing(self):
         g = self.draw()
-        w = self.open()
-        w.kinds.selection_set("passage")
-        self.root.update()
-        w.box.insert(0, "Il. 1.1-2")
-        w.look()
-        w.put()
+        w = self.ask("passage", "Il. 1.1-2")
+        w._stay()                                           # (Shift and Enter)
         self.assertEqual([n.title for n in g.graph.nodes.values()], ["Homer, Iliad 1.1–2"])
-        self.assertIn("on the graph", w.said.cget("text"))
-        w.box.delete(0, "end")
-        w.box.insert(0, "nothing 99")
-        w.look()
-        w.put()
-        self.assertEqual(len(g.graph.nodes), 1)
-        w.close()
+        self.assertIn("on the graph", w.foot.cget("text"))
+        w = self.ask("passage", "nothing 99")
+        w.list.go()
+        self.assertEqual((len(g.graph.nodes), w.said.cget("text")), (1, "Nothing goes with that."))
+        w.leave()
 
     def test_at_the_end_of_a_line(self):
         g = self.draw(("a", TEXT, (0, 0, 100, 60), "one"))
-        w = self.open(at=(300, 30), connect=("a", "right"))
-        w.kinds.selection_set("term")
-        self.root.update()
-        w.put()
-        self.assertFalse(w.top.winfo_exists())
+        w = self.ask("term", at=(300, 30), connect=("a", "right"))
+        w.list.go()
+        self.assertIsNone(g.adder.menu)
         self.assertEqual([e.a for e in g.graph.edges.values()], ["a"])
         self.assertAlmostEqual(next(n for n in g.graph.nodes.values() if n.kind == APP).x, 300, delta=1)
 

@@ -14,12 +14,13 @@ from scriptorium.notebook.arrange import Box, on_curve, seen_part
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, Edge, Node
 from scriptorium.notebook.layout import BIG, OVER_HIGH, SIZES, SMALL, UNIT, Page, Piece
 from scriptorium.notebook.markdown import CODE, MARKED, STRUCK
-from scriptorium.notebook.nodes import Chart
+from scriptorium.notebook.nodes import CATEGORY_OF, Chart
 from scriptorium.notebook.nodes.base import REST
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.graph import miniature
-from scriptorium.ui.graph.colors import BOARD, CARD, color_of
+from scriptorium.ui.graph.colors import BOARD, CARD, CATEGORY_COLORS, color_of
 from scriptorium.ui.graph.contents import PADDING
+from scriptorium.ui.icons import icon
 from scriptorium.ui.note_fonts import font
 from scriptorium.ui.note_view import CALLOUTS, CODE_FG
 from scriptorium.ui.scansion_strips import draw_mark
@@ -33,6 +34,9 @@ GRID = mix(BOARD, LINE, .45)
 SHADE = pick("#2C2D36", "#EBE8DF")
 LOOKS = {"": TEXT, "dim": TEXT_DIM, "muted": MUTED, "link": ACCENT_HI, "nowhere": MUTED, "tag": GOLD, "program": CODE_FG}
 EVERY_WORD, EVERY_LINE = 7.0, 4.5                       # how many pixels high letters are, for these to be drawn
+# how much of its category's colour a title has; units: a strip of it where
+TINT, STRIP, ICON = .26, 4, 15
+                                                        # there's no title, and how high the icon is
 HEAD = 30                                               # units: over what's in a note, with its name
 LARGEST = 3000                                          # pixels: letters higher than this aren't drawn (Tk can't)
 # (as patterns of numbers, Windows draws both as dots when they're thick)
@@ -203,10 +207,11 @@ class Painter:
             self._from_afar(n, name, box, tag)
             return
         left, top = box[0] + PADDING * u, box[1] + PADDING * u * .8
+        pic = self._tint(n, box, u, tag, bool(name), missing)
         if name:
             top = box[1] + HEAD * u
             its_font = font(self.family, 0, "b", False, u)
-            text = self.shortened(its_font, name, box[2] - left - PADDING * u)
+            text = self.shortened(its_font, name, box[2] - left - PADDING * u - pic)
             self.c.create_text(left, box[1] + HEAD * u / 2, text=text, font=its_font, fill=MUTED if missing else TEXT,
                                anchor="w",
                                tags=(tag, "node", "name", "drawn"))
@@ -232,6 +237,28 @@ class Painter:
                                                                                                             "more", "drawn"),
                                font=_pixels(ui_font(9), high * .8))
 
+    def _tint(self, n: Node, box: Box, u: float, tag: str, titled: bool, missing: bool) -> float:
+        """Give a node's title the colour and the icon of its category, unless Settings has it otherwise, or it's a note with a
+        colour of its own. How many pixels of the title the icon takes."""
+        if not self.board.contents.tinted or n.kind not in (NOTE, APP) or n.kind == NOTE and n.color or missing:
+            return 0
+        its = CATEGORY_OF.get(n.of.get("kind"), "") if n.kind == APP else "basics"
+        color, cut = CATEGORY_COLORS.get(its, ""), self._cut(box)
+        if not color:                                   # (another version's, or somebody's own)
+            return 0
+        high = HEAD * u if titled else max(2, STRIP * u)
+        if box[1] + high > cut[1]:
+            self.c.create_rectangle(cut[0] + 1, max(cut[1], box[1]) + 1, cut[2], min(cut[3], box[1] + high),
+                                    fill=mix(CARD, color, TINT) if titled else color, outline="", tags=(tag, "node", "drawn"))
+        px = round(ICON * u)
+        if not titled or px < 9 or px > 200:
+            return 0
+        pic = icon(self.c, "note" if n.kind == NOTE else its, px, color, 2.0)
+        if pic is None:
+            return 0
+        self.c.create_image(box[2] - PADDING * u - px / 2, box[1] + HEAD * u / 2, image=pic, tags=(tag, "node", "drawn"))
+        return px + PADDING * u / 2
+
     def _nested(self, n: Node, box: Box, u: float, tag: str, chosen: bool):
         """Another graph: its name, and a small picture of it."""
         its, contents = color_of(n.color, ""), self.board.contents
@@ -248,7 +275,8 @@ class Painter:
             its_font = font(self.family, 0, "b", False, u)
             left = box[0] + PADDING * u
             self.c.create_text(left, box[1] + head / 2, font=its_font,
-                               text=self.shortened(its_font, contents.name(n), box[2] - left - PADDING * u), fill=TEXT if there else MUTED, anchor="w", tags=(tag, "node", "name", "drawn"))
+                               text=self.shortened(its_font, contents.name(n), box[2] - left - PADDING * u),
+                               fill=TEXT if there else MUTED, anchor="w", tags=(tag, "node", "name", "drawn"))
             self.c.create_line(box[0], box[1] + head, box[2], box[1] + head, fill=SHADE, tags=(tag, "node", "drawn"))
         graph, edge = contents.graph_of(n), min(PADDING * u, (box[2] - box[0]) * .06)
         area = box[0] + edge, box[1] + head + edge, box[2] - edge, box[3] - edge

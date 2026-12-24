@@ -24,7 +24,6 @@ from scriptorium.notebook.nodes.working import works
 from scriptorium.texts import search, translations
 from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui.compare_window import CompareWindow
-from scriptorium.ui.graph.chooser import Chooser
 from scriptorium.ui.graph.doing import Doing
 from scriptorium.ui.graph.helpers import Background
 from scriptorium.ui.graph.mouse import new_edge
@@ -67,7 +66,6 @@ class Sources:
         self._asked: set[str] = set()
         # nodes that are to be as high as they must once what they show has been worked out, or their English has come
         self._waiting: set[str] = set()
-        self.chooser: Chooser | None = None
         self._room_job = None
         self._results: queue.Queue = queue.Queue()
         self._job = None
@@ -221,7 +219,7 @@ class Sources:
             pane.board.show_node(n)
         pane.chosen_changed()
 
-    # ------------------------------------------------------------ Grow
+    # ------------------------------------------------------------ what's related to a node
     def growths(self, n: Node) -> list[Growth]:
         """What's related to a node, that can be put beside it."""
         entry = {"kind": n.kind, "text": self.pane.contents.said(n), "title": n.title, "path": n.text}
@@ -302,8 +300,7 @@ class Sources:
         self._make_room()
         if self.pane.path:
             self.pane.board.draw_soon()
-        if self.chooser is not None and self.chooser.waiting:
-            self.chooser.look()
+        self.pane.adder.come()
 
     def taken(self, graph: Graph):
         """Another graph is open. What was sent to it while it wasn't, and hadn't been worked out, has no copy yet."""
@@ -353,11 +350,6 @@ class Sources:
             return ""
         n = self.made(of, self.pane.scale())
         return self.pane.put_node(n, at, connect)
-
-    def choose(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
-        """Open the window to choose something in."""
-        if self.pane.ready():
-            self.chooser = Chooser(self.pane, lambda of: self.put(of, at, connect), once=at is not None or connect is not None)
 
     # ------------------------------------------------------------ what's done with one
     def writes(self, n: Node) -> str:

@@ -35,6 +35,7 @@ class Contents:
         self._with: dict[str, tuple[tuple, list]] = {}  # {one of those: (when it was looked at, what's connected)}
         self._reads = 0                                 # goes up when a note is another
         self.at = ""
+        self.tinted = desk.app.store.setting("graph_tints") == "1"          # have titles their category's colour?
         self._notes: dict[str, Read | None] = {}        # {a note's path: the note, or None if it isn't there}
         self._pages: dict[str, tuple[tuple, Page]] = {}
         self._graphs: dict[str, tuple[tuple | None, Graph | None]] = {}     # {a graph's path: (its stamp, what's on it)}

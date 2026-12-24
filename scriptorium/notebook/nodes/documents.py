@@ -58,8 +58,9 @@ def _runs(markdown: str) -> list[Run]:
 
 class References(Working):
     """The works that the quotes and passages that are connected are from, for a list of works cited."""
-    kind, name = "references", "References"
-    about = "A list of works cited, from quotes and passages"
+    kind, name = "references", "Bibliography"
+    about = "Works cited"
+    known_as = "references citations works cited"
     wants = "quotes, passages or sections of a grammar"
     size = (440.0, 220.0)
 
@@ -93,7 +94,8 @@ class References(Working):
 class Outline(Working):
     """What's connected as one document, in the order it lies on the graph: from the top left, a frame at a time."""
     kind, name = "outline", "Outline"
-    about = "What’s connected, in order, as one document to save"
+    about = "Everything in order, to export"
+    known_as = "essay document word"
     wants = "notes, texts and quotes, or frames with them,"
     size = (400.0, 320.0)
     writes = "title"
@@ -175,8 +177,9 @@ class Outline(Working):
 class SheetNode(Working):
     """The passages that are connected on a page to print, with room between the lines and the words you don't know under
     them."""
-    kind, name = "sheet", "Reading sheet"
-    about = "Passages on a page to print, with the meanings of the words"
+    kind, name = "sheet", "Print sheet"
+    about = "Passages with their meanings, to print"
+    known_as = "reading sheet pdf"
     size = (360.0, 200.0)
     WHICH = {"new": "Words that aren’t in your cards", "unknown": "Those too, and those you’re still learning",
              "all": "Every word"}

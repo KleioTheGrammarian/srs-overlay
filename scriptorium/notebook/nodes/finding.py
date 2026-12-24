@@ -93,7 +93,8 @@ def more_fewer(of: dict, usual: int, step: int, most: int, there: int | None = N
 class Search(Source):
     """A search of your texts, that's done again when they change."""
     kind, name = "search", "Search results"
-    about = "A search of your texts that stays up to date"
+    about = "Kept up to date"
+    known_as = "find concordance"
     what = "Which words? One, or up to three that are near each other"
     nothing = "Type a word, or a few."
     size = (470.0, 300.0)
@@ -162,8 +163,9 @@ class Search(Source):
 
 class Highlights(Source):
     """All your highlights of a colour, or in a text, or both."""
-    kind, name = "highlights", "All highlights of a colour"
-    about = "Or all of them in one text"
+    kind, name = "highlights", "Highlight list"
+    about = "All of one colour, or in one text"
+    known_as = "all highlights of a colour marks"
     what = "Which colour, or which text?"
     nothing = "You haven’t highlighted anything yet."
     size = (420.0, 300.0)
@@ -230,7 +232,8 @@ class Highlights(Source):
 class RareWordsNode(Source):
     """The words of a text, or of a book of it, that are in none of your others, or in hardly any."""
     kind, name = "rare", "Rare words"
-    about = "Of a text, or of a book of it"
+    about = "In a text, or one book of it"
+    known_as = "hapax"
     what = "Which text? With a book’s number, only that: Iliad 1"
     size = (380.0, 320.0)
     waits = "Comparing it with your other texts…"
@@ -315,8 +318,9 @@ class RareWordsNode(Source):
 
 class Examples(Source):
     """Places in your own texts that show what a section of a grammar is about."""
-    kind, name = "examples", "Examples from your texts"
-    about = "Places in your own texts that show a rule"
+    kind, name = "examples", "Examples"
+    about = "Of a rule, from your texts"
+    known_as = "examples from your texts"
     what = "Which rule? A section’s number, or words to look for"
     size = (470.0, 300.0)
     waits = "Looking for examples…"

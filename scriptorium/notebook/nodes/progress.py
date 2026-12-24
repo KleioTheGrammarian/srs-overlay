@@ -35,7 +35,8 @@ def day_said(d: date) -> str:
 class LetterNode(Source):
     """A letter, or a mark, and how it was said."""
     kind, name = "letter", "Letter"
-    about = "How it’s written and said"
+    about = "How to write and say it"
+    known_as = "alphabet"
     what = "Which letter, or which mark?"
     size = (260.0, 200.0)
 
@@ -73,8 +74,9 @@ class LetterNode(Source):
 
 class WeekNode(Source):
     """A look back at the last seven days, or at a week that stays that one."""
-    kind, name = "week", "Your week"
-    about = "Words learned, what slipped, and what you read"
+    kind, name = "week", "Week summary"
+    about = "What you learned and read"
+    known_as = "your week review"
     what = "Which week?"
     size = (340.0, 320.0)
     WORDS, SLIPS = 14, 6                                # that are listed
@@ -140,8 +142,9 @@ class WeekNode(Source):
 
 class ExerciseNode(Source):
     """An exercise to write in Greek or Latin, with your answer, and beside that the answer given."""
-    kind, name = "exercise", "Writing exercise"
-    about = "Do one right on the graph: double-click it to write"
+    kind, name = "exercise", "Exercise"
+    about = "Write the answer on the graph"
+    known_as = "writing exercise practice"
     what = "Which one? A word of it, or: simple, fuller, harder"
     size = (400.0, 200.0)
     writes = "answer"
@@ -253,8 +256,9 @@ def by_when(typed: str, today: date) -> tuple[str, date | None]:
 
 class GoalNode(Source):
     """A text, or a book of one, that you want to have read by a day: how far you are, and how much a day it takes."""
-    kind, name = "goal", "Goal"
-    about = "Something to have read by a day, and how you’re doing"
+    kind, name = "goal", "Reading goal"
+    about = "What to finish, and by when"
+    known_as = "goal target"
     what = "What, and by when? For example Iliad 1 by 1 March"
     size = (330.0, 190.0)
     LATELY = 14                                         # days that your pace is measured by
@@ -348,8 +352,9 @@ class GoalNode(Source):
 
 class NextNode(Source):
     """What to read next, by the words you know: the first of the Library's Recommended tab."""
-    kind, name = "next", "What to read next"
-    about = "What you could read now, by the words you know"
+    kind, name = "next", "Read next"
+    about = "Texts you're ready for"
+    known_as = "what to read next recommend"
     what = "In which language?"
     size = (400.0, 300.0)
     waits = "Looking at the texts…"

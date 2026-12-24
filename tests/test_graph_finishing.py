@@ -66,7 +66,7 @@ class NestedTest(Case):
         self.settle()
         self.assertEqual((g.path, g.came_from), (inner, [outer]))
         self.assertTrue(g.back_btn.winfo_ismapped())
-        self.assertIn("Map", g.back_btn.cget("text"))
+        self.assertEqual((g.back_btn.text, g.back_btn.lbl.cget("text")), ("Map", "Map"))
         g.go_back()
         self.assertEqual((g.path, g.came_from, g.back_btn.winfo_manager()), (outer, [], ""))
 

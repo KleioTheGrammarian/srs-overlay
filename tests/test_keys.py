@@ -115,6 +115,13 @@ class YoursTest(unittest.TestCase):
         self.mine.usual()
         self.assertEqual((self.mine.of("graph.pen"), self.store["keys"]), (("B",), ""))
 
+    def test_a_newer_version_doesnt_take_yours(self):
+        """You gave A to the pen before there was something else with it: it's still the pen's."""
+        mine = Keys(Settings(keys='{"graph.pen": ["A"]}'))
+        self.assertEqual((mine.of("graph.pen"), mine.of("graph.menu"), mine.of("graph.eraser")), (("A",), (), ("E",)))
+        mine.usual()
+        self.assertEqual((mine.of("graph.pen"), mine.of("graph.menu")), (("B",), ("A",)))
+
     def test_none_from_any_program(self):
         self.mine.put("anywhere.add", [])                   # (its usual keys are the system's to say, so this isn't the usual)
         self.assertTrue(Keys(self.store).is_mine("anywhere.add"))

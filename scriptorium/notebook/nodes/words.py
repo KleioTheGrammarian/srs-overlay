@@ -46,7 +46,8 @@ def looked_up(things: Things, typed: str, most: int) -> list[str]:
 class Entry(Source):
     """A dictionary's entry, or one sense of it."""
     kind, name = "entry", "Dictionary entry"
-    about = "The whole entry, or just the sense you need"
+    about = "All of it, or one sense"
+    known_as = "lsj lewis definition"
     what = "Which word? Greek, Beta Code or Latin"
     size = (380.0, 300.0)
 
@@ -144,8 +145,9 @@ class Entry(Source):
 
 class Meaning(Source):
     """A word and what it means, in short."""
-    kind, name = "meaning", "Short meaning"
-    about = "A small tile: a word, what it means, and how well you know it"
+    kind, name = "meaning", "Word"
+    about = "Meaning, and how well you know it"
+    known_as = "short meaning gloss vocabulary"
     what = Entry.what
     size = (210.0, 110.0)
 
@@ -186,8 +188,9 @@ def when_due(card, now: float) -> str:
 
 class CardNode(Source):
     """A card. It shows its front until it's clicked."""
-    kind, name = "card", "Card"
-    about = "Click it to turn it over. Shows its level and when it's due"
+    kind, name = "card", "Flashcard"
+    about = "Click to turn it over"
+    known_as = "card"
     size = (240.0, 140.0)
 
     @staticmethod
@@ -234,7 +237,8 @@ class CardNode(Source):
 class WordList(Source):
     """A deck's words, or some you've picked."""
     kind, name = "words", "Word list"
-    about = "A deck, or words you pick, with their meanings"
+    about = "A deck, or words you choose"
+    known_as = "vocabulary deck"
     what = "Which deck? Or some words, with commas between them"
     nothing = "There are no decks yet."
     size = (340.0, 260.0)
@@ -289,7 +293,8 @@ class WordList(Source):
 class FormsTable(Source):
     """A word's forms, as a grammar has them, with one of them lit up."""
     kind, name = "forms", "Forms table"
-    about = "A declension or conjugation, with your form lit up"
+    about = "Its declension or conjugation"
+    known_as = "paradigm declension conjugation"
     what = "Which word? A form of it is lit up"
     size = (360.0, 220.0)
     LIT = 2                                             # how many tables are shown if none is chosen
@@ -366,8 +371,9 @@ class FormsTable(Source):
 
 class NameNode(Source):
     """Who or what a name is."""
-    kind, name = "name", "Person or place"
-    about = "Who or what a name is, in a text"
+    kind, name = "name", "Name"
+    about = "A person or place"
+    known_as = "person or place character"
     what = "Which name?"
     size = (280.0, 110.0)
 

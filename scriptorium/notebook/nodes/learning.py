@@ -25,8 +25,9 @@ STYLES = {"g": ("", ""), "gb": (BOLD, ""), "la": (ITALIC, ""), "lab": (BOLD, "")
 
 class Section(Source):
     """A section of a grammar, or one paragraph of it."""
-    kind, name = "section", "Grammar section"
-    about = "From Smyth or Allen & Greenough, whole or one paragraph"
+    kind, name = "section", "Grammar rule"
+    about = "From Smyth or Allen & Greenough"
+    known_as = "grammar section smyth"
     what = "Which section? A number, or words to look for"
     size = (420.0, 260.0)
 
@@ -124,8 +125,9 @@ class Section(Source):
 
 class TermNode(Source):
     """A term of grammar in plain English."""
-    kind, name = "term", "Term in plain English"
-    about = "“Aorist”, what it means, and an example"
+    kind, name = "term", "Grammar term"
+    about = "In plain English"
+    known_as = "term in plain english definition"
     what = "Which term?"
     size = (300.0, 150.0)
 
@@ -158,8 +160,9 @@ class TermNode(Source):
 
 class Written(Source):
     """A sentence you've written and saved on the Production tab, with what the checker said of it."""
-    kind, name = "written", "Production sentence"
-    about = "A sentence of yours, with what the checker says"
+    kind, name = "written", "My sentence"
+    about = "With what the checker says"
+    known_as = "production sentence composition"
     nothing = "You haven’t saved any sentences yet."
     size = (360.0, 170.0)
 
@@ -192,8 +195,9 @@ class Written(Source):
 
 class Translated(Source):
     """A sentence of a text and what you made of it, from the Sentences tab."""
-    kind, name = "translation", "Your translation"
-    about = "A sentence you've translated, with the original"
+    kind, name = "translation", "My translation"
+    about = "Beside the original"
+    known_as = "your translation"
     nothing = "You haven’t translated any sentences yet."
     size = (380.0, 170.0)
 
@@ -229,7 +233,8 @@ class Translated(Source):
 class Statistic(Source):
     """One of the numbers of the Statistics page, as it is now."""
     kind, name = "stats", "Statistics"
-    about = "Words learned, reading, cards due, your levels, or a text"
+    about = "One number or chart"
+    known_as = "chart progress"
     what = "Which one?"
     size = (360.0, 210.0)
     WHICH = {"learned": ("Words learned", "each week, for twelve weeks"), "reading": ("Reading",

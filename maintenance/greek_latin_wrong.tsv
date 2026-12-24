@@ -1,5 +1,6 @@
 # Greek and Latin words that a dictionary's file seems to put together, or the verses of the Bible, and that don't belong together:
-# misprints, phrases taken for a word, words matched to the wrong headword. build_greek_latin.py leaves them out.
+# misprints, phrases taken for a word, words matched to the wrong headword, or to one that only its accent
+# tells from it (μηνίς, a crescent, and μῆνις, wrath). build_greek_latin.py leaves them out.
 θεωρητικός	intellectivus
 λείβω	delibuo
 φλεγμονή	flemina
@@ -47,3 +48,11 @@
 αὐτοῦ	is
 κίρκος	circum
 τλητός	latus
+μῆνις	menis
+κυτίς	cytis
+Ὠπις	opis
+παντᾷ	tapanta
+παστή	pasta
+ἔφηλις	ephelis
+κανθός	cantus
+ὄνος	praesepe

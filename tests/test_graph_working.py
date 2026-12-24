@@ -105,7 +105,7 @@ class ConnectingTest(WorkingTest):
         """Use them in: a node beside them, with a line from each. One step to undo."""
         g = self.draw(("a", TEXT, (0, 0, 200, 60), "λόγος"), ("b", TEXT, (0, 100, 200, 60), "λόγος θεός"))
         self.b.choose({"a", "b"})
-        self.right(150, 50).items["Use them in"].click("Compare")
+        self.right(150, 50).items["Use them in"].click("Compare words")
         self.settle()
         [w] = [n for n in g.graph.nodes.values() if n.kind == APP]
         self.assertEqual({(e.a, e.b) for e in g.graph.edges.values()}, {("a", w.id), ("b", w.id)})
@@ -231,7 +231,7 @@ class GrowTest(WorkingTest):
         a = self.put(KINDS["meaning"].of("λόγος"), 0, 0)
         entry = self.put(KINDS["entry"].offers(g.sources.things, "λόγος")[0].of, 600, 600)
         self.look_at(200, 150)
-        m = self.right(100, 10).items["Grow"]
+        m = self.right(100, 10).items["Bring in what's related"]
         m.click("Its forms")
         self.settle()
         [forms] = [n for n in g.graph.nodes.values() if n.of["kind"] == "forms"]
@@ -247,7 +247,7 @@ class GrowTest(WorkingTest):
 
     def test_a_note(self):
         g = self.draw(("n", NOTE, (0, 0, 300, 160), "A.md"), A="To [[B]] and Il. 1.1", B="Back to [[A]]", C="To [[A]] too")
-        m = self.right(150, 10).items["Grow"]
+        m = self.right(150, 10).items["Bring in what's related"]
         m.click("The notes it links to")
         self.assertEqual([n.text for n in g.graph.nodes.values()], ["A.md", "B.md"])
         m.click(next(k for k in m.items if k.startswith("The notes that link to it")))

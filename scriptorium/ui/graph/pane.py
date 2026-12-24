@@ -1,4 +1,4 @@
-"""The right side of the Notes graph tab: the graph that's open, on its canvas (board.py), with the buttons over it.
+"""The right side of the Graph tab: the graph that's open, on its canvas (board.py), with its buttons (toolbar.py).
 What's done to the graph all comes through change() here, so it can be undone, is drawn, and is saved a moment later."""
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import json
 import os
 import re
 import tkinter as tk
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -20,26 +20,30 @@ from scriptorium.notebook.markdown import Link, parse, tick
 from scriptorium.paths import RESOURCES
 from scriptorium.ui import keys
 from scriptorium.ui.dialogs import ask_text
+from scriptorium.ui.graph.adding import Adder
 from scriptorium.ui.graph.board import Board
-from scriptorium.ui.graph.colors import COLORS
+from scriptorium.ui.graph.choices import CHOICES
+from scriptorium.ui.graph.chosen_bar import ChosenBar
 from scriptorium.ui.graph.contents import Contents
 from scriptorium.ui.graph.finder import Finder
 from scriptorium.ui.graph.menus import Menus
 from scriptorium.ui.graph.mouse import Mouse, new_edge
 from scriptorium.ui.graph.overview import Overview
-from scriptorium.ui.graph.pen import ERASER, NIB_NAMES, PEN, SIZE_NAMES, Pen
+from scriptorium.ui.graph.pen import ERASER, PEN, Pen
 from scriptorium.ui.graph.picture_dialog import PictureDialog
 from scriptorium.ui.graph.pictures import GraphPictures
 from scriptorium.ui.graph.present import Present
 from scriptorium.ui.graph.sources import Sources
+from scriptorium.ui.graph.toolbar import Toolbar
 from scriptorium.ui.graph.words import GraphWords
 from scriptorium.ui.graph.writer import Writer
+from scriptorium.ui.icons import IconButton
 from scriptorium.ui.name_box import NameBox
 from scriptorium.ui.note_pane import SAVE_AFTER, TRY_AGAIN, keep_unsaved
 from scriptorium.ui.notes_desk import PICTURES
 from scriptorium.ui.platform import system
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, TEXT as TEXT_COLOR, TEXT_DIM, Chip,
-                                  FlatButton, Flow, ui_font, ui_semibold)
+from scriptorium.ui.theme import (BG, F_LABEL, F_UI, LINE, MUTED, SURFACE, TEXT as TEXT_COLOR, TEXT_DIM, FlatButton, ui_font,
+                                  ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.notes_page import NotesPage
@@ -51,10 +55,19 @@ PAD_SIZE, PICTURE_SIZE, WEB_SIZE = (440, 320), (420, 420), (280, 76)
 MARGIN = 24                                             # units a frame leaves round what it's put around
 MOST_VIEWS = 60                                         # graphs whose view is remembered
 EXAMPLE = os.path.join(RESOURCES, "example_graph.json")
-HINT = ("Double-click anywhere to write.\nDrag a note here from the list at the left.\n"
-        "Pull a line from the dot at the side of one thing to another.\n"
-        "Press B for the pen and E for the eraser.\n"
-        "The wheel zooms, and dragging with the right button moves about.\nRight-click for the rest.")
+
+
+def hint() -> str:
+    """What an empty graph says."""
+    add, menu = keys.said("graph.add"), keys.said("graph.menu")
+    its = ["Double-click anywhere to write.",
+           f"{add} finds anything else to add: a passage, a word, a card." if add else
+           "The Add button has everything else: a passage, a word, a card.",
+           f"{menu} opens a menu of it all, by category." if menu else "",
+           "Drag a note here from the folders at the left.",
+           "Pull a line from the dot at the side of one thing to another.",
+           "The wheel zooms, and dragging with the right button moves about."]
+    return "\n".join(x for x in its if x)
 
 
 class GraphPane:
@@ -77,29 +90,15 @@ class GraphPane:
         self.came_from: list[str] = []                  # the graphs this one was gone into from, the last one last
         r = self.frame = tk.Frame(parent_frame, bg=BG)
         r.columnconfigure(0, weight=1)
-        r.rowconfigure(3, weight=1)
-        head = self.head = tk.Frame(r, bg=BG)
-        self.name = NameBox(head, r, 13, notes.rename, lambda: self.board.c.focus_set())
-        self.where = self.name.where
-        self.where.grid(row=0, column=0, sticky="ew")
-        head.grid(row=1, column=0, sticky="ew", pady=(0, int(4 * s)))
-        head.columnconfigure(0, weight=1)
-        self.name.box.grid(row=0, column=0, sticky="ew", padx=(0, int(8 * s)))
-        self.chips: dict[str, Chip] = {}
+        r.rowconfigure(1, weight=1)
         self.presenting: Present | None = None
-        for n, (key, text, do) in enumerate((("list", "Folders", self._toggle_list), ("map", "Map", self._toggle_map),
-                                             ("full", "Full window", lambda: self.set_full(not self.full)),
-                                             ("present", "Present", self.present))):
-            c = self.chips[key] = Chip(head, text, do, BG, font=F_SMALL_BOLD, padx=int(9 * s), pady=int(4 * s))
-            c.grid(row=0, column=n + 1)
-        self.back_btn = FlatButton(head, "", self.go_back, kind="ghost", font=F_SMALL_BOLD, padx=int(4 * s), pady=int(2 * s))
-        self.back_btn.grid(row=1, column=0, columnspan=5, sticky="w")
-        self.back_btn.grid_remove()
-        bars = self.bars = tk.Frame(r, bg=BG)
-        bars.grid(row=2, column=0, sticky="ew", pady=(0, int(6 * s)))
-        bars.columnconfigure(0, weight=1)
+        self._head(notes.slot, notes.ends)
+        bar = self.bar = tk.Frame(r, bg=BG)             # the buttons over the graph, if there are any there
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
+        writing = self.writing_bar = tk.Frame(r, bg=BG)     # and the editor's own, while something's being written
+        writing.columnconfigure(0, weight=1)
         body = self.body = tk.Frame(r, bg=BG)
-        body.grid(row=3, column=0, sticky="nsew")
+        body.grid(row=1, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
         self.sources = Sources(self)
@@ -109,15 +108,16 @@ class GraphPane:
         self.board.c.grid(row=0, column=0, sticky="nsew")
         self.board.c.config(highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
         self.words = GraphWords(self, self.board, body, 1)
+        self.adder = Adder(self)
         self.menus = Menus(self)
         self.finder = Finder(self)
         self.overview = Overview(self.board)
-        self.writer = Writer(self, bars)
+        self.writer = Writer(self, writing)
         self.pen = Pen(self)
         self.board.held = lambda: self.pen.busy
         self.mouse = Mouse(self)
-        self._tools(bars)
-        self._corner()
+        self.chosen_bar = ChosenBar(self)
+        self.toolbar = Toolbar(self, bar)
         empty = self.empty = tk.Frame(r, bg=SURFACE, padx=int(26 * s), pady=int(22 * s))
         tk.Label(empty, text="No graph is open", bg=SURFACE, fg=TEXT_COLOR, font=ui_semibold(13)).pack(anchor="w")
         text = tk.Label(empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left", anchor="w", text=(
@@ -132,119 +132,87 @@ class GraphPane:
         FlatButton(btns, "New graph", lambda: notes.new_graph(), kind="primary").pack(side="left")
         FlatButton(btns, "From a template…", notes.from_template).pack(side="left", padx=int(8 * s))
         FlatButton(btns, "Show me an example", self.make_example, kind="ghost").pack(side="left")
-        self.hint = tk.Label(self.board.c, text=HINT, bg=self.board.c.cget("bg"), fg=MUTED, font=ui_font(10), justify="center")
+        self.hint = tk.Label(self.board.c, bg=self.board.c.cget("bg"), fg=MUTED, font=ui_font(10), justify="center")
+        keys.follow(self.hint, lambda: self.hint.config(text=hint()))
+        self.toolbar.lay_out()
 
-    def _tools(self, bars):
-        """The buttons for putting things on the graph. While something's being written, its own are there instead."""
+    def _head(self, slot: tk.Frame, ends: tk.Frame):
+        """The graph's name, in the page's top row, and at its right end what's done with all of it."""
         s = self.s
-        bar = self.tools = Flow(bars, gap=int(2 * s))
-        bar.grid(row=0, column=0, sticky="ew")
-        small = {"font": F_SMALL, "padx": int(8 * s), "pady": int(3 * s)}
-        its = [FlatButton(bar, text, do, kind="ghost", **small) for text, do in (
-            ("+ Note", lambda: self.new_note()), ("+ Text", lambda: self.new_text()),
-            ("+ Heading", lambda: self.new_heading()), ("+ Frame", self.frame_chosen), ("+ Pad", lambda: self.new_pad()),
-            ("+ Picture…", lambda: self.new_picture()), ("+ Web link…", lambda: self.new_web()),
-            ("+ From Scriptorium…", lambda: self.sources.choose()))]
-        its += [Chip(bar, "Pen", lambda: self.pen.turn(PEN), BG, **small),
-                Chip(bar, "Eraser", lambda: self.pen.turn(ERASER), BG, **small)]
-        self.pen_chips = {PEN: its[-2], ERASER: its[-1]}
-        self.sides_chip = Chip(bar, "Choose sides", self.toggle_sides, BG, **small)
-        self.sides_chip.set(self.sides_on)
-        for chip, name, action in ((its[-2], "Pen", "graph.pen"), (its[-1], "Eraser", "graph.eraser"),
-                                   (self.sides_chip, "Choose sides", "graph.sides")):
-            keys.follow(chip, lambda chip=chip, name=name, action=action: chip.config(text=name + keys.said(action, "  ")))
-        self.hand_chip = Chip(bar, "Move about", self._toggle_hand, BG, **small)
-        self.undo_btn = FlatButton(bar, "Undo", self.undo, kind="ghost", **small)
-        self.redo_btn = FlatButton(bar, "Redo", self.redo, kind="ghost", **small)
-        find = FlatButton(bar, "Find", self.open_find, kind="ghost", **small)
-        bar.show(*its, self.sides_chip, self.hand_chip, self.undo_btn, self.redo_btn, find)
-        p = self.palette = tk.Frame(self.board.c, bg=SURFACE, padx=int(8 * s), pady=int(4 * s), highlightthickness=1,
-                                    highlightbackground=LINE)
-        self.palette_rows = [tk.Frame(p, bg=SURFACE) for _ in range(4)]
-        self.color_dots, self.pen_opts, self.nib_opts, self.rub_opts = {}, {}, {}, {}
-        for key in ("", *COLORS):
-            dot = self.color_dots[key] = tk.Label(p, bg=SURFACE, fg=COLORS.get(key, TEXT_COLOR), font=ui_font(14),
-                                                  cursor="hand2", padx=int(3 * s))
-            dot.bind("<ButtonRelease-1>", lambda e, k=key: self.pen.set(color=k))
-        few = {"font": F_SMALL, "padx": int(7 * s), "pady": int(2 * s)}
-        for key, name in SIZE_NAMES.items():
-            self.pen_opts[key] = Chip(p, name, lambda k=key: self.pen.set(size=k), SURFACE, **few)
-        for key, name in NIB_NAMES.items():
-            self.nib_opts[key] = Chip(p, name, lambda k=key: self.pen.set(nib=k), SURFACE, **few)
-        for part, name in ((False, "Whole lines"), (True, "Only what it's on")):
-            self.rub_opts[part] = Chip(p, name, lambda v=part: self.pen.set(part=v), SURFACE, **few)
-        p.bind("<ButtonPress-1>", lambda e: "break")
-        self.board.c.bind("<Configure>", self._lay_palette, add="+")
+        self.back_btn = IconButton(slot, "back", "Back to the graph you came from", self.go_back, s, text="Back", size=15,
+                                   pad=(6, 4))
+        self.name = NameBox(slot, slot, 11, self.notes.rename, lambda: self.board.c.focus_set())
+        self.where = self.name.where
+        self.where.config(font=F_UI)
+        self.ends: dict[str, IconButton] = {}
+        for name, icon, said, do, key in (("more", "more", "More", self.open_more, ""),
+                                          ("full", "full", "Full window", lambda: self.set_full(not self.full), "graph.full"),
+                                          ("present", "present", "Present", self.present, "")):
+            b = self.ends[name] = IconButton(ends, icon, said, do, s, text="Present" if name == "present" else "",
+                                             size=17, key=key,
+                                             font=F_LABEL if name == "present" else None, pad=(8, 6))
+            b.pack(side="right")
+
+    def lay_out(self):
+        """Settings has the buttons somewhere else now, or something about the graph is shown another way."""
+        self.toolbar.lay_out()
+        self.contents.tinted = self.app.store.setting("graph_tints") == "1"
+        self.board.draw()
+        self.show()
+        self.notes.lay_left()
+        self.chosen_bar.show_soon()
+
+    def use_tool(self, name: str):
+        """Take up one of the tools (toolbar.py: TOOLS), or put it down if it's in use."""
+        if name in (PEN, ERASER):
+            self.pen.turn(name)
+            return
+        if self.pen.tool:
+            self.pen.turn(self.pen.tool)
+        self.mouse.hand = name == "pan" and not self.mouse.hand
+        self.toolbar.changed()
+        self.board.c.config(cursor="fleur" if self.mouse.hand else "arrow")
+        self.board.c.focus_set()
 
     def tool_changed(self):
         """The pen or the eraser was turned on or off, or is different: show which, and what there is to choose about it."""
-        pen, p = self.pen, self.palette
-        for key, chip in self.pen_chips.items():
-            chip.set(pen.tool == key)
-        if pen.tool:
+        if self.pen.tool:
             self.writer.finish()
             self.board.choose(())
             self.mouse.hand = False
-            self.hand_chip.set(False)
-            for key, dot in self.color_dots.items():
-                dot.config(text="◉" if key == pen.color else "●")
-            for key, chip in self.pen_opts.items():
-                chip.set(key == pen.size)
-            for key, chip in self.nib_opts.items():
-                chip.set(key == pen.nib)
-            for part, chip in self.rub_opts.items():
-                chip.set(part == pen.part)
-            self._lay_palette()
-            p.place(x=int(10 * self.s), y=int(10 * self.s))
             self.board.hovered = ""
             self.board.show_chosen()
-        else:
-            p.place_forget()
-        self.board.c.config(cursor={PEN: "pencil", ERASER: "dotbox"}.get(pen.tool, "arrow"))
+        self.toolbar.changed()
+        self.toolbar.show_options()
+        self.chosen_bar.show_soon()
+        self.board.c.config(cursor={PEN: "pencil", ERASER: "dotbox"}.get(self.pen.tool, "arrow"))
         self.board.c.focus_set()
 
-    def _lay_palette(self, e=None):
-        """Put what there is to choose about the pen or the eraser in as many rows as it takes."""
-        for r in self.palette_rows:
-            for w in r.pack_slaves():
-                w.pack_forget()
-            r.pack_forget()
-        if not self.pen.tool:
-            return
-        its = [*self.color_dots.values(), *self.pen_opts.values(), *self.nib_opts.values()] if self.pen.tool == PEN else \
-            list(self.rub_opts.values())
-        room, n, used = self.board.c.winfo_width() - int(40 * self.s), 0, 0
-        for w in its:                                   # (a dot stands a little lower than the words beside it)
-            wide = w.winfo_reqwidth()
-            if used and used + wide > room and n < len(self.palette_rows) - 1:
-                n, used = n + 1, 0
-            r = self.palette_rows[n]
-            if not used:
-                r.pack(anchor="w")
-            w.pack(in_=r, side="left", pady=(0, int(4 * self.s)) if w in self.color_dots.values() else 0)
-            used += wide
+    def open_more(self):
+        """The menu at the end of the page's top row: what's done with the whole graph, and where its buttons are."""
+        b = self.ends["more"]
+        self.notes.open_menu(b)
 
-    def _corner(self):
-        """How far it's zoomed, at the bottom left of the canvas."""
-        s = self.s
-        f = self.corner = tk.Frame(self.board.c, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
-        small = {"kind": "ghost", "font": F_SMALL, "padx": int(7 * s), "pady": int(2 * s)}
+    def fill_layout(self, m: tk.Menu, sub: Callable[[], tk.Menu]):
+        """What's chosen in Settings about the buttons, to be had from a menu too."""
+        store = self.app.store
+        for key, name, its in CHOICES:
+            s, now = sub(), store.setting(key)
+            for value, (said, _) in its.items():
+                s.add_command(label=f"{'✓' if value == now else '    '} {said}",
+                              command=lambda key=key, value=value: self._set(key, value))
+            m.add_cascade(label=name, menu=s)
 
-        def by(k):
-            x0, y0, x1, y1 = self.board.camera.view
-            self.board.zoom_at((x0 + x1) / 2, (y0 + y1) / 2, k)
-        FlatButton(f, "−", lambda: by(.8), **small).pack(side="left")
-        self.zoom_said = FlatButton(f, "100%", lambda: self.zoom_to(1.0), width=7, **small)
-        self.zoom_said.pack(side="left")
-        FlatButton(f, "+", lambda: by(1.25), **small).pack(side="left")
-        FlatButton(f, "Show all", lambda: self.board.fit(), **small).pack(side="left")
+    def _set(self, key: str, value: str):
+        self.app.store.set_setting(key, value)
+        self.lay_out()
+        self.mgr.pages["settings"].graph_changed()
 
     # ------------------------------------------------------------ opening
     def refresh(self):
         """Called when the tab is shown: open the graph that was open last, or see what has changed in it."""
         store = self.app.store
-        self.chips["list"].set(store.setting("graph_list") == "1")
-        self.chips["map"].set(store.setting("graph_map") == "1")
+        self.toolbar.show_view()
         self.overview.show(store.setting("graph_map") == "1")
         if not self.path:
             last = store.setting("graph_last")
@@ -316,12 +284,15 @@ class GraphPane:
     def show(self):
         """Show the graph that's open, or that there's none."""
         there = bool(self.path)
-        for w in (self.where, self.head, self.bars, self.body):
-            w.grid() if there else w.grid_remove()
+        self.body.grid() if there else self.body.grid_remove()
+        self.bar.grid() if there and self.toolbar.has_bar else self.bar.grid_remove()
         self.show_empty()
-        self._show_back()
         if there:
             self.name.show(self.path)
+            if self.where.cget("text"):
+                self.where.config(text=self.where.cget("text") + "  ›")
+        self.notes.show_ends()
+        self.notes.lay_left()
         self._changed()
 
     def show_empty(self):
@@ -329,7 +300,7 @@ class GraphPane:
         if self.path:
             self.empty.grid_remove()
         else:
-            self.empty.grid(row=0, column=0, rowspan=4, sticky="new")
+            self.empty.grid(row=0, column=0, rowspan=2, sticky="new")
 
     def shut(self):
         """Have no graph open: the one that was is gone."""
@@ -381,36 +352,31 @@ class GraphPane:
 
     def _seen(self):
         """Something else has come into view."""
-        z = self.board.camera.zoom
-        said = f"{z * 100:.0f}%" if .1 <= z < 100 else f"{z:,.0f}×" if z >= 100 else f"1/{1 / z:,.0f}"
-        if said != self.zoom_said.cget("text"):
-            self.zoom_said.config(text=said)
-        if self.board.camera.size[1] < 170 * self.s:    # (with a word open in a small window, the graph needs all its room)
-            self.corner.place_forget()
-        elif not self.corner.winfo_manager():
-            self.corner.place(x=int(10 * self.s), rely=1.0, y=-int(10 * self.s), anchor="sw")
-        self.overview.place()
+        self.toolbar.say_zoom()
+        self.toolbar.place()
         self.overview.view_soon()
         self.writer.follow()
+        self.chosen_bar.show_soon()
 
-    def _toggle_list(self):
+    def zoom_by(self, by: float):
+        """Closer or further, from the middle."""
+        x0, y0, x1, y1 = self.board.camera.view
+        self.board.zoom_at((x0 + x1) / 2, (y0 + y1) / 2, by)
+
+    def toggle_list(self):
+        """Show what's at the left, or put it away."""
         on = self.app.store.setting("graph_list") != "1"
         self.app.store.set_setting("graph_list", "1" if on else "0")
-        self.chips["list"].set(on)
+        self.toolbar.show_view()
         self.notes.show_list(on)
 
-    def _toggle_map(self):
+    def toggle_map(self):
+        """Show the map, or put it away."""
         on = not self.overview.on
         self.app.store.set_setting("graph_map", "1" if on else "0")
-        self.chips["map"].set(on)
+        self.toolbar.show_view()
         self.overview.show(on)
-
-    def _toggle_hand(self):
-        if self.pen.tool:
-            self.pen.turn(self.pen.tool)
-        self.mouse.hand = not self.mouse.hand
-        self.hand_chip.set(self.mouse.hand)
-        self.board.c.focus_set()
+        self.toolbar.place()
 
     @property
     def sides_on(self) -> bool:
@@ -421,7 +387,6 @@ class GraphPane:
         """Have lines keep the sides they're put on, or go between the nearest again."""
         on = not self.sides_on
         self.app.store.set_setting("graph_sides", "1" if on else "0")
-        self.sides_chip.set(on)
         self.notes.say("A new line now stays on the sides you pull it from and to." if on else
                        "A new line now goes between the nearest sides, whichever those are.")
         self.board.c.focus_set()
@@ -430,7 +395,7 @@ class GraphPane:
         """Give the graph the whole window, or put the rest back."""
         if on != self.full:
             self.full = on
-            self.chips["full"].set(on)
+            self.ends["full"].set("soft" if on else False)
             self.mgr.show_sidebar(not on)
             self.notes.show_list(not on and self.app.store.setting("graph_list") == "1")
 
@@ -458,16 +423,28 @@ class GraphPane:
             self.finder.open(text)
 
     def show_writing_bar(self, on: bool):
-        """Show the editor's buttons in place of the graph's own, or put those back."""
-        if on:                                          # (the graph must not jump when one takes the other's place)
-            self.tools.master.rowconfigure(0, minsize=self.tools.winfo_height())
+        """Show the editor's buttons in place of those over the graph, or put those back. (The graph mustn't jump when one
+        takes the other's place; where there are none over it, the editor's go on it.)"""
+        w, r = self.writing_bar, self.frame
         if on:
-            self.tools.grid_remove()
             self.writer.editor.bar.grid(row=0, column=0, sticky="ew")
+            if self.toolbar.has_bar:
+                r.rowconfigure(0, minsize=self.bar.winfo_height() + int(6 * self.s))
+                self.bar.grid_remove()
+                w.grid(row=0, column=0, sticky="new")
+            else:
+                left = self.toolbar.left_taken
+                w.place(in_=self.board.c, x=left, y=0, relwidth=1.0,
+                        width=-left - self.toolbar.views.winfo_reqwidth() - int(20 * self.s))
+                w.lift()
         else:
+            w.place_forget()
+            w.grid_remove()
             self.writer.editor.bar.grid_remove()
-            self.tools.grid()
-            self.tools.master.rowconfigure(0, minsize=0)
+            r.rowconfigure(0, minsize=0)
+            if self.toolbar.has_bar and self.path:
+                self.bar.grid()
+        self.chosen_bar.show_soon()
 
     # ------------------------------------------------------------ changing it
     def change(self, put: Iterable[Node | Edge | Stroke] = (), gone: Iterable[str] = (), order: Iterable[str] | None = None,
@@ -499,14 +476,14 @@ class GraphPane:
     def _changed(self):
         """Show what depends on what's on the graph."""
         g = self.graph
-        for btn, on in ((self.undo_btn, g.can_undo), (self.redo_btn, g.can_redo)):
-            btn.config(fg=TEXT_DIM if on else LINE)
+        self.toolbar.changed()
         if g.nodes or g.strokes or not self.path:
             self.hint.place_forget()
         else:
             self.hint.place(relx=.5, rely=.45, anchor="center")
         self.overview.draw_soon()
         self.count()
+        self.chosen_bar.show_soon()
 
     def count(self):
         """Say how much there is on the graph."""
@@ -521,6 +498,7 @@ class GraphPane:
         if len(self.board.chosen) != 1:
             self.board.show_chosen()
         self.count()
+        self.chosen_bar.show_soon()
 
     def undo(self):
         """Take back the last thing that was done."""
@@ -587,6 +565,7 @@ class GraphPane:
             return True
         if self.pen.busy:
             self.pen.release()
+        self.adder.close()
         self.name.typed()
         self._keep_view()
         return self.writer.finish() and self.save()
@@ -813,11 +792,9 @@ class GraphPane:
                 self._show_back()
 
     def _show_back(self):
-        if self.came_from and self.path:
-            self.back_btn.config(text=f"‹  Back to {title(self.came_from[-1])}")
-            self.back_btn.grid()
-        else:
-            self.back_btn.grid_remove()
+        if self.came_from:
+            self.back_btn.say(title(self.came_from[-1]), f"Back to {title(self.came_from[-1])}")
+        self.notes.show_ends()
 
     def new_frame(self, at: tuple[float, float] | None = None):
         """Put a frame on the graph, and ask for its title."""
@@ -851,7 +828,7 @@ class GraphPane:
     def new_web(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Ask for a web address, and put it on the graph."""
         if self.ready():
-            text = ask_text(self.app, self.mgr.top, "Web link", "Its address")
+            text = ask_text(self.app, self.mgr.top, "Link", "Its address")
             if text:
                 self._new_web(text, at, connect)
 
@@ -864,7 +841,7 @@ class GraphPane:
     def change_address(self, i: str):
         """Give a web link another address."""
         n = self.graph.nodes[i]
-        text = ask_text(self.app, self.mgr.top, "Web link", "Its address", n.text)
+        text = ask_text(self.app, self.mgr.top, "Link", "Its address", n.text)
         if text and self._is_address(text):
             self.change([replace(n, text=text)], name="web")
 

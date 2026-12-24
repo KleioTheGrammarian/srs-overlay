@@ -71,8 +71,9 @@ def sentence_of(its: Text, words: list) -> dict:
 class Sentence(Source):
     """A sentence, clause by clause. What the model made of it is kept in the node, so it's only read once, and can be shown
     where there's no model."""
-    kind, name = "clauses", "Sentence taken apart"
-    about = "Each clause under what it belongs to, with its verb marked"
+    kind, name = "clauses", "Sentence diagram"
+    about = "Its clauses, and how they hang together"
+    known_as = "sentence taken apart clause syntax tree"
     what = "The sentence at which line? For example Il. 1.1"
     size = (460.0, 260.0)
     waits = "Reading the sentence…"
@@ -165,8 +166,9 @@ def marks_over(words: str, sc: Scansion) -> list[tuple[int, int, str]]:
 
 class Scanned(Source):
     """Lines of verse with how they scan over them, as the reader shows it."""
-    kind, name = "scan", "Scanned lines"
-    about = "Lines of verse with their longs, shorts and feet"
+    kind, name = "scan", "Scansion"
+    about = "Longs, shorts and feet"
+    known_as = "scanned lines metre meter"
     what = "Which lines? For example Il. 1.1-5"
     size = (500.0, 240.0)
     waits = "Scanning…"
@@ -234,8 +236,9 @@ class Scanned(Source):
 
 class Pair(Source):
     """Two passages beside each other, with the words they share in the same colour in both."""
-    kind, name = "pair", "Two passages side by side"
-    about = "With the words they share marked"
+    kind, name = "pair", "Parallel passages"
+    about = "Two side by side, shared words marked"
+    known_as = "two passages side by compare"
     what = "Which two? For example Il. 1.1-7 and Od. 1.1-10"
     size = (760.0, 300.0)
 
@@ -314,8 +317,9 @@ class Pair(Source):
 
 class Editions(Source):
     """Where your text of a passage and another edition of it have something else."""
-    kind, name = "editions", "Two editions"
-    about = "Only where they differ, for one passage"
+    kind, name = "editions", "Edition differences"
+    about = "Where two editions disagree"
+    known_as = "two editions variants compare"
     what = "Which lines? For example Ag. 1-50"
     size = (460.0, 240.0)
     waits = "Comparing the two…"

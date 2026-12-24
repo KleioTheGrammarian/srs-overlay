@@ -134,7 +134,7 @@ texts, call `app.changed()`, which redraws what's showing.
   what reads the app's databases. Until there's an answer they raise `NotYet`, and the node shows its copy, or says that
   it's working. `ui/graph/helpers.py` is the graph's, and also has what comes from the web, which is only fetched once
   you've asked for it (`allow()`). A node that finds out something worth keeping (a sentence's parse, a page's picture)
-  says so in `Shown.keep`. `ui/graph/chooser.py` is the window to choose one in, and `ui/graph/send.py` puts **Send to
+  says so in `Shown.keep`. `ui/graph/send.py` puts **Send to
   graph** in the other windows' menus. **Working nodes** (`nodes/working.py`) use what's connected to them. What that
   is, `connected()` makes of the graph whenever it's asked, and puts in `of` as `with`; it's never in the file. Each
   `Source` says what it has for them in `gives()`: parts of texts, headwords, cards, quotes. What's to be clicked in one
@@ -147,6 +147,12 @@ texts, call `app.changed()`, which redraws what's showing.
   draws what's on the surface on see-through tiles above everything else, and what's on a pad in the pad's picture. It does so
   a few at a time, and after a change only what's different. (Tk is very slow with pictures that have wholly see-through
   parts, so theirs are always 1/255 there.) `ui/graph/pictures.py` reads pictures and makes them as large as they're shown.
+- **Adding something, and the graph's buttons**: `ui/graph/listed.py` has all that can be added, in categories: the graph's own
+  things, and the kinds of `notebook/nodes` (`CATEGORIES`; a new kind has to be in one). `adding.py: Adder` puts them there, and
+  `add_menus.py` and `node_panel.py` are the ways to choose. `toolbar.py: Toolbar` makes the buttons again by the settings
+  `graph_tools`, `graph_nodes` and `graph_add` (`choices.py`; chosen in `ui/graph_settings.py`). `chosen_bar.py` is the bar over
+  what's chosen, and opens parts of `menus.py`. The icons are drawn by `ui/icons.py`, from lines, with Pillow; without it a button
+  says its name.
 - **A graph as a picture**: `ui/graph/sheet.py: Sheet` is a `Board` on a canvas that's never seen. It's drawn as any board is,
   and what's on it is read off as `notebook/drawing.py: Shape`s, which `png()` or `svg()` writes. So whatever `painter.py` draws
   is in a saved picture too. For a dark window's graph on white, `core/look.py: light_for()` knows each colour's

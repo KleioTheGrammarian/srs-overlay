@@ -1,5 +1,5 @@
 """The Notes page of the main window. Your folders are at the left (notes_tree.py), with your notes and graphs in them. At the
-right is what's open: on the Notes tab a note (note_pane.py), on the Notes graph tab a graph (graph/pane.py), and on the Link
+right is what's open: on the Notes tab a note (note_pane.py), on the Graph tab a graph (graph/pane.py), and on the Link
 map tab how they're all linked (link_map_pane.py).
 
 Notes are Markdown files and graphs .canvas files, in the notes folder (notebook/files.py). What's done to the files
@@ -19,7 +19,9 @@ from scriptorium.notebook.files import (GRAPH, NOTE, Entry, NameProblem, Page, S
 from scriptorium.notebook.index import MOST_FOUND, Found, plain
 from scriptorium.paths import RESOURCES
 from scriptorium.ui import keys
+from scriptorium.ui.graph.node_panel import NodePanel
 from scriptorium.ui.graph.pane import GraphPane
+from scriptorium.ui.icons import IconButton
 from scriptorium.ui.link_map_pane import LinkMapPane
 from scriptorium.ui.note_pane import NotePane
 from scriptorium.ui.notes_desk import Desk
@@ -28,12 +30,12 @@ from scriptorium.ui.notes_tree import FoundNotes, NoteTree
 from scriptorium.ui.platform import system
 from scriptorium.ui.template_dialog import TemplateDialog
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, MUTED, TEXT, WARN, Chip, FitLabel,
-                                  FlatButton, entry, menu, placeholder, retype, typed)
+                                  FlatButton, entry, menu, retype, typed)
 
 SEARCH_AFTER = 180                                      # thousandths of a second after the last key
 SAID_FOR = 9000                                         # how long something said at the bottom stays
 EXAMPLE = os.path.join(RESOURCES, "example_note.txt")
-TABS = {"notes": "Notes", "graph": "Notes graph", "links": "Link map"}
+TABS = {"notes": "Notes", "graph": "Graph", "links": "Link map"}
 
 
 class NotesPage:
@@ -59,11 +61,16 @@ class NotesPage:
             c = self.chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL, padx=int(10 * s),
                                        pady=int(5 * s))
             c.pack(side="left", padx=(0, int(4 * s)))
-        more = FlatButton(top, "More…", lambda: self._more(more), kind="ghost", padx=int(8 * s))
+        # at the right end: what makes a new note, or what's done with the graph that's open. In between, the graph's name
+        self.page_ends = tk.Frame(top, bg=BG)
+        more = FlatButton(self.page_ends, "More…", lambda: self.open_menu(more), kind="ghost", padx=int(8 * s))
         more.pack(side="right")
-        FlatButton(top, "New folder", lambda: self.new_folder(), padx=int(10 * s)).pack(side="right", padx=int(6 * s))
-        self.new_btn = FlatButton(top, "", lambda: self.new(), kind="primary", padx=int(10 * s))
+        FlatButton(self.page_ends, "New folder", lambda: self.new_folder(), padx=int(10 * s)).pack(side="right",
+                                                                                                   padx=int(6 * s))
+        self.new_btn = FlatButton(self.page_ends, "", lambda: self.new(), kind="primary", padx=int(10 * s))
         self.new_btn.pack(side="right")
+        self.ends = tk.Frame(top, bg=BG)
+        self.slot = tk.Frame(top, bg=BG, height=1)
         self._build_left(f)
         self._build_bottom(f)
         self.note, self.graph, self.links = NotePane(self, f), GraphPane(self, f), LinkMapPane(self, f)
@@ -81,9 +88,19 @@ class NotesPage:
         left.grid(row=1, column=0, sticky="ns", padx=(0, int(16 * s)))
         left.grid_propagate(False)
         left.columnconfigure(0, weight=1)
-        left.rowconfigure(1, weight=1)
+        left.rowconfigure(2, weight=1)
+        # beside a graph there can be a panel of what can be put on it, with the folders in a tab of their own
+        self.sides = tk.Frame(left, bg=BG)
+        self.side_chips = {}
+        for key, name in (("files", "Files"), ("nodes", "Nodes")):
+            c = self.side_chips[key] = Chip(self.sides, name, lambda k=key: self.show_side(k), BG, font=F_LABEL,
+                                            padx=int(10 * s),
+                                            pady=int(4 * s))
+            c.pack(side="left", padx=(0, int(4 * s)))
+        self.panel: NodePanel | None = None
         self.search = entry(left)
-        self.search.grid(row=0, column=0, sticky="ew", ipady=int(4 * s), ipadx=int(4 * s), pady=(0, int(8 * s)))
+        self.search.grid(row=1, column=0, sticky="ew", ipady=int(4 * s), ipadx=int(4 * s), pady=(0, int(8 * s)))
+        self.plus = IconButton(left, "add", "A new graph, note or folder", self._open_new, s, size=16, pad=(7, 6))
         keys.search_hint(self.search)
         self.search.bind("<KeyRelease>", self._search_typed)
         self.search.bind("<Escape>", lambda e: self.clear_search())
@@ -92,9 +109,9 @@ class NotesPage:
         self.search.bind("<Up>", lambda e: (self.found.step(-1), "break")[1])
         self.tree = NoteTree(left, s, self.clicked, self._row_menu, self.rename, self.move, self.delete, self._folded,
                              lambda path, x, y: self.graph.dropped(path, x, y) if self.tab == "graph" else False)
-        self.tree.frame.grid(row=1, column=0, sticky="nsew")
+        self.tree.frame.grid(row=2, column=0, columnspan=2, sticky="nsew")
         self.found = FoundNotes(left, s, self.desk.family, self._open_found, lambda tag: self.search_for(f"#{tag}"))
-        self.found.frame.grid(row=1, column=0, sticky="nsew")
+        self.found.frame.grid(row=2, column=0, columnspan=2, sticky="nsew")
         self.found.frame.grid_remove()
 
     def _build_bottom(self, f):
@@ -137,7 +154,73 @@ class NotesPage:
                 pane.frame.grid_remove()
         self.new_btn.config(text="New graph" if self.tab == "graph" else "New note")
         self.show_list(self.tab != "graph" or self.app.store.setting("graph_list") == "1")
+        self.show_ends()
+        self.lay_left()
         self.say()
+
+    def show_ends(self):
+        """What's in the page's top row, after the tabs: the open graph's name and what's done with it, or what makes something
+        new."""
+        s, graph = self.s, getattr(self, "graph", None)
+        if graph is None:                               # (it's just being made)
+            return
+        there = self.tab == "graph" and bool(graph.path)
+        for w in (self.page_ends, self.ends, self.slot, graph.back_btn, graph.where, graph.name.box):
+            w.pack_forget()
+        (self.ends if there else self.page_ends).pack(side="right")
+        if not there:
+            return
+        self.slot.pack(side="left", fill="x", expand=True, padx=(int(12 * s), int(8 * s)))
+        if graph.came_from:
+            graph.back_btn.pack(side="left", padx=(0, int(8 * s)))
+        if graph.where.cget("text"):
+            graph.where.pack(side="left")
+        graph.name.box.pack(side="left", fill="x", expand=True)
+
+    def lay_left(self):
+        """What's at the left: the folders; or beside a graph, if Settings has it so, the panel of nodes with a tab for
+        them."""
+        s, store = self.s, self.app.store
+        beside = self.tab == "graph" and bool(self.graph.path)
+        panel = beside and store.setting("graph_nodes") == "panel"
+        side = store.setting("graph_side") if panel else "files"
+        if beside:                                      # (there's no New graph over it then)
+            self.plus.grid(row=1, column=1, sticky="n", padx=(int(6 * s), 0))
+        else:
+            self.plus.grid_remove()
+        self.left.config(width=int((258 if panel else 230) * s))
+        if panel:
+            self.sides.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, int(8 * s)))
+            for key, chip in self.side_chips.items():
+                chip.set(key == side)
+        else:
+            self.sides.grid_remove()
+        if side == "nodes":
+            if self.panel is None:
+                self.panel = NodePanel(self.left, self.graph)
+            self.panel.grid(row=1, column=0, rowspan=2, columnspan=2, sticky="nsew")
+            for w in (self.search, self.plus, self.tree.frame, self.found.frame):
+                w.grid_remove()
+            return
+        if self.panel is not None:
+            self.panel.grid_remove()
+        self.search.grid()
+        looking = bool(self.searched())
+        self.found.frame.grid() if looking else self.found.frame.grid_remove()
+        self.tree.frame.grid_remove() if looking else self.tree.frame.grid()
+
+    def show_side(self, key: str):
+        """Show the folders, or the panel of nodes, beside the graph. It's remembered."""
+        self.app.store.set_setting("graph_side", key)
+        self.lay_left()
+
+    def _open_new(self):
+        """The plus beside the search: what can be made."""
+        m = menu(self.frame)
+        for text, do in (("New graph", self.new_graph), ("New note", self.new_note), ("New folder", self.new_folder),
+                         ("From a template…", self.from_template)):
+            m.add_command(label=text, command=do)
+        m.tk_popup(self.plus.winfo_rootx(), self.plus.winfo_rooty() + self.plus.winfo_height())
         self.say_count("")
 
     def show_list(self, on: bool):
@@ -195,8 +278,8 @@ class NotesPage:
             self.do_search()
 
     def came(self, twice: list[tuple[str, str, str]]):
-        """Notes came from another computer (ui/in_step.py). twice: what was changed there and here at once, (its path, where the
-        other version is, which computer that's from)."""
+        """Notes came from another computer (ui/in_step.py). twice: what was changed there and here at once, (its path,
+        where the other version is, which computer that's from)."""
         self.desk.pictures_changed()
         self.desk.look(now=True)
         if twice:
@@ -435,8 +518,8 @@ class NotesPage:
 
     def new_graph(self, folder: str | None = None, name: str = "Untitled graph", text: str = "", ink: str = "",
                   blank: bool | None = None) -> str:
-        """Make a graph and open it, with its name ready to be typed if it's a new one with nothing on it (`blank` says so if that
-        can't be seen). Its path."""
+        """Make a graph and open it, with its name ready to be typed if it's a new one with nothing on it (`blank` says so
+        if that can't be seen). Its path."""
         return self._new(folder, name, text or graph.Graph().dump(), GRAPH, not text if blank is None else blank, ink)
 
     def from_template(self, folder: str | None = None):
@@ -641,14 +724,19 @@ class NotesPage:
             self.open(found.path, "read", found.number)
 
     # ------------------------------------------------------------ menus
-    def _more(self, button):
+    def open_menu(self, button):
         """The page's own menu."""
         m = menu(self.frame)
-        m.add_command(label="From a template…", command=self.from_template)
         if self.tab == "graph" and self.graph.path:
-            m.add_command(label="Save the graph as a picture…", command=self.graph.save_picture)
-            m.add_command(label="Present the graph", command=self.graph.present)
+            g = self.graph
+            m.add_command(label="Save the graph as a picture…", command=g.save_picture)
+            m.add_command(label=f"{'✓' if g.sides_on else '    '} Lines keep the sides you pull them from",
+                          accelerator=keys.said("graph.sides"), command=g.toggle_sides)
             m.add_separator()
+            g.fill_layout(m, lambda: menu(self.frame))
+            m.add_separator()
+            m.add_command(label="New graph", command=self.new_graph)
+        m.add_command(label="From a template…", command=self.from_template)
         m.add_command(label="Trash…", command=self.open_trash)
         m.add_command(label="Open the notes folder", command=self.open_folder)
         m.add_command(label="Make an example note", command=self.make_example)

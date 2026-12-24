@@ -137,7 +137,7 @@ class WordsTest(WorkingTest):
         part = self.things.part(HOMER, (1, 0), (2, 40), "οὐλομένην")
         cases = Counter(w.read.feats.split("Case=")[1][:3] for w in part.words if "Case=" in w.read.feats)
         self.assertEqual(bars, {{"Nom": "nominative", "Acc": "accusative"}[k]: n for k, n in cases.items()})
-        self.assertIn("Count: case", its)
+        self.assertIn("Count forms: case", its)
         self.assertIn("|  | x | y |", self.made("count", app(A), app(B, "y"), by="pos"))
         self.assertIsNone(self.said.chart)
         self.assertIsNone(shown(self.things, {"kind": "count", "by": "nonsense", "with": [app(A)]}))

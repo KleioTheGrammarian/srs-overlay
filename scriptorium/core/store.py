@@ -280,6 +280,13 @@ DEFAULT_SETTINGS = {
     "pack_papers": "[]",        # the notes and graphs that class packs have brought in already (notebook/packing.py)
     "links_tags": "0",          # whether the Notes page's Link map shows tags,
     "links_alone": "1",         # and the notes without any links
+    "graph_tools": "side",      # where the graph's buttons are, and how something's added (ui/graph/choices.py)
+    "graph_nodes": "menus",
+    "graph_add": "search",
+    "graph_side": "nodes",      # what's beside the graph, with graph_nodes "panel": that, or "files"
+    "graph_bar": "1",           # whether there's a small bar over what's selected
+    "graph_tints": "1",         # and whether a node's title has the colour of its category
+    "graph_recent": "",         # the kinds of node put on a graph last, as JSON
     "keys": "",                 # the shortcuts you've given other keys (core/keys.py), as JSON
     "notes_line": "1",          # whether the side panel says which of your notes have a word
     "both_part": "match",       # the part of Practice → Greek and Latin that's shown

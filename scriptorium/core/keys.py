@@ -105,10 +105,12 @@ GROUPS = (
         _its("note.link", "Make it a link", "Ctrl+K", "note"),
         _its("note.greek", "Type Greek with English letters, on or off", "Ctrl+G", "note"))),
     Group("The Notes graph", "The arrow keys move what's chosen, and Enter writes in it.", (
+        _its("graph.add", "Add something, with what's chosen in Settings", "Ctrl+Space", "graph"),
+        _its("graph.menu", "Add something, from a menu of categories", "A", "graph"),
         _its("graph.pen", "The pen, on or off", "B", "graph"),
         _its("graph.eraser", "The eraser, on or off", "E", "graph"),
-        _its("graph.sides", "Choose sides for lines, on or off", "S", "graph"),
-        _its("graph.hand", "Move about, while you hold it and drag", "Space", "graph"),
+        _its("graph.sides", "Lines keep the sides you pull them from, on or off", "S", "graph"),
+        _its("graph.hand", "Pan, while you hold it and drag", "Space", "graph"),
         _its("graph.fit", "Show all of it", "Home", "graph"),
         _its("graph.closer", "Closer", "+ =", "graph"),
         _its("graph.further", "Further away", "-", "graph"),
@@ -201,6 +203,11 @@ class Keys:
         for i, some in (its.items() if isinstance(its, dict) else ()):      # (an older or a newer version may know others)
             if i in ACTIONS and isinstance(some, list):
                 out[i] = tuple(dict.fromkeys(k for x in some[:MOST] if isinstance(x, str) and (k := normal(x))))
+        # (what you chose stays yours: a newer version can have something else with that key)
+        for i, keys in list(out.items()):
+            for a in ACTIONS.values():
+                if a.id not in out and set(a.keys) & set(keys) and (_places(ACTIONS[i]) & a.at or ACTIONS[i].at & _places(a)):
+                    out[a.id] = tuple(k for k in a.keys if k not in keys)
         return out
 
     def _keep(self):

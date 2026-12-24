@@ -24,7 +24,6 @@ from scriptorium.texts.reading_sets import MySets, ReadingSet, SetText
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import (compare_window, dialogs, manager, pack_windows, reader, reading_panel, reading_set_dialog,
                             stuck_card)
-from scriptorium.ui.graph.chooser import Chooser
 from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
 from tests.test_cutouts import VENETUS, png
@@ -143,10 +142,11 @@ class SmallWindowsTest(unittest.TestCase):
                                 m.pages["notes"].show_tab(tab)
                                 m.pages["notes"].graph.make_example()
                                 m.pages["notes"].graph.pen.turn("pen")
-                                w = Chooser(m.pages["notes"].graph, lambda of: None)
+                                adder = m.pages["notes"].graph.adder
+                                adder.ask("passage")
                                 self.settle()
-                                self.assertEqual(cut_off(w.top), [], "the window to choose something for a graph")
-                                w.close()
+                                self.assertEqual(cut_off(adder.menu.f), [], "the search for what to put on a graph")
+                                adder.close()
                             else:
                                 m.pages["notes"].note.set_mode(tab)
                             if tab == "read":

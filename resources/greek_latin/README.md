@@ -4,17 +4,17 @@
 Bible, verse by verse, for **How translators put it** (`texts/across.py`, `ui/translators_window.py`). It's an SQLite file, and the
 app only reads it.
 
-- `words` has 17,725 Greek words and 15,902 Latin ones.
+- `words` has 17,720 Greek words and 15,895 Latin ones.
 - `pairs` has a Greek and a Latin word together, and in `how` the way each is known. More than one can be true of a pair:
 
 | Known because | Pairs | Where it's from |
 |---|---|---|
-| it's the usual word | 2,468 | Written for Scriptorium, for the commonest words of both languages |
-| a dictionary states it | 2,862 | "Lat. *ira*" in Middle Liddell and LSJ; "= περιφέρεια" in Lewis & Short |
-| one language took it from the other | 7,675 | Lewis, Lewis & Short, LSJ |
+| it's the usual word | 2,469 | Written for Scriptorium, for the commonest words of both languages |
+| a dictionary states it | 2,860 | "Lat. *ira*" in Middle Liddell and LSJ; "= περιφέρεια" in Lewis & Short |
+| one language took it from the other | 7,669 | Lewis, Lewis & Short, LSJ |
 | translators used it | 5,512 | Counted in the Bible |
 | the two have one origin | 430 | Written for Scriptorium: the old dictionaries' etymologies are often out of date |
-| the two mean something alike | 18,388 | **A guess**, from the words' English meanings. The app always calls it that |
+| the two mean something alike | 18,387 | **A guess**, from the words' English meanings. The app always calls it that |
 
 - `books` has the verses: Westcott and Hort's New Testament and Swete's Septuagint, and the Clementine Vulgate. The New Testament and
   the Psalms were put into Latin from the Greek. In the rest of the Old Testament both were put from the Hebrew, so those are

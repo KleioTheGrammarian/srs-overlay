@@ -24,8 +24,9 @@ def named(entry: dict) -> str:
 
 class PageNode(Source):
     """A page of a manuscript. The picture is put among the notes' own, so the graph keeps it."""
-    kind, name = "page", "Whole manuscript page"
-    about = "Fetched from the library’s website"
+    kind, name = "page", "Manuscript page"
+    about = "Fetched from the library's site"
+    known_as = "whole manuscript page scan photo"
     what = "The page with which line? For example Il. 1.1"
     nothing = "Name a place in a text that has a manuscript listed."
     size = (360.0, 520.0)
@@ -95,8 +96,9 @@ class PageNode(Source):
 
 class ReadingNode(Source):
     """What you've read on a manuscript's page, beside the printed text."""
-    kind, name = "read", "Your manuscript reading"
-    about = "What you typed for a page, beside the printed text"
+    kind, name = "read", "Transcription"
+    about = "What you read, beside the printed text"
+    known_as = "your manuscript reading"
     what = "Which text, or which words of yours?"
     nothing = "You haven’t read a manuscript’s page yet."
     size = (420.0, 260.0)

@@ -2,19 +2,42 @@
 (base.py), and KINDS has them all."""
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from scriptorium.notebook.markdown import Block
 from scriptorium.notebook.nodes import (both, documents, finding, kin, learning, manuscripts, progress, reading, texts,
                                             words, working)
 from scriptorium.notebook.nodes.base import Chart, Failed, Helpers, NotYet, Offer, Option, Shown, Source, Things, para, run
 
-WORKING = [*working.SOURCES, *documents.SOURCES]
-GROUPS = {"From your texts": [*texts.SOURCES, *reading.SOURCES, *finding.SOURCES],
-          "Words": [*words.SOURCES, *kin.SOURCES, both.PAIR],
-          "Grammar": [*learning.GRAMMAR, finding.EXAMPLES, progress.LETTER, both.COUNTERPART], "Manuscripts": manuscripts.SOURCES,
-          "Your own work": [*learning.SOURCES, *progress.SOURCES], "That use what’s connected": WORKING}
-KINDS: dict[str, Source] = {s.kind: s for its in GROUPS.values() for s in its}
 
-__all__ = ["GROUPS", "KINDS", "Chart", "Failed", "Helpers", "NotYet", "Offer", "Option", "Shown", "Source", "Things",
+
+class Category(NamedTuple):
+    """Kinds of node that belong together, in the order they're listed in. `about` says what they are, in a few words."""
+    key: str
+    name: str
+    about: str
+    kinds: tuple[str, ...]
+
+
+WORKING = [*working.SOURCES, *documents.SOURCES]
+KINDS: dict[str, Source] = {s.kind: s for s in (
+    *texts.SOURCES, *reading.SOURCES, *finding.SOURCES, *words.SOURCES, *kin.SOURCES, both.PAIR, *learning.GRAMMAR,
+    finding.EXAMPLES, progress.LETTER, both.COUNTERPART, *manuscripts.SOURCES, *learning.SOURCES, *progress.SOURCES, *WORKING)}
+# (a new kind goes in one of these too, or it isn't listed anywhere)
+CATEGORIES: dict[str, Category] = {key: Category(key, name, about, tuple(kinds.split())) for key, name, about, kinds in (
+    ("texts", "Texts", "Lines you read, and what's in them",
+     "passage quote highlight highlights word clauses scan pair editions search rare text"),
+    ("words", "Words", "One word, or several",
+     "meaning entry card words forms parts family like mixup profile across name"),
+    ("grammar", "Grammar", "Rules, terms and examples", "section term examples counterpart letter"),
+    ("pages", "Manuscripts", "Pages, and what you read on them", "page cutout read"),
+    ("study", "Study", "Your own work and progress", "written translation exercise goal next week stats"),
+    ("actions", "Actions", "Connect things to one, and it does something with them",
+     "inwords tocards quiz review compare count outline references sheet"))}
+CATEGORY_OF: dict[str, str] = {kind: c.key for c in CATEGORIES.values() for kind in c.kinds}
+
+__all__ = ["CATEGORIES", "CATEGORY_OF", "KINDS", "Chart", "Failed", "Helpers", "NotYet", "Offer", "Option", "Shown",
+           "Source", "Things",
            "options",
            "shown"]
 WRONG = (KeyError, ValueError, TypeError, IndexError, AttributeError, OverflowError)     # what a stranger's `of` can lead to

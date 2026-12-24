@@ -20,7 +20,7 @@ from scriptorium.production import exercises
 from scriptorium.texts import search
 from scriptorium.texts.finished import Finished
 from scriptorium.texts.search import Part, Query
-from scriptorium.ui.graph import chooser, helpers
+from scriptorium.ui.graph import helpers
 from tests.test_graph_things import ThingsTest
 from tests.test_notes_page import ILIAD
 
@@ -131,22 +131,21 @@ class BackgroundTest(LaterTest):
         self.assertIn("μῆνιν", n.text)
         self.assertAlmostEqual(n.h, min(520, self.b.full_height(n)), delta=1)
 
-    def test_the_chooser_waits(self):
+    def test_the_search_waits(self):
         g = self.draw()
         go = threading.Event()
         with mock.patch.object(helpers, "KEPT", 5), mock.patch("scriptorium.notebook.nodes.kin.Meanings") as Its:
             Its.side_effect = lambda *a: go.wait(5) and mock.Mock(like=lambda *a: [mock.Mock(word="λέγω")], texts={})
-            chooser.Chooser.last = "like"
-            g.sources.choose()
-            w = g.sources.chooser
+            g.adder.ask("like")
+            w = g.adder.menu
             self.settle()
             w.box.insert(0, "λόγος")
             w.look()
-            self.assertEqual((w.offers, w.said.cget("text")), ([], "Looking…"))
+            self.assertEqual((w.list.rows, w.said.cget("text")), ([], "Looking…"))
             go.set()
             self.wait()
-            self.assertEqual([o.name for o in w.offers], ["λόγος · λέγω"])
-            w.close()
+            self.assertEqual([r.name for r in w.list.rows], ["λόγος · λέγω"])
+            w.leave()
 
     def test_nothing_is_fetched_until_you_ask(self):
         """A stranger's graph with a page of a manuscript on it fetches nothing by itself."""

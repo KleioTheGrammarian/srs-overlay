@@ -25,7 +25,8 @@ NOWHERE = -10 ** 9                                      # a run's `at`, when it'
 MANY = 10 ** 8                                          # letters: a run of a node's second quote is this many further on
 NOT_HERE = "The translation isn’t on this computer yet."
 BEFORE, MOST_PASSAGES = 60, 400                         # passages: read before a part, for who's speaking; and in it at most
-LONG_PLACE, BEGINNING = 60, 10                          # places: a poem or a chapter with fewer is shown whole, of a book the first ten
+# places: a poem or a chapter with fewer is shown whole, of a book the first ten
+LONG_PLACE, BEGINNING = 60, 10
 BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"   # what words are coloured by: the reader_colors setting
 
 
@@ -102,12 +103,14 @@ class Failed(Exception):
 
 
 class Source:
-    """A kind of node. `size` is how large one is at first, `what` what the window to choose one from asks for, and `nothing`
-    what it says there when there's none. `waits` is what one says while it's being worked out, and `writes` which part of `of`
+    """A kind of node. `about` says what it is in a few words, and `known_as` has other words that it's found by, such as
+    what it used to be called. `size` is how large one is at first, `what` what's asked for to choose one, and `nothing`
+    what's said when there's none. `waits` is what one says while it's being worked out, and `writes` which part of `of`
     is what you write in it, if you can."""
     kind = ""
     name = ""
     about = ""
+    known_as = ""
     what = "Search"
     nothing = "Type something to look for."
     size = (320.0, 160.0)

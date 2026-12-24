@@ -9,6 +9,13 @@ COLORS = {"1": pick("#E5605E", "#C0322F"), "2": pick("#E9973F", "#B35F00"), "3":
 COLOR_NAMES = {"1": "Red", "2": "Orange", "3": "Yellow", "4": "Green", "5": "Blue-green", "6": "Purple"}
 BOARD = pick("#17181C", "#FFFFFF")                      # what the canvas is
 CARD = pick("#23242B", "#F7F5F0")                       # and a note on it
+PANEL = pick("#212228", "#FFFFFF")                      # what floats over it: the tools, a menu
+EDGE = pick("#42444F", "#C9C4B7")                       # and the line round that
+# the categories of what can be put on it (notebook/nodes: CATEGORIES), and what's the graph's own
+CATEGORY_COLORS = {
+    "basics": pick("#9AA3B2", "#5B6474"), "texts": pick("#5FA8F5", "#1F6FC4"), "words": pick("#63C07A", "#2A7F42"),
+    "grammar": pick("#E3B341", "#8A6500"), "pages": pick("#E08A55", "#A9521C"), "study": pick("#E77FB3", "#B23A78"),
+    "actions": pick("#A585F0", "#6D45CF")}
 
 
 def color_of(color: str, usual: str) -> str:

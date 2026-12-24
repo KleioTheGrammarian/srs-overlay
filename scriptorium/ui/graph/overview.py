@@ -21,6 +21,7 @@ class Overview:
         s = board.s
         self.size = int(SIZE[0] * s), int(SIZE[1] * s)
         self.on = False
+        self.up = 0                                     # pixels it's higher than usual, over what's under it
         self._map = (0.0, 0.0, 1.0)                     # the plane's place at its top left, and how many pixels a unit takes
         self._job = self._view_job = None
         c = self.c = tk.Canvas(board.c, width=self.size[0], height=self.size[1], bg=mix(BOARD, LINE, .25),
@@ -39,8 +40,8 @@ class Overview:
         """Be in its corner, if it's on and there's room for it: not where it would hide most of the graph."""
         (w, h), s = self.board.camera.size, self.board.s
         if self.on and w > 1.8 * self.size[0] and h > 1.8 * self.size[1]:
-            if not self.c.winfo_manager():
-                self.c.place(relx=1.0, rely=1.0, x=-int(10 * s), y=-int(10 * s), anchor="se")
+            if self.c.place_info().get("y") != str(-int(10 * s) - self.up):
+                self.c.place(relx=1.0, rely=1.0, x=-int(10 * s), y=-int(10 * s) - self.up, anchor="se")
         else:
             self.c.place_forget()
 

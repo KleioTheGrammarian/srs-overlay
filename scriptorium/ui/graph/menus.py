@@ -1,5 +1,5 @@
-"""The graph's right-click menus: on a node, on a line, and where there's nothing. And the menu of what to put at the end of a
-line that was let go of in an empty place."""
+"""The graph's right-click menus: on a node, on a line, and where there's nothing. The bar over what's chosen
+(chosen_bar.py) opens parts of them."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -8,18 +8,16 @@ from dataclasses import replace
 from tkinter import colorchooser
 from typing import TYPE_CHECKING
 
-from scriptorium.notebook.files import parent, title
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Node
 from scriptorium.notebook.markdown import Link
-from scriptorium.notebook.nodes import WORKING, options
+from scriptorium.notebook.nodes import CATEGORIES, KINDS, options
 from scriptorium.notebook.nodes.working import works
-from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui import keys
 from scriptorium.ui.graph.colors import COLOR_NAMES, COLORS, color_of
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
+from scriptorium.ui.graph.listed import LISTED
 from scriptorium.ui.graph.sources import WAYS
-from scriptorium.ui.theme import (ACCENT, BG, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, TEXT as TEXT_COLOR, FlatButton,
-                                  entry, menu,
-                                  ui_semibold)
+from scriptorium.ui.theme import MUTED, TEXT as TEXT_COLOR, menu
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.pane import GraphPane
@@ -60,51 +58,110 @@ class Menus:
             else:
                 self._nodes(m, i, x, y)
         else:
-            self._new(m, b.camera.into(x, y))
+            self._new(m, b.camera.into(x, y), pane.adder.spot(e.x, e.y))
             m.add_separator()
             m.add_command(label="Paste", command=lambda: pane.paste(b.camera.into(x, y)))
             if b.graph.nodes:
-                m.add_command(label="Choose everything", command=pane.choose_all)
+                m.add_command(label="Select everything", command=pane.choose_all)
                 m.add_command(label="Show everything", command=b.fit)
                 m.add_command(label="Save as a picture…", command=pane.save_picture)
         m.tk_popup(e.x_root, e.y_root)
 
-    def open_new(self, e, connect: tuple[str, str]):
-        """A line was let go of in an empty place: choose what to put there, at its end."""
-        ox, oy = self.board.camera.origin
+    def _new(self, m, at: tuple[float, float], spot: tuple[int, int]):
+        """What can be put on the graph here: all of it, by its categories."""
+        m.add_command(label="Search for something to add…", accelerator=keys.said("graph.add"),
+                      command=lambda: self.pane.adder.open("search", at, spot=spot))
+        for name, _, its in LISTED.values():
+            sub = self._menu()
+            for t in its:
+                sub.add_command(label=t.name, command=lambda t=t: self.pane.adder.put(t.kind, at, spot=spot))
+            m.add_cascade(label=name, menu=sub)
+
+    # ------------------------------------------------------------ the bar over what's chosen opens these (chosen_bar.py)
+    def _chosen(self) -> tuple[list[Node], list]:
+        """(the nodes that are chosen, and the strokes)"""
+        g, chosen = self.board.graph, self.board.chosen
+        return [n for i, n in g.nodes.items() if i in chosen], [k for i, k in g.strokes.items() if i in chosen]
+
+    def colors(self, x: int, y: int):
+        """The colours that what's chosen can have."""
+        nodes, strokes = self._chosen()
+        its = [*nodes, *strokes, *(e for i, e in self.board.graph.edges.items() if i in self.board.chosen)]
+        if its:
+            m = self._menu()
+            self._fill_colors(m, [k.color for k in its], lambda color: self.pane.change([replace(k, color=color) for k in its],
+                                                                                        name="color"))
+            m.tk_popup(x, y)
+
+    def related(self, x: int, y: int):
+        """What can be brought in beside the node that's chosen."""
+        nodes, _ = self._chosen()
         m = self._menu()
-        self._new(m, self.board.camera.into(e.x + ox, e.y + oy), connect)
-        m.tk_popup(e.x_root, e.y_root)
+        self._fill_related(m, nodes[0])
+        m.tk_popup(x, y)
 
-    def _new(self, m, at: tuple[float, float], connect: tuple[str, str] | None = None):
-        """What can be put on the graph here."""
-        pane = self.pane
-        m.add_command(label="New note", command=lambda: pane.new_note(at, connect))
-        m.add_command(label="New text", command=lambda: pane.new_text(at, connect))
-        m.add_command(label="New question and answer", command=lambda: pane.new_question(at, connect))
-        m.add_command(label="New heading", command=lambda: pane.new_heading(at, connect))
-        if connect is None:
-            m.add_command(label="New frame", command=lambda: pane.new_frame(at))
-        m.add_command(label="New pad to write on by hand", command=lambda: pane.new_pad(at, connect))
-        m.add_command(label="A picture…", command=lambda: pane.new_picture(at, connect))
-        m.add_command(label="A web link…", command=lambda: pane.new_web(at, connect))
-        m.add_command(label="Something from Scriptorium…", command=lambda: pane.sources.choose(at, connect))
-        m.add_command(label="A note you have…", command=lambda: NoteChooser(pane, lambda path: pane.add_note(path, at, connect)))
-        if len(pane.notes.graphs()) > 1:
-            m.add_command(label="A graph you have…",
-                          command=lambda: NoteChooser(pane, lambda path: pane.add_graph(path, at, connect), graphs=True))
+    def use_in(self, x: int, y: int):
+        """The nodes that do something with what's connected to them."""
+        m = self._menu()
+        self._fill_uses(m)
+        m.tk_popup(x, y)
 
-    def _nodes(self, m, i: str, x: float, y: float):
-        """What can be done with the nodes that are chosen, one of which is under the pointer."""
+    def line_up(self, x: int, y: int):
+        """How the nodes that are chosen can be lined up, or connected."""
+        m = self._menu()
+        self._fill_line_up(m, len(self._chosen()[0]))
+        m.add_separator()
+        m.add_command(label="Connect in order", command=self.pane.connect_chosen)
+        m.add_command(label="Put a frame around them", accelerator=keys.said("graph.frame"), command=self.pane.frame_chosen)
+        m.tk_popup(x, y)
+
+    def line_kinds(self, x: int, y: int):
+        """What a line can mean."""
+        i = next((i for i in self.board.chosen if i in self.board.graph.edges), "")
+        if i:
+            m = self._menu()
+            self._fill_kinds(m, i)
+            m.tk_popup(x, y)
+
+    def rest(self, x: int, y: int):
+        """All that can be done with what's chosen."""
+        i, b = next(iter(self.board.chosen), ""), self.board
+        if i:
+            m = self._menu()
+            if i in b.graph.edges and len(b.chosen) == 1:
+                self._edge(m, i)
+            else:
+                self._nodes(m, i, None, None)
+            m.tk_popup(x, y)
+
+    def opens(self, n: Node) -> bool:
+        """Whether there's a place in the app that a node opens."""
+        its = self.pane.contents.shown(n)
+        return its is not None and bool(its.opens) and its.opens[0] in WAYS
+
+    def open_chosen(self):
+        """Open the one node that's chosen, where it's from."""
+        nodes, _ = self._chosen()
+        if len(nodes) == 1:
+            n, pane = nodes[0], self.pane
+            if n.kind == NOTE:
+                pane.notes.open(n.text, "read")
+            elif n.kind == WEB:
+                pane.desk.follow(Link("web", n.text), "")
+            else:
+                pane.sources.open_node(n)
+
+    def _nodes(self, m, i: str, x: float | None, y: float | None):
+        """What can be done with the nodes that are chosen, one of which is under the pointer, if it's there."""
         pane, b = self.pane, self.board
         n, its = b.graph.nodes.get(i), [b.graph.nodes[k] for k in b.graph.nodes if k in b.chosen]
         strokes = [b.graph.strokes[k] for k in b.graph.strokes if k in b.chosen]
         one = n if len(its) == 1 and n is not None and not strokes else None
-        got = b.piece_at(x, y) if one is not None and n.kind in (NOTE, TEXT, APP) else None
+        got = b.piece_at(x, y) if one is not None and x is not None and n.kind in (NOTE, TEXT, APP) else None
         if one is not None and n.kind == APP:
             self._thing(m, n, got[1] if got is not None and got[0] == i else None)
             m.add_separator()
-        word = b.word_at(x, y) if one is not None else None
+        word = b.word_at(x, y) if one is not None and x is not None else None
         if word is not None:
             m.add_command(label=f"Pull a line from “{word[1][0]}”", command=lambda: pane.mouse.pull_from(*word))
             m.add_separator()
@@ -115,7 +172,7 @@ class Menus:
             if n.kind == NOTE:
                 m.add_command(label="Open it in Notes", command=lambda: pane.notes.open(n.text, "read"))
             if n.kind in (NOTE, TEXT):
-                m.add_command(label="Write in it", command=lambda: pane.write(i, (x, y)))
+                m.add_command(label="Write in it", command=lambda: pane.write(i, (x, y) if x is not None else None))
             if n.kind == NOTE:
                 m.add_command(label="Rename", command=lambda: pane.writer.open_name(i))
             if n.kind in (HEADING, FRAME):
@@ -149,24 +206,16 @@ class Menus:
                                                                            name="color"))
         if len(its) > 1:
             sub = self._menu()
-            for how, name in ALIGN:
-                sub.add_command(label=name, command=lambda how=how: pane.align(how))
-            if len(its) > 2:
-                sub.add_separator()
-                sub.add_command(label="Space out across", command=lambda: pane.spread(False))
-                sub.add_command(label="Space out down", command=lambda: pane.spread(True))
+            self._fill_line_up(sub, len(its))
             m.add_cascade(label="Line up", menu=sub)
             m.add_command(label="Connect in order", command=pane.connect_chosen)
         if one is not None and n.kind in (APP, NOTE, TEXT):
             sub = self._menu()
-            for growth in pane.sources.growths(n):
-                sub.add_command(label=growth.name + (f"  ({len(growth.its)})" if len(growth.its) > 1 else ""),
-                                command=lambda growth=growth: pane.sources.grow(n, growth))
-            m.add_cascade(label="Grow", menu=sub)
+            self._fill_related(sub, n)
+            m.add_cascade(label="Bring in what's related", menu=sub)
         if its and not (one is not None and works(one)):
             sub = self._menu()
-            for source in WORKING:
-                sub.add_command(label=source.name, command=lambda kind=source.kind: pane.sources.use(kind))
+            self._fill_uses(sub)
             m.add_cascade(label="Use it in" if len(its) == 1 else "Use them in", menu=sub)
         if one is None or n.kind != FRAME:
             m.add_command(label="Put a frame around it" if len(all_) == 1 else "Put a frame around them",
@@ -180,6 +229,24 @@ class Menus:
         m.add_command(label="Copy", command=pane.copy)
         m.add_command(label="Duplicate", command=pane.duplicate)
         m.add_command(label="Take off the graph" if any(k.kind == NOTE for k in its) else "Delete", command=pane.delete)
+
+    def _fill_line_up(self, m, many: int):
+        for how, name in ALIGN:
+            m.add_command(label=name, command=lambda how=how: self.pane.align(how))
+        if many > 2:
+            m.add_separator()
+            m.add_command(label="Space out across", command=lambda: self.pane.spread(False))
+            m.add_command(label="Space out down", command=lambda: self.pane.spread(True))
+
+    def _fill_related(self, m, n: Node):
+        sources = self.pane.sources
+        for growth in sources.growths(n):
+            m.add_command(label=growth.name + (f"  ({len(growth.its)})" if len(growth.its) > 1 else ""),
+                          command=lambda growth=growth: sources.grow(n, growth))
+
+    def _fill_uses(self, m):
+        for kind in CATEGORIES["actions"].kinds:
+            m.add_command(label=KINDS[kind].name, command=lambda kind=kind: self.pane.sources.use(kind))
 
     def _thing(self, m, n: Node, piece):
         """What can be done with something of the app's: going to it, and what can be changed about it."""
@@ -206,11 +273,7 @@ class Menus:
             pane.change([replace(pane.board.graph.edges[i], **new)], name="line")
         m.add_command(label="Write on it" if not e.label else "Change what it says", command=lambda: pane.write(i))
         sub = self._menu()
-        for k in kinds(pane.app.store):
-            sub.add_command(label=k["name"], command=lambda k=k: put(**as_edge(k)))
-        sub.add_separator()
-        sub.add_command(label="Kinds of line…", command=lambda: KindsWindow(pane.app, pane.mgr.top,
-                                                                            lambda k: put(**as_edge(k))))
+        self._fill_kinds(sub, i)
         m.add_cascade(label="Kind", menu=sub)
         self._colors(m, [e.color], lambda color: put(color=color))
         sub = self._menu()
@@ -232,6 +295,16 @@ class Menus:
         m.add_separator()
         m.add_command(label="Delete", command=pane.delete)
 
+    def _fill_kinds(self, m, i: str):
+        pane = self.pane
+
+        def put(k: dict):
+            pane.change([replace(pane.board.graph.edges[i], **as_edge(k))], name="line")
+        for k in kinds(pane.app.store):
+            m.add_command(label=k["name"], command=lambda k=k: put(k))
+        m.add_separator()
+        m.add_command(label="Kinds of line…", command=lambda: KindsWindow(pane.app, pane.mgr.top, put))
+
     def _sides(self, m, e: Edge, put: Callable):
         """Which sides a line goes from and to: these, or the nearest."""
         now = dict(zip(("a_side", "b_side"), self.board.sides(e)))
@@ -249,6 +322,10 @@ class Menus:
     def _colors(self, m, now: list[str], put: Callable[[str], None]):
         """A submenu of colours."""
         sub = self._menu()
+        self._fill_colors(sub, now, put)
+        m.add_cascade(label="Colour", menu=sub)
+
+    def _fill_colors(self, sub, now: list[str], put: Callable[[str], None]):
         same = now[0] if len(set(now)) == 1 else None
         for key, name in {"": "None", **COLOR_NAMES}.items():
             sub.add_command(label=_ticked(name, key == same), command=lambda key=key: put(key),
@@ -260,7 +337,6 @@ class Menus:
             if got:
                 put(got.upper())
         sub.add_command(label="Another…", command=other)
-        m.add_cascade(label="Colour", menu=sub)
 
 
 def as_edge(kind: dict) -> dict:
@@ -273,67 +349,3 @@ def as_edge(kind: dict) -> dict:
 
 def _ticked(name: str, on: bool) -> str:
     return f"✓ {name}" if on else f"    {name}"
-
-
-class NoteChooser:
-    """A window to choose one of your notes in, or of your `graphs`, by typing some of its name. `on_chosen(path)` is called with
-    it."""
-
-    def __init__(self, pane: GraphPane, on_chosen: Callable[[str], None], graphs: bool = False):
-        self.pane, self.on_chosen, self.graphs = pane, on_chosen, graphs
-        s = pane.s
-        top = self.top = tk.Toplevel(pane.mgr.top, bg=BG, padx=int(20 * s), pady=int(16 * s))
-        top.title("Put a graph on the graph" if graphs else "Put a note on the graph")
-        top.transient(pane.mgr.top)
-        tk.Label(top, text="Which graph?" if graphs else "Which note?", bg=BG, fg=TEXT_COLOR, font=ui_semibold(12)
-                 ).pack(anchor="w")
-        self.box = entry(top)
-        self.box.pack(fill="x", ipady=int(4 * s), pady=(int(8 * s), int(6 * s)))
-        bar = tk.Frame(top, bg=BG)
-        bar.pack(side="bottom", fill="x", pady=(int(10 * s), 0))
-        FlatButton(bar, "Put it there", self.choose, kind="primary").pack(side="right")
-        FlatButton(bar, "Cancel", top.destroy, kind="ghost").pack(side="right", padx=(0, int(8 * s)))
-        self.list = tk.Listbox(top, bg=SURFACE, fg=TEXT_COLOR, selectbackground=ACCENT, selectforeground=ON_ACCENT,
-                               font=F_UI, bd=0,
-                               relief="flat", highlightthickness=1, highlightbackground=LINE, activestyle="none", height=12,
-                               exportselection=False)
-        self.list.pack(fill="both", expand=True)
-        self.its: list[str] = []
-        self.box.bind("<KeyRelease>", lambda e: self.fill() if e.keysym not in ("Up", "Down", "Return", "Escape") else None)
-        self.box.bind("<Down>", lambda e: self.step(1))
-        self.box.bind("<Up>", lambda e: self.step(-1))
-        self.list.bind("<Double-Button-1>", lambda e: self.choose())
-        top.bind("<Return>", lambda e: self.choose())
-        top.bind("<Escape>", lambda e: top.destroy())
-        self.fill()
-        style_window(top)
-        place_center(top, int(420 * s), int(420 * s), pane.mgr.top)
-        bring_forward(top, self.box)
-
-    def fill(self):
-        """Show the notes that go with what's typed."""
-        self.its = self.pane.desk.notes_called(self.box.get().strip(), 200, self.pane.path, self.graphs)
-        self.list.delete(0, "end")
-        for path in self.its:
-            where = parent(path).replace("/", " › ")
-            self.list.insert("end", f"  {title(path)}" + (f"     {where}" if where else ""))
-        if self.its:
-            self.list.selection_set(0)
-
-    def step(self, by: int):
-        """Go down the list, or up."""
-        if self.its:
-            now = (self.list.curselection() or (0,))[0]
-            self.list.selection_clear(0, "end")
-            new = max(0, min(len(self.its) - 1, now + by))
-            self.list.selection_set(new)
-            self.list.see(new)
-        return "break"
-
-    def choose(self):
-        """Take the one that's lit up."""
-        chosen = self.list.curselection()
-        if chosen and chosen[0] < len(self.its):
-            path = self.its[chosen[0]]
-            self.top.destroy()
-            self.on_chosen(path)

@@ -301,7 +301,7 @@ def _run(out, report, check):
         desk.graph.board.choose(n.id for n in desk.graph.graph.nodes.values() if n.of.get("kind") == "card")
         desk.graph.sources.use("review")                # and one that works with what's connected to it
         its = [n for n in desk.graph.graph.nodes.values() if n.kind == "app"]
-        reviews = its[-1].title == "Review these" and "1 card" in its[-1].text
+        reviews = its[-1].title == "Review cards" and "1 card" in its[-1].text
         shows = [desk.graph.contents.shown(n) is not None for n in its]
         _capture(m.top, os.path.join(out, "notes_things.png"), pump)
         c = desk.graph.board.c              # written on by hand too

@@ -58,6 +58,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Lines, and what they mean](#lines-and-what-they-mean)
   - [Writing and drawing by hand](#writing-and-drawing-by-hand)
   - [Moving about on a graph](#moving-about-on-a-graph)
+  - [Where the graph's buttons are](#where-the-graphs-buttons-are)
   - [Writing a note](#writing-a-note)
   - [Links and tags](#links-and-tags)
   - [Folders, searching and the trash](#folders-searching-and-the-trash)
@@ -386,6 +387,7 @@ Click the tray icon (or right-click → Manage cards) to open it.
     likely you should be to remember a card when it comes back: higher means shorter gaps and more reviews. Changing it
     moves the cards you've already studied to their new dates.
   - **Reading**: what the reader says of a word you click, and [the lemmatizers](#lemmatizers-matching-each-word-to-its-headword).
+  - **Notes graph**: see [Where the graph's buttons are](#where-the-graphs-buttons-are).
   - **Shortcuts**: see [Keyboard shortcuts](#keyboard-shortcuts).
   - **Your data**: open the folder, back up, **Back up my cards and notes once a day** (see [Backups](#backups)), export all
     cards, export for Anki, and the manuscript pages kept for reading offline.
@@ -1320,7 +1322,7 @@ How both work, and where everything comes from: [Data and tools](data-and-tools.
 ## Notes
 
 The **Notes** page has three tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
-**Notes graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). **Link map**
+**Graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). **Link map**
 draws itself, from the links between them: see [The link map](#the-link-map). The folders at the left are the same for all
 three.
 
@@ -1424,29 +1426,37 @@ A graph is a surface without edges to lay things out on: two passages and what t
 the plan of an essay. You can have as many as you like. They're in the folders among your notes, in another colour.
 **New graph** makes one, and **Show me an example** makes one to try things on.
 
-**What can be on it:**
+**To add something**, press `Ctrl+Space`, or the **+** button. A search opens where the pointer is, and it takes:
 
-- **A note** (**+ Note**): one of your own, whole. It's the same note as on the Notes tab, so what you change in one
-  place is changed in the other. To put one there that you have, drag it from the list, or a whole folder; or right-click
-  the graph and choose **A note you have…**.
-- **A quick text** (**+ Text**, or a double-click where there's nothing): a few words that are only on this graph. They
-  can have everything a note can. If it grows, right-click → **Make it a note of its own**.
-- **A heading** (**+ Heading**): large words, which you can still read from far away.
-- **A frame** (**+ Frame**): a box with a title, to put things in. Moving it moves what's inside. With something chosen
-  first, the frame goes around that.
-- **A pad** (**+ Pad**): paper to write on by hand. See
-  [Writing and drawing by hand](#writing-and-drawing-by-hand).
-- **A picture** (**+ Picture…**): from a file, or one you've copied, with `Ctrl+V`. A copy of it goes in the folder
-  *Pictures* among your notes. Its corners make it larger or smaller, and a double-click opens it. (Dragging a picture in
-  from a folder's window doesn't work. Copy the file there instead, and paste it here.)
-- **A question and its answer** (right-click where there's nothing). What's under the line across, `---`, is hidden until you
-  click it. Any text can be made one, from its own menu.
-- **Something from Scriptorium** (**+ From Scriptorium…**): a passage, a dictionary entry, a card, a statistic and more. See
-  [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph).
-- **A web link** (**+ Web link…**, or paste an address): a name and an address. Click the address to open it in your
-  browser, and double-click the name to change it.
-- **Another graph** (drag it from the list, or right-click → **A graph you have…**): a small picture of it, which changes when
-  it does. Double-click it to go into it, and **‹ Back to…** above it brings you back.
+- **the name of a thing**: *passage*, *flashcard*, *heading*. Part of it will do, and so will other words for it.
+- **the thing itself**: a Greek or Latin word, some lines (`Il. 1.1-7`), or the name of one of your notes. It's offered in each
+  way it can be shown.
+
+The arrow keys go through the list and `Enter` puts it on the graph. If a thing needs to know which word or which lines, the same
+box asks. `Shift+Enter` puts one there and stays open for the next.
+
+Everything is also in the **seven menus over the graph**, by category: **Basics**, **Texts**, **Words**, **Grammar**,
+**Manuscripts**, **Study** and **Actions**. `A` opens the same categories where the pointer is, and so does the right mouse button.
+All of this can be somewhere else: see [Where the graph's buttons are](#where-the-graphs-buttons-are).
+
+**Basics** has the graph's own things:
+
+- **Note**: one of your own, whole: a new one, or one you have. It's the same note as on the Notes tab, so what you change in one
+  place is changed in the other. You can also drag one over from the list, or a whole folder.
+- **Text box** (or a double-click where there's nothing): a few words that are only on this graph. They can have everything a note
+  can. If it grows, right-click → **Make it a note of its own**.
+- **Heading**: large words, which you can still read from far away.
+- **Frame**: a box with a title, to put things in. Moving it moves what's inside. With something chosen first, the frame goes
+  around that.
+- **Question**: what's under the line across, `---`, is hidden until you click it. Any text can be made one, from its own menu.
+- **Sketchpad**: paper to write on by hand. See [Writing and drawing by hand](#writing-and-drawing-by-hand).
+- **Image**: from a file, or one you've copied, with `Ctrl+V`. A copy of it goes in the folder *Pictures* among your notes. Its
+  corners make it larger or smaller, and a double-click opens it. (Dragging a picture in from a folder's window doesn't work. Copy
+  the file there instead, and paste it here.)
+- **Link** (or paste an address): a name and an address. Click the address to open it in your browser, and double-click the name to
+  change it.
+- **Graph**: a small picture of another graph, which changes when it does. Double-click it to go into it, and the arrow before the
+  graph's name brings you back.
 
 **Click** something to choose it. **Click it again**, or double-click it, to write in it: you see its Markdown, and when you
 click elsewhere (or press `Escape`) you see it formatted. In what you're not writing in, links, tick boxes and Greek and
@@ -1455,8 +1465,11 @@ Latin words work as in the Notes tab.
 **Drag** something to move it. It lines up with what's near; hold `Alt` for it not to. Pull a side or a corner to make it
 larger or smaller. With `Shift`, a corner makes the writing in it larger or smaller too. If there's more in it than it
 has room for, **▾ more** at the bottom makes it high enough. Drag across an empty place to choose everything there, or
-click with `Shift` to choose several, and then right-click for **Line up**, **Colour**, **Put a frame around them** and
-the rest.
+click with `Shift` to choose several.
+
+**A small bar** shows over what's chosen, with what's done with it most: its colour, **Connect** to pull a line from it,
+**Related** to bring in more like it, **Use in** for the nodes that do something with it, copying it and taking it off. Its three
+dots open the whole menu, which the right mouse button has too: **Line up**, **Put a frame around them** and the rest.
 
 `Ctrl+Z` undoes anything you did on the graph, back to when you opened it, and `Ctrl+Y` does it again. `Ctrl+C`, `Ctrl+X`
 and `Ctrl+V` work between graphs too, and any text you've copied elsewhere can be pasted as a quick text. `Delete` takes
@@ -1464,42 +1477,42 @@ what's chosen off the graph; a note that you take off is still in its folder, an
 
 ### Scriptorium's own things on a graph
 
-**+ From Scriptorium…** opens a window with every kind of thing at the left. Choose one, type what you're looking for, and
-press `Enter` to put it on the graph. The window stays open for the next.
+These are in the other categories. The colour of a node's title says which one it's from: blue for texts, green for words, and
+so on.
 
 | Kind | What it shows |
 |---|---|
 | Passage | Any lines of a text (*Il. 1.1-7*), or a whole poem or chapter (*Catullus 85*), with your word colours, highlights and notes, and the English below or beside it |
-| Saved quote, Highlight | The words and where they're from, with your note on a highlight |
-| One word in its place | The word, what it is there, and its line |
-| Manuscript cutout | The picture and where it's from. A copy of it goes in *Pictures* among your notes |
+| Quote, Highlight | The words and where they're from, with your note on a highlight |
+| Word in context | The word, what it is there, and its line |
+| Cutout | The picture and where it's from. A copy of it goes in *Pictures* among your notes |
 | Text | How much of it you've finished, and how much of it you know |
 | Dictionary entry | All of it, or one sense |
-| Short meaning | The word, what it means and how well you know it |
+| Word | The word, what it means and how well you know it |
 | Card | Its front. Click it to turn it over |
 | Word list | A deck, or words you type with commas between them |
 | Forms table | A declension, or the tenses you choose, with your form lit up |
-| Person or place | Who or what a name is |
-| Grammar section, Term in plain English | From Smyth, Allen & Greenough and the list of terms |
-| Production sentence, Your translation | What you've written, and what the checker said of it |
+| Name | Who or what a name is |
+| Grammar rule, Grammar term | From Smyth, Allen & Greenough and the list of terms |
+| My sentence, My translation | What you've written, and what the checker said of it |
 | Statistics | Words learned, reading, reviews, cards due, your cards by level, or how much of a text you know |
-| Sentence taken apart | Each clause under what it belongs to, with its verb marked. It needs OdyCy or LatinCy the first time |
-| Scanned lines | The longs, shorts, feet and caesura over lines of verse |
-| Two passages side by side | With the words they share in the same colour in both |
-| Two editions | Only where they differ, for the lines you name |
+| Sentence diagram | Each clause under what it belongs to, with its verb marked. It needs OdyCy or LatinCy the first time |
+| Scansion | The longs, shorts, feet and caesura over lines of verse |
+| Parallel passages | With the words they share in the same colour in both |
+| Edition differences | Only where they differ, for the lines you name |
 | Search results | A search of your texts, done again when they change |
-| All highlights of a colour | Or all of them in one text |
+| Highlight list | Or all of them in one text |
 | Rare words | Of a text, or of one book of it |
-| Principal parts, Word family, Word profile | As in the dictionary, the word's panel and its profile |
-| Words you mix up | Two cards that look alike, with the letters that differ marked |
-| Words of like meaning | ἔρως, φιλία, ἀγάπη, one under another |
-| Examples from your texts | Places in your own texts that show a rule of the grammar |
+| Principal parts, Word family, Usage | As in the dictionary, the word's panel and its profile |
+| Lookalikes | Two cards that look alike, with the letters that differ marked |
+| Synonyms | ἔρως, φιλία, ἀγάπη, one under another |
+| Examples | Places in your own texts that show a rule of the grammar |
 | Letter | How it's written and was said |
-| Greek–Latin pair | A word of each, how they're known to go together, and how the sounds changed if one was borrowed |
-| Greek and Latin counterpart | A rule in both grammars, such as the genitive absolute beside the ablative absolute |
-| Your manuscript reading, Whole manuscript page | What you typed for a page beside the printed text, and the page itself |
-| Your week, Goal, What to read next | Goal is something to have read by a day: type *Iliad 1 by 1 March* |
-| Writing exercise | Double-click it to write your answer; what's different from the one given is marked |
+| Greek ↔ Latin | A word of each, how they're known to go together, and how the sounds changed if one was borrowed |
+| Greek vs Latin | A rule in both grammars, such as the genitive absolute beside the ablative absolute |
+| Transcription, Manuscript page | What you typed for a page beside the printed text, and the page itself |
+| Week summary, Reading goal, Read next | A reading goal is something to have read by a day: type *Iliad 1 by 1 March* |
+| Exercise | Double-click it to write your answer; what's different from the one given is marked |
 
 **Send to graph** puts things there from where you are: right-click a word or a selection in the reader, a quote, a
 highlight, a cutout, a text, a card or a deck. Dictionaries, Grammars, Statistics, Letters, Recommended, the grammar
@@ -1507,7 +1520,7 @@ terms, exercises and your translations have a button for it, and so have the win
 words, a word's profile, two editions and manuscripts. Each saved sentence in Production has one too. It goes to the
 graph you used last, or another that you choose in the menu.
 
-Some of these take a moment, and say so while they work. **Words of like meaning** goes by what the dictionaries'
+Some of these take a moment, and say so while they work. **Synonyms** goes by what the dictionaries'
 English has in common, so it's a start and no more: right-click it to leave out what doesn't belong, or to put in
 others.
 
@@ -1519,10 +1532,10 @@ which tables of a verb. On a word in a list there's a line to leave that word ou
 where it is in Scriptorium, and so does a double-click (except on a card). A passage that you pull higher shows as many
 more lines as there's room for. **Make it a text of its own** turns what it shows into a quick text you can write in.
 
-**Grow**, in the same menu, brings in what's related, beside it and with a line to each. A word brings its entry, its
+**Related**, on the bar over it (**Bring in what's related** in its menu), puts what goes with it beside it, with a line to each. A word brings its entry, its
 card, its forms, its relatives as branches, or every place in your texts. If you study both languages, it brings the Latin
-for a Greek word too, and a section of a grammar brings the same rule in the other. A passage brings its scansion, its sentences
-taken apart, the words you have no card for, or the lines after it. A note brings the notes it links to, those that link
+for a Greek word too, and a section of a grammar brings the same rule in the other. A passage brings its scansion, a diagram of
+its sentence, the words you have no card for, or the lines after it. A note brings the notes it links to, those that link
 to it, and the passages it names. What's on the graph already only gets a line.
 
 Click a word of a passage for its panel, as in the reader. What these show is as it is now: a card's level is today's.
@@ -1531,25 +1544,25 @@ and says that it isn't in Scriptorium any more.
 
 ### Nodes that use what's connected to them
 
-These are at the end of the list in **+ From Scriptorium…**. Put one on the graph and pull lines between it and other
-things. Or choose the things first, right-click them, and use **Use them in**. They keep up: connect another passage, or
-change a text, and they change too.
+These are the **Actions**. Choose some things first and then one of these, from the menu, the search, or **Use in** on the bar over
+them. Or put one on the graph and pull lines between it and other things. They keep up: connect another passage, or change a text,
+and they change too.
 
 | Kind | Connect | What you get |
 |---|---|---|
-| Words in this | Passages, notes, lists | Every word with how often it comes, or only verbs, or only those you don't know |
-| Count | Passages | A chart of the cases, tenses, moods or parts of speech. With two or more, a table of them side by side |
-| Compare | Two or more passages | The words they share, and those that only one has |
-| Cards from this | Passages, notes, lists | The words that aren't in your cards, ready to be made into cards |
-| Review these | Cards, words, passages | A review of only those cards. Practising one that isn't due doesn't change when it comes up |
+| Get words | Passages, notes, lists | Every word with how often it comes, or only verbs, or only those you don't know |
+| Count forms | Passages | A chart of the cases, tenses, moods or parts of speech. With two or more, a table of them side by side |
+| Compare words | Two or more passages | The words they share, and those that only one has |
+| Make flashcards | Passages, notes, lists | The words that aren't in your cards, ready to be made into cards |
+| Review cards | Cards, words, passages | A review of only those cards. Practising one that isn't due doesn't change when it comes up |
 | Quiz | Words, cards, passages, questions with answers | It asks what each means, one after another. It doesn't count for your cards |
 | Outline | Notes, texts, quotes, frames | All of it as one document, to save for Word or as Markdown, or to make a note of |
-| References | Quotes, passages, sections of a grammar | A list of works cited, with the editions |
-| Reading sheet | Passages | A page to print, with room between the lines and the words' meanings |
+| Bibliography | Quotes, passages, sections of a grammar | A list of works cited, with the editions |
+| Print sheet | Passages | A page to print, with room between the lines and the words' meanings |
 
 - **A frame** that's connected counts with all that's in it. In an outline it's a chapter, with its title.
 - **An outline goes in the order things lie** on the graph, from the top left. Double-click it to give it a title.
-- **They can use each other**: connect a passage to **Words in this**, have that show only verbs, and connect it to a **Quiz**.
+- **They can use each other**: connect a passage to **Get words**, have that show only verbs, and connect it to a **Quiz**.
 - **Everything on this graph**, in their menu, uses it all without any lines.
 - The words are counted as the reader counts them, with your corrections, and names aren't among them.
 
@@ -1559,7 +1572,8 @@ Point at something, and a dot shows at each of its sides. **Pull a line** from o
 where there's nothing, and you choose what to put there. To move an end of a line, click the line and pull the dot at that
 end.
 
-**To choose which sides a line goes from and to**, turn on **Choose sides**, or press `S`. A line then stays on the side
+**To choose which sides a line goes from and to**, press `S`, or turn on **Lines keep the sides you pull them from** in the menu
+with the three dots. A line then stays on the side
 you pull it from and the side you let go on: the right of one box to the right of another, going round them. The dots on
 the box show which side that is. Hold `Shift` as you let go to do it for one line. The line's menu can change either
 side later, keep the sides it's on now, or let it go between the nearest again, which is how lines are made otherwise.
@@ -1574,9 +1588,8 @@ everywhere. **Kinds of line…** is where you make your own.
 
 ### Writing and drawing by hand
 
-`B` turns the pen on, and `B` again turns it off. `E` does the same for the eraser. (So do **Pen** and **Eraser** above the
-graph, and `Escape` puts down whichever is on.) What there is to choose about them is at the top left of the graph while
-they're on, and is remembered:
+`B` turns the pen on, and `B` again turns it off. `E` does the same for the eraser. (So do their buttons, and `Escape` puts down
+whichever is on.) What there is to choose about them is beside the button while they're on, and is remembered:
 
 - **The pen** has seven colours, and is **Fine**, **Medium** or **Thick**. That's how wide the line is on the screen
   when you write it, so zoom in to write small. **Round** is an ordinary pen. **Broad edge** is a calligraphy nib held
@@ -1599,12 +1612,27 @@ works as a mouse does: how hard you press isn't seen, so the line is a little th
 
 - **The wheel** zooms, where the pointer is. You can zoom in and out about a million times, and what you put down while
   zoomed far in is small to match, so there's always room for a note inside a note.
-- **Drag with the right button**, or the middle one, to move about. Or hold the space bar and drag, or turn on **Move
-  about**, for a touchpad. With `Shift` the wheel goes left and right, and with `Alt` up and down.
-- **Show all** at the bottom left (or `Home`) shows everything, and the number beside it goes back to 100%.
+- **Drag with the right button**, or the middle one, to move about. Or hold the space bar and drag, or turn on **Pan**,
+  the four arrows, for a touchpad. With `Shift` the wheel goes left and right, and with `Alt` up and down.
+- **At the bottom left** is how far it's zoomed. Click the number to go back to 100%, and the frame beside it (or press `Home`) to
+  see everything.
 - **Map** shows or hides the little map in the corner. Click or drag in it to go there.
 - **Find** (`Ctrl+F`) looks through everything on the graph, the notes on it too. `Enter` goes to the next.
-- **Folders** hides the list at the left, and **Full window** (`F11`) everything else as well.
+- **Files**, the folder, hides the list at the left, and **Full window** (`F11`), at the top right, everything else as well.
+
+### Where the graph's buttons are
+
+They begin with the tools down the left side and the categories along the top. **Settings → Notes graph** has other ways, each with
+a small drawing, and they work at once. They're also in the menu with the three dots at the graph's top right.
+
+- **Where the tools are**: down the side; along the bottom, as a dock with their names; or along the top, in one bar.
+- **Where the nodes are listed**: in menus along the top; in a panel beside the graph, to click or drag over, with your files in a
+  tab next to it; or nowhere, for the most room, with only the **+** button.
+- **What the Add button opens**, and `Ctrl+Space`: the search, a menu of the categories, everything at once, or a wheel round the
+  pointer. `A` always opens the menu of categories.
+- The bar over what's selected, and the colours of the titles, can be turned off.
+
+In a narrow window the buttons leave out their names. Point at one to see it, with its key.
 
 ### Presenting a graph
 

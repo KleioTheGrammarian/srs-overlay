@@ -246,11 +246,11 @@ class MovingTest(GraphTest):
         for _ in range(80):
             self.b.zoom_at(300, 200, 2)
         self.b.draw()
-        self.assertEqual((round(cam.zoom), g.zoom_said.cget("text")), (1000000, "1,000,000×"))
+        self.assertEqual((round(cam.zoom), g.toolbar.zoom_said.cget("text")), (1000000, "1,000,000×"))
         for _ in range(200):
             self.b.zoom_at(300, 200, .5)
         self.b.draw()
-        self.assertEqual(g.zoom_said.cget("text"), "1/1,000,000")
+        self.assertEqual(g.toolbar.zoom_said.cget("text"), "1/1,000,000")
         self.press(self.c, "<Home>")
         self.root.update()
         self.assertAlmostEqual(cam.zoom, 1)
@@ -297,11 +297,16 @@ class ConnectingTest(GraphTest):
         self.press(self.c, "<Delete>")
         self.assertEqual((g.graph.edges, len(g.graph.nodes)), ({}, 3))
 
+    def add(self, name: str):
+        """Choose something by its name in the menu that's open."""
+        next(r for r in self.g.adder.menu.list.rows if r.name == name).do()
+        self.root.update()
+
     def test_pulling_to_an_empty_place(self):
         g = self.draw(A)
         self.tap(50, 45)
         self.drag(113, 30, 250, 130)
-        self.menus[-1].click("New text")
+        self.add("Text box")
         self.write("two")
         self.press(g.writer.editor.t, "<Escape>")
         [e] = g.graph.edges.values()
@@ -367,7 +372,7 @@ class ConnectingTest(GraphTest):
         g.toggle_sides()
         self.b.choose({"a"})
         self.drag(160, 173, 200, 300)
-        next(m for m in reversed(self.menus) if m.shown).click("New heading")
+        self.add("Heading")
         e, = g.graph.edges.values()
         self.assertEqual((e.a_side, e.b_side), ("bottom", "top"))
 

@@ -70,10 +70,17 @@ class Mouse:
         self._does = {"every.all": pane.choose_all, "graph.copy": pane.copy, "graph.cut": pane.cut, "graph.paste": pane.paste,
                       "graph.double": pane.duplicate, "every.undo": pane.undo, "every.redo": pane.redo,
                       "graph.frame": pane.frame_chosen, "graph.usual": lambda: pane.zoom_to(1.0), "every.save": pane.save,
+                      "graph.add": pane.adder.at_pointer, "graph.menu": lambda: pane.adder.at_pointer("menu"),
                       "graph.pen": lambda: pane.pen.turn(PEN), "graph.eraser": lambda: pane.pen.turn(ERASER),
                       "graph.sides": pane.toggle_sides, "graph.delete": pane.delete, "graph.fit": self.board.fit,
                       "graph.full": lambda: pane.set_full(not pane.full), "graph.closer": lambda: self._zoom(1.25),
                       "graph.further": lambda: self._zoom(.8)}
+
+    @property
+    def dragging(self) -> bool:
+        """Whether something is being dragged, or a line pulled, just now."""
+        return self._doing is not None and self._doing.get("on", True) or self._right is not None and self._right["on"] \
+            or self._pulling is not None
 
     def _place(self, e) -> tuple[int, int]:
         """Where the pointer is on the canvas."""
@@ -83,6 +90,7 @@ class Mouse:
     # ------------------------------------------------------------ the left button
     def press(self, e):
         """The button went down: on what, and so what a drag from here would do."""
+        self.pane.adder.close()
         first, self._first = self._first, None
         if self._clicks.second(e) and first is not None:
             self.double(*first, e.time)
@@ -157,6 +165,7 @@ class Mouse:
             if abs(e.x - d["x"]) < STILL and abs(e.y - d["y"]) < STILL:
                 return "break"
             d["on"] = True
+            self.pane.chosen_bar.hide()
             self._begin(d)
         getattr(self, f"_{d['kind']}")(d, e)
         d["at"] = e.x, e.y
@@ -245,7 +254,7 @@ class Mouse:
         b.show_moving([d["now"]])
 
     def _keeps(self, e) -> bool:
-        """Whether a line that's let go of now keeps the sides it's put on: with Choose sides on, or Shift held."""
+        """Whether a line that's let go of now keeps the sides it's put on: with that turned on, or Shift held."""
         return self.pane.sides_on or bool(e.state & SHIFT)
 
     def _line(self, d: dict, e, stays: Box, side: str, but: str):
@@ -302,7 +311,9 @@ class Mouse:
         self._line(d, e, (b.word_box(n, word) if word else None) or n.box, "" if word else side, i)
 
     def pull_from(self, i: str, word: tuple):
-        """Pull a line from a word of a node: it follows the pointer until the next click, which says where to."""
+        """Pull a line from a node, or from a `word` of it: it follows the pointer until the next click, which says where
+        to."""
+        self.pane.chosen_bar.hide()
         self._pulling = {"kind": "connect", "id": i, "side": "", "word": word}
         self.pane.notes.say("Click where the line should go: a word, a box, or an empty place. Escape lets it go.")
         self.c.focus_set()
@@ -372,7 +383,8 @@ class Mouse:
             n, (x, y) = self.board.node(d["id"]), self.board.camera.into(*self._place(e))
             its = (self.board.word_box(n, d["word"]) if d.get("word") else None) or n.box
             side = d["side"] or nearest_sides(its, (x, y, x, y))[0]
-            self.pane.menus.open_new(e, connect=(d["id"], side, d.get("word") or (), self._keeps(e) and not d.get("word")))
+            self.pane.adder.open("", self.board.camera.into(*self._place(e)), spot=self.pane.adder.spot(e.x, e.y),
+                                 connect=(d["id"], side, d.get("word") or (), self._keeps(e) and not d.get("word")))
 
     def _end_reconnect(self, d: dict, e):
         self.c.delete("pulled")
@@ -453,6 +465,7 @@ class Mouse:
         if d["on"] or abs(e.x - d["x"]) > STILL or abs(e.y - d["y"]) > STILL:
             if not d["on"]:
                 self.c.config(cursor="fleur")
+                self.pane.chosen_bar.hide()
             d["on"] = True
             self.board.pan(e.x - d["at"][0], e.y - d["at"][1])
             d["at"] = e.x, e.y
@@ -461,6 +474,7 @@ class Mouse:
         d, self._right = self._right, None
         if d is not None and d["on"]:
             self.point(e)
+            self.pane.chosen_bar.show_soon()
         elif d is not None and self.pane.writer.finish():
             self.c.focus_set()
             self.pane.menus.open(e)
@@ -526,6 +540,7 @@ class Mouse:
         self._pulling = None
         self.c.delete("pulled")
         self.pane.notes.say()
+        self.pane.chosen_bar.show_soon()
 
     def _hover(self, i: str):
         self.c.delete("rubber")

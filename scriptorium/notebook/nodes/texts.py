@@ -45,7 +45,8 @@ def between(urn: str, start: tuple[int, int], end: tuple[int, int], opening: str
 class Passage(Source):
     """Some lines of a text, with the reader's colours, your highlights and notes, and the English."""
     kind, name = "passage", "Passage"
-    about = "Any lines of a text, with your word colours"
+    about = "Any lines of a text"
+    known_as = "lines verse quote"
     what = "Which lines? For example Il. 1.1-7"
     size = (490.0, 240.0)
 
@@ -225,8 +226,9 @@ def matching(things: Things, text: str) -> list[dict]:
 
 class SavedQuote(Source):
     """A quote you've saved."""
-    kind, name = "quote", "Saved quote"
-    about = "One of the quotes you've saved, with where it's from"
+    kind, name = "quote", "Quote"
+    about = "One you've saved"
+    known_as = "saved quote"
     nothing = "You haven’t saved any quotes yet."
     size = (380.0, 150.0)
 
@@ -265,7 +267,8 @@ class SavedQuote(Source):
 class Highlight(Source):
     """Something you've highlighted, and what you wrote about it."""
     kind, name = "highlight", "Highlight"
-    about = "One of your highlights, and your note on it"
+    about = "One, with your note on it"
+    known_as = "mark"
     nothing = "You haven’t highlighted anything yet."
     size = (360.0, 160.0)
 
@@ -303,8 +306,9 @@ class Highlight(Source):
 
 class WordInPlace(Source):
     """A word of a text, with its parse and its line."""
-    kind, name = "word", "One word in its place"
-    about = "A word of a text, with what it is there and its line"
+    kind, name = "word", "Word in context"
+    about = "One word, its parse and its line"
+    known_as = "one word in its place parse"
     what = "Which line? For example Aen. 1.1"
     size = (320.0, 170.0)
 
@@ -387,8 +391,9 @@ class WordInPlace(Source):
 
 class CutoutPicture(Source):
     """A part of a manuscript page you've cut out. Its picture is put among the notes' own, so the graph keeps it."""
-    kind, name = "cutout", "Manuscript cutout"
-    about = "A cutout, and where it's from"
+    kind, name = "cutout", "Cutout"
+    about = "A piece you've cut out"
+    known_as = "manuscript cutout crop"
     nothing = "You haven’t cut anything out yet."
     size = (320.0, 240.0)
 
@@ -425,8 +430,9 @@ class CutoutPicture(Source):
 
 class WholeText(Source):
     """A text of the library, and how you're getting on with it."""
-    kind, name = "text", "Text"
-    about = "A whole work: how far you've read, and how much of it you know"
+    kind, name = "text", "Work overview"
+    about = "How far you've read, how much you know"
+    known_as = "text book progress"
     nothing = "There are no texts in your library yet."
     size = (320.0, 150.0)
 

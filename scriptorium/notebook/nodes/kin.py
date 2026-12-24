@@ -71,7 +71,8 @@ PARTS_OF = {"grc": lambda things, verb: named_parts(verb), "la": _latin_parts}
 class Parts(Source):
     """A verb's principal parts."""
     kind, name = "parts", "Principal parts"
-    about = "Of a Greek or Latin verb"
+    about = "Of a verb"
+    known_as = "verb"
     what = "Which verb? Greek, Beta Code or Latin"
     size = (280.0, 220.0)
 
@@ -114,7 +115,8 @@ class Parts(Source):
 class FamilyNode(Source):
     """What a word comes from, what's made from it, and its English relatives."""
     kind, name = "family", "Word family"
-    about = "What it comes from, and what’s made from it"
+    about = "Related words"
+    known_as = "root etymology"
     what = Entry.what
     size = (360.0, 320.0)
 
@@ -194,8 +196,9 @@ class FamilyNode(Source):
 
 class ProfileNode(Source):
     """Which of your texts use a word most, in which forms, and with which others."""
-    kind, name = "profile", "Word profile"
-    about = "Who uses it, in which forms, with which words"
+    kind, name = "profile", "Usage"
+    about = "Who uses it, and how"
+    known_as = "word profile authors frequency"
     what = Entry.what
     size = (400.0, 380.0)
     waits = "Going through your texts…"
@@ -257,8 +260,9 @@ class ProfileNode(Source):
 
 class Mixups(Source):
     """Two words of your cards that are easily taken for each other, and what tells them apart."""
-    kind, name = "mixup", "Words you mix up"
-    about = "Two lookalikes, and what tells them apart"
+    kind, name = "mixup", "Lookalikes"
+    about = "Words you confuse, and how to tell them apart"
+    known_as = "words you mix up confuse"
     what = "Which word of your cards?"
     nothing = "There are no cards that look alike yet."
     size = (420.0, 210.0)
@@ -343,8 +347,9 @@ def differing(word: str, other: str, back: str) -> list[Run]:
 class LikeNode(Source):
     """Words that mean nearly the same, side by side with what the dictionary says of each. Which they are is yours to say:
     what's offered is only what the dictionaries' English has in common."""
-    kind, name = "like", "Words of like meaning"
-    about = "ἔρως, φιλία, ἀγάπη, one under another"
+    kind, name = "like", "Synonyms"
+    about = "Words of similar meaning"
+    known_as = "words of like meaning similar"
     what = "Which word? Or several, with commas between them"
     size = (440.0, 280.0)
     waits = "Going through the dictionary…"

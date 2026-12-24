@@ -71,12 +71,13 @@ class PenTest(InkTest):
         on = []
         for key in ("b", "b", "b", "e", "e", "E", "B", "Escape"):
             self.press(self.c, f"<Key-{key}>")
-            on.append((g.pen.tool, g.pen_chips["pen"].on, g.pen_chips["eraser"].on, bool(g.palette.winfo_ismapped())))
+            on.append((g.pen.tool, g.toolbar.tools["pen"].on, g.toolbar.tools["eraser"].on,
+                       bool(g.toolbar.options.winfo_ismapped())))
         pen, eraser, off = ("pen", True, False, True), ("eraser", False, True, True), ("", False, False, False)
         self.assertEqual(on, [pen, off, pen, eraser, off, eraser, pen, off])
-        g.pen_chips["pen"].event_generate("<ButtonRelease-1>")
+        g.toolbar.tools["pen"].event_generate("<ButtonRelease-1>", x=2, y=2)
         self.assertEqual(g.pen.tool, "pen")
-        g.hand_chip.event_generate("<ButtonRelease-1>")
+        g.toolbar.tools["pan"].event_generate("<ButtonRelease-1>", x=2, y=2)
         self.assertEqual((g.pen.tool, g.mouse.hand), ("", True))
         g.pen.turn("eraser")
         self.assertFalse(g.mouse.hand)
@@ -152,7 +153,7 @@ class PenTest(InkTest):
         g = self.draw(A)
         g.pen.turn("pen")
         self.root.update()
-        g.nib_opts["broad"].event_generate("<ButtonRelease-1>")
+        g.toolbar.nib_opts["broad"].event_generate("<ButtonRelease-1>")
         x, y = self.spot(150, 150)
         self.c.event_generate("<Motion>", x=x, y=y)
         self.assertEqual(len(self.c.find_withtag("rubber")), 1)
@@ -177,7 +178,7 @@ class PenTest(InkTest):
         self.root.update()
         g.pen.turn("pen")
         self.root.update()
-        self.assertLess(g.palette.winfo_x() + g.palette.winfo_width(), self.c.winfo_width())
+        self.assertLess(g.toolbar.options.winfo_x() + g.toolbar.options.winfo_width(), self.c.winfo_width())
 
     def test_moving_about_while_the_pen_is_on(self):
         g = self.draw(A)

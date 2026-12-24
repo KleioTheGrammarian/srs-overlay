@@ -306,8 +306,9 @@ def words_table(things: Things, its: Iterable[Item], times: Counter | None = Non
 
 class InWords(Working):
     """Every word of what's connected, or only some."""
-    kind, name = "inwords", "Words in this"
-    about = "Every word of what’s connected, or only verbs, or only those you don’t know"
+    kind, name = "inwords", "Get words"
+    about = "Lists the words of what's connected"
+    known_as = "words in this extract vocabulary list"
     size = (380.0, 300.0)
     WHICH = {"": "Every word", "new": "Not in your cards", "learning": "Those you don’t know well", "VERB": "Verbs",
              "NOUN": "Nouns", "ADJ": "Adjectives"}
@@ -365,8 +366,9 @@ class InWords(Working):
 
 class Count(Working):
     """How many words of what's connected are in each case, or tense, or are each part of speech."""
-    kind, name = "count", "Count"
-    about = "A chart of the cases, tenses, moods or parts of speech"
+    kind, name = "count", "Count forms"
+    about = "A chart of cases, tenses or moods"
+    known_as = "count chart cases tenses"
     size = (380.0, 260.0)
     BY = {"case": "Case", "tense": "Tense", "mood": "Mood", "voice": "Voice", "person": "Person", "number": "Number",
           "gender": "Gender", "pos": "Part of speech"}
@@ -434,8 +436,9 @@ def _parse(pos: str, feats: str, lang: str) -> dict[str, str]:
 
 class Compare(Working):
     """The words that passages share, and those that only one of them has."""
-    kind, name = "compare", "Compare"
-    about = "The words that two or more passages share, and those only one has"
+    kind, name = "compare", "Compare words"
+    about = "What passages share, and don't"
+    known_as = "compare shared"
     wants = "two or more passages"
     size = (420.0, 320.0)
 
@@ -492,8 +495,9 @@ class Compare(Working):
 
 class ToCards(Working):
     """The words of what's connected that you have no card for, ready to become cards."""
-    kind, name = "tocards", "Cards from this"
-    about = "The words you don’t know, ready to become cards"
+    kind, name = "tocards", "Make flashcards"
+    about = "From the words you don't know"
+    known_as = "cards from this new"
     wants = "passages, notes or words"
     size = (360.0, 280.0)
     LISTED = 12
@@ -546,8 +550,9 @@ class ToCards(Working):
 
 class Review(Working):
     """A review of only the cards that are connected."""
-    kind, name = "review", "Review these"
-    about = "Reviews only the cards that are connected, or all on the graph"
+    kind, name = "review", "Review cards"
+    about = "Only the ones connected"
+    known_as = "review these practise"
     wants = "cards, or words or passages that you have cards for,"
     size = (380.0, 190.0)
     AT_ONCE = 10                                        # new cards
@@ -595,7 +600,8 @@ class Review(Working):
 class Quiz(Working):
     """Asks what the words that are connected mean, one after another. It doesn't count for your cards."""
     kind, name = "quiz", "Quiz"
-    about = "Covers the meanings of what’s connected, and asks you"
+    about = "Hides the meanings and asks you"
+    known_as = "test"
     wants = "words, cards, passages, or questions with their answers"
     size = (360.0, 210.0)
     lowest = 210.0                                      # (room for a question with its answer)

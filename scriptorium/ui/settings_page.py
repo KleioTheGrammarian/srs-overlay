@@ -19,6 +19,7 @@ from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
 from scriptorium.startup import another_copy, set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui import pack_windows
 from scriptorium.ui.dialogs import CreditsWindow
+from scriptorium.ui.graph_settings import GraphSettings
 from scriptorium.ui.keys_page import KeysPage
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.own_schedule import OwnSchedule
@@ -38,7 +39,8 @@ SYSTEM_NAMES = {"Windows": "Windows", "Mac": "the Mac", "Linux": "the desktop"}
 
 # the categories, in the order of the list at the left
 CATEGORIES = {"general": "General", "appearance": "Appearance", "colours": "Colours", "popups": "Pop-ups",
-              "reviews": "Reviews", "reading": "Reading", "shortcuts": "Shortcuts", "data": "Your data",
+              "reviews": "Reviews", "reading": "Reading", "graph": "Notes graph",
+              "shortcuts": "Shortcuts", "data": "Your data",
               "computers": "Two computers", "packs": "Class packs", "about": "Updates and about"}
 WIDE = 560                                      # how wide a text is at most, at 100%
 
@@ -370,6 +372,21 @@ class SettingsPage:
             btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
             self.row += 1
             self.show_model(lang)
+
+    def _graph(self, body):
+        """Where the Notes graph's buttons are, and how something's added to it."""
+        self.graph = GraphSettings(body, self.app.store, self.s, self._graph_chosen)
+        self.graph.grid(row=self.row, column=0, columnspan=2, sticky="ew")
+        self.row += 1
+
+    def _graph_chosen(self):
+        notes = self.mgr.pages.get("notes")
+        if notes is not None:
+            notes.graph.lay_out()
+
+    def graph_changed(self):
+        """Something about the graph's buttons was chosen from its own menu."""
+        self.graph.show()
 
     def _shortcuts(self, body):
         """Every shortcut, to look up or to change."""
