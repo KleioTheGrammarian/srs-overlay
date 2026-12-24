@@ -1,6 +1,6 @@
 """What's in your notes, kept in notes.db so that thousands of them can be searched at once: their words, the links
-between them, and their #tags. The files are the notes; this can always be made again from them, and is if it's lost or
-broken.
+between them, and their #tags. Of a graph it has what's written on it, and the notes that are on it count as links. The
+files are the notes; this can always be made again from them, and is if it's lost or broken.
 
 refresh() goes through the folder and reads what's new, in a thread of its own; the window tells it at once about what it
 saves, moves and deletes itself. A search takes no notice of accents, capitals and breathings.
@@ -14,15 +14,16 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import quote
 
 from scriptorium.lang.greek import ELISION, nfc
 from scriptorium.lang.languages import bare
-from scriptorium.notebook.files import NOTE, Entry, Notebook, Page, inside, parent, title
+from scriptorium.notebook import graph
+from scriptorium.notebook.files import NOTE, Entry, NameProblem, Notebook, Page, inside, is_graph, parent, title
 from scriptorium.notebook.markdown import mentions, parse, tags
 
-MADE_BY = 1                                             # goes up when what's kept changes: then it's made again
+MADE_BY = 2                                             # goes up when what's kept changes: then it's made again
 AT_ONCE, READERS = 100, 8                               # notes read before what they say is put down, and by how many at once
 MOST_FOUND = 200                                        # of a search
 AROUND = 60                                             # letters of a line shown before and after what's found
@@ -48,6 +49,11 @@ class Found:
     number: int = -1                                    # the line of the note, from 0; -1 if it's only in its name
 
 
+def called(path: str) -> str:
+    """A path as a link says it: a note's without its .md, a graph's whole."""
+    return path[:-len(NOTE)] if path.lower().endswith(NOTE) else path
+
+
 def key_of(name: str) -> str:
     """What two names have in common if they're one name: capitals, and how accents are stored, don't count."""
     return nfc(name).casefold()
@@ -67,6 +73,11 @@ class _Bare(dict):
 
 
 _BARE = _Bare()
+
+
+def _last(path: str) -> str:
+    """What a note's path and a link to it have in common, whatever folder they say: the key of the name at the end."""
+    return key_of(called(path.replace("\\", "/")).rpartition("/")[2])
 
 
 def plain(text: str) -> str:
@@ -206,13 +217,18 @@ class Index:
 
     @staticmethod
     def _about(path: str, page: Page) -> tuple:
-        links = [(m.target, key_of(title(m.target.replace("\\", "/"))), m.wiki) for m in mentions(page.text)]
+        if is_graph(path):
+            words, found = graph.about(page.text)
+            page = replace(page, text=words)
+        else:
+            found = [(m.target, int(m.wiki)) for m in mentions(page.text)]
+        links = [(target, _last(target), kind) for target, kind in found]
         return path, page, plain(page.text), links, [(key_of(t), t) for t in tags(page.text)]
 
     def _put(self, path: str, page: Page, text: str, links: list[tuple], its_tags: list[tuple]):
         self._drop(path)
         n = self.db.execute("INSERT INTO notes(path, key, changed, size, text, bare) VALUES(?,?,?,?,?,?)",
-                            (path, key_of(title(path)), *page.stamp, page.text, text)).lastrowid
+                            (path, _last(path), *page.stamp, page.text, text)).lastrowid
         self.db.executemany("INSERT INTO links VALUES(?,?,?,?)", [(n, *link) for link in links])
         self.db.executemany("INSERT INTO tags VALUES(?,?,?)", [(n, *tag) for tag in its_tags])
 
@@ -246,7 +262,7 @@ class Index:
                 for p in self._under(old):
                     to = new + p[len(old):]
                     self._drop(to)
-                    self.db.execute("UPDATE notes SET path=?, key=? WHERE path=?", (to, key_of(title(to)), p))
+                    self.db.execute("UPDATE notes SET path=?, key=? WHERE path=?", (to, _last(to), p))
 
     def _under(self, path: str) -> list[str]:
         return [p for p in self.paths() if inside(p, path)]
@@ -257,18 +273,17 @@ class Index:
 
     # ------------------------------------------------------------ links
     def resolve(self, target: str, at: str = "") -> str | None:
-        """The note that a link to `target` in the note `at` leads to, or None if there isn't one.
+        """The note that a link to `target` in the note `at` leads to, or None if there isn't one. (Or the graph, for one
+        that says .canvas.)
 
         A target can be a path (from the notes' folder, or from the note's own), or only a name: then it's the one in
         the note's own folder, or else the one with the shortest path."""
-        wanted = target.replace("\\", "/").strip()
-        if wanted.lower().endswith(NOTE):
-            wanted = wanted[:-len(NOTE)]
+        wanted = called(target.replace("\\", "/").strip())
         if not wanted.strip("/"):
             return None
         near = parent(at)
         its = [p for p, in self._all("SELECT path FROM notes WHERE key=?", key_of(wanted.rpartition("/")[2]))]
-        by = {key_of(p[:-len(NOTE)]): p for p in its}
+        by = {key_of(called(p)): p for p in its}
         for place in (_normal(wanted) if not wanted.startswith(".") else None, _normal(f"{near}/{wanted}")):
             if place and "/" in wanted and key_of(place) in by:
                 return by[key_of(place)]
@@ -276,19 +291,23 @@ class Index:
             return None
         if "/" in wanted.lstrip("./"):                  # (the end of its path is enough, if there is one like that)
             end = "/" + key_of(wanted.lstrip("./"))
-            its = [p for p in its if ("/" + key_of(p[:-len(NOTE)])).endswith(end)]
+            its = [p for p in its if ("/" + key_of(called(p))).endswith(end)]
         return min(its, key=lambda p: (parent(p) != near, p.count("/"), len(p), p), default=None)
 
     def backlinks(self, path: str) -> list[Found]:
-        """The notes that link to this one, by name, each with the line of its first link."""
+        """The notes that link to this one, by name, each with the line of its first link; and the graphs that it's on, or that
+        have a link to it, without one."""
         out = []
-        rows = self._all("SELECT DISTINCT n.path, l.target FROM links l JOIN notes n ON n.id=l.note WHERE l.key=?",
-                         key_of(title(path)))
+        rows = self._all("SELECT DISTINCT n.path, l.target, l.wiki FROM links l JOIN notes n ON n.id=l.note WHERE l.key=?",
+                         _last(path))
         its = {}
-        for at, target in rows:
-            if at != path and self.resolve(target, at) == path:
+        for at, target, kind in rows:
+            if at != path and (key_of(target) == key_of(path) if kind == 2 else self.resolve(target, at) == path):
                 its.setdefault(at, set()).add(target)
-        for at in sorted(its, key=lambda p: key_of(title(p))):
+        for at in sorted(its, key=lambda p: (is_graph(p), key_of(title(p)))):
+            if is_graph(at):
+                out.append(Found(at))
+                continue
             text = self.text(at)
             m = next((m for m in mentions(text) if m.target in its[at]), None)
             if m is None:
@@ -300,19 +319,19 @@ class Index:
         return out
 
     def text(self, path: str) -> str:
-        """A note's text as it was last read or saved."""
+        """A note's text as it was last read or saved; of a graph, what's written on it."""
         return next((t for t, in self._all("SELECT text FROM notes WHERE path=?", path)), "")
 
     def leading_to(self, path: str, name: str = "") -> dict[str, dict[str, str]]:
         """{a note: {what a link in it says: the note it leads to}}, for every link that moving `path`, or calling it
-        `name`, could break: those to a note of its name or in it, those to a note of its new name (which it might
-        take over), and those of the notes that are in it themselves."""
+        `name` (with its ending), could break: those to a note of its name or in it, those to a note of its new name (which
+        it might take over), and those of the notes that are in it themselves."""
         its = self._under(path)
-        rows = self._all("SELECT n.path, l.target FROM links l JOIN notes n ON n.id=l.note WHERE l.key=?", key_of(name))
+        rows = self._all("SELECT n.path, l.target FROM links l JOIN notes n ON n.id=l.note WHERE l.key=?", _last(name))
         for i in range(0, len(its), 500):
             some = its[i:i + 500]
             rows += self._all("SELECT n.path, l.target FROM links l JOIN notes n ON n.id=l.note WHERE l.key IN "
-                              f"({','.join('?' * len(some))})", *(key_of(title(p)) for p in some))
+                              f"({','.join('?' * len(some))})", *(_last(p) for p in some))
             rows += self._all("SELECT n.path, l.target FROM links l JOIN notes n ON n.id=l.note WHERE n.path IN "
                               f"({','.join('?' * len(some))})", *some)
         out: dict[str, dict[str, str]] = {}
@@ -323,19 +342,38 @@ class Index:
         return out
 
     def relink(self, led: dict[str, dict[str, str]], old: str, new: str) -> dict[str, str]:
-        """After `old` became `new` (and moved() was told): {a note: its new text}, for each whose links don't lead where
-        they did. `led` is what leading_to(old) said before."""
+        """After `old` became `new` (and moved() was told): {a note or a graph: its file's new text}, for each whose links
+        don't lead where they did. `led` is what leading_to(old) said before."""
         def now(path: str) -> str:
             return new + path[len(old):] if inside(path, old) else path
         out = {}
         for note, targets in led.items():
             at = now(note)
+
+            def change(target: str, kind: int, at=at, targets=targets) -> str | None:
+                """What a link should say, if it isn't right."""
+                to = now(targets[target]) if target in targets else None
+                if to is None:
+                    return None
+                if kind == 2:
+                    return to if to != target else None
+                right = self.resolve(target, at) == to and (kind == 1 or self._is_path(target, at, to))
+                return None if right else self.link_to(to, at, kind == 1)
+            if is_graph(at):
+                try:
+                    text = self.book.read(at).text
+                    changed = graph.relinked(text, change)
+                except (OSError, NameProblem, graph.NotAGraph):
+                    continue
+                if graph.links(changed) != graph.links(text):
+                    out[at] = changed
+                continue
             text, end, parts = self.text(at), 0, []
             for m in mentions(text):
-                to = now(targets[m.target]) if m.target in targets else None
-                if to is None or self.resolve(m.target, at) == to and (m.wiki or self._is_path(m.target, at, to)):
+                to = change(m.target, int(m.wiki))
+                if to is None:
                     continue
-                parts += [text[end:m.start], self.link_to(to, at, m.wiki)]
+                parts += [text[end:m.start], to]
                 end = m.end
             if parts:
                 out[at] = "".join(parts) + text[end:]
@@ -345,7 +383,7 @@ class Index:
     def _is_path(target: str, at: str, to: str) -> bool:
         """Whether a [link](like this) in the note `at` is the path to `to`. (By its name alone it's found here, but not by
         other programs.)"""
-        return any(place and key_of(place) in (key_of(to), key_of(to[:-len(NOTE)]))
+        return any(place and key_of(place) in (key_of(to), key_of(called(to)))
                    for place in (_normal(target), _normal(f"{parent(at)}/{target}")))
 
     def link_to(self, path: str, at: str = "", wiki: bool = True) -> str:
@@ -358,8 +396,8 @@ class Index:
                 n += 1
             way = "/".join([".."] * (len(here) - n) + there[n:])
             return quote(way if self.resolve(way, at) == path else "./" + way, safe="/")
-        name = title(path)
-        return name if self.resolve(name, at) == path else "/" * ("/" not in path) + path[:-len(NOTE)]
+        name = called(path.rpartition("/")[2])
+        return name if self.resolve(name, at) == path else "/" * ("/" not in path) + called(path)
 
     # ------------------------------------------------------------ finding
     def tags(self) -> list[tuple[str, int]]:

@@ -10,8 +10,9 @@ from tkinter import ttk
 from scriptorium.lang.type_greek import typed
 from scriptorium.notebook.editing import LISTED, begun, heading, next_line, set_in, wrapped
 from scriptorium.notebook.markdown import CODE, FENCE, MARKED, STRUCK, parse
+from scriptorium.notebook.words import by_script
 from scriptorium.ui.bookview import HIT_BG
-from scriptorium.ui.note_fonts import NoteFonts, by_script
+from scriptorium.ui.note_fonts import NoteFonts
 from scriptorium.ui.platform import bind_shortcut, shortcut_held
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_UI, GOLD, LINE, MUTED, ON_ACCENT, SURFACE, SURFACE_HI, TEXT,
                                   TEXT_DIM, Chip, FlatButton, Flow, ui_font)
@@ -48,17 +49,19 @@ def colours(line: str, in_code: bool = False) -> list[tuple[int, int, int, str, 
 class NoteEditor:
     """The editor, in `frame`. `on_change()` is called as you type; `names(what's typed)` gives [(a note's name, what to write
     for a link to it, its folder)]; `on_picture(choose)` puts in a picture, copied or, with choose, from a file; `on_done()`
-    is called for Esc."""
+    is called for Esc. The buttons (`bar`) are over the text, or if `bar_in` is given in that, for whoever gave it to place."""
     TAGS = ("mark", "link", "tag", "strike", "lit", "code")
 
     def __init__(self, parent, s: float, family: str, bg: str, on_change: Callable[[], None],
                  names: Callable[[str], list[tuple[str, str, str]]], on_picture: Callable[[bool], bool],
-                 greek: bool, on_greek: Callable[[bool], None], on_done: Callable[[], None]):
+                 greek: bool, on_greek: Callable[[bool], None], on_done: Callable[[], None], bar_in: tk.Misc | None = None):
         self.s, self.on_change, self.names, self.on_picture, self.on_greek = s, on_change, names, on_picture, on_greek
         f = self.frame = tk.Frame(parent, bg=bg)
         f.columnconfigure(0, weight=1)
         f.rowconfigure(1, weight=1)
-        self._buttons(f, bg, greek)
+        self._buttons(bar_in or f, bg if bar_in is None else bar_in.cget("bg"), greek)
+        if bar_in is None:
+            self.bar.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
         wrap = tk.Frame(f, bg=LINE, padx=1, pady=1)
         wrap.grid(row=1, column=0, sticky="nsew")
         wrap.columnconfigure(0, weight=1)
@@ -104,7 +107,6 @@ class NoteEditor:
         """The row of buttons over the text."""
         s = self.s
         bar = Flow(f, gap=int(2 * s))
-        bar.grid(row=0, column=0, sticky="ew", pady=(0, int(6 * s)))
         small = {"kind": "ghost", "font": F_SMALL, "padx": int(7 * s), "pady": int(3 * s)}
 
         def button(text, do):
@@ -120,6 +122,12 @@ class NoteEditor:
         self.greek_chip.set(greek)
         bar.show(*its, self.greek_chip)
         self.bar = bar
+
+    def resize(self, zoom: float):
+        """Make the letters so many pixels high for each of the graph's units (notebook/layout.py), and the rest to match."""
+        self.type.resize(zoom)
+        self.t.config(font=self.type.font(), padx=round(12 * zoom), pady=round(9 * zoom), spacing1=round(2 * zoom),
+                      spacing2=round(4 * zoom), spacing3=round(2 * zoom))
 
     # ------------------------------------------------------------ the text
     def load(self, text: str, at: int | None = None):
@@ -337,9 +345,13 @@ class NoteEditor:
 
     def set_greek(self, on: bool):
         """Turn typing Greek with English letters on or off."""
+        self.show_greek(on)
+        self.on_greek(on)
+
+    def show_greek(self, on: bool):
+        """It was turned on or off in another editor: be the same."""
         self.greek = on
         self.greek_chip.set(on)
-        self.on_greek(on)
 
     def _paste(self, _=None):
         try:

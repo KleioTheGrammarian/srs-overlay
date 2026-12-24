@@ -228,6 +228,12 @@ DEFAULT_SETTINGS = {
     "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes, cutouts or search
     "notes_last": "",               # the note that was open last on the Notes page, by its path (notebook/files.py),
     "notes_open": "[]",             # the folders there that are open: JSON, their paths, and
+    "notes_tab": "notes",           # the page's tab: notes or graph
+    "graph_last": "",               # the graph that was open last, by its path,
+    "graph_views": "{}",            # which part of each was seen: JSON, {its path: [across, down, zoom]}, and
+    "graph_list": "1",              # 1 = the folders show beside it,
+    "graph_map": "1",               # and the little map in its corner
+    "graph_kinds": "",              # your kinds of line on graphs: JSON (ui/graph/kinds.py; "" = the usual ones)
     "notes_greek": "0",             # 1 = what's typed in a note is turned into Greek letters as you type
     "search_query": "",             # the last search of its Search tab (texts/search.py: Query.text())
     "recommend_lang": "",           # its Recommended tab's language ('' = the first you study),

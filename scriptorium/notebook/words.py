@@ -3,7 +3,7 @@ letters), and the headword a word on its own most likely has."""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import lang_of, match_key
@@ -18,6 +18,18 @@ ENGLISH = frozenset(
 LEAST = 0.75                    # how many of a line's words must be Latin for it to be
 _GREEK = "Ͱ-ϡἀ-῿"
 GREEK_PART = re.compile(rf"[{_GREEK}](?:[{_GREEK}\u0300-\u036f’'ʼ\s,.;·:—()\[\]†-]*[{_GREEK}\u0300-\u036f’ʼ])?")
+
+
+def by_script(text: str) -> Iterator[tuple[str, bool]]:
+    """A text cut into (a part, is it Greek?)."""
+    at = 0
+    for m in GREEK_PART.finditer(text):
+        if m.start() > at:
+            yield text[at:m.start()], False
+        yield m.group(), True
+        at = m.end()
+    if at < len(text):
+        yield text[at:], False
 
 
 def is_latin(text: str, knows: Callable[[str], bool], alone: bool = False) -> bool:

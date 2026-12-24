@@ -1,0 +1,18 @@
+{
+	"nodes":[
+		{"id":"e1a0000000000001","type":"group","label":"Homer","x":-40,"y":-40,"width":470,"height":370,"color":"5"},
+		{"id":"e1a0000000000002","type":"group","label":"Vergil","x":600,"y":-40,"width":470,"height":370,"color":"4"},
+		{"id":"e1a0000000000003","type":"text","text":"# Two openings","x":-40,"y":-170,"width":640,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"e1a0000000000004","type":"text","text":"> μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος\n> οὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,\n\nIl. 1.1-2","x":0,"y":0,"width":390,"height":140},
+		{"id":"e1a0000000000005","type":"text","text":"**μῆνις** is a word for the anger of gods. Of mortals, the *Iliad* gives it to Achilles alone.","x":0,"y":180,"width":390,"height":110},
+		{"id":"e1a0000000000006","type":"text","text":"> arma virumque cano, Troiae qui primus ab oris\n> Italiam, fato profugus, Laviniaque venit\n\nAen. 1.1-2","x":640,"y":0,"width":390,"height":140},
+		{"id":"e1a0000000000007","type":"text","text":"The anger comes in line 4, and it's Juno's: *saevae memorem Iunonis ob iram* (Aen. 1.4).","x":640,"y":180,"width":390,"height":110},
+		{"id":"e1a0000000000008","type":"file","file":"An example note.md","x":300,"y":420,"width":430,"height":330},
+		{"id":"e1a0000000000009","type":"text","text":"#### To try\n\n- [ ] Click a Greek or Latin word\n- [ ] Double-click something to write in it\n- [ ] Pull a line from one thing to another\n- [ ] Zoom out with the wheel","x":-40,"y":420,"width":290,"height":190,"color":"3"}
+	],
+	"edges":[
+		{"id":"e1b0000000000001","fromNode":"e1a0000000000004","toNode":"e1a0000000000006","color":"6","label":"is answered by"},
+		{"id":"e1b0000000000002","fromNode":"e1a0000000000005","toNode":"e1a0000000000007","color":"2","label":"contrasts with","scriptorium":{"line":"dashed"}},
+		{"id":"e1b0000000000003","fromNode":"e1a0000000000005","toNode":"e1a0000000000008","label":"more on it"}
+	]
+}

@@ -6,12 +6,13 @@ import tkinter as tk
 from collections.abc import Callable
 from tkinter import ttk
 
-from scriptorium.notebook.files import Entry, inside, parent, title
+from scriptorium.notebook.files import Entry, inside, is_graph, parent, title
 from scriptorium.notebook.index import Found
+from scriptorium.notebook.words import by_script
 from scriptorium.ui.bookview import HIT_BG
-from scriptorium.ui.note_fonts import by_script
 from scriptorium.ui.platform import bind_right_click
-from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_UI, MUTED, ON_ACCENT, SELECT_BG, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, MUTED, ON_ACCENT, SELECT_BG, SURFACE, SURFACE_HI,
+                                  TEXT, TEXT_DIM,
                                   entry, ui_semibold)
 
 STILL = 6                                               # pixels a press can move and still be a click
@@ -21,12 +22,14 @@ class NoteTree:
     """The tree (`tree`, in `frame`). A row's name in it is its path; "" is the top.
 
     `on_open(path)` is called when a note is clicked, `on_menu(event, path)` on a right-click, `on_rename(path, name)` and
-    `on_move(path, folder)` for what they say, `on_delete(path)` for the Delete key, `on_fold()` when a folder was opened or
-    shut."""
+    `on_move(path, folder)` for what they say, `on_delete(path)` for the Delete key, `on_fold()` when a folder was opened
+    or shut. `on_drop(path, x, y)` is asked first when something is let go of beside the tree, at this place of the
+    screen: it says whether it took it."""
 
     def __init__(self, parent_frame, s: float, on_open: Callable[[str], None], on_menu: Callable, on_rename: Callable,
-                 on_move: Callable, on_delete: Callable, on_fold: Callable):
-        self.s = s
+                 on_move: Callable, on_delete: Callable, on_fold: Callable,
+                 on_drop: Callable[[str, int, int], bool] = lambda path, x, y: False):
+        self.s, self.on_drop = s, on_drop
         self.on_open, self.on_rename, self.on_move, self.on_fold = on_open, on_rename, on_move, on_fold
         f = self.frame = tk.Frame(parent_frame, bg=BG)
         f.rowconfigure(0, weight=1)
@@ -39,6 +42,7 @@ class NoteTree:
         t = self.tree = ttk.Treeview(f, style="Notes.Treeview", show="tree", selectmode="browse")
         t.column("#0", width=int(200 * s), stretch=True)
         t.tag_configure("folder", font=ui_semibold(10), foreground=TEXT)
+        t.tag_configure("graph", foreground=ACCENT_HI)
         t.tag_configure("drop", font=ui_semibold(10), background=ACCENT, foreground=ON_ACCENT)
         t.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(f, orient="vertical", command=t.yview)
@@ -80,8 +84,9 @@ class NoteTree:
         self.shown = now
         self.folders = {p for p, folder in now if folder}
         for path, folder in now:
-            t.insert(parent(path), "end", iid=path, text=" " + (path.rpartition("/")[2] if folder else title(path)),
-                     tags=("folder",) if folder else (), open=folder and path in opened)
+            name = path.rpartition("/")[2] if folder else title(path)
+            t.insert(parent(path), "end", iid=path, text=f" {name}", open=folder and path in opened,
+                     tags=("folder",) if folder else ("graph",) if is_graph(path) else ())
         if chosen and t.exists(chosen):
             t.selection_set(chosen)
         t.update_idletasks()
@@ -135,7 +140,8 @@ class NoteTree:
             t.yview_scroll(-1, "units")
         elif e.y > t.winfo_height() - 24:
             t.yview_scroll(1, "units")
-        self._light(self.folder_at(e.y) if self.can_go(d["row"], e.y) else "")
+        outside = not 0 <= e.x < t.winfo_width()
+        self._light(self.folder_at(e.y) if not outside and self.can_go(d["row"], e.y) else "")
         return "break"
 
     def _release(self, e):
@@ -148,7 +154,9 @@ class NoteTree:
         if not self.tree.exists(row):
             return None
         if d["on"]:
-            if self.can_go(row, e.y):
+            if not 0 <= e.x < self.tree.winfo_width():
+                self.on_drop(row, e.x_root, e.y_root)
+            elif self.can_go(row, e.y):
                 self.on_move(row, self.folder_at(e.y))
         elif row in self.folders:
             self._fold(row)
@@ -250,8 +258,9 @@ class FoundNotes:
                 t.insert("end", f"#{x[0]}", ("name", row), f"   {x[1]}\n", ("folder", row))
                 continue
             t.insert("end", title(x.path), ("name", row))
-            if parent(x.path):
-                t.insert("end", "   " + parent(x.path).replace("/", " › "), ("folder", row))
+            where = " · ".join(filter(None, (parent(x.path).replace("/", " › "), "graph" * is_graph(x.path))))
+            if where:
+                t.insert("end", "   " + where, ("folder", row))
             t.insert("end", "\n", row)
             if x.line:
                 start = t.index("end-1c")

@@ -149,6 +149,17 @@ class NamesTest(InAFolder):
         self.assertEqual(got, ["Untitled.md", "Untitled 2.md", "untitled 3.md"])
         self.assertEqual([self.book.new_folder(), self.book.new_folder()], ["New folder", "New folder 2"])
 
+    def test_graphs(self):
+        """A graph is kept as a note is, and keeps its ending."""
+        a, b = self.book.new_note("", "Il", "x"), self.book.new_note("", "Il", "{}", files.GRAPH)
+        self.assertEqual((a, b, self.book.new_note("", "Il", "{}", files.GRAPH)), ("Il.md", "Il.canvas", "Il 2.canvas"))
+        self.assertEqual([(e.path, e.name, e.graph) for e in self.book.walk()],
+                         [("Il.md", "Il", False), ("Il.canvas", "Il", True), ("Il 2.canvas", "Il 2", True)])
+        self.assertEqual(self.book.rename(b, "Od"), "Od.canvas")
+        page = self.book.read("Od.canvas")
+        self.outside("Od.canvas", b'{"a":1}')
+        self.assertRegex(self.book.save("Od.canvas", "{}\n", page).other, r"^Od \(changed elsewhere .*\)\.canvas$")
+
     def test_no_way_out(self):
         for bad in ("../a.md", "a/../../b", "/etc", "C:/x", "a//b", "a\\..\\b", "."):
             with self.subTest(bad), self.assertRaises(NameProblem):

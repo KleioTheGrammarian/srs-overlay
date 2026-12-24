@@ -1,0 +1,446 @@
+"""What the mouse and the keyboard do on the graph's canvas: moving about, choosing, dragging, pulling things larger and
+pulling lines from one to another."""
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from scriptorium.notebook.arrange import OUT, around, curve, fine, on_side, resized, snapped, touches, within
+from scriptorium.notebook.graph import FRAME, HEADING, Edge, new_id
+from scriptorium.ui.graph.writer import LARGE, NEAR
+from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held
+from scriptorium.ui.theme import ACCENT_HI
+
+if TYPE_CHECKING:
+    from scriptorium.ui.graph.pane import GraphPane
+
+STILL = 4                                               # pixels a press can move and still be a click
+SNAP = 7                                                # and how near something must be to line up with it
+WHEEL = 1.2                                             # how far one notch of the wheel zooms
+LEAST_SIZE = {FRAME: (60, 40), HEADING: (60, 24)}       # units; anything else:
+LEAST = (70, 36)
+CURSORS = {"n": "sb_v_double_arrow", "s": "sb_v_double_arrow", "e": "sb_h_double_arrow", "w": "sb_h_double_arrow",
+           "nw": "size_nw_se", "se": "size_nw_se", "ne": "size_ne_sw", "sw": "size_ne_sw"}
+if MAC:
+    CURSORS |= {"nw": "resizetopleft", "se": "resizebottomright", "ne": "resizetopright", "sw": "resizebottomleft"}
+elif not WINDOWS:
+    CURSORS |= {"nw": "top_left_corner", "se": "bottom_right_corner", "ne": "top_right_corner", "sw": "bottom_left_corner"}
+BESIDE, PULL = 26, 14                                   # pixels: near a side of the canvas a drag moves the view, by so much
+SHIFT, BUTTON = 0x1, 0x100                              # Tk's state bits: the Shift key, the left button
+
+
+class Mouse:
+    """The canvas's mouse and keys. `hand` is whether dragging moves the view, whatever's under the pointer."""
+
+    def __init__(self, pane: GraphPane):
+        self.pane, self.board = pane, pane.board
+        self.hand = self.space = False
+        self._doing: dict | None = None
+        self._pull_job = None
+        self._right: dict | None = None
+        c = self.c = self.board.c
+        for seq, do in (("<ButtonPress-1>", self.press), ("<B1-Motion>", self.motion), ("<ButtonRelease-1>", self.release),
+                        ("<Double-Button-1>", self.double), ("<Motion>", self.point), ("<Leave>", lambda e: self._hover("")),
+                        ("<MouseWheel>", self.wheel), ("<Shift-MouseWheel>", lambda e: self.wheel(e, across=True)),
+                        ("<Control-MouseWheel>", self.wheel), ("<KeyPress>", self.key), ("<KeyRelease-space>",
+                                                                                         self._space_up)):
+            c.bind(seq, do)
+        if MAC:                                         # (there a Control-click is one too, so it opens at once)
+            bind_right_click(c, pane.menus.open)
+        else:
+            c.bind("<ButtonPress-3>", self._right_press)
+            c.bind("<B3-Motion>", self._right_motion)
+            c.bind("<ButtonRelease-3>", self._right_release)
+            c.bind("<ButtonPress-2>", self._middle_press)
+            c.bind("<B2-Motion>", self.motion)
+            c.bind("<ButtonRelease-2>", self.release)
+        for keys, do in (("a", pane.choose_all), ("c", pane.copy), ("x", pane.cut), ("v", pane.paste), ("d", pane.duplicate),
+                         ("z", pane.undo), ("y", pane.redo), ("g", pane.frame_chosen), ("0", lambda: pane.zoom_to(1.0)),
+                         ("s", pane.save), ("Shift-Z", pane.redo)):
+            for seq in {f"<Control-{keys}>", f"<Control-{keys.upper()}>" if len(keys) == 1 else f"<Control-{keys}>"}:
+                bind_shortcut(c, seq, lambda e, do=do: (do(), "break")[1])
+
+    def _place(self, e) -> tuple[int, int]:
+        """Where the pointer is on the canvas."""
+        ox, oy = self.board.camera.origin
+        return e.x + ox, e.y + oy
+
+    # ------------------------------------------------------------ the left button
+    def press(self, e):
+        """The button went down: on what, and so what a drag from here would do."""
+        self.c.focus_set()
+        if not self.pane.writer.finish():
+            return "break"
+        b, (x, y) = self.board, self._place(e)
+        more = bool(e.state & SHIFT) or shortcut_held(e)
+        d = self._doing = {"x": e.x, "y": e.y, "at": (e.x, e.y), "on": False, "kind": "box", "id": "", "more": more,
+                           "was": False}
+        if self.hand or self.space:
+            d["kind"] = "pan"
+            return "break"
+        dots = b.dots()
+        what, i = b.at(x, y)
+        if what == "dot":
+            d.update(kind="connect", id=dots[0][0], side=i)
+        elif what == "end":
+            d.update(kind="reconnect", id=next(iter(b.chosen)), end=i)
+        elif what == "edge":
+            d.update(kind="edge", id=i)
+            b.choose({i} if not more else b.chosen ^ {i})
+        elif what == "node":
+            d["was"] = b.chosen == {i}
+            handle = self._handle(i, x, y)
+            d.update(kind="size" if handle else "move", id=i, handle=handle)
+            if more and not handle:
+                b.choose(b.chosen ^ {i})
+                d["kind"] = "move" if i in b.chosen else ""
+            elif i not in b.chosen:
+                b.choose({i})
+        self.pane.chosen_changed()
+        return "break"
+
+    def _handle(self, i: str, x: int, y: int) -> str:
+        """The corner or side of a node that's there to be pulled."""
+        handle = self.board.handle_at(i, x, y)
+        if self.board.node(i).kind == HEADING and handle in ("n", "s"):
+            return ""
+        return handle
+
+    def motion(self, e):
+        """The pointer moved with the button down."""
+        d = self._doing
+        if d is None or not d["kind"]:
+            return "break"
+        if not d["on"]:
+            if abs(e.x - d["x"]) < STILL and abs(e.y - d["y"]) < STILL:
+                return "break"
+            d["on"] = True
+            self._begin(d)
+        getattr(self, f"_{d['kind']}")(d, e)
+        d["at"] = e.x, e.y
+        if d["kind"] != "pan":
+            d["last"] = e
+            self._pull()
+        return "break"
+
+    def _pull(self):
+        """While something is dragged at a side of the canvas, move the view that way, again and again."""
+        if self._pull_job is not None:
+            self.c.after_cancel(self._pull_job)
+            self._pull_job = None
+        d, b = self._doing, self.board
+        if d is None or "last" not in d:
+            return
+        e, (w, h), near = d["last"], b.camera.size, BESIDE * b.s
+        far = [PULL if at < near else -PULL if at > size - near else 0 for at, size in ((e.x, w), (e.y, h))]
+        if any(far):
+            dx, dy = (round(v * b.s) for v in far)
+            b.pan(dx, dy)
+            d["x"] += dx                                # (where it began has gone with the view)
+            d["y"] += dy
+            getattr(self, f"_{d['kind']}")(d, e)
+            self._pull_job = self.c.after(25, self._pull)
+
+    def _begin(self, d: dict):
+        """A drag begins."""
+        b = self.board
+        b.hovered = ""
+        if d["kind"] in ("move", "edge"):
+            d["kind"] = "move"
+            ids = b.carried(b.chosen)
+            d["nodes"] = [b.graph.nodes[i] for i in b.graph.nodes if i in ids]
+            others = [b.graph.nodes[i] for i in b._shown if i not in ids and i in b.graph.nodes]
+            d["others"] = [n.box for n in others if n.kind != FRAME]
+            d["shift"] = (0.0, 0.0)
+        elif d["kind"] == "size":
+            d["node"] = b.graph.nodes[d["id"]]
+
+    def _far(self, d: dict, e) -> tuple[float, float]:
+        """How far it's been dragged, in units."""
+        k = self.board.camera.k
+        return (e.x - d["x"]) / k, (e.y - d["y"]) / k
+
+    def _pan(self, d: dict, e):
+        self.board.pan(e.x - d["at"][0], e.y - d["at"][1])
+
+    def _box(self, d: dict, e):
+        ox, oy = self.board.camera.origin
+        self.c.delete("box")
+        self.c.create_rectangle(d["x"] + ox, d["y"] + oy, e.x + ox, e.y + oy, outline=ACCENT_HI, dash=(4, 3), tags="box")
+
+    def _move(self, d: dict, e):
+        if not d["nodes"]:
+            return
+        b, k, (dx, dy) = self.board, self.board.camera.k, self._far(d, e)
+        zoom, first = b.camera.zoom, d["nodes"][0]
+        dx, dy = fine(first.x + dx, zoom) - first.x, fine(first.y + dy, zoom) - first.y
+        b.guides = []
+        if not alt_held(e):
+            whole = around(n.box for n in d["nodes"])
+            ax, ay, b.guides = snapped((whole[0] + dx, whole[1] + dy, whole[2] + dx, whole[3] + dy), d["others"],
+                                       SNAP * b.s / k)
+            dx, dy = dx + ax, dy + ay
+        was, d["shift"] = d["shift"], (dx, dy)
+        b.show_moving([replace(n, x=n.x + dx, y=n.y + dy) for n in d["nodes"]], ((dx - was[0]) * k, (dy - was[1]) * k))
+
+    def _size(self, d: dict, e):
+        b, n, (dx, dy) = self.board, d["node"], self._far(d, e)
+        least = tuple(v * n.scale for v in LEAST_SIZE.get(n.kind, LEAST))
+        whole = len(d["handle"]) == 2 and (n.kind == HEADING or bool(e.state & SHIFT) and n.kind != FRAME)
+        box = resized(n.box, d["handle"], dx, dy, least if not whole else (12 / b.camera.k, 8 / b.camera.k), whole)
+        if not whole:
+            zoom = b.camera.zoom
+            box = tuple(old if old == new else fine(new, zoom) for old, new in zip(n.box, box))
+        d["now"] = b.scaled(n, box, (box[2] - box[0]) / n.w if whole else None)
+        b.show_moving([d["now"]])
+
+    def _line(self, start: tuple[float, float], side: str, x: float, y: float, but: str) -> str:
+        """Show the line that's being pulled, and the node it would go to: its id."""
+        b = self.board
+        self.c.delete("pulled")
+        to = self._node_at(x, y)
+        to = to if to != but else ""
+        its = curve(b.camera.out(start), side, (x, y))
+        self.c.create_line(*its, smooth="raw", fill=ACCENT_HI, width=2 * b.s, arrow="last", tags="pulled")
+        if to:
+            box = b.camera.box(b.node(to).box)
+            self.c.create_rectangle(*box, outline=ACCENT_HI, width=2 * b.s, tags="pulled")
+        return to
+
+    def _node_at(self, x: float, y: float) -> str:
+        """The node at a place that a line can go to. The inside of a frame counts, if there's nothing on it."""
+        b, p = self.board, self.board.camera.into(x, y)
+        its = [n for n in b.graph.nodes.values() if n.x <= p[0] <= n.x + n.w and n.y <= p[1] <= n.y + n.h]
+        its.sort(key=lambda n: (n.kind != FRAME, -n.w * n.h if n.kind == FRAME else b.order()[n.id]))
+        return its[-1].id if its else ""
+
+    def _connect(self, d: dict, e):
+        n = self.board.node(d["id"])
+        d["to"] = self._line(on_side(n.box, d["side"]), d["side"], *self._place(e), n.id)
+
+    def _reconnect(self, d: dict, e):
+        edge = self.board.graph.edges[d["id"]]
+        stays = edge.b if d["end"] == "a" else edge.a
+        sides = self.board.sides(edge)
+        side = sides[1] if d["end"] == "a" else sides[0]
+        d["to"] = self._line(on_side(self.board.node(stays).box, side), side, *self._place(e), stays)
+
+    def release(self, e):
+        """The button came up: what was dragged stays there, or it was a click."""
+        d, self._doing = self._doing, None
+        self._pull()
+        if d is None or not d["kind"]:
+            return "break"
+        if d["on"]:
+            getattr(self, f"_end_{d['kind']}", lambda d, e: None)(d, e)
+        elif d["kind"] == "box":
+            if not d["more"]:
+                self.board.choose(())
+                self.pane.words.close_word()
+        elif d["kind"] in ("move", "size") and not d["more"]:
+            self.click(d["id"], e, d["was"])
+        self.pane.chosen_changed()
+        self.point(e)
+        return "break"
+
+    def _end_box(self, d: dict, e):
+        b, (ox, oy) = self.board, self.board.camera.origin
+        self.c.delete("box")
+        p, q = b.camera.into(d["x"] + ox, d["y"] + oy), b.camera.into(e.x + ox, e.y + oy)
+        box = min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1])
+        # (a frame must be wholly inside: it's easily touched)
+        ids = {n.id for n in b.graph.nodes.values() if (within(n.box, box) if n.kind == FRAME else touches(n.box, box))}
+        b.choose(ids | (b.chosen if d["more"] else set()))
+
+    def _end_move(self, d: dict, e):
+        its = list(self.board.moving.values())
+        self.board.moving, self.board.guides = {}, []
+        if not self.pane.change(its, name="move"):
+            self.board.redraw(n.id for n in its)
+
+    def _end_size(self, d: dict, e):
+        self.board.moving = {}
+        if not self.pane.change([d["now"]] if "now" in d else [], name="size"):
+            self.board.redraw([d["id"]])
+
+    def _end_connect(self, d: dict, e):
+        self.c.delete("pulled")
+        if d.get("to"):
+            self.pane.connect(d["id"], d["to"], d["side"])
+        else:
+            self.pane.menus.open_new(e, connect=(d["id"], d["side"]))
+
+    def _end_reconnect(self, d: dict, e):
+        self.c.delete("pulled")
+        edge = self.board.graph.edges[d["id"]]
+        if d.get("to"):
+            self.pane.change([replace(edge, a=d["to"], a_side="") if d["end"] == "a" else replace(edge, b=d["to"], b_side="")],
+                             name="connect")
+
+    # ------------------------------------------------------------ clicks
+    def click(self, i: str, e, was_chosen: bool):
+        """A node was clicked: a link in it is followed and a word looked up; and one that was chosen already is written in."""
+        b, (x, y), n = self.board, self._place(e), self.board.graph.nodes.get(i)
+        if n is None:
+            return
+        if n.kind not in (FRAME, HEADING):
+            if b.item_at(x, y, "more"):
+                self.pane.grow([i])
+                return
+            got = b.piece_at(x, y)
+            if got is not None and got[0] == i:
+                _, piece, letter = got
+                if piece.link is not None:
+                    self.pane.follow(n, piece.link)
+                    return
+                if self.pane.words.is_word(piece, letter):
+                    self.pane.open_word(n, piece, letter)
+                    return
+        if was_chosen and NEAR <= b.camera.zoom * n.scale <= LARGE:         # (from afar only a double click goes there)
+            self.pane.write(i, (x, y))
+
+    def double(self, e):
+        """A double click writes in what's there, or begins something new where there's nothing."""
+        self._doing = None
+        if not self.pane.writer.finish():
+            return "break"
+        x, y = self._place(e)
+        what, i = self.board.at(x, y)
+        if what in ("node", "edge"):
+            self.board.choose({i})
+            self.pane.chosen_changed()
+            self.pane.write(i, (x, y))
+        elif not what:
+            self.pane.new_text(self.board.camera.into(x, y))
+        return "break"
+
+    # ------------------------------------------------------------ the other buttons
+    def _middle_press(self, e):
+        self._doing = {"x": e.x, "y": e.y, "at": (e.x, e.y), "on": True, "kind": "pan", "more": False}
+        self.c.config(cursor="fleur")
+
+    def _right_press(self, e):
+        self._right = {"x": e.x, "y": e.y, "at": (e.x, e.y), "on": False}
+
+    def _right_motion(self, e):
+        """Dragging with the right button moves the view."""
+        d = self._right
+        if d is None:
+            return
+        if d["on"] or abs(e.x - d["x"]) > STILL or abs(e.y - d["y"]) > STILL:
+            if not d["on"]:
+                self.c.config(cursor="fleur")
+            d["on"] = True
+            self.board.pan(e.x - d["at"][0], e.y - d["at"][1])
+            d["at"] = e.x, e.y
+
+    def _right_release(self, e):
+        d, self._right = self._right, None
+        if d is not None and d["on"]:
+            self.point(e)
+        elif d is not None and self.pane.writer.finish():
+            self.c.focus_set()
+            self.pane.menus.open(e)
+
+    def wheel(self, e, across: bool = False):
+        """The wheel zooms, where the pointer is; with Shift it goes left and right, and with Alt up and down."""
+        turned = notches(e)
+        if across or alt_held(e):
+            far = round(turned * 90 * self.board.s)
+            self.board.pan(far if across else 0, 0 if across else far)
+        else:
+            x, y = self._place(e)
+            self.board.zoom_at(x, y, WHEEL ** turned)
+        return "break"
+
+    # ------------------------------------------------------------ pointing
+    def point(self, e):
+        """The pointer moved: show what a press would do."""
+        if e.state & BUTTON:
+            return
+        b, (x, y) = self.board, self._place(e)
+        if self.hand or self.space:
+            self.c.config(cursor="fleur")
+            return
+        what, i = b.at(x, y)
+        cursor = "arrow"
+        if what in ("dot", "end"):
+            self.c.config(cursor="crosshair")
+            return
+        if what == "edge":
+            cursor = "hand2"
+        elif what == "node":
+            handle = self._handle(i, x, y)
+            got = b.piece_at(x, y) if not handle else None
+            if handle:
+                cursor = CURSORS[handle]
+            elif got is not None and (got[1].link is not None or self.pane.words.is_word(*got[1:])) or b.item_at(x, y, "more"):
+                cursor = "hand2"
+        self.c.config(cursor=cursor)
+        if not i:                                       # (the way to a dot leads past the node's side)
+            near = b.node(b.hovered)
+            if near is not None:
+                box, out = b.camera.box(near.box), 24 * b.s
+                if box[0] - out < x < box[2] + out and box[1] - out < y < box[3] + out:
+                    return
+        self._hover(i if what == "node" else "")
+
+    def _hover(self, i: str):
+        if self.board.hovered != i:
+            self.board.hovered = i
+            self.board.show_chosen()
+
+    # ------------------------------------------------------------ keys
+    def _space_up(self, e):
+        self.space = False
+        self.c.config(cursor="arrow")
+
+    def key(self, e):
+        """A key: those that go with what's chosen."""
+        p, b, key = self.pane, self.board, e.keysym
+        if key == "space":
+            self.space = True
+            self.c.config(cursor="fleur")
+        elif key in ("Delete", "BackSpace"):
+            p.delete()
+        elif key == "Escape":
+            if p.words.word is not None:
+                p.words.close_word()
+            elif p.finder.is_open:
+                p.finder.close()
+            else:
+                b.choose(())
+                p.chosen_changed()
+        elif key in ("Return", "F2") and len(b.chosen) == 1:
+            p.write(next(iter(b.chosen)))
+        elif key in ("Up", "Down", "Left", "Right"):
+            self._arrow({"Up": "top", "Down": "bottom", "Left": "left", "Right": "right"}[key], bool(e.state & SHIFT))
+        elif key == "Home":
+            b.fit()
+        elif key == "F11":
+            p.set_full(not p.full)
+        elif key in ("plus", "equal", "KP_Add", "minus", "KP_Subtract"):
+            x0, y0, x1, y1 = b.camera.view
+            b.zoom_at((x0 + x1) / 2, (y0 + y1) / 2, 1.25 if key in ("plus", "equal", "KP_Add") else .8)
+        else:
+            return None
+        return "break"
+
+    def _arrow(self, way: str, far: bool):
+        """An arrow key moves what's chosen a little, or if nothing is, the view."""
+        b, (dx, dy) = self.board, OUT[way]
+        its = [b.graph.nodes[i] for i in b.carried(b.chosen)]
+        if not its:
+            b.pan(-dx * 80 * b.s, -dy * 80 * b.s)
+            return
+        step = fine((50 if far else 10) / b.camera.zoom, b.camera.zoom)
+        self.pane.change([replace(n, x=n.x + dx * step, y=n.y + dy * step) for n in its], name="nudge", joined=True)
+
+
+def new_edge(a: str, b: str, kind: dict | None = None) -> Edge:
+    """A line from one node to another, of the kind that's in use (graph/kinds.py)."""
+    kind = kind or {}
+    return Edge(new_id(), a, b, "", "", b_arrow=kind.get("arrow", True), label=kind.get("name", ""),
+                color=kind.get("color", ""),
+                line=kind.get("line", ""))
+

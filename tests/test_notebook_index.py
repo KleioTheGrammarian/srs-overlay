@@ -8,7 +8,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from scriptorium.notebook.files import NameProblem, title
+from scriptorium.notebook.files import GRAPH, NameProblem, ending, title
+from scriptorium.notebook.graph import Graph, Node, links
 from scriptorium.notebook.index import Index, marked, plain, words_of
 from tests.test_notebook_files import InAFolder
 
@@ -29,7 +30,7 @@ class IndexTest(InAFolder):
     def rename(self, path: str, do, name: str = "") -> str:
         """Rename or move something (do says how, name is what it will be called), as the Notes page does: its links go
         with it."""
-        led = self.index.leading_to(path, name)
+        led = self.index.leading_to(path, name + ending(path))
         new = do(path)
         self.index.moved(path, new)
         for note, text in self.index.relink(led, path, new).items():
@@ -164,6 +165,51 @@ class LinksTest(IndexTest):
         self.write(x__A="[b](B.md) [[C]]", x__B="", x__C="", C="")
         self.rename("x/A.md", lambda p: self.book.move(p, ""))
         self.assertEqual(self.book.read("A.md").text, "[b](x/B.md) [[x/C]]")
+
+
+class GraphsTest(IndexTest):
+    """Graphs are among the notes: what's written on them is found, and they keep to the notes they show."""
+
+    def draw(self, path: str, *notes: str, text: str = "") -> str:
+        """Make a graph with these notes on it, and a quick text."""
+        g = Graph()
+        for n, note in enumerate(notes):
+            g.nodes[f"n{n}"] = Node(f"n{n}", "note", 0, 0, 9, 9, note)
+        g.nodes["t"] = Node("t", "text", 0, 0, 9, 9, text)
+        folder, _, name = path.rpartition("/")
+        path = self.book.new_note(folder, name, g.dump(), GRAPH)
+        self.index.put(path, self.book.read(path))
+        return path
+
+    def test_found_and_linked(self):
+        self.write(Iliad="x", H__Iliad="y", Other="[[Map.canvas]] [[Map]]")
+        path = self.draw("Map", "Iliad.md", text="μῆνιν #wrath [[H/Iliad]]")
+        self.assertEqual(path, "Map.canvas")
+        self.assertEqual([(f.path, f.line) for f in self.index.search("μηνιν")], [(path, "μῆνιν #wrath H/Iliad")])
+        self.assertEqual([f.path for f in self.index.search("#wrath")], [path])
+        self.assertEqual([f.path for f in self.index.search("fromNode")], [])
+        self.assertEqual([[f.path for f in self.index.backlinks(p)] for p in ("Iliad.md", "H/Iliad.md", path)],
+                         [[path], [path], ["Other.md"]])
+        self.assertEqual((self.index.resolve("Map.canvas"), self.index.resolve("Map")), (path, None))
+        self.assertEqual(self.index.link_to(path), "Map.canvas")
+
+    def test_they_follow_a_note(self):
+        self.write(Iliad="x", H__Iliad="y")
+        path = self.draw("G/Map", "Iliad.md", "H/Iliad.md", "gone.md", text="[[H/Iliad|it]] [a](../Iliad.md)")
+        self.rename("Iliad.md", lambda p: self.book.rename(p, "Wrath"), "Wrath")
+        self.assertEqual(links(self.book.read(path).text),
+                         [("Wrath.md", 2), ("H/Iliad.md", 2), ("gone.md", 2), ("H/Iliad", 1), ("../Wrath.md", 0)])
+        self.rename("H", lambda p: self.book.rename(p, "Homer"), "Homer")
+        path = self.rename(path, lambda p: self.book.move(p, ""), "Map")
+        self.assertEqual(links(self.book.read(path).text),
+                         [("Wrath.md", 2), ("Homer/Iliad.md", 2), ("gone.md", 2), ("Iliad", 1), ("Wrath.md", 0)])
+
+    def test_a_broken_one(self):
+        self.write(A="x")
+        with open(self.book.full("B.canvas"), "w") as f:
+            f.write('{"nodes": [')
+        self.index.refresh()
+        self.assertEqual((sorted(self.index.paths()), self.index.search("nodes")), (["A.md", "B.canvas"], []))
 
 
 class SearchTest(IndexTest):

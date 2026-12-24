@@ -131,13 +131,17 @@ class SmallWindowsTest(unittest.TestCase):
                                                                                  "production")),
                                    ("stats", ("cards", "reading", "week")), ("grammars", ""),
                                    ("library", ("texts", "recommended", "quotes", "notes", "cutouts", "search")),
-                                   ("dicts", ""), ("notes", ("read", "edit"))):
+                                   ("dicts", ""), ("notes", ("read", "edit", "graph"))):
                     m.show_page(page)
                     if page == "notes":
                         m.pages["notes"].make_example()
                     for tab in tabs or ("",):
                         if page == "notes":
-                            m.pages["notes"].set_mode(tab)
+                            if tab == "graph":
+                                m.pages["notes"].show_tab(tab)
+                                m.pages["notes"].graph.make_example()
+                            else:
+                                m.pages["notes"].note.set_mode(tab)
                             if tab == "read":
                                 m.pages["notes"].say("“An example note” is in the trash.", ("Undo", lambda: None))
                         elif tab:

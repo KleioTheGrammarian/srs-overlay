@@ -2,7 +2,8 @@
 (quote_words.py), with its dictionary entry, your card for it and what the grammar has on it.
 
 The paragraph it's in is given to a QuoteWords as if it were a quote from a text that isn't in the library, with the
-likeliest headword for the word. The right-click menu has the others it could have."""
+likeliest headword for the word. The right-click menu has the others it could have. A note on the graph uses LooseWords too
+(graph/words.py)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -17,19 +18,18 @@ from scriptorium.ui.theme import SURFACE, menu
 
 if TYPE_CHECKING:
     from scriptorium.ui.note_view import NoteView
-    from scriptorium.ui.notes_page import NotesPage
 
 MOST_OTHERS = 5                 # headwords offered in the menu, besides the one it's given
 
 
-class NoteWords(ClickableQuote):
-    """The word that's open under a note, in `area` (a frame in `parent`, in this row). `view` is where the note is shown."""
+class LooseWords(ClickableQuote):
+    """The word that's open under a text of your own, in `area`: a frame in `parent`, in this row, that shows while there's a
+    word. What's made from this lights the word up where the text is, with _mark(). `page` has the app (`app`), the manager
+    (`mgr`) and the size of its text (`s`)."""
     WHAT = "the note"
 
-    def __init__(self, page: NotesPage, view: NoteView, parent: tk.Frame, row: int):
+    def __init__(self, page, parent: tk.Frame, row: int):
         super().__init__(page)
-        self.view, self.text = view, view.t
-        self.base = "1.0"                               # where the paragraph starts in the view
         self.path = ""
         self.chosen: dict[str, str] = {}                # headwords you chose for words, until the app ends
         s = page.s
@@ -47,52 +47,47 @@ class NoteWords(ClickableQuote):
         s, room = self.page.s, self.parent.winfo_height()
         self.area.config(height=max(int(120 * s), min(int(340 * s), max(room // 2, min(int(270 * s), room - int(90 * s))))))
 
-    def open_at(self, index: str, path: str, any_letters: bool = False) -> bool:
-        """Open the word at an index of the view. Whether there is one."""
-        word = self.view.word_at(index, any_letters)
-        if word is None:
+    def open_in(self, text: str, at: int, path: str) -> bool:
+        """Open the word that has this letter of a paragraph in it. `path` is the note's. Whether there is one."""
+        form, _, _ = self._form(text, at)
+        if not form:
             return False
-        start, end = self.view.around(index)
-        text = self.text.get(start, end)
-        form = self.text.get(*word)
-        at = len(self.text.get(start, word[0]))
-        self.path, self.base = path, start
-        lang = lang_of(form)
-        words = [(m.start(), m.end(), self._headword(form) if m.start() <= at < m.end() else m.group())
-                 for m in word_re(lang).finditer(text)]
+        self.path = path
+        lang, head = lang_of(form), self._headword(form)
+        words = [(m.start(), m.end(), head if m.start() <= at < m.end() else m.group()) for m in word_re(lang).finditer(text)]
         its = LANGUAGES[lang]
-        self.quote = Quote(id=(path, text, self._headword(form), at), urn=f"urn:cts:{its.namespace}:note.{its.file_code}",
+        self.quote = Quote(id=(path, text, head, at), urn=f"urn:cts:{its.namespace}:note.{its.file_code}",
                            work={"author": "", "title": title(path), "author_grc": "", "title_grc": ""}, cite="",
                            verse="\n" in text, text=text, words=words, start=(0, 0), end=(0, 0), opening="", created=0.0)
         return self.open_word(at)
 
+    @staticmethod
+    def _form(text: str, at: int) -> tuple[str, int, int]:
+        """The word that has this letter in it, and where it starts and ends; ("", 0, 0) if none has."""
+        for lang in LANGUAGES:
+            for m in word_re(lang).finditer(text):
+                if m.start() <= at < m.end() and lang_of(m.group()) == lang:
+                    return m.group(), m.start(), m.end()
+        return "", 0, 0
+
     def _headword(self, form: str) -> str:
         return self.chosen.get(form) or headwords(self.app.lexicon, form, self.app.vocab.cards)[0]
 
-    def add_to_menu(self, m, index: str) -> bool:
-        """Put what can be done with the word at an index in a menu, and open it. Whether there is one."""
-        if not self.open_at(index, self.page.path, any_letters=True):
+    def add_word(self, m, text: str, at: int, path: str) -> bool:
+        """Put what can be done with the word there in a menu, and open it. Whether there is one."""
+        if not self.open_in(text, at, path):
             return False
-        word = self.view.word_at(index, True)
-        form = self.text.get(*word)
+        form = self._form(text, at)[0]
         self.word.word_menu(m, self.word.sel)
         others = [h for h in headwords(self.app.lexicon, form, self.app.vocab.cards) if h != self._headword(form)]
         if others:
-            sub = menu(self.text)
+            sub = menu(self.area)
             for head in others[:MOST_OTHERS]:
                 gloss = self.app.lexicon.gloss(head)
-                sub.add_command(label=f"{head}  {gloss[:60]}".rstrip(), command=lambda h=head: self._choose(form, h, index))
+                sub.add_command(label=f"{head}  {gloss[:60]}".rstrip(),
+                                command=lambda h=head: (self.chosen.__setitem__(form, h), self.open_in(text, at, path)))
             m.add_cascade(label="It's a form of another word", menu=sub)
         return True
-
-    def _choose(self, form: str, head: str, index: str):
-        self.chosen[form] = head
-        self.open_at(index, self.path, any_letters=True)
-
-    def _mark(self, tag: str, *ends: int):
-        self.text.tag_remove(tag, "1.0", "end")
-        if ends:
-            self.text.tag_add(tag, *(f"{self.base}+{n}c" for n in ends))
 
     def word_opened(self, words: QuoteWords, start: int, end: int):
         """A word has been chosen: show its panel under the note."""
@@ -105,8 +100,6 @@ class NoteWords(ClickableQuote):
             words.panel.side.grid()
             self._share_out()
             self.area.grid()
-        self.text.update_idletasks()
-        self.text.see(f"{self.base}+{start}c")
 
     def close_word(self):
         """Put the word's panel away."""
@@ -120,3 +113,41 @@ class NoteWords(ClickableQuote):
         """Your cards changed: show the word as it is now."""
         if self.word is not None and self.quote is not None:
             self.word.set_quote(self.quote)
+
+
+class NoteWords(LooseWords):
+    """The words of the note that `view` shows."""
+
+    def __init__(self, page, view: NoteView, parent: tk.Frame, row: int):
+        super().__init__(page, parent, row)
+        self.view, self.text = view, view.t
+        self.base = "1.0"                               # where the paragraph starts in the view
+
+    def _at(self, index: str, any_letters: bool) -> tuple[str, int] | None:
+        """The paragraph an index of the view is in, and which letter of it its word starts with, or None if there's none."""
+        word = self.view.word_at(index, any_letters)
+        if word is None:
+            return None
+        self.base, end = self.view.around(index)
+        return self.text.get(self.base, end), len(self.text.get(self.base, word[0]))
+
+    def open_at(self, index: str, path: str, any_letters: bool = False) -> bool:
+        """Open the word at an index of the view. Whether there is one."""
+        at = self._at(index, any_letters)
+        return at is not None and self.open_in(*at, path)
+
+    def add_to_menu(self, m, index: str) -> bool:
+        """Put what can be done with the word at an index in a menu, and open it. Whether there is one."""
+        at = self._at(index, True)
+        return at is not None and self.add_word(m, *at, self.page.path)
+
+    def _mark(self, tag: str, *ends: int):
+        self.text.tag_remove(tag, "1.0", "end")
+        if ends:
+            self.text.tag_add(tag, *(f"{self.base}+{n}c" for n in ends))
+
+    def word_opened(self, words: QuoteWords, start: int, end: int):
+        """A word has been chosen: show its panel, and keep the word in view."""
+        super().word_opened(words, start, end)
+        self.text.update_idletasks()
+        self.text.see(f"{self.base}+{start}c")

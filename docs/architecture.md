@@ -27,7 +27,7 @@ Inside `scriptorium/`:
 | `forms/` | A word's forms: Greek and Latin paradigms, and what a form can be | `lang`, `texts` |
 | `speech/` | How Greek sounded: spelling into sounds, and which vowels are long; and what the Letters tab says of each letter | `lang`, `texts` |
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
-| `notebook/` | Your notes: Markdown files in folders, read, linked and searched | `lang`, `texts`, `forms`, `core`, `grammar` |
+| `notebook/` | Your notes and graphs: files in folders, read, laid out, linked and searched | `lang`, `texts`, `forms`, `core`, `grammar` |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
 | `importing/` | A text from download, or from what you pasted, to `library.db`; reading a translation's file | `lang`, `texts`, `production` |
 | `tools/` | The programs run in the background: each has a `main()` | `lang`, `core`, `texts`, `grammar`, `importing` |
@@ -103,17 +103,26 @@ texts, call `app.changed()`, which redraws what's showing.
 - **The pop-up**: `overlay.py`. A card with `gap` set is shown as a sentence from `texts/gaps.py`. What you type is checked
   by `core/typed.py`; only `App.review_now` that you started yourself turns that on. `stuck_card.py` is the window for a
   card that won't stick, and `core/mixups.py` finds the words it's mixed up with.
-- **Highlights and notes**: `reader_notes.py` (in the reader, with the box a note is written in), `library_notes.py` (the
-  Library's tab) and `note_parts.py` (the colours, and what both use). `texts/notes.py` keeps them.
-- **Notes** (the page, not to be confused with those on a text): `notes_page.py` puts it together, with the folders and
-  what a search finds in `notes_tree.py`, the formatted note in `note_view.py`, its words in `note_words.py` (a
-  `ClickableQuote`), the editor in `note_editor.py`, their type in `note_fonts.py` and the trash in `notes_trash.py`.
-  Below them is `notebook/`, which has no windows. `files.py` is the only thing that writes a note: under another name
-  first, then put in place, and never over a version it hasn't read. `markdown.py` reads a note into blocks of styled
-  text that know where in the file they came from, `references.py` finds places like Il. 1.1 in it, `editing.py` is what
-  the editor's buttons do, and `index.py` keeps `notes.db`, which can always be made again from the files. **To rename
-  or move a note**, ask `Index.leading_to()` first, tell `moved()` after, and save what `relink()` gives, as
-  `NotesPage._changed_path` does: that's what makes the links follow.
+- **Highlights and notes**: `reader_notes.py` (in the reader, with the box a note is written in), `library_notes.py`
+  (the Library's tab) and `note_parts.py` (the colours, and what both use). `texts/notes.py` keeps them.
+- **Notes** (the page, not to be confused with those on a text): `notes_page.py` has the two tabs, the folders beside them
+  (`notes_tree.py`) and what's done to the files: making, renaming, moving, the trash (`notes_trash.py`). At the right
+  is a pane: `note_pane.py` on the Notes tab, `graph/pane.py` on the other. What both need is in `notes_desk.py`: the
+  index and the thread that keeps it up, where links lead, what's Latin. A note is shown by `note_view.py`, with its
+  words in `note_words.py` (a `ClickableQuote`), and written in `note_editor.py`, in the type of `note_fonts.py`. Below
+  them is `notebook/`, which has no windows. `files.py` is the only thing that writes a note: under another name first,
+  then put in place, and never over a version it hasn't read. `markdown.py` reads a note into blocks of styled text that
+  know where in the file they came from, `references.py` finds places like Il. 1.1 in it, `editing.py` is what the
+  editor's buttons do, and `index.py` keeps `notes.db`, which can always be made again from the files. **To rename or
+  move a note**, ask `Index.leading_to()` first, tell `moved()` after, and save what `relink()` gives, as
+  `NotesPage._change_path` does: that's what makes the links follow.
+- **The notes graph**: `ui/graph/`. A graph is a `notebook/graph.py: Graph` of `Node`s and `Edge`s, which never change: every
+  change goes through `GraphPane.change()`, which puts others in their place, so it can be undone, is drawn and is saved.
+  `board.py` is the canvas. It draws only what the `Camera` sees; moving about scrolls the canvas and draws what comes into
+  view, and zooming draws everything again. `painter.py` draws a node or a line, and how much of it goes by its size on the
+  screen. `notebook/layout.py` sets a note's text in its width, once, in units, and `contents.py` keeps that. `mouse.py` is the
+  mouse and the keys, `writer.py` the editor over a node, and the sums are in `notebook/arrange.py`. A tag of `drawn` is on all
+  that's drawn, `node`, `edge` and `frame` say what an item is of, and `Board.tag(id)` which one's.
 - **What you've read**: `reader_progress.py` counts the time on a page and has the buttons at its end; `core/reading.py` is the
   log, and `texts/finished.py` what's marked as finished, with `finished_dialog.py` to mark whole books.
 - **Statistics**: `stats_page.py` (the page, and your cards), `stats_reading.py` and `stats_week.py`, made of the pieces in
@@ -247,6 +256,8 @@ rest.
 | the words offered before reading a text | `core/vocab.py: Vocab.to_learn`, and the window, `ui/reader_dialogs.py: PreReadDialog` |
 | the daily copy of your cards and notes | `core/backups.py`, and when it's made, `app.py: App._maybe_back_up` |
 | what Markdown a note can have | `notebook/markdown.py`; how it looks, `ui/note_view.py` and `ui/note_editor.py: colours` |
+| what's on a graph and how its file is written | `notebook/graph.py`, by jsoncanvas.org; what's ours is in the field `scriptorium` |
+| how near something must be for its words to be drawn | `ui/graph/painter.py: EVERY_WORD` and `EVERY_LINE` |
 | which abbreviations in a note are links | the tables at the top of `notebook/references.py` |
 | typing Greek with English letters | `lang/type_greek.py` |
 | telling you of a new version | `jobs/updates.py`, and when it asks, `app.py: App._maybe_check_update` |

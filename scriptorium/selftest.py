@@ -257,8 +257,9 @@ def _run(out, report, check):
         _capture(m.top, os.path.join(out, "notes.png"), pump)
         said = page.notes.details.words.get("1.0", "end-1c"), page.notes.details.writing.written
         m.show_page("notes")                # and the Notes page: the example, a link in it, and what's written there
-        notes = m.pages["notes"]
-        notes.make_example()
+        desk, notes = m.pages["notes"], m.pages["notes"].note
+        desk.show_tab("notes")
+        desk.make_example()
         pump(0.8)
         _capture(m.top, os.path.join(out, "notes_page.png"), pump)
         notes.view.t.see("end")
@@ -267,11 +268,23 @@ def _run(out, report, check):
         notes.set_mode("edit")
         notes.editor.t.insert("end", "\nξένος")
         m.show_page("library")
-        notes.look(now=True)
+        desk.desk.look(now=True)
         pump(0.8)
-        found = [f.path for f in notes.index.search("ΞΕΝΟΣ")]
-        check(found == ["An example note.md"] and notes.book.read(notes.path).text.endswith("ξένος"),
+        found = [f.path for f in desk.desk.index.search("ΞΕΝΟΣ")]
+        check(found == ["An example note.md"] and desk.book.read(notes.path).text.endswith("ξένος"),
               f"what's written there is saved and found ({', '.join(found)})")
+        m.show_page("notes")                # and the graph: its example, with the note on it, and a line of its own
+        desk.show_tab("graph")
+        desk.graph.make_example()
+        pump(1.0)
+        _capture(m.top, os.path.join(out, "notes_graph.png"), pump)
+        nodes = list(desk.graph.graph.nodes)
+        drawn = len(desk.graph.board.c.find_withtag("node"))
+        desk.graph.connect(nodes[3], nodes[-1])
+        m.show_page("library")
+        file = desk.book.read(desk.graph.path).text if desk.graph.path else ""
+        check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 4,
+              f"the graph shows its example, and a line drawn on it is saved ({drawn} things drawn)")
         check(said == ("ἄειδε", "sing!"), f"the Highlights tab lists a note ({' '.join(said)})")
         a.reading.add(work["urn"], "Homer, Iliad", "1.1", 90, 5, now)
         m.show_page("stats")

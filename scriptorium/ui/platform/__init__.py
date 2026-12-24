@@ -105,6 +105,14 @@ def shortcut_held(e) -> bool:
     return bool(e.state & SHORTCUT_STATE)
 
 
+ALT_STATE = 0x20000 if WINDOWS else 0x10 if MAC else 0x8        # Tk's state bit for Alt (a Mac's Option)
+
+
+def alt_held(e) -> bool:
+    """Whether an event came with Alt held (or, on a Mac, Option)."""
+    return bool(e.state & ALT_STATE)
+
+
 # ---------------------------------------------------------------- the icon
 
 def icon_pixels(size: int) -> list[list[tuple[int, int, int, int]]]:

@@ -51,6 +51,9 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Exporting a text with its parses](#exporting-a-text-with-its-parses)
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
 - [Notes](#notes)
+  - [The Notes graph](#the-notes-graph)
+  - [Lines, and what they mean](#lines-and-what-they-mean)
+  - [Moving about on a graph](#moving-about-on-a-graph)
   - [Writing a note](#writing-a-note)
   - [Links and tags](#links-and-tags)
   - [Folders, searching and the trash](#folders-searching-and-the-trash)
@@ -330,8 +333,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   εἴλημμαι, ἐλήφθην*. Select several cards (`Ctrl+A` for all that are listed) to do them together. Straight after,
   the button is **Undo**. Only the front changes, not when the card is due. New cards you make from a text have them
   already. There are parts for the 420 commonest verbs and for their compounds.
-- **Notes**: notes of your own in folders, with links to each other, to your texts and to the grammars: see
-  [Notes](#notes).
+- **Notes**: notes of your own in folders, with links to each other, to your texts and to the grammars, and graphs to lay
+  them out on and connect them: see [Notes](#notes).
 - **Dictionaries**: every dictionary the app has: LSJ and Middle Liddell for Greek, Lewis
   & Short and Lewis's *Elementary Latin Dictionary* for Latin. Open one to browse it from
   beginning to end, or search it: type Greek, or Beta Code if you have no Greek keyboard
@@ -1244,7 +1247,11 @@ How both work, and where everything comes from: [Data and tools](data-and-tools.
 
 ## Notes
 
-The **Notes** page is for what you want to write down about what you read: a page on a book, a word you're following
+The **Notes** page has two tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
+**Notes graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). The
+folders at the left are the same for both.
+
+Notes are for what you want to write down about what you read: a page on a book, a word you're following
 through several authors, questions for class. (What you mark in a text as you read is a
 [highlight](#highlights-and-notes), and is on the Library page.) Your folders and notes are at the left, and the note
 that's open at the right. **New note** makes one in the folder you're in, with its name ready to be typed. If you'd like
@@ -1311,6 +1318,59 @@ capitals: `μηνιν` finds μῆνιν. Put words in quotation marks to find t
 What you delete goes to the trash, and **Undo** at the bottom of the page brings it straight back. **More… → Trash…**
 has everything deleted before. It's kept until you choose **Empty the trash…** there.
 
+### The Notes graph
+
+A graph is a surface without edges to lay things out on: two passages and what they share, a word through four authors,
+the plan of an essay. You can have as many as you like. They're in the folders among your notes, in another colour.
+**New graph** makes one, and **Show me an example** makes one to try things on.
+
+**What can be on it:**
+
+- **A note** (**+ Note**): one of your own, whole. It's the same note as on the Notes tab, so what you change in one
+  place is changed in the other. To put one there that you have, drag it from the list, or a whole folder; or right-click
+  the graph and choose **A note you have…**.
+- **A quick text** (**+ Text**, or a double-click where there's nothing): a few words that are only on this graph. They
+  can have everything a note can. If it grows, right-click → **Make it a note of its own**.
+  (A picture in either shows as its name for now.)
+- **A heading** (**+ Heading**): large words, which you can still read from far away.
+- **A frame** (**+ Frame**): a box with a title, to put things in. Moving it moves what's inside. With something chosen
+  first, the frame goes around that.
+
+**Click** something to choose it. **Click it again**, or double-click it, to write in it: you see its Markdown, and when you
+click elsewhere (or press `Escape`) you see it formatted. In what you're not writing in, links, tick boxes and Greek and
+Latin words work as in the Notes tab.
+
+**Drag** something to move it. It lines up with what's near; hold `Alt` for it not to. Pull a side or a corner to make it
+larger or smaller. With `Shift`, a corner makes the writing in it larger or smaller too. If there's more in it than it
+has room for, **▾ more** at the bottom makes it high enough. Drag across an empty place to choose everything there, or
+click with `Shift` to choose several, and then right-click for **Line up**, **Colour**, **Put a frame around them** and
+the rest.
+
+`Ctrl+Z` undoes anything you did on the graph, back to when you opened it, and `Ctrl+Y` does it again. `Ctrl+C`, `Ctrl+X`
+and `Ctrl+V` work between graphs too, and any text you've copied elsewhere can be pasted as a quick text. `Delete` takes
+what's chosen off the graph; a note that you take off is still in its folder.
+
+### Lines, and what they mean
+
+Point at something, and a dot shows at each of its sides. **Pull a line** from one to something else to connect them. Let go
+where there's nothing, and you choose what to put there. To move an end of a line, click the line and pull the dot at that
+end.
+
+Double-click a line to write on it. Right-click it for its colour, its arrows, and its **Kind**: *alludes to*, *contrasts
+with*, and others. A kind is what the line says, with a colour and a way it's drawn, so that the same thing looks the same
+everywhere. **Kinds of line…** is where you make your own.
+
+### Moving about on a graph
+
+- **The wheel** zooms, where the pointer is. You can zoom in and out about a million times, and what you put down while
+  zoomed far in is small to match, so there's always room for a note inside a note.
+- **Drag with the right button**, or the middle one, to move about. Or hold the space bar and drag, or turn on **Move
+  about**, for a touchpad. With `Shift` the wheel goes left and right, and with `Alt` up and down.
+- **Show all** at the bottom left (or `Home`) shows everything, and the number beside it goes back to 100%.
+- **Map** shows or hides the little map in the corner. Click or drag in it to go there.
+- **Find** (`Ctrl+F`) looks through everything on the graph, the notes on it too. `Enter` goes to the next.
+- **Folders** hides the list at the left, and **Full window** (`F11`) everything else as well.
+
 ### Notes and other programs
 
 Each note is an ordinary Markdown file (`.md`) in the `notes` folder of your data (**More… → Open the notes folder**), so
@@ -1318,7 +1378,11 @@ other programs can open them, and you can put files there yourself. What another
 come back to the window. If it changed the note you were writing in, neither version is lost: yours is saved, and the
 other is kept beside it with *(changed elsewhere …)* after its name.
 
-Your notes are in the [daily backup](#backups). They aren't kept in step between
+Graphs are `.canvas` files in the same folder, in the [open format](https://jsoncanvas.org) that Obsidian uses for its
+canvases, so they should open there too, though that hasn't been tried. How a line is drawn and things put down while zoomed
+far in are kept in a field that other programs don't know.
+
+Your notes and graphs are in the [daily backup](#backups). They aren't kept in step between
 [two computers](#two-computers-in-step) yet, and class packs don't have them.
 
 ## What to read next
@@ -1730,7 +1794,7 @@ either): `cards.db` (your cards, settings, headword choices, saved quotes, notes
 texts you added yourself, the editions you pasted and what you've read in manuscripts), `library.db` (imported texts,
 levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries,
 Whitaker's Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus forms), all SQLite,
-plus `notes\` (the [notes](#notes) you write, as Markdown files; `notes.db` is what searches them, and is made again if
+plus `notes\` (the [notes](#notes) you write, as Markdown files, and your graphs; `notes.db` is what searches them, and is made again if
 you delete it), `backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English
 translations you've opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\`
 (manuscript pages kept for reading offline; Settings clears it). `editions\` has the other editions you've compared a

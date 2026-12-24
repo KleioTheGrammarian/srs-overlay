@@ -1,4 +1,5 @@
-"""Your notes as files: Markdown (.md) in ordinary folders, so any other program can open them too.
+"""Your notes as files: Markdown (.md) in ordinary folders, so any other program can open them too, and among them your
+graphs (.canvas, notebook/graph.py), which are looked after in the same way.
 
 A Notebook looks after one folder and everything in it. A note is called by its path from there, with / between the
 folders ("Homer/Iliad 1.md"); "" is the folder itself. Names that begin with a dot are left alone and never listed:
@@ -20,7 +21,7 @@ from dataclasses import dataclass
 from scriptorium.lang.greek import nfc
 from scriptorium.texts.shelf import natural_key
 
-NOTE = ".md"
+NOTE, GRAPH = ".md", ".canvas"
 TRASH = ".trash"
 MOST_NAME = 120                                         # letters in a name
 MOST_READ = 8 * 1024 * 1024                             # a file larger than this isn't a note anyone wrote
@@ -39,7 +40,7 @@ class NameProblem(ValueError):
 
 @dataclass(frozen=True)
 class Entry:
-    """A note or a folder."""
+    """A note, a graph or a folder."""
     path: str
     folder: bool
     stamp: tuple[int, int] = (0, 0)                     # when it was changed (in ns), and its size
@@ -48,6 +49,11 @@ class Entry:
     def name(self) -> str:
         """What it's called, a note without its .md."""
         return title(self.path) if not self.folder else self.path.rpartition("/")[2]
+
+    @property
+    def graph(self) -> bool:
+        """Whether it's a graph."""
+        return not self.folder and is_graph(self.path)
 
 
 @dataclass(frozen=True)
@@ -76,10 +82,20 @@ class Binned:
     when: float
 
 
+def ending(path: str) -> str:
+    """What a note's or a graph's file name ends in, .md or .canvas; "" for anything else, such as a folder."""
+    return next((path[-len(end):] for end in (NOTE, GRAPH) if path.lower().endswith(end)), "")
+
+
+def is_graph(path: str) -> bool:
+    """Whether a path is a graph's."""
+    return path.lower().endswith(GRAPH)
+
+
 def title(path: str) -> str:
-    """A note's name, without its folders and its .md: "Homer/Iliad 1.md" is "Iliad 1"."""
+    """The name of a note or a graph, without its folders and its ending: "Homer/Iliad 1.md" is "Iliad 1"."""
     name = path.rpartition("/")[2]
-    return name[:-len(NOTE)] if name.lower().endswith(NOTE) else name
+    return name[:len(name) - len(ending(name))]
 
 
 def parent(path: str) -> str:
@@ -154,7 +170,7 @@ class Notebook:
         return os.path.isdir(self.full(path))
 
     def walk(self) -> list[Entry]:
-        """Every folder and note: in each folder its folders first, then its notes, each by name."""
+        """Every folder, note and graph: in each folder its folders first, then what's in it, each by name."""
         out: list[Entry] = []
 
         def look(folder: str, where: str):
@@ -168,7 +184,7 @@ class Notebook:
                 path = join(folder, e.name)
                 out.append(Entry(path, True))
                 look(path, e.path)
-            for e in sorted((e for e in its if e.name.lower().endswith(NOTE)), key=lambda e: natural_key(title(e.name))):
+            for e in sorted((e for e in its if ending(e.name)), key=lambda e: (natural_key(title(e.name)), is_graph(e.name))):
                 try:
                     if e.is_file():
                         st = e.stat()
@@ -248,7 +264,7 @@ class Notebook:
 
     def _set_aside(self, path: str) -> str:
         """Copy the file that's there to a name of its own. Its path."""
-        to = self.free(parent(path), f"{title(path)} (changed elsewhere {time.strftime('%Y-%m-%d %H.%M')}){NOTE}")
+        to = self.free(parent(path), f"{title(path)} (changed elsewhere {time.strftime('%Y-%m-%d %H.%M')}){ending(path)}")
         shutil.copy2(self.full(path), self.full(to))
         return to
 
@@ -267,16 +283,17 @@ class Notebook:
     def free(self, folder: str, name: str) -> str:
         """The path for something new of that name in a folder: with a number after it if there is one already."""
         there = {nfc(n).casefold() for n in self._names(folder)}
-        stem, ext = (name[:-len(NOTE)], NOTE) if name.lower().endswith(NOTE) else (name, "")
+        ext = ending(name)
+        stem = name[:len(name) - len(ext)]
         n, got = 1, name
         while nfc(got).casefold() in there:
             n += 1
             got = f"{stem} {n}{ext}"
         return join(folder, got)
 
-    def new_note(self, folder: str = "", name: str = "Untitled", text: str = "") -> str:
-        """Make a note, and return its path. It gets a number if there's one of that name."""
-        path = self.free(folder, clean_name(name) + NOTE)
+    def new_note(self, folder: str = "", name: str = "Untitled", text: str = "", kind: str = NOTE) -> str:
+        """Make a note, or a GRAPH, and return its path. It gets a number if there's one of that name."""
+        path = self.free(folder, clean_name(name) + kind)
         os.makedirs(self.full(folder), exist_ok=True)
         with open(self.full(path), "xb") as f:
             f.write(text.encode("utf-8"))
@@ -289,10 +306,11 @@ class Notebook:
         return path
 
     def rename(self, path: str, name: str) -> str:
-        """Give a note or folder another name; its new path. NameProblem if that name is taken, or can't be one."""
+        """Give a note, a graph or a folder another name; its new path. NameProblem if that name is taken, or can't be
+        one."""
         name = clean_name(name)
         if not self.is_folder(path):
-            name += NOTE
+            name += ending(path)
         to = join(parent(path), name)
         if to == path:
             return path

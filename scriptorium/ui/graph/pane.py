@@ -1,0 +1,793 @@
+"""The right side of the Notes graph tab: the graph that's open, on its canvas (board.py), with the buttons over it.
+What's done to the graph all comes through change() here, so it can be undone, is drawn, and is saved a moment later."""
+from __future__ import annotations
+
+import json
+import os
+import tkinter as tk
+from collections.abc import Iterable
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from scriptorium.notebook import arrange
+from scriptorium.notebook.files import GRAPH, NameProblem, Page, clean_name, inside, parent, title
+from scriptorium.notebook.graph import (FRAME, HEADING, NOTE, TEXT, Edge, Graph, Node, NotAGraph, copied, new_id, pasted, read)
+from scriptorium.notebook.layout import BIG, SIZES, UNIT
+from scriptorium.notebook.markdown import Link, tick
+from scriptorium.paths import RESOURCES
+from scriptorium.ui.graph.board import Board
+from scriptorium.ui.graph.contents import Contents
+from scriptorium.ui.graph.finder import Finder
+from scriptorium.ui.graph.menus import Menus
+from scriptorium.ui.graph.mouse import Mouse, new_edge
+from scriptorium.ui.graph.overview import Overview
+from scriptorium.ui.graph.words import GraphWords
+from scriptorium.ui.graph.writer import Writer
+from scriptorium.ui.name_box import NameBox
+from scriptorium.ui.note_pane import SAVE_AFTER, TRY_AGAIN, keep_unsaved
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, TEXT as TEXT_COLOR, TEXT_DIM, Chip,
+                                  FlatButton, Flow, ui_font, ui_semibold)
+
+if TYPE_CHECKING:
+    from scriptorium.ui.notes_page import NotesPage
+
+NOTE_SIZE, TEXT_SIZE, FRAME_SIZE = (400, 320), (260, 60), (520, 360)           # units, of what's new
+MARGIN = 24                                             # units a frame leaves round what it's put around
+MOST_VIEWS = 60                                         # graphs whose view is remembered
+EXAMPLE = os.path.join(RESOURCES, "example_graph.json")
+HINT = ("Double-click anywhere to write.\nDrag a note here from the list at the left.\n"
+        "Pull a line from the dot at the side of one thing to another.\n"
+        "The wheel zooms, and dragging with the right button moves about.\nRight-click for the rest.")
+
+
+class GraphPane:
+    """The open graph. `path` is where it is ("" if none is), `page` its file as it was last read or saved."""
+
+    def __init__(self, notes: NotesPage, parent_frame):
+        self.notes, self.desk, self.app, self.mgr = notes, notes.desk, notes.app, notes.mgr
+        s = self.s = notes.s
+        self.path = ""
+        self.page: Page | None = None
+        self.dirty = False
+        self.full = False                               # is the rest of the window out of the way?
+        self._save_job = None
+        self._cut_off = 0                               # how often what was copied has been pasted
+        r = self.frame = tk.Frame(parent_frame, bg=BG)
+        r.columnconfigure(0, weight=1)
+        r.rowconfigure(3, weight=1)
+        head = self.head = tk.Frame(r, bg=BG)
+        self.name = NameBox(head, r, 13, notes.rename, lambda: self.board.c.focus_set())
+        self.where = self.name.where
+        self.where.grid(row=0, column=0, sticky="ew")
+        head.grid(row=1, column=0, sticky="ew", pady=(0, int(4 * s)))
+        head.columnconfigure(0, weight=1)
+        self.name.box.grid(row=0, column=0, sticky="ew", padx=(0, int(8 * s)))
+        self.chips: dict[str, Chip] = {}
+        for n, (key, text, do) in enumerate((("list", "Folders", self._toggle_list), ("map", "Map", self._toggle_map),
+                                             ("full", "Full window", lambda: self.set_full(not self.full)))):
+            c = self.chips[key] = Chip(head, text, do, BG, font=F_SMALL_BOLD, padx=int(9 * s), pady=int(4 * s))
+            c.grid(row=0, column=n + 1)
+        bars = self.bars = tk.Frame(r, bg=BG)
+        bars.grid(row=2, column=0, sticky="ew", pady=(0, int(6 * s)))
+        bars.columnconfigure(0, weight=1)
+        body = self.body = tk.Frame(r, bg=BG)
+        body.grid(row=3, column=0, sticky="nsew")
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(0, weight=1)
+        self.contents = Contents(self.desk)
+        self.board = Board(body, s, self.desk.family, self.contents, self._seen)
+        self.graph = self.board.graph
+        self.board.c.grid(row=0, column=0, sticky="nsew")
+        self.board.c.config(highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
+        self.words = GraphWords(self, self.board, body, 1)
+        self.menus = Menus(self)
+        self.finder = Finder(self)
+        self.overview = Overview(self.board)
+        self.writer = Writer(self, bars)
+        self.mouse = Mouse(self)
+        self._tools(bars)
+        self._corner()
+        empty = self.empty = tk.Frame(r, bg=SURFACE, padx=int(26 * s), pady=int(22 * s))
+        tk.Label(empty, text="No graph is open", bg=SURFACE, fg=TEXT_COLOR, font=ui_semibold(13)).pack(anchor="w")
+        text = tk.Label(empty, bg=SURFACE, fg=TEXT_DIM, font=F_UI, justify="left", anchor="w", text=(
+            "A graph is a surface without edges, to lay your notes out on and connect them: two passages and what they "
+            "share, a word through four authors, the plan of an essay. Put whole notes on it, or just a few words, and pull "
+            "lines between them that say how they go together.\n\nEach graph is a file among your notes. Choose one in the "
+            "list, or start another."))
+        text.pack(anchor="w", pady=(int(6 * s), int(14 * s)))
+        r.bind("<Configure>", lambda e: text.config(wraplength=max(140, min(int(480 * s), e.width - int(70 * s)))), add="+")
+        btns = tk.Frame(empty, bg=SURFACE)
+        btns.pack(anchor="w")
+        FlatButton(btns, "New graph", lambda: notes.new_graph(), kind="primary").pack(side="left")
+        FlatButton(btns, "Show me an example", self.make_example).pack(side="left", padx=int(8 * s))
+        self.hint = tk.Label(self.board.c, text=HINT, bg=self.board.c.cget("bg"), fg=MUTED, font=ui_font(10), justify="center")
+
+    def _tools(self, bars):
+        """The buttons for putting things on the graph. While something's being written, its own are there instead."""
+        s = self.s
+        bar = self.tools = Flow(bars, gap=int(2 * s))
+        bar.grid(row=0, column=0, sticky="ew")
+        small = {"font": F_SMALL, "padx": int(8 * s), "pady": int(3 * s)}
+        its = [FlatButton(bar, text, do, kind="ghost", **small) for text, do in (
+            ("+ Note", lambda: self.new_note()), ("+ Text", lambda: self.new_text()),
+            ("+ Heading", lambda: self.new_heading()),
+            ("+ Frame", self.frame_chosen))]
+        self.hand_chip = Chip(bar, "Move about", self._toggle_hand, BG, **small)
+        self.undo_btn = FlatButton(bar, "Undo", self.undo, kind="ghost", **small)
+        self.redo_btn = FlatButton(bar, "Redo", self.redo, kind="ghost", **small)
+        find = FlatButton(bar, "Find", self.open_find, kind="ghost", **small)
+        bar.show(*its, self.hand_chip, self.undo_btn, self.redo_btn, find)
+
+    def _corner(self):
+        """How far it's zoomed, at the bottom left of the canvas."""
+        s = self.s
+        f = self.corner = tk.Frame(self.board.c, bg=SURFACE, highlightthickness=1, highlightbackground=LINE)
+        small = {"kind": "ghost", "font": F_SMALL, "padx": int(7 * s), "pady": int(2 * s)}
+
+        def by(k):
+            x0, y0, x1, y1 = self.board.camera.view
+            self.board.zoom_at((x0 + x1) / 2, (y0 + y1) / 2, k)
+        FlatButton(f, "−", lambda: by(.8), **small).pack(side="left")
+        self.zoom_said = FlatButton(f, "100%", lambda: self.zoom_to(1.0), width=7, **small)
+        self.zoom_said.pack(side="left")
+        FlatButton(f, "+", lambda: by(1.25), **small).pack(side="left")
+        FlatButton(f, "Show all", lambda: self.board.fit(), **small).pack(side="left")
+
+    # ------------------------------------------------------------ opening
+    def refresh(self):
+        """Called when the tab is shown: open the graph that was open last, or see what has changed in it."""
+        store = self.app.store
+        self.chips["list"].set(store.setting("graph_list") == "1")
+        self.chips["map"].set(store.setting("graph_map") == "1")
+        self.overview.show(store.setting("graph_map") == "1")
+        if not self.path:
+            last = store.setting("graph_last")
+            if last and self.desk.book.exists(last):
+                self.open(last)
+            else:
+                self.show()
+        else:
+            self.look(True)
+
+    def open(self, path: str):
+        """Open a graph. What was open has been saved."""
+        if path == self.path and self.page is not None:
+            return
+        self.notes.say()
+        try:
+            page = self.desk.book.read(path)
+            graph = read(page.text)
+            if not page.sound:
+                raise NotAGraph("This file isn't a graph that can be read.")
+        except (OSError, NotAGraph) as e:
+            self.notes.say(f"“{title(path)}” couldn't be opened: {getattr(e, 'strerror', None) or e}", wrong=True)
+            self.shut()
+            return
+        self._keep_view()
+        self.path, self.page = path, page
+        self.app.store.set_setting("graph_last", path)
+        self.contents.forget()
+        self.contents.at = path
+        self._take(graph)
+        self.notes.tree.choose(path)
+        self.show()
+        self.board.c.update_idletasks()
+        self.board.camera.size = max(50, self.board.c.winfo_width()), max(50, self.board.c.winfo_height())
+        view = self._views().get(path)
+        if view is not None:
+            self.board.camera.look_at((view[0], view[1]), view[2])
+            self.board.draw_soon()
+        else:
+            self.board.fit()
+
+    def _take(self, graph: Graph):
+        """Have this be the graph that's shown."""
+        self.words.close_word()
+        self.graph = self.board.graph = graph
+        self.board.chosen = set()
+        self.board.moving = {}
+        self.board.hovered = ""
+        self._changed()
+
+    def show(self):
+        """Show the graph that's open, or that there's none."""
+        there = bool(self.path)
+        for w in (self.where, self.head, self.bars, self.body):
+            w.grid() if there else w.grid_remove()
+        self.show_empty()
+        if there:
+            self.name.show(self.path)
+        self._changed()
+
+    def show_empty(self):
+        """What it says while no graph is open."""
+        if self.path:
+            self.empty.grid_remove()
+        else:
+            self.empty.grid(row=0, column=0, rowspan=4, sticky="new")
+
+    def shut(self):
+        """Have no graph open: the one that was is gone."""
+        self.path, self.page, self.dirty = "", None, False
+        self._take(Graph())
+        self.show()
+
+    def make_example(self):
+        """Make a graph that shows what a graph can have on it, and the example note, which is on it too."""
+        try:
+            with open(EXAMPLE, encoding="utf-8") as f:
+                text = f.read()
+        except OSError as e:
+            self.notes.say(f"The example couldn't be read: {e.strerror or e}", wrong=True)
+            return
+        note = "An example note.md"
+        if not self.desk.book.exists(note):
+            note = self.notes.make_example()
+        if note:
+            self.notes.new_graph("", "An example graph", text.replace("An example note.md", note))
+
+    # ------------------------------------------------------------ the view
+    def _views(self) -> dict[str, list[float]]:
+        """{a graph's path: [the place in the middle, how far it was zoomed]}, as you left them."""
+        try:
+            its = json.loads(self.app.store.setting("graph_views"))
+        except ValueError:
+            return {}
+        return {k: v for k, v in its.items() if isinstance(v, list) and len(v) == 3 and all(isinstance(x,
+                                                                                                       (int,
+                                                                                                        float)) for x in v)} \
+            if isinstance(its, dict) else {}
+
+    def _keep_view(self):
+        """Remember which part of the graph is seen."""
+        if not self.path:
+            return
+        cam = self.board.camera
+        its = {k: v for k, v in self._views().items() if k != self.path}
+        its[self.path] = [*cam.center, cam.zoom]
+        self.app.store.set_setting("graph_views", json.dumps(dict(list(its.items())[-MOST_VIEWS:]), ensure_ascii=False))
+
+    def zoom_to(self, zoom: float):
+        """Zoom to this, with the middle staying where it is."""
+        self.board.camera.look_at(self.board.camera.center, zoom)
+        self.board.draw_soon()
+
+    def _seen(self):
+        """Something else has come into view."""
+        z = self.board.camera.zoom
+        said = f"{z * 100:.0f}%" if .1 <= z < 100 else f"{z:,.0f}×" if z >= 100 else f"1/{1 / z:,.0f}"
+        if said != self.zoom_said.cget("text"):
+            self.zoom_said.config(text=said)
+        if self.board.camera.size[1] < 170 * self.s:    # (with a word open in a small window, the graph needs all its room)
+            self.corner.place_forget()
+        elif not self.corner.winfo_manager():
+            self.corner.place(x=int(10 * self.s), rely=1.0, y=-int(10 * self.s), anchor="sw")
+        self.overview.place()
+        self.overview.view_soon()
+        self.writer.follow()
+
+    def _toggle_list(self):
+        on = self.app.store.setting("graph_list") != "1"
+        self.app.store.set_setting("graph_list", "1" if on else "0")
+        self.chips["list"].set(on)
+        self.notes.show_list(on)
+
+    def _toggle_map(self):
+        on = not self.overview.on
+        self.app.store.set_setting("graph_map", "1" if on else "0")
+        self.chips["map"].set(on)
+        self.overview.show(on)
+
+    def _toggle_hand(self):
+        self.mouse.hand = not self.mouse.hand
+        self.hand_chip.set(self.mouse.hand)
+        self.board.c.focus_set()
+
+    def set_full(self, on: bool):
+        """Give the graph the whole window, or put the rest back."""
+        if on != self.full:
+            self.full = on
+            self.chips["full"].set(on)
+            self.mgr.show_sidebar(not on)
+            self.notes.show_list(not on and self.app.store.setting("graph_list") == "1")
+
+    def open_find(self):
+        """Show the box that finds things on the graph."""
+        if self.path and self.writer.finish():
+            self.finder.open()
+
+    def find(self, text: str):
+        """Go to the first thing on the graph with these words."""
+        if self.path and text:
+            self.finder.open(text)
+
+    def show_writing_bar(self, on: bool):
+        """Show the editor's buttons in place of the graph's own, or put those back."""
+        if on:
+            self.tools.grid_remove()
+            self.writer.editor.bar.grid(row=0, column=0, sticky="ew")
+        else:
+            self.writer.editor.bar.grid_remove()
+            self.tools.grid()
+
+    # ------------------------------------------------------------ changing it
+    def change(self, put: Iterable[Node | Edge] = (), gone: Iterable[str] = (), order: Iterable[str] | None = None,
+               name: str = "",
+               joined: bool = False) -> bool:
+        """Change the graph, as Graph.change() has it: show it, and save it shortly. Whether anything did change."""
+        its = self.graph.change(put, gone, order, name, joined)
+        if its:
+            self._show_changed(its)
+        return bool(its)
+
+    def _show_changed(self, its: set[str]):
+        self.board.chosen &= set(self.graph.nodes) | set(self.graph.edges)
+        self.board.redraw(its)
+        self._changed()
+        self.dirty = True
+        if self._save_job is not None:
+            self.frame.after_cancel(self._save_job)
+        self._save_job = self.frame.after(SAVE_AFTER, self.save)
+
+    def _changed(self):
+        """Show what depends on what's on the graph."""
+        g = self.graph
+        for btn, on in ((self.undo_btn, g.can_undo), (self.redo_btn, g.can_redo)):
+            btn.config(fg=TEXT_DIM if on else LINE)
+        if g.nodes or not self.path:
+            self.hint.place_forget()
+        else:
+            self.hint.place(relx=.5, rely=.45, anchor="center")
+        self.overview.draw_soon()
+        self.count()
+
+    def count(self):
+        """Say how much there is on the graph."""
+        n, lines, chosen = len(self.graph.nodes), len(self.graph.edges), len(self.board.chosen)
+        said = f"{n:,} thing{'s' if n != 1 else ''}, {lines:,} line{'s' if lines != 1 else ''}"
+        self.notes.say_count("" if not self.path else f"{chosen:,} chosen of {said}" if chosen > 1 else said)
+
+    def chosen_changed(self):
+        """Something else is chosen."""
+        if len(self.board.chosen) != 1:
+            self.board.show_chosen()
+        self.count()
+
+    def undo(self):
+        """Take back the last thing that was done."""
+        if self.writer.finish():
+            its = self.graph.undo()
+            if its:
+                self._show_changed(its)
+        self.board.c.focus_set()
+
+    def redo(self):
+        """Do again what was taken back."""
+        if self.writer.finish():
+            its = self.graph.redo()
+            if its:
+                self._show_changed(its)
+        self.board.c.focus_set()
+
+    def take_back(self):
+        """What was just put on the graph wasn't wanted: undo it, for good."""
+        its = self.graph.take_back()
+        if its:
+            self._show_changed(its)
+
+    # ------------------------------------------------------------ saving
+    def save(self) -> bool:
+        """Save the graph, if it has changed, and what's being written on it. Whether it's safe: if not, it says why and tries
+        again."""
+        if self._save_job is not None:
+            self.frame.after_cancel(self._save_job)
+            self._save_job = None
+        if not self.writer.save():
+            return False
+        if not self.dirty or not self.path:
+            return True
+        if self._save_job is not None:                  # (what was being written has just been put down)
+            self.frame.after_cancel(self._save_job)
+            self._save_job = None
+        text = self.graph.dump(self.board.sides)
+        try:
+            saved = self.desk.book.save(self.path, text, self.page)
+        except (OSError, NameProblem) as e:
+            self.notes.say(f"Not saved yet: {getattr(e, 'strerror', None) or e}. Trying again…", wrong=True, stay=True)
+            self._save_job = self.frame.after(TRY_AGAIN, self.save)
+            return False
+        self.dirty, self.page = False, saved.page
+        self.notes.saved(self.path, saved)
+        return True
+
+    def leave(self) -> bool:
+        """You're going elsewhere: finish what's being written, and save. Whether it's safe to go."""
+        if not self.path:
+            return True
+        self.name.typed()
+        self._keep_view()
+        return self.writer.finish() and self.save()
+
+    def close(self):
+        """The app is ending. What can't be saved where it belongs is kept in the app's own folder."""
+        if not self.leave():
+            if self.writer.dirty:
+                keep_unsaved(self.app, "note", ".md", self.writer.editor.text)
+            if self.dirty:
+                keep_unsaved(self.app, "graph", GRAPH, self.graph.dump(self.board.sides))
+
+    def look(self, changed: bool):
+        """The folder has been looked through: show what other programs changed, in the notes on the graph or in its own
+        file."""
+        if not self.path:
+            return
+        if not self.dirty and not self.writer.dirty and self.page is not None:
+            stamp = self.desk.book.stamp(self.path)
+            if stamp is None:
+                self.notes.say(f"“{title(self.path)}” isn't in the folder any more.")
+                self.shut()
+                return
+            if stamp != self.page.stamp:
+                try:
+                    page = self.desk.book.read(self.path)
+                    graph = read(page.text)
+                except (OSError, NotAGraph):
+                    return
+                new, self.page = page.text != self.page.text, page
+                if new and self.writer.finish():
+                    self._take(graph)
+                    self.board.draw()
+        if self.writer.id:                              # (what's being written isn't taken away)
+            return
+        if self.contents.look() or changed:
+            self.contents.links_changed()
+            self.board.draw_soon()
+
+    def moved(self, old: str, new: str, changed: dict[str, Page]):
+        """A note or a folder has another path, and these files have other links: the graph and the notes on it may be among
+        them."""
+        if not self.path:
+            return
+        self.graph.renamed(old, new)
+        was = self.path
+        if inside(self.path, old):
+            self._keep_view()
+            self.path = new + self.path[len(old):]
+            self.contents.at = self.path
+            self.app.store.set_setting("graph_last", self.path)
+            self._keep_view()
+        if self.path in changed:                        # only its links are different: what's on it stays, and can be undone
+            self.page = changed[self.path]
+            its = read(self.page.text).nodes
+            self.graph.nodes = {i: replace(n, text=its[i].text) if i in its else n for i, n in self.graph.nodes.items()}
+        if self.path != was:
+            self.name.show(self.path)
+        self.contents.look()
+        self.contents.links_changed()
+        self.board.draw_soon()
+
+    def cards_changed(self):
+        """Your cards changed: the word that's open shows them as they are now."""
+        self.words.cards_changed()
+
+    # ------------------------------------------------------------ putting things on it
+    def _middle(self) -> tuple[float, float]:
+        return self.board.camera.center
+
+    def _scale(self) -> float:
+        """How large what's new is: as it usually is, unless it's zoomed far in or out."""
+        zoom = self.board.camera.zoom
+        return 1.0 if .4 <= zoom <= 2.5 else arrange.fine(1 / zoom,
+                                                          max(1.0, zoom * 100)) if zoom > 1 else float(round(1 / zoom))
+
+    def _put(self, kind: str, size: tuple[float, float], text: str, at: tuple[float, float] | None, connect: tuple[str,
+                                                                                                                   str] | None,
+             color: str = "") -> str:
+        """Put something new on the graph: at this place, or in the middle where there's room. With `connect` (a node, and the
+        side a line was pulled from), at the end of a line from there. Its id."""
+        k, zoom = self._scale(), self.board.camera.zoom
+        w, h = size[0] * k, size[1] * k
+        if connect is not None:                         # its nearest side goes where the line was let go of
+            side = connect[1]
+            x, y = {"right": (0, -h / 2), "left": (-w, -h / 2), "top": (-w / 2, -h), "bottom": (-w / 2, 0)}[side]
+            x, y = at[0] + x, at[1] + y
+        elif at is not None:
+            x, y = at[0] - (0 if kind in (TEXT, HEADING) else w / 2), at[1] - (h / 2 if kind in (TEXT, HEADING) else 20 * k)
+        else:
+            mx, my = self._middle()
+            x, y = mx - w / 2, my - h / 2
+            if kind != FRAME:
+                x, y = arrange.free_place((x, y, x + w, y + h),
+                                          [n.box for n in self.graph.nodes.values() if n.kind != FRAME], 24 * k)
+        n = Node(new_id(), kind, arrange.fine(x, zoom), arrange.fine(y, zoom), w, h, text, color, k)
+        its: list[Node | Edge] = [n]
+        if connect is not None:
+            its.append(new_edge(connect[0], n.id))
+        self.change(its, name=f"write {n.id}")
+        self.board.choose({n.id})
+        if not arrange.within(self.board.camera.box(n.box), self.board.camera.view):
+            self.board.show_node(n)
+        self.chosen_changed()
+        return n.id
+
+    def _ready(self) -> bool:
+        """Whether something can be put on the graph now: there is one, and what was being written is put down."""
+        return bool(self.path) and self.writer.finish()
+
+    def new_text(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Put a quick text on the graph, and write in it."""
+        if self._ready():
+            self.writer.open(self._put(TEXT, TEXT_SIZE, "", at, connect), new=True)
+
+    def new_heading(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Put a heading on the graph, and write it."""
+        if self._ready():
+            self.writer.open(self._put(HEADING, (420, SIZES[BIG] * UNIT * 1.5), "", at, connect), new=True)
+
+    def new_note(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Make a note, put it on the graph, and ask for its name."""
+        if self._ready():
+            path = self.notes.new_file(parent(self.path), "Untitled")
+            if path:
+                self.writer.open_name(self._put(NOTE, NOTE_SIZE, path, at, connect), new=True)
+
+    def add_note(self, path: str, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Put a note that you have on the graph."""
+        if self._ready():
+            self._put(NOTE, NOTE_SIZE, path, at, connect)
+            self.board.c.focus_set()
+
+    def new_frame(self, at: tuple[float, float] | None = None):
+        """Put a frame on the graph, and ask for its title."""
+        if self._ready():
+            self.writer.open(self._put(FRAME, FRAME_SIZE, "", at, None), new=True)
+
+    def frame_chosen(self):
+        """Put a frame around what's chosen, or if nothing is, a new one in the middle."""
+        its = [self.graph.nodes[i] for i in self.board.carried(self.board.chosen)]
+        if not its:
+            self.new_frame()
+            return
+        if not self._ready():
+            return
+        k = max(n.scale for n in its)
+        left, top, right, bottom = arrange.around(n.box for n in its)
+        n = Node(new_id(), FRAME, left - MARGIN * k, top - MARGIN * k, right - left + 2 * MARGIN * k,
+                 bottom - top + 2 * MARGIN * k,
+                 scale=k)
+        self.change([n], order=[n.id, *self.graph.nodes], name=f"write {n.id}")
+        self.board.choose({n.id})
+        self.chosen_changed()
+        self.writer.open(n.id, new=True)
+
+    def dropped(self, path: str, x_root: int, y_root: int) -> bool:
+        """Something was dragged out of the list and let go of here. Whether it's taken."""
+        c = self.board.c
+        x, y = x_root - c.winfo_rootx(), y_root - c.winfo_rooty()
+        if not self.path or not (0 <= x < c.winfo_width() and 0 <= y < c.winfo_height()):
+            return False
+        ox, oy = self.board.camera.origin
+        at = self.board.camera.into(x + ox, y + oy)
+        if self.desk.book.is_folder(path):              # every note in it, side by side
+            its = [e.path for e in self.desk.book.walk() if not e.folder and not e.graph and parent(e.path) == path]
+            k = self._scale()
+            across = max(1, round(len(its) ** .5))
+            nodes = [Node(new_id(), NOTE, at[0] + (n % across) * (NOTE_SIZE[0] + 40) * k,
+                          at[1] + (n // across) * (NOTE_SIZE[1] + 40) * k,
+                          NOTE_SIZE[0] * k, NOTE_SIZE[1] * k, p, scale=k) for n, p in enumerate(its)]
+            if nodes and self._ready():
+                self.change(nodes, name="add")
+                self.board.choose(n.id for n in nodes)
+                self.chosen_changed()
+        elif path.lower().endswith(".md"):
+            self.add_note(path, at)
+        else:
+            self.notes.say("A graph can't be put on a graph yet.")
+        return True
+
+    def offered(self, path: str):
+        """A note was clicked in the list: go to it if it's on the graph, or offer to put it there."""
+        its = [n for n in self.graph.nodes.values() if n.kind == NOTE and n.text == path]
+        if its and self.path:
+            self.board.show_node(its[0])
+            self.board.choose({its[0].id})
+            self.chosen_changed()
+            return
+        more = (("Put it there", lambda: self.add_note(path)),) if self.path else ()
+        self.notes.say(f"“{title(path)}” isn't on this graph." if self.path else f"“{title(path)}” is a note.", *more,
+                       ("Open it in Notes", lambda: self.notes.open(path, "read")))
+
+    def connect(self, a: str, b: str, side: str = ""):
+        """Draw a line from one node to another, and choose it."""
+        if a == b or any((e.a, e.b) == (a, b) for e in self.graph.edges.values()):
+            self.notes.say("They're connected already.") if a != b else None
+            return
+        e = new_edge(a, b)
+        self.change([e], name="connect")
+        self.board.choose({e.id})
+        self.chosen_changed()
+        self.notes.say("Right-click the line to say what it means, or double-click it to write on it.")
+
+    def connect_chosen(self):
+        """Draw a line from each node that's chosen to the next, from the top left to the bottom right."""
+        its = sorted((self.graph.nodes[i] for i in self.board.chosen if i in self.graph.nodes),
+                     key=lambda n: (round(n.y / 100), n.x))
+        there = {(e.a, e.b) for e in self.graph.edges.values()}
+        self.change([new_edge(a.id, b.id) for a, b in zip(its, its[1:]) if (a.id, b.id) not in there], name="connect")
+
+    # ------------------------------------------------------------ doing things with what's there
+    def write(self, i: str, at: tuple[float, float] | None = None):
+        """Write in a node, or on a line, where this place of the canvas is; or if that's a note's name, change it."""
+        n = self.graph.nodes.get(i)
+        if n is not None and n.kind == NOTE and at is not None and self.board.item_at(*at, "name"):
+            self.writer.open_name(i)
+        else:
+            self.writer.open(i, at)
+
+    def choose_all(self):
+        """Choose every node."""
+        self.board.choose(self.graph.nodes)
+        self.chosen_changed()
+
+    def delete(self):
+        """Take what's chosen off the graph. The notes themselves stay in their folders."""
+        if self.board.chosen:
+            some = any(self.graph.nodes[i].kind == NOTE for i in self.board.chosen if i in self.graph.nodes)
+            self.change(gone=self.board.chosen, name="delete")
+            self.chosen_changed()
+            if some:
+                self.notes.say("It's off the graph. The note is still in its folder.")
+
+    def copy(self) -> bool:
+        """Copy what's chosen, for this graph or another. Whether there was anything."""
+        its = self.board.carried(self.board.chosen)
+        if its:
+            self.desk.copy(copied(self.graph, its))
+            self._cut_off = 0
+        return bool(its)
+
+    def cut(self):
+        """Copy what's chosen, and take it away."""
+        if self.copy():
+            self.change(gone=self.board.carried(self.board.chosen), name="cut")
+
+    def paste(self, at: tuple[float, float] | None = None):
+        """Put what's copied on the graph: nodes and their lines, or any text as a quick text."""
+        if not self._ready():
+            return
+        try:
+            text = self.mgr.top.clipboard_get()
+        except tk.TclError:
+            self.notes.say("There's nothing copied that can be put here.")
+            return
+        k, middle = self._scale(), at or self._middle()
+        if at is None:                                  # each a little farther on, so that they can be seen
+            middle = middle[0] + 24 * k * self._cut_off, middle[1] + 24 * k * self._cut_off
+            self._cut_off += 1
+        its = pasted(text, middle)
+        if its is None:
+            if not text.strip():
+                return
+            n = Node(new_id(), TEXT, middle[0], middle[1], 360 * k, TEXT_SIZE[1] * k, text.strip()[:200_000], scale=k)
+            its = [replace(n, h=min(max(n.h, self.board.full_height(n)), 900 * k))]
+        self._add(its, "paste")
+
+    def duplicate(self):
+        """Put a copy of what's chosen beside it."""
+        its = self.board.carried(self.board.chosen)
+        if its and self._ready():
+            left, top, right, bottom = arrange.around(self.graph.nodes[i].box for i in its)
+            k = max(self.graph.nodes[i].scale for i in its)
+            self._add(pasted(copied(self.graph, its), ((left + right) / 2 + 30 * k, (top + bottom) / 2 + 30 * k)), "duplicate")
+
+    def _add(self, its: list[Node | Edge], name: str):
+        self.change(its, name=name)
+        self.board.choose(x.id for x in its if isinstance(x, Node))
+        self.chosen_changed()
+        self.board.c.focus_set()
+
+    def grow(self, ids: list[str], smaller: bool = False):
+        """Make nodes as high as they must be for all that's in them, or with `smaller` just so high."""
+        its = []
+        for i in ids:
+            n = self.graph.nodes[i]
+            if n.kind not in (HEADING, FRAME):
+                high = arrange.fine(self.board.full_height(n), self.board.camera.zoom)
+                if smaller or high > n.h:
+                    its.append(replace(n, h=max(high, 36 * n.scale)))
+        self.change(its, name="size")
+
+    def align(self, how: str):
+        """Line up what's chosen."""
+        its = {i: self.graph.nodes[i] for i in self.board.chosen if i in self.graph.nodes}
+        self._go({i: n.box for i, n in its.items()}, arrange.aligned({i: n.box for i, n in its.items()}, how))
+
+    def spread(self, down: bool):
+        """Space out what's chosen evenly."""
+        its = {i: self.graph.nodes[i].box for i in self.board.chosen if i in self.graph.nodes}
+        self._go(its, arrange.spread(its, down))
+
+    def _go(self, boxes: dict, places: dict[str, tuple[float, float]]):
+        """Move nodes to these places, frames with what's in them."""
+        out: dict[str, Node] = {}
+        for i, (x, y) in places.items():
+            dx, dy = x - boxes[i][0], y - boxes[i][1]
+            for k in self.board.carried([i]) - set(places) | {i}:
+                n = self.graph.nodes[k]
+                out.setdefault(k, replace(n, x=n.x + dx, y=n.y + dy))
+        self.change(out.values(), name="align")
+
+    def reorder(self, front: bool):
+        """Put what's chosen over everything else, or under it."""
+        its = [i for i in self.graph.nodes if i in self.board.chosen]
+        rest = [i for i in self.graph.nodes if i not in self.board.chosen]
+        self.change(order=rest + its if front else its + rest, name="order")
+
+    def text_to_note(self, i: str):
+        """Make a quick text a note, in the graph's folder, called what it begins with."""
+        n = self.graph.nodes[i]
+        words = " ".join(self.board.contents.page(n, self.board.painter.measure).texts[:1]).split()
+        name = ""
+        for w in words:
+            if len(name) + len(w) > 40:
+                break
+            name = f"{name} {w}".strip()
+        name = "".join(c for c in name if c not in '\\/:*?"<>|[]#^').strip(" .") or "Untitled"
+        try:
+            name = clean_name(name)
+        except NameProblem:
+            name = "Untitled"
+        path = self.notes.new_file(parent(self.path), name, n.text)
+        if path:
+            high = max(n.h, 120 * n.scale)
+            self.change([replace(n, kind=NOTE, text=path, h=high)], name="note")
+            self.notes.say(f"“{title(path)}” is a note now.")
+
+    def make_note(self, n: Node):
+        """Make the note that a node shows again, as it isn't there any more."""
+        path = self.notes.new_file(parent(n.text), title(n.text))
+        if path:
+            self.contents.look()
+            if path != n.text:
+                self.change([replace(n, text=path)], name="note")
+            self.contents.links_changed()
+            self.board.draw()
+
+    # ------------------------------------------------------------ links and words in what's there
+    def follow(self, n: Node, link: Link):
+        """A link in a node was clicked."""
+        at = self.contents.place(n)
+        if link.kind == "tick":
+            self._tick(n, int(link.target))
+        elif link.kind == "note":
+            path = self.desk.index.resolve(link.target, at) if link.target else at
+            if path is None:
+                self.notes.say(f"There's no note called “{link.target}” yet.",
+                               ("Make it", lambda: self.notes.make_missing(link.target, at)))
+            elif path != at:
+                self.offered(path) if path.lower().endswith(".md") else self.notes.open(path)
+        elif link.kind == "tag":
+            self.notes.search_for(f"#{link.target}")
+        elif link.kind != "foot":
+            self.desk.follow(link, at)
+
+    def _tick(self, n: Node, line: int):
+        """A tick box was clicked."""
+        if n.kind == TEXT:
+            self.change([replace(n, text=tick(n.text, line))], name="tick")
+            return
+        note = self.contents.note(n.text)
+        text = tick(note.text, line)
+        if text != note.text and note.sound:
+            try:
+                saved = self.desk.book.save(n.text, text, note)
+            except (OSError, NameProblem) as e:
+                self.notes.say(f"It couldn't be saved: {getattr(e, 'strerror', None) or e}", wrong=True)
+                return
+            self.contents.put(n.text, saved.page)
+            self.notes.saved(n.text, saved)
+            self.board.redraw(m.id for m in self.graph.nodes.values() if m.kind == NOTE and m.text == n.text)
+
+    def open_word(self, n: Node, piece, letter: int):
+        """A Greek or Latin word in a node was clicked."""
+        self.words.open_piece(n.id, piece, letter, self.contents.place(n))

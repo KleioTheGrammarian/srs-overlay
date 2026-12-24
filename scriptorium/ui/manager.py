@@ -449,8 +449,10 @@ class Manager:
     # ------------------------------------------------------------ pages
     def show_page(self, key: str):
         """Show a page: "practice", "cards", "library", "notes", "dicts", "grammars", "stats" or "settings"."""
-        if self.page == "notes" and key != "notes" and not self.pages["notes"].leave():
-            return                                      # (what's been written couldn't be saved: the page says so)
+        if self.page == "notes" and key != "notes":
+            if not self.pages["notes"].leave():
+                return                                  # (what's been written couldn't be saved: the page says so)
+            self.pages["notes"].graph.set_full(False)
         self.page = key
         for k, chip in self.nav.items():
             chip.set(k == key)
@@ -495,10 +497,17 @@ class Manager:
         else:
             self.pages["cards"].focus_search()
 
+    def show_sidebar(self, on: bool):
+        """Show the column at the left, or give its room to the page."""
+        if on:
+            self.sidebar.grid()
+        else:
+            self.sidebar.grid_remove()
+
     def _new(self):
-        """Ctrl+N: a new note on the Notes page, a new card anywhere else."""
+        """Ctrl+N: a new note or graph on the Notes page, a new card anywhere else."""
         if self.page == "notes":
-            self.pages["notes"].new_note()
+            self.pages["notes"].new()
         else:
             self.app.open_card_dialog(deck=self.deck)
 

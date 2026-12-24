@@ -10,16 +10,17 @@ from dataclasses import dataclass
 
 from scriptorium.core.look import pick
 from scriptorium.lang.latin import LATIN_WORD
-from scriptorium.notebook.files import parent, title
+from scriptorium.notebook.files import is_graph, parent, title
 from scriptorium.notebook.index import Found
+from scriptorium.notebook.layout import LIST_IN, QUOTE_IN, SMALL, lines_of
 from scriptorium.notebook.markdown import BOLD, CODE, DONE, ITALIC, MARKED, STRUCK, TODO, Block, Link, Run, parse
+from scriptorium.notebook.words import by_script
 from scriptorium.ui.bookview import GREEK_WORD, HIT_BG, LinkText
-from scriptorium.ui.note_fonts import SMALL, NoteFonts, by_script
+from scriptorium.ui.note_fonts import NoteFonts
 from scriptorium.ui.pictures import photo
 from scriptorium.ui.theme import (ACCENT_HI, F_SMALL_BOLD, GOLD, GOOD, LINE, MUTED, SELECT_BG, SURFACE, SURFACE_HI, TEXT,
                                   TEXT_DIM, WARN, ui_font)
 
-QUOTE_IN, LIST_IN = 18, 24                              # how far in a quotation and a list go
 CALLOUTS = {"warning": WARN, "caution": WARN, "danger": WARN, "bug": WARN, "failure": WARN, "tip": GOOD, "success": GOOD,
             "example": GOLD, "question": GOLD}          # the colours of callouts' names; the rest have ACCENT_HI
 CODE_FG = pick("#B9C4F0", "#3A4A8A")
@@ -156,7 +157,7 @@ class NoteView(LinkText):
             left += int(LIST_IN * s)
             if b.label:
                 self.mark(f"secfoot{b.label}")
-        lines = _lines(b.runs)
+        lines = lines_of(b.runs)
         start = None
         for n, line in enumerate(lines):
             lead = len(line[0].text) - len(line[0].text.lstrip(" \t")) if line and b.kind != "code" else 0
@@ -275,13 +276,19 @@ class NoteView(LinkText):
             return
         s = self.s
         self._put("\n", "space")
-        self._put(f"LINKED FROM {len(self._notes)} NOTE{'S' if len(self._notes) != 1 else ''}\n", "from")
+        graphs = sum(is_graph(f.path) for f in self._notes)
+        its = ((len(self._notes) - graphs, "NOTE"), (graphs, "GRAPH"))
+        many = " AND ".join(f"{n} {what}{'S' if n != 1 else ''}" for n, what in its if n)
+        self._put(f"LINKED FROM {many}\n", "from")
         for found in self._notes:
             how = self._layout(0, int(LIST_IN * s), int(4 * s), 0)
             self._put(title(found.path), how, "link", self.type.tag(), *self._ref(Link("at", found.path, str(found.number))))
-            if parent(found.path):
-                self._put(f"   {parent(found.path).replace('/', ' › ')}", how, "muted", self.type.tag(SMALL))
+            where = " · ".join(filter(None, (parent(found.path).replace("/", " › "), "graph" * is_graph(found.path))))
+            if where:
+                self._put(f"   {where}", how, "muted", self.type.tag(SMALL))
             self._put("\n", how)
+            if not found.line:
+                continue
             under = self._layout(int(LIST_IN * s), int(LIST_IN * s))
             for part, greek in by_script(found.line):
                 self._put(part, under, "muted", self.type.tag(SMALL, "", greek))
@@ -378,17 +385,3 @@ class NoteView(LinkText):
             on_edit(self.source_at(f"@{e.x},{e.y}"))
             return "break"
         return None
-
-
-def _lines(runs: list[Run]) -> list[list[Run]]:
-    """Runs cut into lines."""
-    out: list[list[Run]] = [[]]
-    for r in runs:
-        at = r.at
-        for n, part in enumerate(r.text.split("\n")):
-            if n:
-                out.append([])
-            if part:
-                out[-1].append(Run(part, r.style, r.link, at))
-            at += len(part) + 1
-    return out
