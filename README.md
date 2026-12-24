@@ -14,6 +14,7 @@ which words your cards already cover.
   Verse is scanned. Save passages as quotes, sort them into categories and search them.
   Highlight and write notes, mark what you've finished, and print a page to work on by hand.
   Many texts open with an English translation beside them, and you can add texts of your own.
+  See how a sentence fits together, compare two editions, and read a manuscript page yourself and check it.
 - **Search** all your texts for words near each other, by word, form or parse: *ut* with a subjunctive within ten words. See who
   uses a word, in which forms and with which others, and export a text with every word's headword and parse.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin
@@ -21,6 +22,7 @@ which words your cards already cover.
 - **Sentences**: real sentences from your own texts in which you know every word, or all but one, to read and translate,
   on the **Practice** page.
 - **Forms**: name a form, give it, or fill in a whole table, with the words you know, on the **Practice** page.
+- **Scansion** and **writing**: scan lines from your texts, and change, join or translate sentences, on the **Practice** page.
 - **MnemoType**: a typing test on passages from your texts, on the **Practice** page.
 
 For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux

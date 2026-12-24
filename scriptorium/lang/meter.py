@@ -381,6 +381,44 @@ def _fit(nuc: list[Nucleus], metre: Metre):
     return best(0, 0)
 
 
+def readings(nuc: list[Nucleus], metre: Metre) -> dict[tuple[tuple[int, str], ...], float]:
+    """Every way a line's syllables fit a metre, and what each costs: a reading is ((a syllable's vowel, its length), …). The
+    line's last syllable counts as one length, whichever it is."""
+    n, slots = len(nuc), metre.slots
+
+    @lru_cache(maxsize=None)
+    def go(k: int, s: int, p: int, which: int) -> dict:
+        """From the kth vowel on, at a place in one of a slot's patterns (which is -1 before one is chosen)."""
+        if s == len(slots):
+            return {(): 0.0} if k == n else {}
+        out: dict = {}
+
+        def put(rest: dict, step: tuple, cost: float):
+            for reading, c in rest.items():
+                its = (*step, *reading)
+                if cost + c < out.get(its, 99.0):
+                    out[its] = cost + c
+
+        if which < 0:
+            for i, (_, cost) in enumerate(slots[s]):
+                put(go(k, s, 0, i), (), cost)
+            return out
+        want = slots[s][which][0]
+        if p == len(want):
+            return go(k, s + 1, 0, -1)
+        if k >= n:
+            return out
+        for size, options, cost in ((1, nuc[k].options, nuc[k].hiatus), (2, nuc[k].merge_options, nuc[k].merge_next)):
+            if cost is None or k + size > n:
+                continue
+            for length, c in options.items():
+                if want[p] in ("X", length):
+                    put(go(k + size, s, p + 1, which), ((k, "X" if k + size == n else length),), cost + c)
+        return out
+
+    return go(0, 0, 0, -1)
+
+
 def scan(line: str, metre: Metre) -> Scansion | None:
     """The best reading of one Greek line in a metre, or None if it doesn't fit."""
     letters = letters_of(line)
@@ -410,7 +448,7 @@ def fit_line(line: str, letters: list[Letter], nuc: list[Nucleus], metre: Metre,
             a = b             # an elided vowel: the mark goes over the vowel heard
         prev = nuc[k - 1] if k > 0 else None
         # where the syllable begins: after a gap between words, else before its last consonant
-        onset = a.start
+        onset = a.start if sylls else letters[0].i
         if prev is not None:
             between = range(letters[prev.last].i + 1, a.start)
             gap = next((i for i in between if line[i].isspace()), None)

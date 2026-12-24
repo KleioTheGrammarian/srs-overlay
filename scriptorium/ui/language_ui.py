@@ -38,6 +38,7 @@ class LanguageUI:
     write_hint: str                 # Production
     caveat: str
     no_forms: str                   # when what checks a sentence isn't there yet
+    no_verse: str                   # Scansion: when none of your texts are in verse
     like_capitals: str              # MnemoType: letters whose shapes are the same mistake to mix up as a capital
 
 
@@ -88,6 +89,8 @@ UI = {
                "alarms.",
         no_forms="The table of Greek word forms isn't there yet. It's made along with your first Greek text: "
                  "import one on the Library page, then come back.",
+        no_verse="There's no Greek verse among your texts yet. Add some on the Library page, such as Homer's Iliad or "
+                 "Sophocles' Antigone, then come back.",
         like_capitals="ς/σ",
     ),
     "la": LanguageUI(
@@ -133,6 +136,8 @@ UI = {
                "rules know only common mistakes in classical prose: poetry, early and later Latin will likely set "
                "off false alarms.",
         no_forms="The table of Latin word forms isn't there yet. It comes with the Latin dictionaries.",
+        no_verse="There's no Latin verse among your texts yet. Add some on the Library page, such as the Aeneid or Ovid's "
+                 "Metamorphoses, then come back.",
         like_capitals="",
     ),
 }

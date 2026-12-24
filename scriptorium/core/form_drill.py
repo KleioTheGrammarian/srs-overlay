@@ -256,11 +256,11 @@ class Misses:
 
 class Round:
     """Some questions, one after another, each till it's been known. They're put in as they're thought up (add), so there
-    may be none yet to ask (`waiting`)."""
+    may be none yet to ask (`waiting`). size: how many, if it isn't one of the drills here (ui/scansion_page.py)."""
 
-    def __init__(self, drill: str, misses: Misses | None = None):
+    def __init__(self, drill: str, misses: Misses | None = None, size: int = 0):
         self.drill, self.misses = drill, misses
-        self.size = SIZE[drill]
+        self.size = size or SIZE[drill]
         self.left: list[Question] = []
         self.there = 0                          # questions put in so far
         self.all_in = False                     # there are no more to come

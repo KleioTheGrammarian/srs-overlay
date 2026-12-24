@@ -161,7 +161,11 @@ those.
   Liddell's and Lewis's notes and the corrections in `maintenance/family_fixes.tsv`. The English relatives beside them are
   written by hand. Its [README](../resources/families/README.md) has the format.
 - **The printed editions**, `resources/editions`: which book each text was made from, for exported quotes.
-  `python -m maintenance.list_editions <folders of the collections' files>` reads them from the files' headers.
+  `python -m maintenance.list_editions <folders of the collections' files>` reads them from the files' headers. With
+  `--others <library.db>` it lists the texts that have a second edition in the collections, for comparing the two.
+- **How long vowels are**, `resources/lengths`: for the α, ι and υ of sung verse. Its [README](../resources/lengths/README.md) has the
+  format. `python -m maintenance.make_lengths` learns them from the spoken verse of the catalog's texts.
+- **The writing exercises**, `resources/exercises`: written by hand. Its [README](../resources/exercises/README.md) has the format.
 - **The words of the catalog's texts**, `resources/profiles`: which words each has and how often, to tell how much of it you'd know
   before you download it. Its [README](../resources/profiles/README.md) has the format and how good the estimates are.
   `python -m maintenance.make_profiles` makes them from the collections' files, with OdyCy and LatinCy.

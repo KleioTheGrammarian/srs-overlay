@@ -15,12 +15,15 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scriptorium.core import look
+from scriptorium.importing import other_edition
+from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.quotes import Quote, Quotes
 from scriptorium.texts.sentences import Sentences
-from scriptorium.ui import dialogs, manager, reader, stuck_card
+from scriptorium.ui import compare_window, dialogs, manager, reader, reading_panel, stuck_card
 from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
+from tests.test_cutouts import VENETUS, png
 from tests.test_reader_colors import App, ILIAD
 
 SCALES = (1.0, 1.5)
@@ -79,7 +82,7 @@ class SmallWindowsTest(unittest.TestCase):
         self.errors = []
         self.root.report_callback_exception = lambda *e: self.errors.append(e)
         faint = lambda top: top.attributes("-alpha", 0.02)                                                # noqa: E731
-        for module in (manager, reader):
+        for module in (manager, reader, compare_window, reading_panel):
             for name, instead in (("style_window", faint), ("bring_forward", lambda *a, **k: None)):
                 if hasattr(module, name):
                     p = mock.patch.object(module, name, instead)
@@ -119,7 +122,8 @@ class SmallWindowsTest(unittest.TestCase):
                 self.app.reading.add(ILIAD, "Iliad", "1.1 – 1.52", 754, 333)
                 self.app.store.db.execute("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state) VALUES "
                                           "(1, ?, 7, 1, 0, 'new'), (2, ?, 1, 0, 0, 'review')", (time.time(), time.time()))
-                for page, tabs in (("cards", ""), ("practice", ("first_weeks", "sentences", "letters", "typing", "production")),
+                for page, tabs in (("cards", ""), ("practice", ("first_weeks", "sentences", "letters", "scansion", "typing",
+                                                                                 "production")),
                                    ("stats", ("cards", "reading", "week")), ("grammars", ""),
                                    ("library", ("texts", "recommended", "quotes", "notes", "cutouts", "search")),
                                    ("dicts", "")):
@@ -146,6 +150,8 @@ class SmallWindowsTest(unittest.TestCase):
                             self.assertGreater(tree.winfo_height(), 55 * scale, "some of it can be seen")
                         if tab == "sentences":
                             self.sentence(m)
+                        if tab == "production":
+                            self.exercise(m)
                 cards = m.pages["cards"]
                 shown = cards.tree["displaycolumns"]
                 self.assertEqual(shown[:2], ("front", "back"))
@@ -174,6 +180,59 @@ class SmallWindowsTest(unittest.TestCase):
                 self.assertTrue(page.answers.frame.winfo_viewable())
                 self.assertGreater(page.answers.frame.winfo_height(), 100 * self.app.scale, "it can be read")
         page.toggle_mine()
+
+    def exercise(self, m):
+        """The Writing tab's exercises: one to do, and with your answer beside the model one."""
+        page = m.pages["practice"].page("production")
+        page.set_mode("exercises")
+        self.settle()
+        self.assertEqual(cut_off(m.top), [], "an exercise")
+        page.show_answer()
+        self.settle()
+        self.assertEqual(cut_off(m.top), [], "its answer")
+
+    def test_two_editions(self):
+        for scale in SCALES:
+            with self.subTest(scale=scale):
+                self.open(scale)
+                self.app.store.set_setting("compare_window", "")
+                with mock.patch.object(other_edition, "fetch", side_effect=OSError("no internet")):
+                    w = compare_window.CompareWindow.show(self.app, ILIAD)
+                    lines = [p[3] for p in self.app.library.passages(ILIAD)]
+                    w.pasted("Somebody's edition of the poem, with a long name", "\n".join(["ἄλλος"] + lines))
+                    end = time.time() + 20
+                    while w.its is None and time.time() < end:
+                        self.settle(0.05)
+                    w.top.geometry("%dx%d" % w.top.minsize())
+                    for view in compare_window.VIEWS:
+                        w.set_view(view)
+                        self.settle()
+                        self.assertEqual(cut_off(w.top), [], view)
+                    d = compare_window.PasteDialog(w)
+                    d.top.geometry("%dx%d" % d.top.minsize())
+                    self.settle()
+                    self.assertEqual(cut_off(d.top), [])
+                    w.close()
+                self.assertEqual(self.errors, [])
+
+    def test_a_cutout_beside_the_text(self):
+        for scale in SCALES:
+            with self.subTest(scale=scale):
+                self.open(scale)
+                cutouts = self.app.cutouts = Cutouts(self.app.store)
+                line = self.app.library.passages(ILIAD)[0][3][:60]
+                c = cutouts.add(png(300, 60), self.app.library.work(ILIAD), VENETUS, ("https://x/12r", "12r"), (0, 0, 9, 9),
+                                "1.1", f"ξ{line} ξξξ")
+                w = reading_panel.CutoutReading.show(self.app, c, lambda: None)
+                w.panel.compare()
+                self.assertTrue(w.panel.result.winfo_manager(), w.panel.said.cget("text"))
+                w.top.geometry("%dx%d" % w.top.minsize())
+                self.settle()
+                self.assertEqual(cut_off(w.top), [])
+                self.assertGreater(w.panel.text.winfo_height(), 60 * scale, "it can be read")
+                self.assertGreater(w.pic.winfo_height(), 60 * scale)
+                w.close()
+                self.assertEqual(self.errors, [])
 
     def test_a_card_that_wont_stick(self):
         for scale in SCALES:

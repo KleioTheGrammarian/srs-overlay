@@ -232,6 +232,7 @@ class LineBoxTest(unittest.TestCase):
 
     def test_a_line_that_two_speakers_share(self):
         """Its halves are on two pages."""
+        self.app.store.set_setting("reader_scansion", "0")                  # (the marks over a line have a row of their own)
         r, b = self.open(MEDEA)
         self.assertEqual(r.passages[r.pages[0][1]][3], "ΤΡΟΦΟΣ")
         self.only(r)

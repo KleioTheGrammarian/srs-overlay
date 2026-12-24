@@ -71,7 +71,17 @@ texts, call `app.changed()`, which redraws what's showing.
 `refresh()` that's called when it's shown. The bigger pages are in several files:
 
 - **Practice**: `practice_page.py`, with a tab for each kind of practice: `first_weeks.py`, `sentences_page.py`,
-  `letters_page.py`, `forms_page.py`, `mnemotype_page.py` and `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+  `letters_page.py`, `forms_page.py`, `scansion_page.py`, `mnemotype_page.py` and `production_page.py`. A tab is a class like a page, listed in `TABS`, and made when it's first shown.
+- **Scansion practice**: `scansion_page.py`, with the line to mark in `scansion_line.py`. `texts/scansion_drill.py` picks lines that scan in only
+  one way, and `lang/scan_help.py` says why a syllable is long or short.
+- **Writing exercises**: `exercise_card.py`, over the box of the Production tab. `production/exercises.py` reads them and compares
+  an answer with the model one.
+- **How a sentence fits together**: `sentence_view.py`. The model's reading comes from `production/sentence_reader.py`; `texts/clauses.py`
+  makes clauses of it and checks each link against the words' forms.
+- **Two editions**: `compare_window.py`. `texts/collate.py` matches the words of both; `texts/other_editions.py` knows which there
+  are, and `importing/other_edition.py` downloads one.
+- **Reading a manuscript**: `reading_panel.py`, in the manuscript window and for a cutout. `texts/transcribe.py` finds what was typed in the
+  printed text, letter by letter, with what `lang/scribes.py` knows of how scribes wrote.
 - **First weeks** and **Letters**: which step you're at is worked out by `core/first_weeks.py`, and the tables of the first
   forms are in `lang/first_forms.py`. The letters, and how each is said, are in `speech/letters.py`.
 - **Forms**: `forms_page.py`, with a class for each kind of question in `form_questions.py`. `core/form_drill.py` makes the
@@ -223,7 +233,12 @@ rest.
 | saved quotes in a file | `texts/quote_export.py`: a function for each format; the editions, `texts/editions.py` |
 | τις (someone) or τίς (who?) | `lang/tis.py` |
 | a level that's wrong | `lang/grade.py`; the catalog's, `importing/levels.py` |
-| how a line scans | `lang/meter.py`, `lang/latin_meter.py` |
+| how a line scans | `lang/meter.py`, `lang/latin_meter.py`; a sung one, `lang/lyric.py` |
+| which metres of sung verse have a name | `lang/lyric.py: METRES` |
+| what a sentence's clauses are called, and which links are believed | `texts/clauses.py`; the words that open one, `lang/openers.py` |
+| the writing exercises | `resources/exercises/`: plain files, with a README |
+| what counts as a difference between two editions | `texts/collate.py`, and `lang/same_word.py` |
+| what scribes wrote short, and which spellings they mixed up | `lang/scribes.py` |
 | how a Greek letter is pronounced | `speech/sounds.py`; what the Letters tab says of it, `speech/letters.py` |
 | which texts are recommended, and in what order | `texts/recommend.py`: `choose` and `_merit` |
 | the reading sets | `resources/reading_sets.json` |

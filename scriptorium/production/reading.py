@@ -218,7 +218,8 @@ class GreekSentences(SentenceBuilder):
             if key.endswith(end) and len(key) > len(end) + 1 and not self.morph.analyses(key):
                 found = [(l, t) for l, t in self.morph.analyses(key[:-len(end)] + like)
                          if t[:1] == "v" and t[1:3] == person and t[3:5] == "pi"]
-                return [(l, t[:4] + "s" + t[5:]) for l, t in found]
+                if found:
+                    return [(l, t[:4] + "s" + t[5:]) for l, t in found]
         return []
 
     def not_in_the_tables(self, w):

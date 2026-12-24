@@ -437,7 +437,7 @@ class PageTest(unittest.TestCase):
         self.root.update()
         m = self.menus[0]                                   # (the next is the one for its category)
         self.assertTrue(m.shown)
-        self.assertEqual(list(m.items)[:3], ["Open in manuscript", "Make a card…", "Add to a card…"])
+        self.assertEqual(list(m.items)[:4], ["Open in manuscript", "Compare with the text…", "Make a card…", "Add to a card…"])
         self.assertIn("Remove cutout…", m.items)
         m.items["Make a card…"]()
         self.assertEqual(self.dialogs[-1]["pictures"], {"front": self.mm.id})

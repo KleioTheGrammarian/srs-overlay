@@ -4,18 +4,29 @@ its file. Saved quotes are exported with it (texts/editions.py).
     python maintenance/list_editions.py <folder of the collections' XML files> [<another>…]
 
 Only the headers are read, so the first part of each file is enough. What's in the list already stays, unless a file
-says something else."""
+says something else.
+
+    python maintenance/list_editions.py --others <library.db> [<folder of the collections' lists of files>]
+
+makes resources/editions/others.tsv instead: the collections' other editions of each text, besides the one in the library's
+catalog, for comparing two (texts/other_editions.py). The lists of files are asked of GitHub, unless they're in a folder,
+as <repository>.json."""
 from __future__ import annotations
 
+import json
 import os
 import re
+import sqlite3
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from scriptorium.texts import editions                                          # noqa: E402
+from scriptorium.importing.download import fetch                                # noqa: E402
+from scriptorium.importing.sources import REPOSITORIES, SOURCE_LANG, TREES      # noqa: E402
+from scriptorium.lang.languages import LANGUAGES                                # noqa: E402
+from scriptorium.texts import editions, other_editions                          # noqa: E402
 from scriptorium.texts.editions import Printed                                  # noqa: E402
 
 _HEADER = re.compile(r"<teiHeader.*?</teiHeader>", re.S)
@@ -148,5 +159,33 @@ def main(folders: list[str]) -> None:
     print(f"{len(have)} editions; {len(silent)} files don't say: {', '.join(silent[:40])}")
 
 
+LEAST = 3000            # bytes: a file smaller than this has no text to speak of
+
+
+def others(library: str, folder: str = "", path: str = other_editions.PATH):
+    """List the other editions of the texts in a library's catalog, by the collections' lists of their files."""
+    db = sqlite3.connect(f"file:{library}?mode=ro", uri=True)
+    chosen = dict(db.execute("SELECT urn, edition FROM catalog"))
+    db.close()
+    rows = []
+    for source, url in TREES.items():
+        if folder:
+            with open(os.path.join(folder, REPOSITORIES[source] + ".json"), encoding="utf-8") as f:
+                files_ = json.load(f)["tree"]
+        else:
+            files_ = json.loads(fetch(url))["tree"]
+        lang = LANGUAGES[SOURCE_LANG[source]]
+        for x in files_:
+            m = re.match(rf"data/([^/]+)/([^/]+)/([^/]+-{lang.file_code}\d*)\.xml$", x["path"])
+            urn = m and f"urn:cts:{'latinLit' if source == 'latinLit' else 'greekLit'}:{m[1]}.{m[2]}"
+            if m and chosen.get(urn, m[3]) != m[3] and x.get("size", 0) > LEAST:
+                rows.append((m[3], source, str(x["size"])))
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("# the collections' other editions of a text, besides the one in the catalog, by "
+                "maintenance/list_editions.py --others: edition, collection, bytes\n")
+        f.writelines("\t".join(r) + "\n" for r in sorted(rows))
+    print(f"{len(rows)} other editions")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    others(*sys.argv[2:4]) if sys.argv[1:2] == ["--others"] else main(sys.argv[1:])

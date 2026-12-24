@@ -211,6 +211,7 @@ class TextDetails:
         """The menu of what else can be done with the text."""
         m, at = menu(self.detail), self.more_btn
         m.add_command(label="Rare words…", command=self.page.rare_words)
+        m.add_command(label="Compare with another edition…", command=self.page.compare_editions)
         m.add_command(label="Export with parses…", command=self.page.export_text)
         if own.is_own(self.page.selected or ""):
             m.add_command(label="Change its text…", command=self.page.change_own)

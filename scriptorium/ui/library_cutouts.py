@@ -87,8 +87,9 @@ class CutoutList(ShelfList):
         self.page.open_in_manuscript()
 
     def add_to_menu(self, m, item: str):
-        """Open in manuscript, Make a card… and Add to a card…, at the top of a cutout's menu."""
+        """Open in manuscript, Compare with the text…, Make a card… and Add to a card…, at the top of a cutout's menu."""
         m.add_command(label="Open in manuscript", command=self.page.open_in_manuscript)
+        m.add_command(label="Compare with the text…", command=self.page.compare)
         m.add_command(label="Make a card…", command=self.page.make_card)
         m.add_command(label="Add to a card…", command=self.page.add_to_card)
 
@@ -142,6 +143,7 @@ class CutoutDetails:
         btns = self.buttons = Flow(bottom)
         small = {"font": F_SMALL, "padx": int(10 * s), "pady": int(5 * s)}
         btns.show(FlatButton(btns, "Open in manuscript", page.open_in_manuscript, kind="primary", **small),
+                  FlatButton(btns, "Compare with the text…", page.compare, **small),
                   FlatButton(btns, "Make a card…", page.make_card, **small),
                   FlatButton(btns, "Add to a card…", page.add_to_card, **small),
                   FlatButton(btns, "Remove", page.remove, kind="ghost", **small))
@@ -428,6 +430,14 @@ class CutoutsTab:
             return
         from scriptorium.ui.manuscript_window import ManuscriptWindow
         ManuscriptWindow.show_cutout(self.app, cut, near=self.mgr.top)
+
+    def compare(self):
+        """Open the chosen cutout with room to type what it says, and compare that with the printed text."""
+        cut = self.chosen()
+        if cut is not None:
+            from scriptorium.ui.reading_panel import CutoutReading
+            self.details.save_label()
+            CutoutReading.show(self.app, self.app.cutouts.by_id(cut.id), self.library.cutouts_changed, near=self.mgr.top)
 
     def make_card(self):
         """Make a card of the chosen cutout: its picture on the front, what it says on the back."""

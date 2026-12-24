@@ -131,7 +131,7 @@ class Reader(TextWords):
     def _set_out(self):
         """What follows from the whole text: whether it's verse, its metres, and what each page covers."""
         self.verse = is_verse(self.passages)
-        self.metres = text_metres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page])
+        self.metres = text_metres(self.passages, self.lang, self.verse, self.lemmas, self.pages[self.page], self.morphs)
         self._places = None                          # where each passage and section starts
         self.labels = [page_label(self.passages, a, b, self.sections) for a, b in self.pages]
 
@@ -151,8 +151,9 @@ class Reader(TextWords):
         self.find_bar.new_text()
         self.panel.grammar.new_text()
         self.show_page(self.page)
-        if w := self._beside("translation_window"):
-            w.new_text()
+        for name in ("translation_window", "compare_window"):
+            if w := self._beside(name):
+                w.new_text()
 
     def _check_copy(self):
         """Say over the text if an older version of the importer left something out of this copy of it, and offer to
@@ -466,6 +467,8 @@ class Reader(TextWords):
                 self.lib.set_position(self.urn, n)
             if ms := self._beside("manuscript_window"):
                 ms.follow()                         # its manuscript turns too
+        if changed and (two := self._beside("compare_window")):
+            two.follow()
         if (changed or place is not None) and (tr := self._beside("translation_window")):
             tr.follow()
         if changed or self.alone != before:
@@ -974,6 +977,7 @@ class Reader(TextWords):
             self.select(k)
             self.word_menu(m, self.sel)
             lemma = self.sel["lemma"]
+            m.add_command(label="How this sentence fits together…", command=self.sentence_view)
             if lemma:
                 m.add_command(label=f"Find every form of {lemma} in this text",
                               command=lambda: self.find_bar.open(lemma, every=True))
@@ -983,6 +987,8 @@ class Reader(TextWords):
         if part is not None:                # one word (double-clicked): its own menu comes first
             m.add_separator()
             self._quote_menu(m, part)
+        m.add_separator()
+        m.add_command(label="Compare with another edition…", command=self.compare_editions)
         m.tk_popup(e.x_root, e.y_root)
 
     # ------------------------------------------------------------ actions
@@ -1106,7 +1112,7 @@ class Reader(TextWords):
         return self.line_box.here(), self.line_box.last is not None
 
     def _beside(self, window: str):
-        """The manuscript_window or translation_window that's open for this text, if one is."""
+        """The manuscript_window, translation_window or compare_window that's open for this text, if one is."""
         w = getattr(self.app, window, None)
         return w if w is not None and w.urn == self.urn and w.top.winfo_exists() else None
 
@@ -1120,18 +1126,28 @@ class Reader(TextWords):
         from scriptorium.ui.manuscript_window import ManuscriptWindow
         ManuscriptWindow.show(self.app, self.urn, near=self.top)
 
+    def compare_editions(self):
+        """Show this text beside another edition of it."""
+        from scriptorium.ui.compare_window import CompareWindow
+        return CompareWindow.show(self.app, self.urn, near=self.top)
+
+    def sentence_view(self):
+        """Lay out the sentence of the chosen word."""
+        from scriptorium.ui.sentence_view import SentenceView
+        return SentenceView.show(self.app, self.urn, self.sel["pidx"], self.sel["start"], near=self.top)
+
     def reading_sheet(self):
         """Make a sheet of the page to print, or of the text that's selected."""
         from scriptorium.ui.reading_sheet import SheetDialog
         return SheetDialog(self)
 
     def close(self):
-        """Close the window, remember the page, and close this text's manuscript and translation if they're open."""
+        """Close the window, remember the page, and close this text's manuscript, translation and other edition."""
         self.notes.box.close()
         self.progress.stop()
         self.lib.set_position(self.urn, self.saved_page)
         self.app.readers.pop(self.urn, None)
-        for name in ("manuscript_window", "translation_window"):
+        for name in ("manuscript_window", "translation_window", "compare_window"):
             if w := self._beside(name):
                 w.close()                   # they go with it
         self.top.destroy()

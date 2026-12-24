@@ -176,6 +176,12 @@ CREATE TABLE IF NOT EXISTS card_images (
 CREATE TABLE IF NOT EXISTS own_texts (
     urn TEXT PRIMARY KEY, author TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, verse INTEGER NOT NULL,
     created REAL NOT NULL, changed REAL NOT NULL);
+-- other editions of a text, as you pasted them to compare it with (texts/other_editions.py)
+CREATE TABLE IF NOT EXISTS pasted_editions (
+    id INTEGER PRIMARY KEY, urn TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS page_readings (
+    urn TEXT NOT NULL, manifest TEXT NOT NULL, canvas TEXT NOT NULL, text TEXT NOT NULL, changed REAL NOT NULL,
+    PRIMARY KEY (urn, manifest, canvas));
 """
 
 DEFAULT_SETTINGS = {
@@ -198,7 +204,14 @@ DEFAULT_SETTINGS = {
     "forms_topics": "",             # and what's asked for there: form_drill.TOPICS, with commas ('' = everything)
     "forms_deck": "Forms",          # the deck cards made of forms go in (ui/form_card.py), the last one chosen
     "forms_reverse": "0",           # 1 = such a card comes with one that asks for the form
+    "scan_lang": "",                # the Scansion tab's language, the way to practise (scansion_drill.WAYS; '' = the first),
+    "scan_way": "",
+    "scan_kinds": "",               # and the metres asked for: scansion_drill.KINDS, with commas ('' = every one)
     "production_lang": "",          # the Production tab's language ('' = the first you study)
+    "production_mode": "own",       # own = sentences of your own, exercises = those the app has
+    "exercise_kinds": "",           # which exercises: exercises.KINDS, with commas ('' = all), and a level (0 = all)
+    "exercise_level": "0",
+    "exercises_done": "",           # those you've done: JSON, {"grc": ["c1", "t4"]}
     "sentences_lang": "",           # the Sentences tab's
     "sentences_new": "1",           # how many words of a sentence there are new to you
     "sentences_kind": "",           # verse, prose, or '' for both
@@ -252,6 +265,10 @@ DEFAULT_SETTINGS = {
     "manuscript_window": "",    # where the manuscript window was last (Tk geometry), if anywhere
     "translation_window": "",   # and the translation window
     "translation_font": "13",   # its text size (points)
+    "compare_picked": "{}",         # the edition you last compared each text with: JSON, {urn: Listed.key}
+    "compare_marks": "0",           # 1 = accents and small spellings are marked there too
+    "compare_font": "13",
+    "compare_window": "",           # where its window was
     "translation_picked": "",   # the translation you chose of a text that has several: JSON, {urn: its file}
     "reading_deck": "",         # last deck words were added to from the reader
     "words_engine": "",         # lemmatizer the cached card words were worked out with

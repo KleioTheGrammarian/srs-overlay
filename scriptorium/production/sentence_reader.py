@@ -2,9 +2,9 @@
 
 Loading a model takes several seconds and reading a sentence a few hundredths of one, so
 tools/read_sentences.py is started once, in the lemmatizer's own Python, and asked
-through its input. The Production page has a SentenceReader for each language: a thread
-of its own does the work, so the window never waits, and the model is let go after a
-while unused (it takes a few hundred MB of memory). The importer uses a Worker by itself.
+through its input. The app has a SentenceReader for each language (ui/model_readers.py), which
+the Production page and the sentence window share: a thread of its own does the work, so
+no window ever waits, and the model is let go after a while unused (it takes a few hundred MB of memory). The importer uses a Worker by itself.
 
 Standard library only: the import tool runs this from any Python.
 """
@@ -121,6 +121,14 @@ class Worker:
 
 
 @dataclass
+class Reading:
+    """What the model made of some texts, unchecked: read()'s answer."""
+    n: int
+    texts: list                                     # each one's tokens, as Worker.read has them
+    error: str = ""
+
+
+@dataclass
 class Result:
     """What came of reading a text."""
     n: int                                          # the number ask() gave
@@ -153,11 +161,19 @@ class SentenceReader:
         """Ask for a text to be read, and return its number, which its Result will have. The model is started
         if it isn't running. Only the last text asked for is sure to be answered: one still waiting is
         dropped when another comes."""
+        return self._put(text, self.got)
+
+    def read(self, texts: list[str], got: queue.Queue) -> int:
+        """Ask only what the model makes of some texts (as reading.as_read() has them), whatever is right or wrong with
+        them: a Reading comes into `got`, a queue of your own. Of several asked with the same queue, the last is answered."""
+        return self._put(texts, got)
+
+    def _put(self, what, got: queue.Queue) -> int:
         with self._lock:
             self._n += 1
             if self._run is None:
                 self._run = _Run(self)
-            self._run.asked.put((self._n, text))
+            self._run.asked.put((self._n, what, got))
             return self._n
 
     def let_go(self, run: "_Run") -> bool:
@@ -198,34 +214,55 @@ class _Run:
         try:
             while not self.closed:
                 try:
-                    job = self.asked.get(timeout=IDLE)
+                    jobs = [self.asked.get(timeout=IDLE)]
                 except queue.Empty:
                     if self.owner.let_go(self):
                         return
                     continue
-                while job is not None and not self.asked.empty():   # only the last thing asked still matters
-                    job = self.asked.get()
-                if job is None or self.closed:
+                while not self.asked.empty():
+                    jobs.append(self.asked.get())
+                if None in jobs or self.closed:
                     return
-                n, text = job
-                try:
-                    if tables is None or not tables.available:      # a first text imported since may have built them
-                        from scriptorium.production.reading import BUILDERS
-                        if tables is not None:
-                            tables.close()
-                        tables = BUILDERS[self.lang](self.owner.data_dir)
-                    got = self.read(tables, n, text)
-                except WorkerError as e:
-                    self.stop()
-                    got = Result(n, text, error=f"{LANGUAGES[self.lang].model.name} couldn't read it ({e}).")
-                except Exception as e:  # noqa: BLE001  (the page shows it; the next try may work)
-                    got = Result(n, text, error=f"Something went wrong: {type(e).__name__}: {e}")
-                if not self.closed:
-                    self.got.put(got)
+                last = {id(job[2]): job for job in jobs}            # of each asker, only the last thing still matters
+                for n, what, got in last.values():
+                    if isinstance(what, list):
+                        self.just_read(n, what, got)
+                    else:
+                        tables = self.check(tables, n, what)
         finally:
             if tables is not None:
                 tables.close()
             self.stop()
+
+    def just_read(self, n: int, texts: list[str], out: queue.Queue) -> None:
+        """Answer SentenceReader.read()."""
+        try:
+            got = Reading(n, self.ask_model(texts))
+        except WorkerError as e:
+            self.stop()
+            got = Reading(n, [], f"{LANGUAGES[self.lang].model.name} couldn't read it ({e}).")
+        except Exception as e:  # noqa: BLE001  (the window shows it)
+            got = Reading(n, [], f"Something went wrong: {type(e).__name__}: {e}")
+        if not self.closed:
+            out.put(got)
+
+    def check(self, tables, n: int, text: str):
+        """Answer SentenceReader.ask(). Returns the tables of forms, to be used again."""
+        try:
+            if tables is None or not tables.available:      # a first text imported since may have built them
+                from scriptorium.production.reading import BUILDERS
+                if tables is not None:
+                    tables.close()
+                tables = BUILDERS[self.lang](self.owner.data_dir)
+            got = self.read(tables, n, text)
+        except WorkerError as e:
+            self.stop()
+            got = Result(n, text, error=f"{LANGUAGES[self.lang].model.name} couldn't read it ({e}).")
+        except Exception as e:  # noqa: BLE001  (the page shows it; the next try may work)
+            got = Result(n, text, error=f"Something went wrong: {type(e).__name__}: {e}")
+        if not self.closed:
+            self.got.put(got)
+        return tables
 
     def read(self, tables, n: int, text: str) -> Result:
         from scriptorium.production.checker import check

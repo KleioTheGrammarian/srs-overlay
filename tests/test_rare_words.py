@@ -99,8 +99,9 @@ class RareWordsWindowTest(WindowTest):
             self.page.details.show("")
             self.page.details.more()
         self.assertEqual([[x for x in m.items if x] for m in self.menus],
-                         [["Rare words…", "Export with parses…", "Remove from library…"]] * 2)
-        self.assertIsNone(self.menus[1].items["Rare words…"]())             # (no text chosen)
+                         [["Rare words…", "Compare with another edition…", "Export with parses…", "Remove from library…"]] * 2)
+        for what in ("Rare words…", "Compare with another edition…"):
+            self.assertIsNone(self.menus[1].items[what]())                  # (no text chosen)
 
     def test_the_only_text_of_a_language(self):
         w = self.open_it(GAUL)

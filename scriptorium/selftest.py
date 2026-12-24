@@ -335,6 +335,22 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the manuscript window opens: {traceback.format_exc()}")
 
+    try:                                 # what sung verse, exercises and two editions need, and the windows made late
+        from scriptorium.production.exercises import exercises
+        from scriptorium.texts import other_editions, transcribe
+        from scriptorium.texts.scansion import lengths
+        from scriptorium.ui import compare_window, reading_panel, sentence_view
+        there = [len(exercises(lang)) for lang in LANGUAGES], len(lengths("grc")), len(other_editions.listed(
+            "urn:cts:greekLit:tlg0085.tlg005", ""))
+        check(all(there[0]) and there[1] and there[2], "the exercises, the vowels' lengths and the list of other editions are "
+              f"in the build ({' and '.join(map(str, there[0]))} exercises, {there[1]} vowels)")
+        read = transcribe.Printed([(0, "1.1", "l", "μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος", [])], "grc").read("μηνιν αειδε θεα")
+        check(read.cites == ("1.1", "1.1") and not read.words and all(hasattr(m_, w) for m_, w in (
+            (compare_window, "CompareWindow"), (reading_panel, "CutoutReading"), (sentence_view, "SentenceView"))),
+              "what's read in a manuscript is found in the text")
+    except Exception:  # noqa: BLE001
+        check(False, f"exercises, editions and reading a manuscript: {traceback.format_exc()}")
+
     try:                                 # Cards → Find in texts, with no texts yet (a new copy has none)
         from scriptorium.ui.places_window import PlacesWindow
         win = PlacesWindow.show(a, "L:λόγος", m.top)

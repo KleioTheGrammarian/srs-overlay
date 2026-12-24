@@ -1,0 +1,153 @@
+id	level	section	task	given	answers	words
+c1	1	316	Make it plural.	Puella cantat.	Puellae cantant.	
+c2	1	316	Make it plural.	Servus in agrō labōrat.	Servī in agrō labōrant.	
+c3	1	286	Make it plural.	Templum magnum est.	Templa magna sunt.	
+c4	1	286	Make it plural.	Mīles fortis pugnat.	Mīlitēs fortēs pugnant.	
+c5	1	316	Make everything plural.	Cōnsul exercitum dūcit.	Cōnsulēs exercitūs dūcunt.	
+c6	1	286	Make it singular.	Urbēs pulchrae sunt.	Urbs pulchra est.	
+c7	1	316	Make everything singular.	Canēs lupōs timent.	Canis lupum timet.	
+c8	1	316	Say it of yourself: “I …”.	Agricola equum amat.	Equum amō. | Ego equum amō.	
+c9	1	316	Say it of yourselves: “We …”.	Rōmānī viam mūniunt.	Viam mūnīmus. | Nōs viam mūnīmus.	
+c10	1	316	Say it to several people: “You …”.	Discipulus librōs legit.	Librōs legitis. | Vōs librōs legitis.	
+c11	1	325	Make it negative.	Caesar dormit.	Caesar nōn dormit.	
+c12	1	332	Make it a question, with -ne.	Amīcus venit.	Venitne amīcus? | Amīcusne venit?	
+c13	1	332	Ask it so that the answer should be yes.	Hoc vērum est.	Nōnne hoc vērum est? | Nōnne vērum est hoc?	
+c14	1	470	Put it in the past, as something going on: the imperfect.	Hostēs flūmen trānseunt.	Hostēs flūmen trānsībant.	
+c15	1	470	Put it in the imperfect.	Pater epistulās scrībit.	Pater epistulās scrībēbat.	
+c16	1	470	Put it in the imperfect.	Nihil vidēre possum.	Nihil vidēre poteram.	
+c17	1	286	Say it of silva instead.	Mōns altus est.	Silva alta est.	
+c18	1	286	Say it of opus instead.	Labor difficilis est.	Opus difficile est.	
+c19	1	448	Say it to several friends.	Audī, amīce!	Audīte, amīcī!	
+c20	1	450	Tell him not to.	Tacē!	Nōlī tacēre! | Nē tacueris!	
+c21	1	373	Say it with sum and the dative.	Duōs frātrēs habeō.	Duo frātrēs mihi sunt. | Mihi sunt duo frātrēs. | Mihi duo frātrēs sunt.	
+c22	1	343	Say whose daughter she is: the king’s.	Fīlia pulchra est.	Fīlia rēgis pulchra est. | Rēgis fīlia pulchra est.	rēx
+c23	2	473	Put it in the past, as one event: the perfect.	Dux mīlitēs mittit.	Dux mīlitēs mīsit.	
+c24	2	473	Put it in the perfect.	Nāvēs ad īnsulam veniunt.	Nāvēs ad īnsulam vēnērunt. | Nāvēs ad īnsulam vēnēre.	
+c25	2	473	Put it in the perfect.	Fēmina aquam fert.	Fēmina aquam tulit.	
+c26	2	472	Put it in the future.	Pater domum redit.	Pater domum redībit.	
+c27	2	472	Put it in the future.	Omnēs hanc fābulam legunt.	Omnēs hanc fābulam legent.	
+c28	2	472	Put it in the future.	Verba tua memoriā teneō.	Verba tua memoriā tenēbō.	
+c29	2	477	Put it one step further back: the pluperfect.	Cicerō librum scrīpsit.	Cicerō librum scrīpserat.	
+c30	2	405	Make it passive.	Magister puerōs docet.	Puerī ā magistrō docentur.	
+c31	2	405	Make it passive.	Mīlitēs urbem dēfendunt.	Urbs ā mīlitibus dēfenditur.	
+c32	2	405	Make it passive.	Rōmānī Carthāginem dēlēvērunt.	Carthāgō ā Rōmānīs dēlēta est.	
+c33	2	405	Make it passive.	Brūtus Caesarem interfēcit.	Caesar ā Brūtō interfectus est.	
+c34	2	405	Make it passive.	Multitūdō ducem laudābat.	Dux ā multitūdine laudābātur.	
+c35	2	387	Make it active.	Pōns ā Caesare factus est.	Caesar pontem fēcit.	
+c36	2	406	Say it’s more precious than silver.	Aurum pretiōsum est.	Aurum argentō pretiōsius est. | Aurum pretiōsius est quam argentum. | Aurum pretiōsius argentō est.	argentum
+c37	2	407	Say it with quam.	Mārcus frātre altior est.	Mārcus altior est quam frāter. | Mārcus altior quam frāter est.	
+c38	2	346	Say it’s the shortest of all.	Haec via brevis est.	Haec via omnium brevissima est. | Haec via brevissima omnium est.	omnis
+c39	2	496	Use a participle in place of the relative clause.	Puerōs quī currunt videō.	Puerōs currentēs videō.	
+c40	2	303	Use a relative clause in place of the participle.	Nāvem ē portū exeuntem spectāmus.	Nāvem quae ē portū exit spectāmus.	
+c41	2	419	Use an ablative absolute in place of the postquam clause.	Postquam urbs capta est, hostēs abiērunt.	Urbe captā hostēs abiērunt.	
+c42	2	419	Use an ablative absolute in place of the dum clause.	Dum rēx dormit, servī fūgērunt.	Rēge dormiente servī fūgērunt.	
+c43	2	419	Use an ablative absolute in place of the cum clause.	Cum Cicerō cōnsul esset, coniūrātiō patefacta est.	Cicerōne cōnsule coniūrātiō patefacta est.	
+c44	2	580	Put it after nūntius dīcit.	Hostēs appropinquant.	Nūntius dīcit hostēs appropinquāre.	
+c45	2	580	Put it after putō.	Amīcus meus aegrōtat.	Putō amīcum meum aegrōtāre. | Amīcum meum aegrōtāre putō.	
+c46	2	584	Put it after nūntius dīxit.	Cōnsul adest.	Nūntius dīxit cōnsulem adesse.	
+c47	2	584	Put it after nūntius dīcit.	Rōmānī vīcērunt.	Nūntius dīcit Rōmānōs vīcisse.	
+c48	2	584	Put it after spērō.	Pater mox redībit.	Spērō patrem mox reditūrum esse. | Spērō patrem mox reditūrum.	
+c49	2	565	Put it after oportet.	Cīvēs lēgibus pārent.	Oportet cīvēs lēgibus pārēre. | Cīvēs lēgibus pārēre oportet.	
+c50	2	563	Say it with iubet.	Dux mīlitibus imperat ut maneant.	Dux mīlitēs manēre iubet. | Dux iubet mīlitēs manēre.	
+c51	3	574	Put it after rogō.	Ubi est templum?	Rogō ubi sit templum. | Rogō ubi templum sit.	
+c52	3	483	Put it after tē rogāvī.	Quid facis?	Tē rogāvī quid facerēs.	
+c53	3	574	Put it after nesciō.	Quis hoc fēcit?	Nesciō quis hoc fēcerit.	
+c54	3	483	Put the main verb in the perfect. What happens to the other one?	Lēgātus venit ut pācem petat.	Lēgātus vēnit ut pācem peteret.	
+c55	3	517	Say that it isn’t so: “If you were saying this, you’d be wrong.”	Sī hoc dīcis, errās.	Sī hoc dīcerēs, errārēs.	
+c56	3	517	Say how it would have been: “If the leader had come, we would have won.”	Dux nōn vēnit, nec vīcimus.	Sī dux vēnisset, vīcissēmus.	
+c57	3	516	Make it less likely: “If you should do this, you’d lose your friends.”	Sī hoc faciēs, amīcōs āmittēs.	Sī hoc faciās, amīcōs āmittās.	
+c58	3	439	Make it “Let’s …”.	Ad urbem īmus.	Ad urbem eāmus! | Eāmus ad urbem!	
+c59	3	500	Say it with the gerundive.	Nōs urbem dēfendere dēbēmus.	Urbs nōbīs dēfendenda est. | Nōbīs urbs dēfendenda est.	
+c60	3	442	Wish that it were so, though it isn’t: utinam.	Pater meus nōn vīvit.	Utinam pater meus vīveret! | Utinam vīveret pater meus!	
+c61	3	450	Tell him not to, with nē and the perfect subjunctive.	Illī crēde!	Nē illī crēdiderīs!	
+c62	3	564	Put it after timeō.	Nāvis perībit.	Timeō nē nāvis pereat. | Timeō nē pereat nāvis.	
+c63	3	504	Say that the art of writing is hard.	Ars difficilis est.	Ars scrībendī difficilis est. | Scrībendī ars difficilis est.	scrībō
+c64	3	506	Say it with ad and the gerundive.	Mīlitēs vēnērunt ut urbem oppugnārent.	Mīlitēs ad urbem oppugnandam vēnērunt. | Mīlitēs vēnērunt ad urbem oppugnandam.	
+c65	3	563	Say it with imperat ut.	Dux mīlitēs manēre iubet.	Dux mīlitibus imperat ut maneant. | Dux imperat mīlitibus ut maneant.	
+j1	1	317	Say it of both at once.	Mārcus currit. Quīntus currit.	Mārcus et Quīntus currunt. | Mārcus Quīntusque currunt.	
+j2	1	324	Join them with -que.	Mīlitēs arma capiunt. Mīlitēs equōs capiunt.	Mīlitēs arma equōsque capiunt.	
+j3	1	324	Join them with neque … neque.	Senex nōn videt. Senex nōn audit.	Senex neque videt neque audit. | Senex nec videt nec audit.	
+j4	1	324	Join them with sed.	Via longa est. Via facilis est.	Via longa sed facilis est. | Via longa est, sed facilis. | Via longa est sed facilis est.	
+j5	1	324	Give the second as the reason, with nam.	Puella gaudet. Māter rediit.	Puella gaudet; nam māter rediit. | Puella gaudet; māter enim rediit.	
+j6	1	324	Give the second as what follows from the first, with itaque.	Pluit. Domī manēmus.	Pluit; itaque domī manēmus.	
+j7	1	540	Join them with quod, “because”.	Īnfāns flet. Īnfāns ēsurit.	Īnfāns flet quod ēsurit. | Īnfāns flet quia ēsurit.	
+j8	1	543	Join them with postquam, “after”.	Sōl ortus est. Agricolae ad agrōs iērunt.	Postquam sōl ortus est, agricolae ad agrōs iērunt. | Agricolae ad agrōs iērunt postquam sōl ortus est.	
+j9	1	556	Join them with dum, “while”.	Dominus cēnat. Servī labōrant.	Dum dominus cēnat, servī labōrant. | Servī labōrant dum dominus cēnat.	
+j10	1	303	Make the second a relative clause.	Puer frāter meus est. Puer in hortō lūdit.	Puer quī in hortō lūdit frāter meus est.	
+j11	1	527	Join them with quamquam, “although”.	Senex aeger est. Senex labōrat.	Quamquam senex aeger est, labōrat. | Senex, quamquam aeger est, labōrat. | Senex labōrat quamquam aeger est.	
+j12	2	305	Make the second a relative clause.	Liber bonus est. Librum legō.	Liber quem legō bonus est.	
+j13	2	305	Make the second a relative clause.	Vir miser est. Uxor virī mortua est.	Vir cuius uxor mortua est miser est.	
+j14	2	305	Make the second a relative clause.	Amīcus abest. Amīcō epistulam scrībō.	Amīcus cui epistulam scrībō abest.	
+j15	2	305	Make the second a relative clause.	Oppidum parvum est. In oppidō habitāmus.	Oppidum in quō habitāmus parvum est.	
+j16	2	496	Make the first a participle.	Caesar lēgātōs laudāvit. Caesar lēgātōs dīmīsit.	Caesar lēgātōs laudātōs dīmīsit. | Caesar laudātōs lēgātōs dīmīsit.	
+j17	2	419	Make the first an ablative absolute.	Signum datum est. Mīlitēs impetum fēcērunt.	Signō datō mīlitēs impetum fēcērunt.	
+j18	2	419	Make the first an ablative absolute.	Dux mortuus est. Cōpiae fūgērunt.	Duce mortuō cōpiae fūgērunt.	
+j19	2	496	Make the first a participle.	Fūr fugit. Custōs fūrem vīdit.	Custōs fūrem fugientem vīdit. | Custōs vīdit fūrem fugientem.	
+j20	2	580	Say that everyone knows it: omnēs sciunt.	Terra rotunda est.	Omnēs sciunt terram rotundam esse. | Omnēs sciunt terram esse rotundam.	
+j21	2	456	Say that you want to: cupiō.	Rōmam videō.	Cupiō Rōmam vidēre. | Rōmam vidēre cupiō.	
+j22	2	563	Say that the teacher orders it: magister iubet.	Discipulī tacent.	Magister discipulōs tacēre iubet. | Magister iubet discipulōs tacēre.	
+j23	3	531	Give the second as the purpose, with ut.	Edimus. Vīvere volumus.	Edimus ut vīvāmus. | Ut vīvāmus edimus.	
+j24	3	531	Give the second as the purpose, with nē.	Portās claudunt. Nōlunt hostēs intrāre.	Portās claudunt nē hostēs intrent.	
+j25	3	537	Give the second as the result, with ut.	Nox tam obscūra erat. Nihil vidēbāmus.	Nox tam obscūra erat ut nihil vidērēmus.	
+j26	3	546	Join them with cum, “when”.	Caesar in Galliā erat. Helvētiī lēgātōs mīsērunt.	Cum Caesar in Galliā esset, Helvētiī lēgātōs mīsērunt.	
+j27	3	549	Join them with cum, “since”.	Aeger sum. Domī maneō.	Cum aeger sim, domī maneō. | Domī maneō cum aeger sim.	
+j28	3	549	Join them with cum, “although”.	Vir dīves est. Vir tamen miser est.	Vir, cum dīves sit, tamen miser est. | Cum vir dīves sit, tamen miser est.	
+j29	3	564	Make the second what she fears.	Māter timet. Fīlius fortasse cadet.	Māter timet nē fīlius cadat. | Māter timet nē cadat fīlius.	
+j30	3	574	Make the second what you don’t know.	Nesciō. Unde venīs?	Nesciō unde veniās.	
+j31	3	563	Make the second what you ask, with ut.	Tē rogō. Mē adiuvā!	Tē rogō ut mē adiuvēs. | Rogō tē ut mē adiuvēs.	
+j32	3	531	Give the second as the purpose, with quī.	Caesar equitēs mīsit. Equitēs flūmen explōrāre dēbēbant.	Caesar equitēs mīsit quī flūmen explōrārent.	
+j33	3	517	Say how it would be if you had.	Pecūniam nōn habeō. Equum nōn emō.	Sī pecūniam habērem, equum emerem.	
+j34	3	558	Say that you don’t doubt it: nōn dubitō quīn.	Vērum dīcis.	Nōn dubitō quīn vērum dīcās. | Nōn dubitō quīn tū vērum dīcās.	
+t1	1	316		The girls are singing in the garden.	Puellae in hortō cantant. | In hortō puellae cantant.	puella · hortus · cantō
+t2	1	286		The farmer has a good horse.	Agricola equum bonum habet. | Agricola bonum equum habet. | Agricola habet equum bonum. | Agricolae equus bonus est.	agricola · equus · habeō
+t3	1	362		The master gives the slave money.	Dominus servō pecūniam dat. | Dominus pecūniam servō dat.	dominus · servus · pecūnia · dō
+t4	1	286		The river is wide and deep.	Flūmen lātum et altum est. | Flūmen lātum altumque est. | Flūmen est lātum et altum.	flūmen · lātus · altus
+t5	1	295		We are Romans, you are Gauls.	Nōs Rōmānī sumus, vōs Gallī estis. | Nōs Rōmānī sumus, vōs Gallī.	Rōmānus · Gallus
+t6	1	333		Why are you crying, boy?	Cūr flēs, puer? | Quid flēs, puer? | Puer, cūr flēs?	fleō · puer
+t7	1	343		The soldiers’ swords are long.	Gladiī mīlitum longī sunt. | Mīlitum gladiī longī sunt.	gladius · mīles · longus
+t8	1	470		The wind was moving the trees.	Ventus arborēs movēbat. | Arborēs ventus movēbat.	ventus · arbor · moveō
+t9	1	427		He lives in Rome.	Rōmae habitat. | Habitat Rōmae.	Rōma · habitō
+t10	1	427		We’re going home.	Domum īmus. | Īmus domum. | Nōs domum īmus.	domus · eō
+t11	1	450		Don’t be afraid, friends.	Nōlīte timēre, amīcī. | Amīcī, nōlīte timēre. | Nē timuerītis, amīcī.	nōlō · timeō · amīcus
+t12	1	314		Nobody loves war.	Nēmō bellum amat. | Bellum nēmō amat.	nēmō · bellum · amō
+t13	1	297		This book is mine, that one is yours.	Hic liber meus est, ille tuus. | Hic liber meus est, ille tuus est. | Hic liber est meus, ille tuus. | Hic liber meus est, ille vester.	hic · ille · liber
+t14	1	316		Time flies.	Tempus fugit. | Fugit tempus.	tempus · fugiō
+t15	1	407		My sister is younger than I am.	Soror mea minor est quam ego. | Soror mea iūnior est quam ego. | Soror mea mē minor est.	soror · minor
+t16	2	413		They came from Italy with many ships.	Ex Ītaliā cum multīs nāvibus vēnērunt. | Cum multīs nāvibus ex Ītaliā vēnērunt. | Ex Ītaliā multīs cum nāvibus vēnērunt.	Ītalia · multus · nāvis · veniō
+t17	2	423		He stayed in the city for three days.	Trēs diēs in urbe mānsit. | In urbe trēs diēs mānsit. | Per trēs diēs in urbe mānsit.	trēs · diēs · maneō
+t18	2	423		On the fifth day they reached the river.	Quīntō diē ad flūmen pervēnērunt. | Diē quīntō ad flūmen pervēnērunt.	quīntus · diēs · perveniō
+t19	2	409		The boy struck the snake with a stone.	Puer serpentem lapide percussit. | Puer lapide serpentem percussit. | Puer serpentem saxō percussit.	serpēns · lapis · percutiō
+t20	2	405		The city was captured by the Gauls.	Urbs ā Gallīs capta est. | Ā Gallīs urbs capta est. | Urbs capta est ā Gallīs.	urbs · Gallus · capiō
+t21	2	580		I believe that the gods exist.	Crēdō deōs esse. | Deōs esse crēdō. | Putō deōs esse.	crēdō · deus
+t22	2	406		Nothing is sweeter than freedom.	Nihil lībertāte dulcius est. | Nihil dulcius est lībertāte. | Nihil dulcius est quam lībertās. | Nihil est dulcius quam lībertās.	nihil · dulcis · lībertās
+t23	2	494		The captured leader was led into the city.	Dux captus in urbem ductus est. | Captus dux in urbem ductus est.	dux · capiō · dūcō
+t24	2	419		With Caesar as leader, we won.	Caesare duce vīcimus. | Vīcimus Caesare duce.	Caesar · dux · vincō
+t25	2	500		You must read this letter.	Haec epistula tibi legenda est. | Hanc epistulam legere dēbēs. | Dēbēs hanc epistulam legere. | Hanc epistulam legere tē oportet.	epistula · legō
+t26	2	410		We use iron, not gold.	Ferrō ūtimur, nōn aurō. | Ferrō nōn aurō ūtimur. | Ūtimur ferrō, nōn aurō.	ūtor · ferrum · aurum
+t27	2	395		Caesar led his army across the Rhine.	Caesar exercitum trāns Rhēnum dūxit. | Caesar exercitum Rhēnum trādūxit. | Caesar trāns Rhēnum exercitum dūxit. | Caesar exercitum trāns Rhēnum trādūxit.	exercitus · trāns · Rhēnus · dūcō
+t28	2	423		In summer the days are long.	Aestāte diēs longī sunt. | Aestāte longī sunt diēs. | Diēs aestāte longī sunt.	aestās · diēs · longus
+t29	2	298		The same man came again.	Īdem vir iterum vēnit. | Īdem vir rūrsus vēnit. | Īdem homō iterum vēnit. | Vir īdem iterum vēnit.	īdem · iterum
+t30	2	299		The queen killed herself.	Rēgīna sē interfēcit. | Rēgīna sē ipsa interfēcit. | Rēgīna sē necāvit. | Rēgīna sē occīdit.	rēgīna · interficiō
+t31	2	367		The storm harmed the ships.	Tempestās nāvibus nocuit. | Nāvibus tempestās nocuit.	tempestās · nāvis · noceō
+t32	2	393		The Roman people elected Marius consul.	Populus Rōmānus Marium cōnsulem creāvit. | Populus Rōmānus cōnsulem creāvit Marium. | Populus Rōmānus Marium cōnsulem fēcit.	populus · cōnsul · creō
+t33	2	452		It’s pleasant to sing.	Cantāre iūcundum est. | Iūcundum est cantāre. | Cantāre dulce est.	cantō · iūcundus
+t34	2	346		One of the soldiers fell.	Ūnus ex mīlitibus cecidit. | Ūnus ē mīlitibus cecidit. | Ūnus mīlitum cecidit. | Ūnus dē mīlitibus cecidit.	ūnus · mīles · cadō
+t35	2	556		While there’s life, there’s hope.	Dum vīta est, spēs est. | Dum est vīta, est spēs. | Dum anima est, spēs est.	dum · vīta · spēs
+t36	2	584		He said that he would come.	Dīxit sē ventūrum esse. | Sē ventūrum esse dīxit. | Dīxit sē ventūrum.	dīcō · veniō
+t37	3	531		He came to see us.	Vēnit ut nōs vidēret. | Vēnit ad nōs videndōs. | Nōs vīsum vēnit. | Vēnit nōs vīsum.	veniō · videō
+t38	3	517		If you were here, I’d be happy.	Sī adessēs, laetus essem. | Sī hīc essēs, laetus essem. | Sī adessēs, laeta essem. | Sī adessētis, laetus essem.	adsum · laetus
+t39	3	517		If he had come, we would have seen him.	Sī vēnisset, eum vīdissēmus. | Eum vīdissēmus sī vēnisset.	veniō · videō
+t40	3	574		He asked me where I lived.	Mē rogāvit ubi habitārem. | Rogāvit mē ubi habitārem. | Ā mē quaesīvit ubi habitārem.	rogō · ubi · habitō
+t41	3	537		The mountain was so high that nobody climbed it.	Mōns tam altus erat ut nēmō eum ascenderet. | Tam altus erat mōns ut nēmō eum ascenderet.	mōns · tam · ascendō
+t42	3	564		I’m afraid that he won’t come.	Timeō ut veniat. | Timeō nē nōn veniat. | Vereor ut veniat.	timeō · veniō
+t43	3	546		When he had said this, he went away.	Cum haec dīxisset, abiit. | Hīs dictīs abiit. | Haec locūtus abiit. | Cum hoc dīxisset, abiit. | Postquam haec dīxit, abiit.	dīcō · abeō
+t44	3	442		If only he were alive!	Utinam vīveret! | Utinam vīvus esset!	utinam · vīvō
+t45	3	444		What am I to do?	Quid faciam? | Quid agam?	faciō
+t46	3	500		Carthage must be destroyed.	Carthāgō dēlenda est. | Dēlenda est Carthāgō.	Carthāgō · dēleō
+t47	3	563		He persuaded the soldiers to fight.	Mīlitibus persuāsit ut pugnārent. | Persuāsit mīlitibus ut pugnārent.	persuādeō · mīles · pugnō
+t48	3	535		There are people who believe this.	Sunt quī hoc crēdant. | Sunt quī haec crēdant. | Sunt quī hoc putent.	crēdō
+t49	3	574		I don’t know why he did it.	Nesciō cūr hoc fēcerit. | Nesciō cūr id fēcerit. | Cūr hoc fēcerit nesciō.	nesciō · cūr · faciō
+t50	3	504		The art of speaking is useful.	Ars dīcendī ūtilis est. | Dīcendī ars ūtilis est. | Ars loquendī ūtilis est.	ars · dīcō · ūtilis
+t51	3	531		They sent envoys to ask for peace.	Lēgātōs mīsērunt quī pācem peterent. | Lēgātōs mīsērunt ut pācem peterent. | Lēgātōs ad pācem petendam mīsērunt. | Lēgātōs pācem petītum mīsērunt.	lēgātus · mittō · petō · pāx
+t52	3	439		Let’s live, and let’s love!	Vīvāmus atque amēmus! | Vīvāmus et amēmus! | Vīvāmus amēmusque!	vīvō · amō
+t53	3	528		Let them hate, so long as they fear.	Ōderint, dum metuant. | Ōderint, dum modo metuant. | Ōderint, dum timeant.	ōdī · dum · metuō

@@ -100,12 +100,16 @@ def refresh_pages(app, keys=("library", "dicts", "grammars", "practice", "settin
 
 
 def let_go(app, lang: str) -> None:
-    """Stop the Production page's model, so its files and the tables can be replaced or removed."""
+    """Stop a language's model, which the Production page or the sentence window may have started, so its files and the
+    tables can be replaced or removed."""
     mgr = getattr(app, "manager", None)
     practice = mgr.pages.get("practice") if mgr is not None else None
     page = practice.built.get("production") if practice is not None else None
     if page is not None:
         page.let_go(lang)
+    r = getattr(app, "sentence_readers", {}).pop(lang, None)
+    if r is not None:
+        r.close(wait=5)
 
 
 def _showing(win) -> bool:

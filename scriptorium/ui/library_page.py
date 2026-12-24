@@ -189,6 +189,12 @@ class LibraryPage:
         if self.selected in self.works:
             return RareWordsWindow(self.app, self.selected, self.mgr.top)
 
+    def compare_editions(self):
+        """Show the chosen text beside another edition of it."""
+        if self.selected in self.works:
+            from scriptorium.ui.compare_window import CompareWindow
+            return CompareWindow.show(self.app, self.selected, self.mgr.top)
+
     def export_text(self):
         """Open the window for exporting the chosen text with its headwords and parses."""
         if self.selected in self.works:

@@ -122,6 +122,7 @@ class App:
         self._library_seen = self.library.stamp
         carry_over(self.store, self.library)        # (texts imported just before the app was closed)
         self.readers: dict = {}           # urn -> open Reader
+        self.sentence_readers: dict = {}  # a language -> what has its model read sentences (ui/model_readers.py)
         self.import_job = None            # a running text import (jobs/tools.py: ImportJob)
         self.quitting = False
         self.restarting = False           # it's to start again once it has ended (restart)
@@ -594,6 +595,8 @@ class App:
             self.import_job.stop()
         if self.manager is not None:
             self.manager.pages["practice"].close()
+        for r in self.sentence_readers.values():
+            r.close()
         self.sentences.close()
         self.shell.stop()
         self.shell.join(2)

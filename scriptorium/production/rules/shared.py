@@ -219,6 +219,9 @@ GIVING = {"do", "dono", "mitto", "dico", "scribo", "narro", "ostendo", "monstro"
           "lego", "respondeo", "emo", "paro", "facio", "sum", "adsum", "desum"}
 
 
+WHERE = {"domi", "humi"}         # places, though the tables have domi as a plural of domus too
+
+
 def predicates(s: Sentence):
     """σοφή ἐστιν ὁ Σωκράτης, pueri bonus sunt: a predicate adjective and its subject."""
     for w in s.words:
@@ -251,7 +254,8 @@ def predicates(s: Sentence):
         if subj is None and len(s.words) <= 6:              # the only noun there is
             nouns = [x for x in s.words if noun(x) and x.i != p.i]
             subj = nouns[0] if len(nouns) == 1 else None
-        if subj is None or not noun(subj) or s.broken(p.i, subj.i) or "Nom" not in {c for c, _, _ in phrase(s, subj)} \
+        if subj is None or not noun(subj) or bare(subj.form) in WHERE or s.broken(p.i, subj.i) or \
+                "Nom" not in {c for c, _, _ in phrase(s, subj)} \
                 or subj.d.get("Case", "Nom") not in ("Nom", "Voc"):
             continue
         if any(s.words[k].dep in ("conj", "case") for k in s.kids.get(subj.i, []) + s.kids.get(p.i, [])):

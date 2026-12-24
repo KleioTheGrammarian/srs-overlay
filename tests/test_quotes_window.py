@@ -182,7 +182,8 @@ class ReaderTest(WindowTest):
         r = self.open(ILIAD)
         r.text.tag_add("sel", (at := r.text.search("ψυχὰς", "1.0")), f"{at}+5c")        # as by double-clicking it
         items = list(self.right_click(r, "ψυχὰς"))
-        self.assertEqual(items[-3:], ["Save quote", "Save quote to", "Copy selection"])     # its own menu is first
+        self.assertEqual(items[-4:], ["Save quote", "Save quote to", "Copy selection",      # its own menu is first
+                                      "Compare with another edition…"])
 
     def test_copying_and_letting_go(self):
         r = self.open(ILIAD)

@@ -37,9 +37,12 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Highlights and notes](#highlights-and-notes)
   - [What you've finished](#what-youve-finished)
   - [Reading sheets to print](#reading-sheets-to-print)
+  - [How a sentence fits together](#how-a-sentence-fits-together)
+  - [Two editions side by side](#two-editions-side-by-side)
   - [Texts and grammars](#texts-and-grammars)
   - [Translations](#translations)
   - [Manuscripts](#manuscripts)
+  - [Reading a manuscript yourself](#reading-a-manuscript-yourself)
   - [Cutouts: manuscript writing on your cards](#cutouts-manuscript-writing-on-your-cards)
   - [Scansion](#scansion)
   - [Words and forms](#words-and-forms)
@@ -52,8 +55,10 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Letters](#letters)
 - [Sentences](#sentences)
 - [Forms](#forms)
+- [Scansion practice](#scansion-practice)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
+  - [Writing exercises](#writing-exercises)
 - [Your reading log, and your week](#your-reading-log-and-your-week)
 - [Where data lives](#where-data-lives)
   - [Backups](#backups)
@@ -850,6 +855,39 @@ gives the words, so if one is wrong, put it right in the reader first (**Wrong h
 The sheet opens in your browser. **Print** there prints it, or saves it as a PDF. Nothing is sent anywhere: it's a file on
 your computer, in the folder for temporary files, so save a PDF if you want to keep one.
 
+### How a sentence fits together
+
+Right-click a word in the reader and choose **How this sentence fits together…**. A window opens with the word's sentence laid
+out clause by clause. Each clause stands under what it belongs to. Over it is what it is (*main clause*, or the word that opens
+it and what that means), and its verb is in orange.
+
+- **Click a word** to see what it goes with: *the object of ἔπεμψε*, *goes with ἄνδρες*. The words it belongs with light up.
+- **Previous** and **Next** go to the sentence before or after.
+
+OdyCy (for Greek) or LatinCy (for Latin) reads the sentence; the window offers to install them. The first sentence takes a few
+seconds, as the model has to start, and the next ones about a second. Scriptorium then checks what the model says against the
+words' forms, and says so where the two don't agree.
+
+**How far to trust it.** It's a program's reading, not an editor's. Compared with sentences that scholars had analysed by hand,
+about 7 in 8 came out right as a whole, and more than 9 in 10 of the clauses. Verse does worse, and so do very long sentences.
+
+### Two editions side by side
+
+Editors don't always print the same words. Right-click in the reader and choose **Compare with another edition…** (or
+**More ▾** in the Library) to see your text beside another edition of it, with the differences marked.
+
+- **Which edition.** The collections have a second edition for 116 works, among them the plays of Aeschylus, Livy,
+  Sallust, Petronius, and many of Lucian's and of Hippocrates's. Choose one at the top, and it's downloaded once. For
+  any other text, press **Paste another…** and paste one you have, or open a text file. It can be only a part. It's
+  matched by its words, so it doesn't need line numbers.
+- **What's marked.** Words that differ are in gold. A gold block stands where one of the two has nothing. **Accents and
+  spelling too** also underlines words that differ in only that: an accent, δ’ for δὲ, *petierunt que* for
+  *petieruntque*.
+- **Next difference** goes from one to the next. **Every difference** lists them all; click one to go to it.
+- The window turns its pages with the reader. Double-click a line to go to it there.
+
+If you paste something else altogether, it says that it doesn't look like another edition of the text.
+
 ### Texts and grammars
 
 With a grammar set up (Grammars page), it's linked to your texts in both directions:
@@ -966,6 +1004,28 @@ how much is kept and clears it. Without the network, pages you've seen still ope
 others say the library can't be reached, with **Try again**. Scriptorium tells libraries
 only its name and version (`Scriptorium/1.4.0`).
 
+### Reading a manuscript yourself
+
+Press **Read it** in the manuscript window, and a box opens under the page. Type what you see, then press **Compare** (or
+Ctrl+Enter). Scriptorium finds the place in the printed text and shows how the two differ.
+
+- **Only the letters count.** You can leave out accents, capitals and spaces. ϲ is the same as σ, *u* as *v*, and *ę* as
+  *ae*. A line can begin or end in the middle of a word.
+- **Words written short** are understood when they're common: θ̅ϲ̅ is θεός, and *cā* can be *cam* or *can*. With a line
+  over a letter (a macron or a tilde will do), any word that has only some of its letters counts as written short.
+- **What differs** is listed under the printed text. *A slip, or another word here* means the letters don't fit. *Can be
+  the scribe's spelling* means the two sounded alike, as ει and ι did, or αι and ε: look at the page again to see which
+  it is.
+- What you type is kept for each page, with your cards, so you can go on later.
+
+It takes at least 8 letters to find the place. Notes in the margin can't be found, as they aren't in the printed text.
+
+A **cutout** can be read in the same way: choose it under **Library → Cutouts** and press **Compare with the text…**. What you
+type there is also what the cutout says.
+
+The printed text isn't an answer key. A manuscript can have a word that the editor didn't print, and then you've read it right
+even though it differs.
+
 ### Cutouts: manuscript writing on your cards
 
 Cut a word or a line out of a manuscript page, keep it, and put it on a card, to learn to read
@@ -1024,12 +1084,18 @@ itself, by trying a sample of its lines against each one, so nothing has to be s
 - **Elegiac couplets** (hexameter + pentameter): Theognis, Solon, epigrams
 - **Iambic trimeter**: the spoken parts of tragedy and comedy
 
-Prose isn't touched. The sung parts of a play (choral odes, lyric dialogue) fit none of
-these, so they're left unmarked, and so are the few lines that can't be scanned with
-confidence. Long and short come from the rules (long by nature, by position, muta cum
-liquida, epic correption, synizesis); hidden quantities (α ι υ) are read from the accent
-where it tells, otherwise left to the metre. Lyric metres (Pindar, the choruses) aren't
-scanned: they vary line by line and need an editor's colometry.
+Prose isn't touched, and the few lines that can't be scanned with confidence are left unmarked, as is a spoken line that
+two speakers share. Long and short come from the rules (long by nature, by position, muta cum liquida, epic correption,
+synizesis); hidden quantities (α ι υ) are read from the accent where it tells, otherwise left to the metre.
+
+**Sung verse** (choral odes, lyric dialogue, Pindar) is marked too, long and short, with `×` for a syllable that can't
+be told. The lengths of α, ι and υ come from the word's ending, its dialect, and a list learned from about 50,000 lines
+of other verse. Where a line clearly is one of the well-known metres (anapaests, glyconics, dochmiacs and so on), point
+at it to see its name. Most sung lines stay without a name, as their metre varies and takes an editor to judge.
+In a play, any line that doesn't fit the spoken metre is taken for a sung one.
+
+In a Greek ode, the two halves of a pair have the same rhythm, so they can be checked against each other. In *Medea* and
+*Antigone*, 97 in 100 of the syllables marked agree.
 
 Latin verse is scanned the same way, and each poem's metre is found on its own, so a
 book that changes metre from poem to poem (Catullus, Horace's Odes) is marked throughout;
@@ -1271,6 +1337,22 @@ Words has is accepted: βασιλῆς as well as βασιλεῖς, *ēst* as w
 isn't the usual one, it says so. Greek forms are only asked for when Morpheus has the same one that Smyth's endings give. Words for which the two
 don't agree well enough, such as μυριάς, never come up. If you find a mistake anyway, please say so.
 
+## Scansion practice
+
+The **Scansion** tab of the **Practice** page gives you lines of verse from your own texts to scan. Choose a language
+and a metre, and how you want to do it:
+
+- **Mark long and short**: click a syllable to make it long (`–`), and again to make it short (`⏑`). Or use the arrow
+  keys: ↑ long, ↓ short, ← and → to move.
+- **Choose the feet**, for hexameters and pentameters: say what each foot is, with the buttons or with 3 (`– ⏑ ⏑`) and 2
+  (`– –`).
+
+**Check** marks what's right, and **Show me** gives the answer. Click a syllable to see why it's long or short: *a
+diphthong*, *two consonants after it*. A line you got wrong comes back in the same round.
+
+Only lines that the app is sure of are asked. Lines that could be scanned in two ways, and the odes of Greek plays,
+never come up.
+
 ## MnemoType
 
 The **MnemoType** tab of the **Practice** page is a typing test on passages from your library.
@@ -1365,10 +1447,10 @@ Card pop-ups wait while a test is running.
 
 ## Production [EXPERIMENTAL]
 
-It's the last tab of the **Practice** page. Write a sentence of your own, press **Check**
-(or Ctrl+Enter), and the page says what may be wrong with its grammar. Take what it says
-with a grain of salt. A program reads the sentence and can misread it, most of all when the sentence has a mistake in it; its rules
-know only common mistakes; and when it notices nothing, that **doesn't mean the sentence is
+It's the last tab of the **Practice** page, for **sentences of your own** and for **exercises** (see below). Write a
+sentence of your own, press **Check** (or Ctrl+Enter), and the page says what may be wrong with its grammar. Take what
+it says with a grain of salt. A program reads the sentence and can misread it, most of all when the sentence has a
+mistake in it; its rules know only common mistakes; and when it notices nothing, that **doesn't mean the sentence is
 correct**. It doesn't rewrite or translate anything.
 
 **Writing.** Type Greek, or Beta Code (`o( a)/nqrwpos tre/xei`), which is shown in Greek
@@ -1414,6 +1496,23 @@ books; nothing in it is a translation of the sentence.
 It needs OdyCy for Greek and LatinCy for Latin (see *Lemmatizers*), which the page offers
 to install. The first check takes a few seconds while the model starts; it's let go after
 ten minutes without use.
+
+### Writing exercises
+
+Press **Exercises** at the top of the page for something to write: 154 exercises in Greek and 152 in Latin.
+
+- **Change** a sentence, as the task says: put it in the past, or make it passive.
+- **Join** two sentences into one, for example with a participle or a relative clause.
+- **Translate** a short sentence into Greek or Latin.
+
+Choose the kinds you want, and how hard they should be: **Simple**, **Fuller** or **Harder**. Press **Check** and you
+see a model answer with your words compared to it, or **Show the answer** if you're stuck. If OdyCy or LatinCy is
+installed, the page looks over the grammar of your answer too. Each exercise links to the section of Smyth or Allen &
+Greenough that it's about. Those you've done don't come again until you've been through all that you chose.
+
+**There can be more than one right answer.** Word order is free, and another word can be just as good. So the page never
+says your answer is wrong; it shows where it differs. The exercises and their answers were written by hand, and may have
+mistakes. They're in plain files that you can correct: `resources\exercises\greek.tsv` and `latin.tsv`.
 
 ## New versions
 
@@ -1461,21 +1560,19 @@ It all stays on your computer, in `cards.db`.
 
 ## Where data lives
 
-The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or
-uninstalling it never touches. Run from the sources, everything is in the **`data`**
-folder next to the program (Settings → *Open data folder* opens either):
-`cards.db` (your cards, settings, headword choices, saved quotes, notes, reading log, your translations and the texts you added yourself), `library.db` (imported texts,
-levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries, Whitaker's
-Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus
-forms), all SQLite, plus
-`backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English translations you've
-opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\`
-(manuscript pages kept for reading offline; Settings clears it). `sentences.db` is the list of sentences that the Sentences
-tab and fill-the-gap cards choose from; if you delete it, it's made again. Errors are logged to
-`error.log`. Keep the `data` folder when you update or move the program. Set
-`SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two
-companions, `library.db-wal` and `library.db-shm`: the library is in WAL mode, so the
-window reads it while an import saves texts. They go when it closes; to copy the folder
+The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or uninstalling it never touches.
+Run from the sources, everything is in the **`data`** folder next to the program (Settings → *Open data folder* opens
+either): `cards.db` (your cards, settings, headword choices, saved quotes, notes, reading log, your translations, the
+texts you added yourself, the editions you pasted and what you've read in manuscripts), `library.db` (imported texts,
+levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries,
+Whitaker's Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus forms), all SQLite,
+plus `backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English translations you've
+opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\` (manuscript pages kept
+for reading offline; Settings clears it). `editions\` has the other editions you've compared a text with. `sentences.db`
+is the list of sentences that the Sentences tab and fill-the-gap cards choose from; if you delete it, it's made again.
+Errors are logged to `error.log`. Keep the `data` folder when you update or move the program. Set `SCRIPTORIUM_DATA` to
+use another folder. While Scriptorium runs, `library.db` has two companions, `library.db-wal` and `library.db-shm`: the
+library is in WAL mode, so the window reads it while an import saves texts. They go when it closes; to copy the folder
 by hand, quit Scriptorium first.
 
 ### Backups

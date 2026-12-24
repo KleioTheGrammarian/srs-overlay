@@ -6,6 +6,7 @@ a little script stands in for the models. Nothing real is read or written.
 
 Run with:  python -m unittest tests.test_production -v"""
 import os
+import queue
 import sys
 import tempfile
 import time
@@ -18,10 +19,11 @@ from scriptorium.core.store import Store
 from scriptorium.lang.languages import match_key
 from scriptorium.lang.latin_morph import LatinInContext
 from scriptorium.production import checker, gloss, model as production_model, reading, sentence_reader
+from scriptorium.production.rules import shared
 from scriptorium.production.sentence_reader import SentenceReader, Worker, WorkerError
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.tools import install_latincy, install_odycy
-from scriptorium.ui import production_page
+from scriptorium.ui import model_readers, production_page
 from scriptorium.ui.language_ui import UI
 from tests.tables import DATA, SAMPLES, close_tables, make_data
 
@@ -218,6 +220,30 @@ class RulesTest(Folder):
         self.assertIn(("τρέχω", "v3spsa---"), r.readings("τρέχῃ"))
         self.assertEqual(r._subjunctive(match_key("ἵππῃ")), [])
 
+    def test_contracted_subjunctives_the_table_lacks(self):
+        """ἐὰν ἀδικῇς was called a mistake: the table has only ἀδικεῖς."""
+        r = self.readers["grc"]
+        table = {match_key(f): [("ἀδικέω", tag)] for f, tag in (("ἀδικεῖς", "v2spia---"), ("ἀδικοῦσιν", "v3ppia---"),
+                                                               ("ἀδικούμεθα", "v1ppie---"))}
+        with mock.patch.object(r.morph, "analyses", lambda form, loose=False: table.get(match_key(form), [])):
+            for form, tag in (("ἀδικῇς", "v2spsa---"), ("ἀδικῶσιν", "v3ppsa---"), ("ἀδικώμεθα", "v1ppse---")):
+                self.assertEqual(r.readings(form), [("ἀδικέω", tag)], form)
+
+    def test_at_home_is_not_who(self):
+        """Domi maneo cum aeger sim: aeger was said to describe Domi, and not to agree with it."""
+        def word(i, start, form, lemma, pos, dep, head, cng=(), fin=(), feats="", tag="n"):
+            w = production_model.Word(i, start, start + len(form), form, lemma, pos, feats, dep, head, [(lemma, tag)])
+            w.cng, w.fin = set(cng), set(fin)
+            return w
+        for place, subject in (("Domi", False), ("Agri", True)):
+            words = [word(0, 0, place, "domus", "NOUN", "obl", 1, {("Nom", "p", "f"), ("Loc", "s", "f")}),
+                     word(1, 5, "maneo", "maneo", "VERB", "ROOT", None, (), {("1", "s", "i")}, "VerbForm=Fin", "v"),
+                     word(2, 11, "cum", "cum", "SCONJ", "mark", 3, tag="c"),
+                     word(3, 15, "aeger", "aeger", "ADJ", "advcl", 1, {("Nom", "s", "m")}, tag="a"),
+                     word(4, 21, "sim", "sum", "AUX", "cop", 3, (), {("1", "s", "s")}, "VerbForm=Fin", "v")]
+            s = production_model.Sentence("la", f"{place} maneo cum aeger sim.", words)
+            self.assertEqual([f.rule for f in shared.predicates(s)], ["predicate"] if subject else [], place)
+
     def test_latin_words_in_their_sentence(self):
         la = LatinInContext(os.path.join(self.dir, "latin.db"))
         got = la.words("Amatne puella rosam?", self.tokens["la", "Amatne puella rosam?"])
@@ -269,6 +295,23 @@ class ReaderTest(Folder):
         self.assertEqual([f.rule for f in got.sentences[0].findings], ["article"])
         r.close(wait=10)
         self.assertFalse(r.loading)
+
+    def test_two_windows_share_it(self):
+        """The sentence window asks for its own, into a queue of its own: neither loses the other's answer."""
+        r, mine = SentenceReader("la", self.dir, self.command), queue.Queue()
+        n = r.ask("Puella rosam amat.")
+        r.read(["dropped, as another comes"], mine)
+        m = r.read(["Puella rosam amat ."], mine)
+        self.assertEqual(self.wait(r, n).sentences[0].words[0].form, "Puella")
+        got = mine.get(timeout=15)
+        while got.n != m:                                               # (the first may have been read already)
+            got = mine.get(timeout=15)
+        self.assertEqual([t[0] for t in got.texts[0]][:3], ["Puella", "rosam", "amat"])
+        broken = SentenceReader("la", self.dir, lambda: self.command("broken"))
+        broken.read(["Puella"], mine)
+        self.assertIn("LatinCy couldn't read it", mine.get(timeout=15).error)
+        for x in (r, broken):
+            x.close(wait=10)
 
     def test_no_tables_yet(self):
         with tempfile.TemporaryDirectory() as empty:
@@ -472,7 +515,7 @@ class PageTest(Folder):
         self.went = []
         mgr = NS(app=self.app, s=1.0, top=self.root, showing=lambda tab: True, show_page=self.went.append, pages={})
         self.patches = [mock.patch.object(production_page, "nlp_python", lambda lang="grc": self.python),
-                        mock.patch.object(production_page, "tool_command", lambda *a: self.command())]
+                        mock.patch.object(model_readers, "tool_command", lambda *a: self.command())]
         self.python = sys.executable
         for p in self.patches:
             p.start()

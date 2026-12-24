@@ -1,7 +1,7 @@
 """The Practice page of the manager: everything there is to practise with, a tab for each: the first steps
 in a language (first_weeks.py), sentences to read from your texts (sentences_page.py), the letters
-(letters_page.py), drills on the forms of words (forms_page.py), a typing test (mnemotype_page.py) and sentences of
-your own (production_page.py).
+(letters_page.py), drills on the forms of words (forms_page.py), lines of verse to scan (scansion_page.py), a typing test
+(mnemotype_page.py) and sentences of your own (production_page.py).
 
 A tab is a class made with (the manager, the frame it goes in), like the manager's own pages: it has a `frame`
 and a `refresh()`, called when it's shown, and may have `languages_changed()` and `close()`. To add one, write its
@@ -17,6 +17,7 @@ from scriptorium.ui.forms_page import TITLE as FORMS, FormsPage
 from scriptorium.ui.letters_page import TITLE as LETTERS, LettersPage
 from scriptorium.ui.mnemotype_page import MnemoTypePage
 from scriptorium.ui.production_page import TITLE, ProductionPage
+from scriptorium.ui.scansion_page import TITLE as SCANSION, ScansionPage
 from scriptorium.ui.sentences_page import TITLE as SENTENCES, SentencesPage
 from scriptorium.ui.theme import BG, F_LABEL, F_TITLE, TEXT, Chip, Flow
 
@@ -26,6 +27,7 @@ TABS = {
     "sentences": (SENTENCES, SentencesPage),
     "letters": (LETTERS, LettersPage),
     "forms": (FORMS, FormsPage),
+    "scansion": (SCANSION, ScansionPage),
     "typing": ("MnemoType", MnemoTypePage),
     "production": (TITLE, ProductionPage),
 }

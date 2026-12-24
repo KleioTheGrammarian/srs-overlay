@@ -12,7 +12,8 @@ It follows the reader: turning a page there turns to where that page starts here
 out from marks (pages where a section starts: yours, kept in library.db, and the list's)
 or else guessed from where the list says the text starts and ends (catalogue.Placement).
 
-Part of a page can be cut out and kept, with Cut out (manuscript_cut.py)."""
+Part of a page can be cut out and kept, with Cut out (manuscript_cut.py). With Read it you type what you see on the page
+and compare it with the printed text (reading_panel.py)."""
 from __future__ import annotations
 
 import base64
@@ -31,6 +32,7 @@ from scriptorium.texts.library import work_names
 from scriptorium.ui.dialogs import bring_forward, style_window
 from scriptorium.ui.manuscript_cut import CutTool
 from scriptorium.ui.platform import bind_shortcut, notches
+from scriptorium.ui.reading_panel import PageReading
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FitLabel,
                                   FlatButton, room_taken)
 from scriptorium.version import VERSION
@@ -228,7 +230,7 @@ class ManuscriptWindow:
         top = self.top = tk.Toplevel(app.root, bg=BG)
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.columnconfigure(0, weight=1)
-        top.rowconfigure(2, weight=1)
+        top.rowconfigure(2, weight=2, minsize=int(120 * s))
         top.minsize(int(450 * s), int(480 * s))
         self._build()
         self._place(near)
@@ -267,7 +269,7 @@ class ManuscriptWindow:
         c.bind("<MouseWheel>", lambda e: self.zoom_by(ZOOM_STEP ** notches(e), (e.x, e.y)))
 
         nav = self.nav = tk.Frame(top, bg=BG, padx=int(16 * s), pady=int(8 * s))
-        nav.grid(row=3, column=0, sticky="ew")
+        nav.grid(row=4, column=0, sticky="ew")
         FlatButton(nav, "◀", lambda: self.go(self.page_i - 1), padx=10, pady=3).pack(side="left")
         self.page_box = ttk.Combobox(nav, state="readonly", width=16, font=F_UI)
         self.page_box.pack(side="left", padx=6)
@@ -286,12 +288,14 @@ class ManuscriptWindow:
         self.start_btn = FlatButton(nav, "Start of the text", self.go_start, kind="ghost", font=F_SMALL, pady=3)
         self.cut = CutTool(self, nav)
         self.cut.button.pack(side="right", padx=(0, int(10 * s)))
+        self.reading = PageReading(self, nav, row=3)
+        self.reading.button.pack(side="right")
         nav.bind("<Configure>", lambda e: self._fit_nav())
 
         # where the reader is, and this page's mark: a line each, always there (a line that
         # came and went would resize the picture, and fetch it again)
         bar = self.place_bar = tk.Frame(top, bg=BG, padx=int(16 * s))
-        bar.grid(row=4, column=0, sticky="ew", pady=(0, int(8 * s)))
+        bar.grid(row=5, column=0, sticky="ew", pady=(0, int(8 * s)))
         bar.columnconfigure(0, weight=1)
         self.place_lbl = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL, anchor="w", width=1)
         self.place_lbl.grid(row=0, column=0, sticky="ew")
@@ -316,7 +320,7 @@ class ManuscriptWindow:
             self.mark_lbl, self.mark_box, self.mark_btn, self.unmark_btn)))
 
         foot = tk.Frame(top, bg=SURFACE, padx=int(16 * s), pady=int(8 * s))
-        foot.grid(row=5, column=0, sticky="ew")
+        foot.grid(row=6, column=0, sticky="ew")
         foot.columnconfigure(0, weight=1)
         self.credit = tk.Label(foot, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left")
         self.credit.grid(row=0, column=0, sticky="ew")
@@ -344,15 +348,16 @@ class ManuscriptWindow:
         top.bind("<Key-0>", lambda e: self._key(self.fit))
         top.bind("<Home>", lambda e: self._key(self.go_start))
         bind_shortcut(top, "<Control-w>", lambda e: self.close())
-        top.bind("<Escape>", lambda e: self.cut.escape() or self.close())
+        top.bind("<Escape>", lambda e: self.cut.escape() or self.reading.escape() or self.close())
 
     def _key(self, fn):
         try:
-            typing = isinstance(self.top.focus_get(), (tk.Entry, ttk.Combobox))
+            typing = isinstance(self.top.focus_get(), (tk.Entry, tk.Text, ttk.Combobox))
         except (KeyError, tk.TclError):         # focus in a drop-down's list
             typing = True
-        if not typing:
-            fn()
+        if typing:
+            return None
+        fn()
         return "break"
 
     def _place(self, near):
@@ -440,6 +445,7 @@ class ManuscriptWindow:
         self.licence.config(text="")
         self.home.pack_forget()
         self.cut.page_changed()
+        self.reading.page_changed()
         self.view_job = None
         self.loader.want("view", None)
         self.loader.want("ahead", None)
@@ -583,6 +589,12 @@ class ManuscriptWindow:
         best = min(values, key=lambda x: abs(at[x] - start)) if values else ""
         return values, best
 
+    def starts_at(self) -> str:
+        """The section this page is thought to start at, or "" if there's nothing to go by."""
+        if self.page is None or self._reader() is None or self.placement is None:
+            return ""
+        return self._sections_here()[1]
+
     def _place_clicked(self):
         target = self._target()
         if self._place_link and target is not None:
@@ -647,6 +659,7 @@ class ManuscriptWindow:
         self.cut.page_changed()
         self._request()
         self._show_place()
+        self.reading.page_changed()
 
     def go_to_cutout(self, cutout):
         """Turn to a cutout of yours in this text's manuscripts, zoom to it and outline it."""
@@ -854,9 +867,11 @@ class ManuscriptWindow:
     def _fit_nav(self):
         """In a narrow window the row under the picture says less: which page it is, then what its buttons do."""
         nav = self.nav
-        for less in range(3):
+        for less in range(4):
             self.start_btn.config(text="Start" if less else "Start of the text")
-            self.page_box.config(width=(16, 10, 7)[less])
+            self.page_box.config(width=(16, 10, 7, 5)[less])
+            self.cut.button.config(text="Cut out" if less < 3 else "Cut")
+            self.reading.button.config(text="Read it" if less < 3 else "Read")
             self.zoom_lbl.config(width=0 if less > 1 else 5)
             if (sum(room_taken(w) for w in nav.pack_slaves() if w is not self.page_lbl)
                     <= nav.winfo_width() - 2 * int(str(nav.cget("padx")))):
@@ -1014,6 +1029,7 @@ class ManuscriptWindow:
         """Close the window, stop its downloads, and remember where it was."""
         self.loader.stop()
         self.cut.close()
+        self.reading.close()
         for job in (getattr(self, "_poll_job", None), getattr(self, "_after_view", None),
                     getattr(self, "_after_msg", None)):      # (see dialogs.bring_forward)
             if job:

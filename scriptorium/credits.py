@@ -63,6 +63,9 @@ CREDITS = [
         ("Word families", "Made from Middle Liddell (Liddell and Scott; Perseus Digital Library, Unicode edition by Helma Dik) and "
          "Lewis's Elementary Latin Dictionary (Perseus Digital Library), and corrected by hand", "CC BY-SA 4.0", "",
          "What a word comes from and what's made from it, on the side panel's Family tab (families\\greek.tsv and latin.tsv)."),
+        ("Writing exercises", "The Scriptorium authors", "CC BY-SA 4.0", "",
+         "The sentences to change, join or translate on the Practice page's Production tab, and their answers "
+         "(exercises\\greek.tsv and latin.tsv)."),
         ("English relatives", "The Scriptorium authors", "CC BY-SA 4.0", "",
          "The English words that come from the Greek and Latin Top 1000 (families\\english_greek.tsv and english_latin.tsv)."),
         ("Printed editions", "The headers of the Perseus Digital Library's and the First Thousand Years of Greek's files",
@@ -72,6 +75,9 @@ CREDITS = [
          "Greek, with OdyCy, LatinCy and Morpheus to find the headwords", "CC BY-SA 4.0", "",
          "How much of a text you'd know before you download it, on the Library's Recommended tab (profiles\\greek.db and "
          "latin.db)."),
+        ("Lengths of Greek vowels", "Learned from the verse of the Perseus Digital Library and the First Thousand Years of Greek",
+         "CC BY-SA 4.0", "",
+         "Which syllables of a sung line are long and which short, in the reader's scansion (lengths\\greek.tsv)."),
         ("Greek keyboard cheatsheet", "The Scriptorium authors, from Windows' own Greek Polytonic keyboard, the "
          "GreekKeys Unicode User's Guide (Society for Classical Studies), Unicode CLDR's keyboard data and "
          "xkeyboard-config's gr(polytonic) with X11's Compose tables", "Part of Scriptorium (GPL); CLDR's data: "
