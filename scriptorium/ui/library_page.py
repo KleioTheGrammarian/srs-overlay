@@ -8,13 +8,19 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections import Counter
+from collections.abc import Callable
 from tkinter import messagebox
 
+from scriptorium.importing import vulgate
 from scriptorium.jobs.models import can_read_again, check_models, model_ok
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
 from scriptorium.texts import old_copies, own
+from scriptorium.texts.greek_and_latin import models_of
 from scriptorium.texts.library import work_names
+from scriptorium.ui.across_line import to_other
+from scriptorium.ui.borrowed_words import MENU, BorrowedWords
+from scriptorium.ui.both_bibles import BothBibles
 from scriptorium.ui.finished_dialog import FinishedDialog
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.library_cutouts import CutoutsTab
@@ -188,6 +194,20 @@ class LibraryPage:
         """Open the list of the chosen text's rare words."""
         if self.selected in self.works:
             return RareWordsWindow(self.app, self.selected, self.mgr.top)
+
+    def of_both(self) -> list[tuple[str, Callable]]:
+        """What the chosen text's menu has for those who learn both languages: [(what it says, what it does)]."""
+        urn = self.selected
+        if urn not in self.works or to_other(self.app, lang_of_urn(urn)) is None:
+            return []
+        out = [(MENU[lang_of_urn(urn)], lambda: BorrowedWords(self.app, urn, self.mgr.top))]
+        if models_of(urn):
+            out.append(("Its models and echoes…", lambda: self.mgr.open_practice("both").show("texts").choose(urn)))
+        book = next((b for b in vulgate.books().values() if urn in (b.urn, vulgate.beside(b.urn))), None)
+        if book is not None:
+            out.append(("In Greek and Latin side by side…",
+                        lambda: BothBibles.show(self.app, book.code, "1.1", self.mgr.top)))
+        return out
 
     def compare_editions(self):
         """Show the chosen text beside another edition of it."""

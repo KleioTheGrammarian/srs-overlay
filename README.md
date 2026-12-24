@@ -31,6 +31,8 @@ which words your cards already cover.
 - **Forms**: name a form, give it, or fill in a whole table, with the words you know, on the **Practice** page.
 - **Scansion** and **writing**: scan lines from your texts, and change, join or translate sentences, on the **Practice** page.
 - **MnemoType**: a typing test on passages from your texts, on the **Practice** page.
+- **Greek and Latin together**, if you study both: match pairs, put a verse into the other language, see forms side by side, read the
+  Bible in both with the words that go together lit, open Virgil beside Homer, and see which Greek words are in a Latin text.
 
 - **Two computers in step**, through a folder of yours such as one in OneDrive: cards, answers, notes and all. No account, no server.
 - **Class packs**: decks, texts, notes and reading sets in one file for your students.

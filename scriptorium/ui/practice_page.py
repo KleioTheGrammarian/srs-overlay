@@ -1,7 +1,7 @@
 """The Practice page of the manager: everything there is to practise with, a tab for each: the first steps
 in a language (first_weeks.py), sentences to read from your texts (sentences_page.py), the letters
 (letters_page.py), drills on the forms of words (forms_page.py), lines of verse to scan (scansion_page.py), a typing test
-(mnemotype_page.py) and sentences of your own (production_page.py).
+(mnemotype_page.py), Greek and Latin together (both_page.py) and sentences of your own (production_page.py).
 
 A tab is a class made with (the manager, the frame it goes in), like the manager's own pages: it has a `frame`
 and a `refresh()`, called when it's shown, and may have `languages_changed()` and `close()`. To add one, write its
@@ -12,6 +12,7 @@ from __future__ import annotations
 import tkinter as tk
 
 from scriptorium.core.first_weeks import FirstWeeks
+from scriptorium.ui.both_page import TITLE as BOTH, BothPage
 from scriptorium.ui.first_weeks import TITLE as FIRST_WEEKS, FirstWeeksPage
 from scriptorium.ui.forms_page import TITLE as FORMS, FormsPage
 from scriptorium.ui.letters_page import TITLE as LETTERS, LettersPage
@@ -28,6 +29,7 @@ TABS = {
     "letters": (LETTERS, LettersPage),
     "forms": (FORMS, FormsPage),
     "scansion": (SCANSION, ScansionPage),
+    "both": (BOTH, BothPage),                           # (this one is for those who study both)
     "typing": ("MnemoType", MnemoTypePage),
     "production": (TITLE, ProductionPage),
 }
@@ -60,7 +62,8 @@ class PracticePage:
 
     def _show_chips(self):
         """Show the tabs there are now: First weeks goes, and comes back, as you like."""
-        there = [k for k in self.tabs if k != "first_weeks" or FirstWeeks(self.app.store).shown(self.app.vocab)]
+        there = [k for k in self.tabs if (k != "first_weeks" or FirstWeeks(self.app.store).shown(self.app.vocab))
+                 and (k != "both" or BothPage.wanted(self.app))]
         if there != self.there:
             self.there = there
             self.row.show(*(self.chips[k] for k in there))
@@ -101,6 +104,8 @@ class PracticePage:
 
     def languages_changed(self):
         """Settings changed the languages you study, or setup installed or removed something."""
+        self._show_chips()
+        self.choose(self.tab)
         for page in self.built.values():
             if hasattr(page, "languages_changed"):
                 page.languages_changed()

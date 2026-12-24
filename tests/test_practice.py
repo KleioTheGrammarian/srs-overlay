@@ -113,7 +113,7 @@ class PracticeTest(unittest.TestCase):
         self.assertEqual(self.did, [("languages", "writing"), ("let go", "la"), ("closed", "writing")])
 
     def test_the_real_tabs(self):
-        self.assertEqual(list(practice_page.TABS), ["first_weeks", "sentences", "letters", "forms", "scansion", "typing",
+        self.assertEqual(list(practice_page.TABS), ["first_weeks", "sentences", "letters", "forms", "scansion", "both", "typing",
                                                           "production"])
         for name, page in practice_page.TABS.values():
             self.assertTrue(name and callable(page.refresh) and callable(page.languages_changed))

@@ -3,7 +3,8 @@ them with contents, search, and links between sections.
 
 A citation of a text you have (Xenophon's Anabasis in Smyth) opens it in the reader at what
 was quoted, and under a section is what can be looked for in your texts: its topic ("optatives
-in a sentence with ἄν") and the passages it quotes (grammar/links.py)."""
+in a sentence with ἄν") and the passages it quotes (grammar/links.py). For those who learn both
+languages, it says where the other grammar has the same rule (texts/greek_and_latin.py)."""
 from __future__ import annotations
 
 import os
@@ -15,6 +16,10 @@ from tkinter import ttk
 from scriptorium.grammar import books as grammar, links as grammar_links
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.notebook.nodes import KINDS as NODES
+from scriptorium.notebook.nodes.learning import BOOKS
+from scriptorium.texts import greek_and_latin
+from scriptorium.texts.across import SIDES
+from scriptorium.ui.across_line import to_other
 from scriptorium.ui.bookview import (History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card,
                                      write_section)
 from scriptorium.ui.graph.send import send_button
@@ -175,9 +180,14 @@ class GrammarPage:
                 self.open_book(bid)
 
     def languages_changed(self):
-        """Settings changed the languages you study: the shelf shows theirs."""
+        """Settings changed the languages you study: the shelf shows theirs, and a page what the other grammar has."""
         if self.showing == "shelf":
             self._fill_shelf()
+        if self.book is not None and self.page_no is not None:
+            y = self.text.t.yview()[0]
+            self._render(self.page_no)
+            self.text.t.update_idletasks()
+            self.text.t.yview_moveto(y)
 
     def show_shelf(self):
         """Go back to the shelf."""
@@ -313,22 +323,29 @@ class GrammarPage:
             self.search.focus_set()
             self.search.select_range(0, "end")
 
-    def open_book(self, bid: str):
-        """Open a grammar at its first page, or where you were if it's the one that was open."""
+    def open_book(self, bid: str, ord_: int | None = None):
+        """Open a grammar at a section; without one, at its first page, or where you were if it's the one that was open."""
         if not self.gram.books().get(bid):
             return
         self.showing = "view"
         self.view.tkraise()
-        if self.book != bid:
-            self.book = bid
-            info = self.gram.books()[bid]
-            self.title.say(f"{info['short']} · {info['title']}", info["short"])
-            self.n_pages = self.gram.page_count(bid)
-            self._fill_toc()
-            self.hist = History()
-            self.clear_search()
+        new = self.book != bid
+        if new:
+            self._change_to(bid)
+        if ord_ is not None:
+            self.show_section(ord_)
+        elif new:
             self.show_page(0)
         self._nav_state()
+
+    def _change_to(self, bid: str):
+        """Take up another grammar, with no page of it shown yet. Back still leads to the one before."""
+        self.book, self.page_no = bid, None
+        info = self.gram.books()[bid]
+        self.title.say(f"{info['short']} · {info['title']}", info["short"])
+        self.n_pages = self.gram.page_count(bid)
+        self._fill_toc()
+        self.clear_search()
 
     def _fill_toc(self):
         t = self.toc
@@ -361,7 +378,7 @@ class GrammarPage:
         if cur is not None:
             cur["y"] = self.text.t.yview()[0]
         if push:
-            self.hist.push({"page": page, "ord": ord_, "terms": terms or [], "y": None})
+            self.hist.push({"book": self.book, "page": page, "ord": ord_, "terms": terms or [], "y": None})
         self.terms = terms or []
         if page != self.page_no:
             self._render(page)
@@ -390,6 +407,9 @@ class GrammarPage:
                 if it.key() not in seen and len(seen) < 8:
                     seen.add(it.key())
                     out.append((f"Examples: {it.title}", NODES["examples"].of(it)))
+        if to_other(self.app, grammar_links.grammar_rules.LANG[self.book]) is not None:
+            its = dict.fromkeys(r for n in self.numbers[:30] for r in greek_and_latin.rules_of(self.book, n)[:2])
+            out += [(f"In both languages: {r.name}", NODES["counterpart"].of(r)) for r in list(its)[:8]]
         return out
 
     def _render(self, page: int):
@@ -398,6 +418,7 @@ class GrammarPage:
         lt = self.text
         lt.clear()
         self.sec_range, self.cites, self.searches, searched = {}, {}, [], set()
+        self.others, compared = [], set()
         self.numbers = [sec["n"] for sec in secs if sec["n"]]
         lib = self.app.library
         self._lib_stamp = lib.stamp
@@ -416,6 +437,7 @@ class GrammarPage:
             start, end = write_section(lt, sec["n"], blocks, self.s)[:2]
             self.sec_range[sec["ord"]] = (start, end)
             self._in_your_texts(sec["ord"], cites, searched)
+            self._in_the_other(sec["n"], compared)
         # previous / next
         lt.write("\n", "foot")
         if page > 0:
@@ -457,6 +479,27 @@ class GrammarPage:
                 lt.write("   ·   ", "s_c", "mine")
             lt.write(text, "s_c", "mine", "s_x", "ref", f"R{target}")
         lt.write("\n", "mine")
+
+    def _in_the_other(self, number: str, compared: set):
+        """The line under a section that says where the other language's grammar has the same rule, and how the two compare:
+        for those who learn both. A rule that several sections are about is offered once, under the first of them."""
+        lang = grammar_links.grammar_rules.LANG[self.book]
+        if to_other(self.app, lang) is None:
+            return
+        other = greek_and_latin.OTHER_BOOK[self.book]
+        lt, book = self.text, grammar_links.opened(self.app.dir, other)
+        for rule in greek_and_latin.rules_of(self.book, number)[:2]:
+            if rule in compared:
+                continue
+            compared.add(rule)
+            label = f"{BOOKS[other][0]} {rule.label(other)}, {rule.name}"
+            ord_ = book.resolve(rule.ref(other)) if book is not None else None
+            lt.write(f"In {SIDES[lang].name}:  ", "s_c", "mine")
+            lt.write(label, "s_c", "mine", *(("s_x", "ref", f"Ro{len(self.others)}") if ord_ is not None else ()))
+            self.others.append((other, ord_))
+            if rule.note:
+                lt.write(f"\n{rule.note}", "s_c", "mine")
+            lt.write("\n", "mine")
 
     def _page_title(self, page: int) -> str:
         heads, crumbs, secs = self.gram.page(self.book, page)
@@ -503,8 +546,13 @@ class GrammarPage:
         cur = self.hist.current
         if cur is not None:
             cur["y"] = self.text.t.yview()[0]
-        item = self.hist.back()
+        self._return_to(self.hist.back())
+
+    def _return_to(self, item: dict | None):
+        """Show a place that you've been at, which may be in the other grammar."""
         if item:
+            if item["book"] != self.book:
+                self._change_to(item["book"])
             self.show_page(item["page"], item["ord"], item["terms"], push=False, y=item["y"])
 
     def forward(self):
@@ -512,9 +560,7 @@ class GrammarPage:
         cur = self.hist.current
         if cur is not None:
             cur["y"] = self.text.t.yview()[0]
-        item = self.hist.forward()
-        if item:
-            self.show_page(item["page"], item["ord"], item["terms"], push=False, y=item["y"])
+        self._return_to(self.hist.forward())
 
     def _nav_state(self):
         h = self.hist
@@ -535,6 +581,8 @@ class GrammarPage:
             r = self.app.open_reader(c.urn)
             if r is not None:
                 r.go_to_citation(c)
+        elif target[0] == "o":
+            self.open_at(*self.others[int(target[1:])])
         elif target[0] in "sq":
             from scriptorium.ui.places_window import PlacesWindow, QuotedPlaces, TopicWords
             what = self.searches[int(target[1:])]
@@ -556,9 +604,7 @@ class GrammarPage:
 
     def open_at(self, bid: str, ord_: int):
         """One section of a grammar (from the reader)."""
-        self.open_book(bid)
-        if self.book == bid:
-            self.show_section(ord_)
+        self.open_book(bid, ord_)
 
     def search_for(self, bid: str, word: str):
         """Open a grammar and search it for a word, as if it had been typed there."""

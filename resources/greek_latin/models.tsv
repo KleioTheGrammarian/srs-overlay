@@ -1,0 +1,51 @@
+# Latin that has a Greek text behind it, chosen by hand: the Latin text, the place, the Greek text, the place, what it is, what to look for.
+# A place is one reference or two (from, to), as the reader numbers the text; none means the whole of it.
+phi0690.phi003	1.1 1.7	tlg0012.tlg002	1.1 1.5	How the Aeneid begins, and the Odyssey	arma is the Iliad and virum the Odyssey: Virgil's first two words promise both. Look for πλάγχθη and iactatus.
+phi0690.phi003	1.1 1.7	tlg0012.tlg001	1.1 1.7	How the Aeneid begins, and the Iliad	Anger in the first lines of both: μῆνιν, and soon memorem Iunonis ob iram.
+phi0690.phi003	1.92 1.101	tlg0012.tlg002	5.297 5.312	Aeneas in the storm, and Odysseus	τρὶς μάκαρες Δαναοὶ καὶ τετράκις is o terque quaterque beati, almost word for word.
+phi0690.phi003	1.198 1.207	tlg0012.tlg002	12.208 12.216	“O socii”: heartening the crew	ὦ φίλοι and o socii; the Cyclops is in both speeches.
+phi0690.phi003	1.498 1.504	tlg0012.tlg002	6.102 6.109	Dido like Diana, Nausicaa like Artemis	The same simile, and the mother who's glad: γέγηθε δέ τε φρένα Λητώ, Latonae tacitum pertemptant gaudia pectus.
+phi0690.phi003	2.789 2.794	tlg0012.tlg002	11.204 11.209	Three times he tried to hold her	τρὶς μέν and ter. Virgil uses the lines again for Anchises, at 6.700.
+phi0690.phi003	4.173 4.188	tlg0012.tlg001	4.440 4.445	Rumour grows, as Strife does	Small at first, and then her head is in the sky.
+phi0690.phi003	4.365 4.370	tlg0012.tlg001	16.33 16.35	“No goddess was your mother”	Dido says to Aeneas what Patroclus says to Achilles.
+phi0690.phi003	4.522 4.532	tlg0001.tlg001	3.744 3.754	Night, and everyone asleep but one	Dido has Medea's night, from Apollonius: νύξ μέν and nox erat.
+phi0690.phi003	5.315 5.361	tlg0012.tlg001	23.757 23.797	The footrace, and the man who slips	Both slip where oxen have been sacrificed.
+phi0690.phi003	6.450 6.476	tlg0012.tlg002	11.541 11.567	The silence of Dido, and of Ajax	The hero talks to a ghost he has wronged, and gets no answer.
+phi0690.phi003	8.626 8.728	tlg0012.tlg001	18.478 18.608	The two shields	Homer's has the world on it, Virgil's the history of Rome.
+phi0690.phi003	9.314 9.366	tlg0012.tlg001	10.469 10.502	A killing by night	Nisus and Euryalus do what Diomedes and Odysseus did, and it ends otherwise.
+phi0690.phi003	10.270 10.275	tlg0012.tlg001	22.25 22.32	Like the Dog Star	Aeneas shines as Achilles did, seen from the wall.
+phi0690.phi003	11.492 11.497	tlg0012.tlg001	6.506 6.511	Like a horse that has broken loose	One simile, for Turnus and for Paris.
+phi0690.phi003	12.206 12.211	tlg0012.tlg001	1.233 1.239	The sceptre that will never have leaves again	The oath of Latinus is Achilles' oath.
+phi0690.phi003	12.725 12.727	tlg0012.tlg001	22.208 22.213	The scales of fate	Jupiter weighs Aeneas and Turnus as Zeus does Achilles and Hector.
+phi0690.phi003	12.908 12.914	tlg0012.tlg001	22.199 22.201	As in a dream, one can't run	Virgil makes it “we”, and lets us feel it.
+phi0690.phi003	12.930 12.952	tlg0012.tlg001	22.337 22.366	The end: a plea, and an answer	Turnus asks as Hector did. Think of Iliad 24 as well, which Virgil leaves out.
+phi0690.phi001	2.1 2.73	tlg0005.tlg001	11.1 11.81	Corydon, and the Cyclops in love	ὦ Κύκλωψ Κύκλωψ, πᾷ τὰς φρένας ἐκπεπότασαι; is a Corydon, Corydon, quae te dementia cepit!
+phi0690.phi001	3.1 3.111	tlg0005.tlg001	5.1 5.150	Two shepherds sing for a prize	The insults first, and then the singing. The beginning is from Idyll 4.
+phi0690.phi001	5.1 5.90	tlg0005.tlg001	1.1 1.152	The death of Daphnis	Theocritus has him die; Virgil begins where he left off.
+phi0690.phi001	8.64 8.109	tlg0005.tlg001	2.1 2.63	Bringing him back by magic	Each has a line that keeps coming back: ἶυγξ, ἕλκε τύ …, ducite ab urbe domum …
+phi0690.phi001	10.9 10.30	tlg0005.tlg001	1.64 1.98	“Where were you, nymphs?”	πᾷ ποκ’ ἄρ’ ἦσθ’, ὅκα Δάφνις ἐτάκετο, πᾷ ποκα, Νύμφαι; and quae nemora aut qui vos saltus habuere, puellae.
+phi0690.phi002	1.43 1.70	tlg0020.tlg002	383 404	When to plough	Hesiod is the model of the Georgics: Virgil calls it an Ascraean song, after his village.
+phi0690.phi002	1.351 1.392	tlg0653.tlg001	909 987	Signs of a storm	Herons, crows, and the wick that sputters in the lamp.
+phi0472.phi001	51.1 51.16	tlg0560.tlg001	10.1 10.3	Catullus' Lesbia, and Sappho	Sappho's poem is only known because “Longinus” quotes it here. Catullus' last verse is his own.
+phi0474.phi072		tlg0059.tlg031	27d 47b	Cicero's Timaeus is Plato's, in Latin	A translation, or what's left of one. It's the best place to see what Cicero does with a hard word.
+phi0474.phi049	1.97 1.99	tlg0059.tlg002	40c 42a	The last words of Socrates to his judges	Cicero translates the end of the Apology.
+phi0474.phi049	1.53 1.54	tlg0059.tlg012	245c 246a	What moves itself never dies	Plato's proof that the soul is immortal, in Cicero's Latin.
+phi0474.phi043	1.66 1.67	tlg0059.tlg030	562c 563e	When freedom goes to people's heads	Cicero says himself that he'll try to put it into Latin, “if I can”.
+phi0474.phi051	6 8	tlg0059.tlg030	328d 330a	Is old age a burden?	Cato answers with what old Cephalus says at the beginning of the Republic.
+phi0474.phi051	79 81	tlg0032.tlg007	8.7.17 8.7.22	The dying Cyrus on the soul	Cato quotes Xenophon: “Don't think, my dear sons …”
+phi0474.phi035		tlg0014.tlg004		Philippics	Cicero took the name for his speeches against Antony from those of Demosthenes against Philip.
+phi0631.phi002	10.1	tlg0032.tlg007	8.7.13 8.7.16	A dying king to his heirs	“Not armies nor treasure guard a kingdom, but friends.”
+phi0550.phi001	6.1138 6.1286	tlg0003.tlg001	2.47.2 2.54.5	The plague at Athens	Lucretius ends his poem with it, following Thucydides symptom by symptom.
+phi0914.phi001	22.44 22.49	tlg0543.tlg001	3.112 3.117	Cannae	The same battle, by a Greek who had talked to people who knew, and by a Roman who had read him or his sources.
+phi1017.phi004		tlg0006.tlg003		Medea, twice	Seneca's knows from the start that she's Medea: Medea superest.
+phi1017.phi005		tlg0006.tlg005		Phaedra and Hippolytus	In Euripides she hides it; in Seneca she tells him herself.
+phi1017.phi006		tlg0011.tlg004		Oedipus	Seneca adds a ghost raised from the dead.
+phi1017.phi002		tlg0006.tlg011		The women of Troy	Hecuba is there in both. Seneca also uses Euripides' Hecuba.
+phi1017.phi001		tlg0006.tlg009		The madness of Hercules	In Seneca he's mad from within.
+phi1017.phi007		tlg0085.tlg005		Agamemnon comes home	A ghost speaks first in Seneca, a watchman in Aeschylus.
+phi0959.phi006	1.89 1.150	tlg0020.tlg002	109 201	The ages of man	Ovid has four, gold, silver, bronze and iron; Hesiod puts the heroes in before the last.
+phi0959.phi006	3.511 3.733	tlg0006.tlg017		Pentheus and the Bacchants	Ovid tells in two hundred lines what Euripides makes a play of.
+phi0959.phi006	13.750 13.897	tlg0005.tlg001	11.1 11.81	The Cyclops sings to Galatea	Ovid's goes on far too long, on purpose.
+phi0893.phi006		tlg0086.tlg034		The art of poetry	Horace had it from later Greeks more than from Aristotle, but the questions are his.
+phi1212.phi002		tlg0061.tlg001		The man who was turned into an ass	One Greek story, lost, is behind both. Cupid and Psyche is only in Apuleius.
+phi0975.phi001		tlg0096.tlg002		Fables	Phaedrus says so in his first line: Aesopus auctor quam materiam repperit.

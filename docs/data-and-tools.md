@@ -172,7 +172,7 @@ those.
 - **From Greek to Latin and back**, `resources/greek_latin`: the two dictionaries, and the Greek and Latin Bible with the words that
   go together. `python -m maintenance.build_greek_latin` makes them: `bible` matches the verses, from libraries with both Bibles, and
   `write` puts that together with what the dictionaries say and with the lists written by hand. The README there says how right
-  they are.
+  they are. Beside it are three lists that are read as they are: rules in both grammars, texts and their models, and lookalikes.
 - **The reading sets**, `resources/reading_sets.json`: written by hand.
 - `python -m maintenance.make_test_forms <folder with lexicon.db, morph.db and latin.db>` writes `tests/data/forms.json`: the
   part of those three that the words in the tests of forms need, as the tests can't use the databases themselves.

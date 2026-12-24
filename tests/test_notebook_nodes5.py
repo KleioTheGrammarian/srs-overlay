@@ -28,6 +28,7 @@ from scriptorium.production import exercises
 from scriptorium.speech.letters import ALPHABETS
 from scriptorium.texts import principal_parts
 from scriptorium.texts.collate import Collation
+from scriptorium.texts.greek_and_latin import rules
 from scriptorium.texts.meanings import Meanings, senses
 from scriptorium.texts.page_readings import PageReadings
 from scriptorium.texts.search import Part, Query
@@ -425,7 +426,8 @@ class WaitingTest(More):
                 KINDS["parts"].of("λαμβάνω"), KINDS["family"].of("λόγος"), KINDS["profile"].of("λόγος"),
                 KINDS["like"].of(["λόγος", "λέγω"]), KINDS["letter"].of("grc", "alpha"), KINDS["week"].of(1e9),
                 KINDS["goal"].of(HOMER, by=date.today()), KINDS["next"].of("la"), KINDS["exercise"].of("grc", "c1"),
-                KINDS["page"].of(HOMER, "m", "c", (0, 3)), KINDS["read"].of((HOMER, "m", "c"))]
+                KINDS["page"].of(HOMER, "m", "c", (0, 3)), KINDS["read"].of((HOMER, "m", "c")),
+                KINDS["across"].of("λόγος", "verbum"), KINDS["counterpart"].of(rules()[0])]
         self.assertEqual({of["kind"] for of in good} | {"mixup", "examples"} | set(FIRST) | WORKING, set(KINDS),
                          "no kind is left out")
         junk = (None, True, -1, 10 ** 20, 1.5, "", "ζ", [], [1], [[1, 2, 3]], {}, {"a": 1}, "x" * 3000, [None, None],

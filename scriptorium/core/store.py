@@ -277,6 +277,7 @@ DEFAULT_SETTINGS = {
     "reader_colors": "1",       # colour words: 1 = by how well you know them, 2 = by case, 3 = by part of speech,
                                 # 0 = not
     "reader_scansion": "1",     # mark long and short syllables over verse
+    "both_part": "match",       # the part of Practice → Greek and Latin that's shown
     "across_line": "1",         # the reader's side panel says the Latin for a Greek word, and the other way round
     "reader_alone": "0",        # 1 = show only the line or section gone to, not the rest of its page
     "find_forms": "0",          # 1 = Ctrl+F in the reader finds every form of a word

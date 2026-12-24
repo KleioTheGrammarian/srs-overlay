@@ -7,17 +7,20 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 from scriptorium.grammar import links
-from scriptorium.lang.languages import lang_of, match_key
+from scriptorium.lang.languages import LANG_NAMES, lang_of, match_key
 from scriptorium.manuscripts import catalogue
 from scriptorium.notebook.graph import APP, NOTE, TEXT
 from scriptorium.notebook.markdown import Block, Link, parse
 from scriptorium.notebook.nodes import KINDS, WRONG
 from scriptorium.notebook.nodes.base import Failed, NotYet, Part, Things
+from scriptorium.notebook.nodes.both import across_of, studies_both
 from scriptorium.notebook.nodes.kin import FamilyNode
 from scriptorium.notebook.nodes.learning import BOOKS
 from scriptorium.notebook.nodes.reading import sentences_at
 from scriptorium.notebook.nodes.texts import passage_of
 from scriptorium.notebook.nodes.working import Item, gives, words_of
+from scriptorium.texts import greek_and_latin
+from scriptorium.texts.across import SIDES
 from scriptorium.texts.passages import is_verse
 from scriptorium.texts.search import Part as Sought
 from scriptorium.texts.search import Query
@@ -40,7 +43,7 @@ def growths(things: Things, entry: dict, notes: Callable[[str], tuple[list[str],
     to, and those that link to it."""
     out: list[Growth] = []
     kind = entry["of"].get("kind") if entry["kind"] == APP else entry["kind"]
-    for its in (_passage, _word, _list, _grammar, _text, _manuscript, _found, _written, _name):
+    for its in (_passage, _word, _pair, _list, _grammar, _text, _manuscript, _found, _written, _name):
         try:
             out += its(things, entry, kind)
         except (NotYet, Failed, *WRONG):
@@ -87,11 +90,36 @@ def of_word(things: Things, w: Item) -> list[Growth]:
         near = FamilyNode().words(family)
         out.append(Growth("Its relatives, as branches", [KINDS["meaning"].of(x) for x in dict.fromkeys(near)
                                                          if app.lexicon.gloss(x)][:BRANCHES]))
+    out += _across(things, word, lang)
     out.append(Growth("Words of like meaning", [{**KINDS["like"].of([word]), "fill": True}]))
     if app.library.available:
         out.append(Growth("Its profile in your texts", [KINDS["profile"].of(word)]))
         out.append(Growth("Every place in your texts", [KINDS["search"].of(Query(lang, (Sought(word),)))]))
     return out
+
+
+def _across(things: Things, word: str, lang: str) -> list[Growth]:
+    """The other language's words for one, for those who learn both."""
+    across = across_of(things) if studies_both(things) else None
+    its = across.word(word) if across is not None else None
+    if its is None:
+        return []
+    name, said = SIDES[lang].name, across.said_of(its, BRANCHES)
+    pairs = [{lang: its.head, SIDES[lang].other: x} for x in said[:1]]
+    return [Growth(f"The {name} for it", [KINDS["across"].of(*(p[x] for x in SIDES)) for p in pairs]),
+            Growth(f"Each {name} word for it", [KINDS["meaning"].of(x) for x in said if things.app.lexicon.gloss(x)]
+                   if len(said) > 1 else [])]
+
+
+def _pair(things: Things, entry: dict, kind: str) -> list[Growth]:
+    """What there is of a Greek and a Latin word that go together."""
+    if kind != "across":
+        return []
+    words, app = [entry["of"]["greek"], entry["of"]["latin"]], things.app
+    forms = [KINDS["forms"].of(lang_of(w), w) for w in words
+             if app.forms.available(lang_of(w)) and app.forms.letters(lang_of(w), w)]
+    return [Growth("Each word by itself", [KINDS["meaning"].of(w) for w in words if app.lexicon.gloss(w)]),
+            Growth("The forms of both", forms)]
 
 
 def _name(things: Things, entry: dict, kind: str) -> list[Growth]:
@@ -221,6 +249,10 @@ def _found(things: Things, entry: dict, kind: str) -> list[Growth]:
 
 def _grammar(things: Things, entry: dict, kind: str) -> list[Growth]:
     """What there is of a section of a grammar."""
+    if kind == "counterpart":
+        rule = KINDS["counterpart"].rule(entry["of"])
+        here = [b for b in BOOKS if links.opened(things.app.dir, b) is not None]
+        return [Growth("Each grammar’s section", [KINDS["section"].of(b, rule.ref(b).partition("-")[0]) for b in here])]
     if kind != "section":
         return []
     of = entry["of"]
@@ -235,6 +267,10 @@ def _grammar(things: Things, entry: dict, kind: str) -> list[Growth]:
     named = dict.fromkeys(r.link.part for b in shown.blocks for r in b.runs if r.link is not None and r.link.kind == "section")
     out.append(Growth("The sections it refers to", [KINDS["section"].of(of["book"], n) for n in named
                                                     if book.resolve(n) is not None and n != of["n"]][:BRANCHES]))
+    if studies_both(things):
+        other = BOOKS[greek_and_latin.OTHER_BOOK[of["book"]]][1]
+        out.append(Growth(f"The same rule in {LANG_NAMES[other]}", [KINDS["counterpart"].of(r) for r in
+                                                                  greek_and_latin.rules_of(of["book"], of["n"])[:2]]))
     after = book.blocks([ord_ + 1])
     out.append(Growth("The section after it", [KINDS["section"].of(of["book"], after[0][1])] if after and after[0][1] else []))
     return out

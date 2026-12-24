@@ -98,8 +98,9 @@ class RareWordsWindowTest(WindowTest):
             self.page.details.more()
             self.page.details.show("")
             self.page.details.more()
-        self.assertEqual([[x for x in m.items if x] for m in self.menus],
-                         [["Rare words…", "Compare with another edition…", "Export with parses…", "Remove from library…"]] * 2)
+        usual = ["Rare words…", "Compare with another edition…", "Export with parses…", "Remove from library…"]
+        both = ["Words Latin has too…", "Its models and echoes…"]               # (for those who study both languages)
+        self.assertEqual([[x for x in m.items if x] for m in self.menus], [[usual[0], *both, *usual[1:]], usual])
         for what in ("Rare words…", "Compare with another edition…"):
             self.assertIsNone(self.menus[1].items[what]())                  # (no text chosen)
 

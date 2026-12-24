@@ -20,7 +20,7 @@ class Table(tk.Frame):
     """The list with its bar. `tree` is what's in it; open_row() is called for a line that's double-clicked, or for the chosen
     one on Enter."""
 
-    def __init__(self, parent, columns: list[Column], s: float, family: str, open_row):
+    def __init__(self, parent, columns: list[Column], s: float, family: str, open_row=lambda: None):
         super().__init__(parent, bg=SURFACE)
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
@@ -50,6 +50,12 @@ class Table(tk.Frame):
         if self.tree.get_children():
             self.tree.selection_set("0")
             self.tree.focus("0")
+
+    def choose(self, row: int):
+        """Choose a line, by its number, and bring it into view."""
+        self.tree.selection_set(str(row))
+        self.tree.focus(str(row))
+        self.tree.see(str(row))
 
     def chosen(self) -> int | None:
         """The number of the line chosen."""

@@ -163,6 +163,12 @@ texts, call `app.changed()`, which redraws what's showing.
   differs between going from Greek and going from Latin is in `SIDES`. Every pair says how it's known, and a guess is
   never shown with the rest (`sort_out()`). In the windows: `across_line.py`, `translators_window.py`. The Latin Bible
   as texts to import is `importing/vulgate.py`: a source of its own, not a repository.
+- **Greek and Latin together**: `both_page.py` is the Practice page's tab, a class for each of its parts, and `both_bibles.py`
+  the Bible in both languages. What they show is worked out without a window: `texts/greek_and_latin.py` (loans and their
+  sounds, the words you half know, and the three lists written by hand: rules, models, lookalikes), `texts/pair_drill.py`
+  (matching pairs, comparing a verse) and `forms/beside.py` (which tables of two words go together, and which endings are
+  the same). `borrowed_words.py` is a text's window, `models_open.py` opens two readers side by side, and
+  `notebook/nodes/both.py` has the two nodes. Everything here asks `across_line.to_other()` whether somebody studies both.
 - **About words**: `word_profile.py` and `rare_words.py`, windows with a list from `table.py`; `texts/word_profile.py` and
   `texts/rare.py` do the counting.
 - **Exports**: `text_export_dialog.py`, and `texts/export.py`, with a function for each kind of file.
@@ -293,6 +299,8 @@ rest.
 | what a working node has the window do | `ui/graph/doing.py` |
 | which words count as having a like meaning | `texts/meanings.py` |
 | which Latin goes with a Greek word, and the other way round | the lists in `maintenance/` (`greek_latin_common.tsv` and its neighbours), then `python -m maintenance.build_greek_latin write` |
+| which rules, texts or lookalikes of Greek and Latin go together | `resources/greek_latin`: `grammar.tsv`, `models.tsv`, `lookalikes.tsv` |
+| which endings of Greek and Latin light up as the same | `forms/beside.py: FIRST_SECOND` and `THIRD` |
 | how a line goes round what it connects | `notebook/arrange.py: routed()` |
 | how wide the pen's lines are, and how far the eraser reaches | `ui/graph/pen.py: SIZES` and `RUB`; how a line is smoothed, `notebook/ink.py` |
 | the papers a handwriting pad can have | `notebook/graph.py: PAPERS`, `ui/graph/ink.py: ruling` and `ui/graph/menus.py: PAPER_NAMES` |

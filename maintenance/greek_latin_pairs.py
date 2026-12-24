@@ -33,13 +33,15 @@ SAME = {"a": "ab", "abs": "ab", "e": "ex", "ec": "ex"}  # words that are another
 
 class Said(NamedTuple):
     """That a dictionary puts a Greek and a Latin word together. how: "la<grc" (Latin took it from Greek), "grc<la", "kin" (of
-    one origin) or "means" (the one is what the other is in that language). sense: the English it's said of, or ""."""
+    one origin) or "means" (the one is what the other is in that language). sense: the English it's said of, or "". entry: the
+    number of the entry of a Latin dictionary that says so, as several words can have the same letters."""
     greek: str
     latin: str
     how: str
     by: str
     sense: str = ""
     alike: float = 0.0
+    entry: int = 0
 
 
 def latinized(greek: str) -> str:
@@ -208,14 +210,14 @@ def latin_says(heads: Heads) -> Iterator[Said]:
                         if greek is None:
                             break
                         if taken:
-                            yield Said(greek, key, "la<grc", by, "", near)
+                            yield Said(greek, key, "la<grc", by, "", near, entry)
                             break                           # (the rest are its other forms)
                         if up and origin and not same:
-                            yield Said(greek, key, "kin", by, "", near)
+                            yield Said(greek, key, "kin", by, "", near, entry)
                             break
                         if same and up or same and last == "tr" and re.search(r"[a-z)],? =\s*$", before) or by == "lewis" and (
                                 up or last == "tr") and not origin:
-                            yield Said(greek, key, "means", by, "" if up else tidy(sense), near)
+                            yield Said(greek, key, "means", by, "" if up else tidy(sense), near, entry)
                 at += len(t)
                 if t.strip(" ,;:.()="):
                     last = style

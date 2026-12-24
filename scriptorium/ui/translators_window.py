@@ -25,6 +25,22 @@ ABOUT = {"greek": "These books were put into Latin from the Greek, so this is wh
 A_WORD = re.compile(r"[῾᾿]?[^\W\d_]+(?:[’'᾽ʼ])?")
 
 
+def open_verse(app, top, lang: str, code: str, cite: str):
+    """Open a verse of the Bible in the reader, in Greek or Latin, by eBible's name for its book; or, if the book isn't in the
+    library, the window that imports it."""
+    book = next(b for b in vulgate.books().values() if b.code == code)
+    urn, cite = {"la": (book.urn, cite), "grc": (vulgate.beside(book.urn), vulgate.greek_cite(code, cite))}[lang]
+    if any(w["urn"] == urn for w in app.library.works()):
+        reader = app.open_reader(urn)
+        for i, (_, at, kind, _, toks) in enumerate(reader.passages):
+            if at == cite and kind not in ("h", "sp") and toks:
+                reader.go_to(i, toks[0][0])
+                break
+        return
+    from scriptorium.ui.import_dialog import ImportDialog
+    ImportDialog(app, top, urns=[urn])
+
+
 class TranslatorsWindow:
     """The window for one word. There's one for each: show(). `side` is which books are counted, "greek" or "hebrew", and
     `rows` the words listed."""
@@ -141,6 +157,7 @@ class TranslatorsWindow:
             for lang in SIDES:
                 lt.link(f"{LANG_NAMES[lang]} text", f"{lang}|{v.book}|{v.cite}")
                 lt.write("   ", "s_")
+            lt.link("Side by side", f"both|{v.book}|{v.cite}")
             lt.write("\n")
             for text, starts, style in ((v.greek, at[n][0], "g"), (v.latin, at[n][1], "la")):
                 done = 0
@@ -179,21 +196,15 @@ class TranslatorsWindow:
             self.show_verses(int(rest))
             return
         code, _, cite = rest.partition("|")
+        if what == "both":
+            from scriptorium.ui.both_bibles import BothBibles
+            BothBibles.show(self.app, code, cite, self.top)
+            return
         self.open_text(what, code, cite)
 
     def open_text(self, lang: str, code: str, cite: str):
         """Open a verse in the reader, in Greek or Latin; or, if the book isn't in the library, the window that imports it."""
-        book = next(b for b in vulgate.books().values() if b.code == code)
-        urn, cite = {"la": (book.urn, cite), "grc": (vulgate.beside(book.urn), vulgate.greek_cite(code, cite))}[lang]
-        if any(w["urn"] == urn for w in self.app.library.works()):
-            reader = self.app.open_reader(urn)
-            for i, (_, at, kind, _, toks) in enumerate(reader.passages):
-                if at == cite and kind not in ("h", "sp") and toks:
-                    reader.go_to(i, toks[0][0])
-                    break
-            return
-        from scriptorium.ui.import_dialog import ImportDialog
-        ImportDialog(self.app, self.top, urns=[urn])
+        open_verse(self.app, self.top, lang, code, cite)
 
     def close(self):
         """Close it."""

@@ -67,6 +67,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Sentences](#sentences)
 - [Forms](#forms)
 - [Scansion practice](#scansion-practice)
+- [Greek and Latin together](#greek-and-latin-together)
 - [MnemoType](#mnemotype)
 - [Production [EXPERIMENTAL]](#production-experimental)
   - [Writing exercises](#writing-exercises)
@@ -321,7 +322,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
 - **Practice**: has a tab for each kind of practice. **First weeks** takes you from the first letter to a page of a real text
   (see [The first weeks](#the-first-weeks)), and **Letters** says how each letter is pronounced (see [Letters](#letters)). **Sentences** gives you real sentences you can read already
-  (see *Sentences* below), **Forms** drills the forms of words (see [Forms](#forms)), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
+  (see *Sentences* below), **Forms** drills the forms of words (see [Forms](#forms)), **Greek and Latin** is for those who study both
+  (see [Greek and Latin together](#greek-and-latin-together)), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
   Greek or Latin of your own and have its grammar looked over (see *Production* below).
 - **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
@@ -734,7 +736,10 @@ in the Bible, how often, and the verses in both languages with the two words lit
 no internet. **Greek text** and **Latin text** open the verse in the reader, or offer to import the book if you don't
 have it. The New Testament and the Psalms were put into Latin from the Greek, so they show what translators made of a
 word. In the rest of the Old Testament both were put from the Hebrew, so there the two words only stand for the same
-thing.
+thing. **Side by side** opens the whole chapter in both languages.
+
+**Their forms side by side…**, beside that, opens the tables of the word and of its usual translation: see
+[Greek and Latin together](#greek-and-latin-together).
 
 Two things to know. The Latin of the Bible is late Latin: *dīlēctiō*, for ἀγάπη, is a word Cicero never used. And a
 program matched the words, so one that's listed once or twice can be a slip.
@@ -1424,6 +1429,8 @@ press `Enter` to put it on the graph. The window stays open for the next.
 | Words of like meaning | ἔρως, φιλία, ἀγάπη, one under another |
 | Examples from your texts | Places in your own texts that show a rule of the grammar |
 | Letter | How it's written and was said |
+| Greek–Latin pair | A word of each, how they're known to go together, and how the sounds changed if one was borrowed |
+| Greek and Latin counterpart | A rule in both grammars, such as the genitive absolute beside the ablative absolute |
 | Your manuscript reading, Whole manuscript page | What you typed for a page beside the printed text, and the page itself |
 | Your week, Goal, What to read next | Goal is something to have read by a day: type *Iliad 1 by 1 March* |
 | Writing exercise | Double-click it to write your answer; what's different from the one given is marked |
@@ -1447,7 +1454,8 @@ where it is in Scriptorium, and so does a double-click (except on a card). A pas
 more lines as there's room for. **Make it a text of its own** turns what it shows into a quick text you can write in.
 
 **Grow**, in the same menu, brings in what's related, beside it and with a line to each. A word brings its entry, its
-card, its forms, its relatives as branches, or every place in your texts. A passage brings its scansion, its sentences
+card, its forms, its relatives as branches, or every place in your texts. If you study both languages, it brings the Latin
+for a Greek word too, and a section of a grammar brings the same rule in the other. A passage brings its scansion, its sentences
 taken apart, the words you have no card for, or the lines after it. A note brings the notes it links to, those that link
 to it, and the passages it names. What's on the graph already only gets a line.
 
@@ -1674,6 +1682,43 @@ diphthong*, *two consonants after it*. A line you got wrong comes back in the sa
 
 Only lines that the app is sure of are asked. Lines that could be scanned in two ways, and the odes of Greek plays,
 never come up.
+
+## Greek and Latin together
+
+If you study both languages, the **Practice** page has a **Greek and Latin** tab, with six parts.
+
+- **Match pairs**: Greek words at the left, Latin ones at the right. Click one, and then the one it goes with. The pairs are of
+  the commonest words of both languages, or only of the words in your cards. At the end you can make cards of the ones you had
+  wrong, with Greek on the front or with Latin. They go in the deck *Greek and Latin*.
+- **Translate a verse**: a verse of the New Testament or the Psalms, to put into the other language. **Compare** (or `Ctrl+Enter`)
+  shows the Bible's under yours. Green words are as they stand there, gold ones are the same word in another form, and purple
+  ones are another word for it: *sermo* where the Vulgate has *Verbum*. Only words are compared, not their order, so yours can
+  be as good and still look different. Greek can be typed in Beta Code.
+- **Words you half know**: Latin words you have no card for that are kin to a Greek word you know, or were borrowed from one, and
+  the other way round. The commonest come first. **Make cards of them…** lets you choose which.
+- **Forms side by side**: the tables of a Greek and a Latin word beside each other, such as λόγος and *dominus*, or λύω and
+  *amō*. Endings that are one and the same light up, and a line says why. Type both words, or one of them and it finds the
+  other.
+- **Texts side by side**: 49 places where a Latin text has a Greek one behind it, such as the start of the *Aeneid* and of the
+  *Odyssey*. **Open both** puts the two readers next to each other, each at its place. If one isn't in your library, the button
+  offers to import it.
+- **Lookalikes**: words that look related and aren't, such as θεός and *deus*, with what each does go with.
+
+**The Bible in both languages** opens from **Texts side by side**, from *How translators put it*, and from **More ▾** on a book of
+the Bible in the Library. It shows a chapter with the two languages next to each other. Point at a word, and the one that stands
+for it lights up. Click a word to see what's known of the two.
+
+A program matched those words. Read through by eye, about 98 in 100 were right in the New Testament and the Psalms, and about 92
+in 100 in the rest of the Old Testament. Where it isn't sure, it lights up nothing.
+
+**A text's words.** In the Library, choose a text and click **More ▾**. **Greek words in it…**, for a Latin text, lists the words
+that Latin took from Greek and those of one origin, and **How the sounds changed** shows what became of the Greek sounds: φ is
+*ph*, -ος is *-us*. For a Greek text it's **Words Latin has too…**. **Its models and echoes…** is there if the text is among the
+49. Lewis and Short say which words were borrowed. They wrote in 1879, and a few of those are doubted now.
+
+**The same rule in the other language.** Under a section of Smyth or of Allen & Greenough, a line says where the other grammar has
+the same rule, and how the two compare: the genitive absolute and the ablative absolute, for example. Click it to go there, and
+use ← to come back. There are 183 of these, matched by hand.
 
 ## MnemoType
 

@@ -53,6 +53,7 @@ class Pair:
     taken: str = ""                                             # "la<grc" or "grc<la"
     kin: bool = False
     spelled: str = ""                                           # as the list written by hand spells it: fūror is not furor
+    entries: set[int] = field(default_factory=set)              # of the Latin dictionaries, that say Latin took it over
     from_greek: int = 0                                         # times in the books put into Latin from the Greek
     from_hebrew: int = 0                                        # and in those that both have from the Hebrew
     alike: float = 0.0                                          # how alike their English is
@@ -138,6 +139,8 @@ class Maker:
             if its.how != "means":
                 pair.taken = pair.taken or its.how
             pair.said.setdefault(its.by, its.sense)
+            if its.how == "la<grc":
+                pair.entries.add(its.entry)
         for lang, name in COMMON.items():
             other = "la" if lang == "grc" else "grc"
             for word, others, note in by_hand(name):
@@ -160,7 +163,8 @@ class Maker:
             for l in others:
                 a, b = self.key("grc", g), self.key("la", l)
                 if a and b:
-                    self.pairs[a, b].kin = True
+                    # (neither took it from the other: genus, γένος)
+                    self.pairs[a, b].kin, self.pairs[a, b].taken = True, ""
         for (book, cite, by, greek, latin), g, l, links in self.verses:
             its, theirs = self._heads(g, "grc"), self._heads(l, "la")
             for lang, keys in (("grc", its), ("la", theirs)):
@@ -375,6 +379,8 @@ class Maker:
             return None
         if lang == "la" and pair.spelled:
             return next(((h, shorter(g)) for h, _, g in its if h == pair.spelled), None)
+        if lang == "la" and pair.entries:
+            return self.of_entries(key, pair.entries)
         theirs = self.meanings[other].of.get(there, {})
         wanted = set(theirs) | {w for s in pair.said.values() for w in senses(s)}
         wanted |= {w for s in wanted for w in s.split()}
@@ -386,6 +392,24 @@ class Maker:
             return None
         best = max(its, key=lambda x: shared(x[2]))
         return (best[0], shorter(best[2])) if shared(best[2]) else None
+
+    def of_entries(self, key: str, entries: set[int]) -> tuple[str, str] | None:
+        """The same, of a word that Latin took over from Greek: the dictionary says so in the entry of one of them. (opus is
+        work, and it's Opūs, a town, that is Ὀποῦς.)"""
+        def words(gloss: str | None) -> set[str]:
+            return {w for s in senses(gloss or "") for w in s.split()}
+        rows = self.lex.la.db.execute("SELECT id, dict, head, gloss FROM entries WHERE key=? ORDER BY id", (key,)).fetchall()
+        main, others = words(self.gloss("la", key)), []
+        for i, name, head, gloss in rows:
+            if i not in entries:
+                continue
+            first = next(r for r in rows if r[1] == name)           # (the commonest of them mostly comes first)
+            if main & words(gloss) and (first[0] == i or first[3] and not main & words(first[3])):
+                return None
+            others.append((nfc(latin_head(head)), shorter(gloss or "")))
+        head, gloss = max(others, key=lambda x: len(x[1]))
+        gloss = gloss or "a name" * head[:1].isupper()
+        return (head, gloss) if gloss and len(rows) > len(others) else None
 
     def about(self, lang: str, head: str) -> str:
         """What a dictionary has after a headword: its endings and article or gender."""

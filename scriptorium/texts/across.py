@@ -219,6 +219,23 @@ class Across:
             its.insert(place, phrase)
         return its[:most]
 
+    def marked(self, lang: str, how: int) -> dict[tuple[str, str, str], list[str]]:
+        """{(key, headword, meaning) of a word of this language: the headwords of the other's} for every pair that's known in
+        one of these ways, the likeliest of a word's first. But not those that are about another word with the same letters:
+        opus is in most texts, and Opūs, the town that's Ὀποῦς, in hardly any; nor those where only the other language's is a
+        name."""
+        side, out = SIDES[lang], {}
+        another = f'%"{SIDES[side.other].here}":%'
+        if self.db is None:
+            return out
+        for key, head, gloss, other in self.db.execute(
+                f"SELECT a.key, a.head, a.gloss, b.head FROM pairs p JOIN words a ON a.id = p.{side.mine} "
+                f"JOIN words b ON b.id = p.{side.theirs} WHERE p.how & ? AND p.said NOT LIKE ? "
+                f"ORDER BY a.id, p.worth_{side.mine} DESC", (how, another)):
+            if head[:1].isupper() or not other[:1].isupper():
+                out.setdefault((key, head, gloss), []).append(other)
+        return out
+
     # ------------------------------------------------------------ the Bible
     def places(self, a: Word, b: Word) -> list[tuple[int, int, int]]:
         """Where a Greek and a Latin word go together in the Bible, as (a verse's number, where the Greek one starts in
@@ -237,6 +254,32 @@ class Across:
             pairs = [list(accumulate(map(int, side.split()))) for side in links[at].split("|")] if links[at] else [[], []]
             out[n] = Verse(name, cites[at], by, greek[at], latin[at], list(zip(*pairs)))
         return out
+
+    def verse_at(self, number: int) -> Verse:
+        """One verse, by its number."""
+        return self.verses([number])[number]
+
+    def length(self, book: int) -> int:
+        """How many verses a book has, by its number."""
+        return len(self._book(book)[2])
+
+    def chapter(self, code: str, chapter: str) -> list[Verse]:
+        """A chapter's verses, by eBible's name for its book."""
+        row = self.db.execute("SELECT id FROM books WHERE book=?", (code,)).fetchone() if self.db else None
+        if row is None:
+            return []
+        cites = self._book(row[0])[2]
+        its = [k for k, c in enumerate(cites) if c.partition(".")[0] == chapter]
+        return list(self.verses(row[0] * IN_A_BOOK + k for k in its).values())
+
+    def chapters(self, code: str) -> list[str]:
+        """The chapters of a book."""
+        row = self.db.execute("SELECT id FROM books WHERE book=?", (code,)).fetchone() if self.db else None
+        return list(dict.fromkeys(c.partition(".")[0] for c in self._book(row[0])[2])) if row else []
+
+    def codes(self) -> list[str]:
+        """The books there are, by eBible's names for them, in the Vulgate's order."""
+        return [b for (b,) in self.db.execute("SELECT book FROM books ORDER BY id")] if self.db else []
 
     @lru_cache(maxsize=80)                              # noqa: B019  (there's one of these for as long as the program runs)
     def _book(self, number: int) -> tuple:

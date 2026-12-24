@@ -15,6 +15,7 @@ from scriptorium.texts.across import SIDES, Word
 from scriptorium.ui.across_line import to_other
 from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
                                      set_chip, shelf_card, to_greek)
+from scriptorium.ui.both_page import BothPage
 from scriptorium.ui.graph.send import of_headword, send_button
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.scroller import Scroller
@@ -311,7 +312,7 @@ class DictionaryPage:
             "r": {"font": ui_semibold(10), "foreground": ACCENT_HI},
             "rule": {"font": ui_font(4), "foreground": SURFACE_HI},
         }
-        self.text = LinkText(v, styles, s, bg=BG, on_word=self._word, on_ref=lambda target: self.translators())
+        self.text = LinkText(v, styles, s, bg=BG, on_word=self._word, on_ref=lambda target: getattr(self, target)())
         self.text.frame.grid(row=1, column=1, sticky="nsew")
         self.text.t.tag_raise("hover")
         self.text.t.tag_configure("sep", spacing1=int(14 * s), spacing3=int(14 * s))
@@ -615,9 +616,12 @@ class DictionaryPage:
             for run in self.lex.runs(eid):
                 lt.runs([run])
             lt.write("\n")
-        if self._translated() is not None:
-            lt.write("\n")
-            lt.link("How translators put it…", "uses")
+        links = [("How translators put it…", "translators")] if self._translated() is not None else []
+        if d in ACROSS and ids and BothPage.wanted(self.app) and self._beside() is not None:
+            links.append(("Their forms side by side…", "forms_beside"))
+        for n, (says, target) in enumerate(links):
+            lt.write("     " if n else "\n")
+            lt.link(says, target)
         lt.done()
         lt.t.update_idletasks()
         lt.t.yview_moveto(y or 0)
@@ -634,6 +638,21 @@ class DictionaryPage:
             return None
         its = self.lex.across[self.lang()].across.word(self._shown_head())
         return its if its and its.greek + its.hebrew else None
+
+    def _beside(self) -> tuple[str, str] | None:
+        """The word whose entry is shown and its usual translation, the Greek one first, if both have forms to show."""
+        its = self.lex.across[self.lang()].across
+        word = its.word(self._shown_head())
+        said = its.said_of(word, 1) if word is not None else []
+        pair = {word.lang: word.head, SIDES[word.lang].other: said[0]} if said else {}
+        forms = self.app.forms
+        return tuple(pair[lang] for lang in SIDES) if pair and all(
+            forms.available(lang) and forms.letters(lang, w) for lang, w in pair.items()) else None
+
+    def forms_beside(self):
+        """Open the word's forms beside those of its usual translation."""
+        if (pair := self._beside()) is not None:
+            self.mgr.open_practice("both").show("forms").show(*pair)
 
     def translators(self):
         """Open the window that shows how translators put the word."""
@@ -674,6 +693,11 @@ class DictionaryPage:
         if self.lex.gloss(head):
             out.append(("The word and its meaning", NODES["meaning"].of(head)))
         lang = lang_of(head)
+        if its["dict"] in ACROSS:
+            across = self.lex.across[lang].across
+            pairs = [{lang: head, SIDES[lang].other: x} for x in across.said_of(across.word(head), 6)]
+            out += [(f"With {p[SIDES[lang].other]}, and how they’re linked", NODES["across"].of(*(p[x] for x in SIDES)))
+                    for p in pairs]
         if self.app.forms.available(lang) and self.app.forms.letters(lang, head):
             out.append(("Its forms", NODES["forms"].of(lang, head)))
         return out + of_headword(self.app, head)

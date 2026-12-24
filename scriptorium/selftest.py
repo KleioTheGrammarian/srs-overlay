@@ -210,6 +210,10 @@ def _run(out, report, check):
         said = {lang: d.across.said_of(d.across.word(word), 2) for (lang, d), word in zip(across.items(), ("λόγος", "verbum"))
                 if d.available}
         check(len(said) == len(across), f"and the dictionaries from one language to the other ({said})")
+        from scriptorium.texts.greek_and_latin import lookalikes, models, rules
+        both = next(iter(across.values())).across
+        verse, lists = both.chapter("JOH", "1")[0], (rules(), models(), lookalikes())
+        check(verse.pairs and all(lists), f"the Bible in both, and what's matched by hand ({', '.join(str(len(x)) for x in lists)})")
         m.show_page("library")
         page = m.pages["library"]
         page.show_tab("recommended")
