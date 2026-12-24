@@ -1,8 +1,9 @@
-"""Copies of cards.db made for you: once a day, if Settings → Back up my cards once a day is ticked, and only when
-something in it besides the settings has changed since the last one. The newest KEEP are kept in the backups folder.
-Copies you make yourself (Back up now) have other names, and are never deleted.
+"""Copies of cards.db, and of the notes folder as a .zip, made for you: once a day, if Settings → Back up my cards and
+notes once a day is ticked, and only when something in them (besides the settings) has changed since the last one. The
+newest KEEP of each are kept in the backups folder. Copies you make yourself (Back up now) have other names, and are
+never deleted.
 
-Everything here opens the file for itself, so it can run in a thread while the app is using it.
+Everything here opens the files for itself, so it can run in a thread while the app is using them.
 """
 from __future__ import annotations
 
@@ -12,31 +13,40 @@ import re
 import sqlite3
 import threading
 import time
+import zipfile
+import zlib
 
 KEEP = 10                       # how many automatic copies are kept
 FIRST_AFTER = 60                # seconds after the app starts: not while it's starting
 RETRY = 3600                    # after one that failed (a full disk, a folder that can't be written)
 NAME = re.compile(r"cards-auto-(\d{8}-\d{6})\.db")
+NOTES = re.compile(r"notes-auto-(\d{8}-\d{6})\.zip")
 STAMP = "%Y%m%d-%H%M%S"
-PART = "cards-auto.part"        # one that isn't finished, or was cut short
+PART, NOTES_PART = "cards-auto.part", "notes-auto.part"     # one that isn't finished, or was cut short
+MOST_NOTES, LEAST_COPIES = 1024 ** 3, 3                 # the notes' copies may take a gigabyte in all; but three are kept
+PACKED = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".zip", ".mp3", ".pdf")     # what a .zip can't make smaller
 
 
-def copies(folder: str) -> list[str]:
-    """The names of the automatic copies in the folder, the oldest first. Never one you made yourself."""
+def copies(folder: str, names: re.Pattern = NAME) -> list[str]:
+    """The names of the automatic copies in the folder, the oldest first: of the cards, or with NOTES of the notes. Never one
+    you made yourself."""
     try:
-        return sorted(n for n in os.listdir(folder) if NAME.fullmatch(n))
+        return sorted(n for n in os.listdir(folder) if names.fullmatch(n))
     except OSError:
         return []
 
 
 def last(folder: str) -> float:
-    """When the newest automatic copy was made (0: there's none)."""
-    for name in reversed(copies(folder)):
-        try:
-            return time.mktime(time.strptime(NAME.fullmatch(name)[1], STAMP))
-        except (ValueError, OverflowError):     # (a name that only looks like a date)
-            continue
-    return 0.0
+    """When the newest automatic copy was made, of the cards or the notes (0: there's none)."""
+    newest = 0.0
+    for names in (NAME, NOTES):
+        for name in reversed(copies(folder, names)):
+            try:
+                newest = max(newest, time.mktime(time.strptime(names.fullmatch(name)[1], STAMP)))
+                break
+            except (ValueError, OverflowError):         # (a name that only looks like a date)
+                continue
+    return newest
 
 
 def due(now: float, started: float, looked: float, failed: float) -> bool:
@@ -112,11 +122,92 @@ def make(path: str, folder: str, now: float | None = None) -> str | None:
     return made
 
 
-def make_in_background(path: str, folder: str, done) -> threading.Thread:
-    """make(), in a thread: done(whether it worked, the copy's path or None, what went wrong or None)."""
+def files_in(notes: str) -> dict[str, str]:
+    """{its path from there, with /: where it is} for every file among the notes, but not the trash or anything else whose
+    name begins with a dot."""
+    out = {}
+    for where, inner, names in os.walk(notes):
+        inner[:] = sorted(n for n in inner if not n.startswith("."))
+        for n in sorted(names):
+            if not n.startswith("."):
+                full = os.path.join(where, n)
+                out[os.path.relpath(full, notes).replace(os.sep, "/")] = full
+    return out
+
+
+def _same(zipped: str, files: dict[str, str]) -> bool:
+    """Whether a copy of the notes has just these files, as they are now."""
+    try:
+        with zipfile.ZipFile(zipped) as z:
+            its = {i.filename: i for i in z.infolist()}
+        if set(its) != set(files) or any(os.path.getsize(p) != its[n].file_size for n, p in files.items()):
+            return False
+        for n, p in files.items():
+            with open(p, "rb") as f:
+                if zlib.crc32(f.read()) != its[n].CRC:
+                    return False
+        return True
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
+def zip_notes(notes: str, path: str) -> int:
+    """Put every file among the notes in a .zip, and check that it can be read again. How many there were."""
+    files, n = files_in(notes), 0
+    with zipfile.ZipFile(path, "w") as z:
+        for name, full in files.items():
+            changed = max(os.path.getmtime(full), 315_622_800)      # (a .zip knows nothing earlier than 1980)
+            info = zipfile.ZipInfo(name, time.localtime(changed)[:6])
+            info.compress_type = zipfile.ZIP_STORED if name.lower().endswith(PACKED) else zipfile.ZIP_DEFLATED
+            try:
+                with open(full, "rb") as f:
+                    z.writestr(info, f.read())
+                n += 1
+            except FileNotFoundError:                   # deleted meanwhile
+                continue
+    with zipfile.ZipFile(path) as z:
+        wrong = z.testzip()
+    if wrong:
+        raise zipfile.BadZipFile(f"the copy of {wrong} isn't sound")
+    return n
+
+
+def make_notes(notes: str, folder: str, now: float | None = None) -> str | None:
+    """Copy the notes into the backups folder as a .zip, and delete the automatic ones past the newest KEEP, or past
+    MOST_NOTES. The copy's path, or None if there are no notes or they're as they were."""
+    files = files_in(notes)
+    had = copies(folder, NOTES)
+    if not files or had and _same(os.path.join(folder, had[-1]), files):
+        return None
+    os.makedirs(folder, exist_ok=True)
+    part = os.path.join(folder, NOTES_PART)
+    try:
+        zip_notes(notes, part)
+        made = os.path.join(folder, time.strftime(f"notes-auto-{STAMP}.zip", time.localtime(now or time.time())))
+        os.replace(part, made)
+    except BaseException:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
+    size = 0
+    for n, name in enumerate(reversed(copies(folder, NOTES)), 1):
+        full = os.path.join(folder, name)
+        try:
+            size += os.path.getsize(full)
+            if n > KEEP or n > LEAST_COPIES and size > MOST_NOTES:
+                os.remove(full)
+        except OSError:                                 # open in another program: next time
+            pass
+    return made
+
+
+def make_in_background(path: str, folder: str, done, notes: str = "") -> threading.Thread:
+    """make(), and make_notes() for the folder `notes`, in a thread: done(whether it worked, the copy's path or None, what
+    went wrong or None)."""
     def work():
         try:
             made = make(path, folder)
+            made = notes and make_notes(notes, folder) or made
         except Exception as e:  # noqa: BLE001  (the app logs it, and tries again later)
             done(False, None, e)
         else:

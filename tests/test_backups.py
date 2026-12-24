@@ -12,6 +12,7 @@ import tempfile
 import time
 import tkinter as tk
 import unittest
+import zipfile
 from types import SimpleNamespace as NS
 from unittest import mock
 
@@ -117,6 +118,63 @@ class CopiesTest(unittest.TestCase):
         self.assertEqual(self.read(made), [("λόγος", "word")])
 
 
+class NotesTest(unittest.TestCase):
+    """The notes folder's copies."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.notes, self.folder = os.path.join(tmp.name, "notes"), os.path.join(tmp.name, "backups")
+
+    def write(self, path: str, text: str):
+        full = os.path.join(self.notes, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def read(self, made: str) -> dict:
+        """What's in a copy."""
+        with zipfile.ZipFile(made) as z:
+            return {n: z.read(n).decode() for n in z.namelist()}
+
+    def test_only_when_they_have_changed(self):
+        self.assertIsNone(backups.make_notes(self.notes, self.folder), "there are none")
+        self.write("Ὅμηρος/Il 1.md", "μῆνιν")
+        self.write(".trash/x/old.md", "gone")
+        self.write("Ὅμηρος/.Il 1.md.scriptorium-part", "half")
+        made = backups.make_notes(self.notes, self.folder, NOON)
+        self.assertEqual(self.read(made), {"Ὅμηρος/Il 1.md": "μῆνιν"})
+        self.assertIsNone(backups.make_notes(self.notes, self.folder, NOON + DAY))
+        self.write("Ὅμηρος/Il 1.md", "μῆνις")          # (as long as it was)
+        self.assertEqual(self.read(backups.make_notes(self.notes, self.folder, NOON + DAY)), {"Ὅμηρος/Il 1.md": "μῆνις"})
+        os.rename(os.path.join(self.notes, "Ὅμηρος"), os.path.join(self.notes, "Homer"))
+        self.assertIsNotNone(backups.make_notes(self.notes, self.folder, NOON + 2 * DAY))
+        self.assertEqual(time.localtime(backups.last(self.folder))[:3], time.localtime(NOON + 2 * DAY)[:3])
+
+    def test_the_newest_are_kept(self):
+        for n in range(backups.KEEP + 3):
+            self.write("a.md", str(n))
+            made = backups.make_notes(self.notes, self.folder, NOON + n * DAY)
+        with open(os.path.join(self.folder, "notes-20261201-120000.zip"), "wb"):
+            pass                                        # (one you made)
+        self.assertEqual(len(backups.copies(self.folder, backups.NOTES)), backups.KEEP)
+        self.assertEqual(self.read(made), {"a.md": str(backups.KEEP + 2)})
+        with mock.patch.object(backups, "MOST_NOTES", 10):
+            self.write("a.md", "x")
+            backups.make_notes(self.notes, self.folder, NOON + 40 * DAY)
+        self.assertEqual(len(backups.copies(self.folder, backups.NOTES)), backups.LEAST_COPIES)
+        self.assertEqual(len(os.listdir(self.folder)), backups.LEAST_COPIES + 1)
+
+    def test_a_failure_leaves_the_others(self):
+        self.write("a.md", "1")
+        backups.make_notes(self.notes, self.folder, NOON)
+        self.write("a.md", "2")
+        with mock.patch.object(backups.os, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            backups.make_notes(self.notes, self.folder, NOON + DAY)
+        self.assertEqual(os.listdir(self.folder), backups.copies(self.folder, backups.NOTES))
+        self.assertIsNotNone(backups.make_notes(self.notes, self.folder, NOON + DAY))
+
+
 class AppTest(unittest.TestCase):
     """The app's part: only when it's ticked, in the log when it fails."""
 
@@ -138,11 +196,15 @@ class AppTest(unittest.TestCase):
         self.app._maybe_back_up()
         self.assertFalse(self.app._backing_up)
         self.store.set_setting("auto_backup", "1")
+        os.mkdir(os.path.join(self.app.dir, "notes"))
+        with open(os.path.join(self.app.dir, "notes", "a.md"), "w") as f:
+            f.write("x")
         self.app._maybe_back_up()
         self.assertTrue(self.app._backing_up)
         self.app._handle(self.app.events.get(timeout=20))
         self.assertFalse(self.app._backing_up)
         self.assertEqual(len(backups.copies(self.app.backups_dir)), 1)
+        self.assertEqual(len(backups.copies(self.app.backups_dir, backups.NOTES)), 1)
         with mock.patch.object(backups, "make_in_background") as again:
             self.app._maybe_back_up()
         again.assert_not_called()

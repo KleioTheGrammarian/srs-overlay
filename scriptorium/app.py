@@ -277,10 +277,10 @@ class App:
         finally:
             self.root.after(30_000, self._slow_tick)
 
-    # ------------------------------------------------------------ the daily copy of your cards (core/backups.py)
+    # ------------------------------------------------------------ the daily copy of your cards and notes (core/backups.py)
     @property
     def backups_dir(self) -> str:
-        """The folder the copies of your cards go in."""
+        """The folder the copies of your cards and notes go in."""
         return os.path.join(self.dir, "backups")
 
     @property
@@ -289,14 +289,16 @@ class App:
         return self._backup_failed > self._backup_looked
 
     def _maybe_back_up(self):
-        """Copy the cards, in the background, if it's time to and Settings → Back up my cards is ticked."""
+        """Copy the cards and the notes, in the background, if it's time to and Settings → Back up my cards and notes is
+        ticked."""
         now = time.time()
         if self._backing_up or self.store.setting("auto_backup") != "1":
             return
         if backups.due(now, self.started, self._backup_looked, self._backup_failed):
             self._backing_up = True
             backups.make_in_background(self.store.path, self.backups_dir,
-                                       lambda ok, made, wrong: self.events.put(("backup", ok, made, wrong)))
+                                       lambda ok, made, wrong: self.events.put(("backup", ok, made, wrong)),
+                                       os.path.join(self.dir, "notes"))
 
     def _backed_up(self, ok: bool, wrong: Exception | None):
         """The copy is made (or nothing had changed), or it went wrong: that goes in the log, Settings says so, and
@@ -601,6 +603,7 @@ class App:
             self.import_job.stop()
         if self.manager is not None:
             self.manager.pages["practice"].close()
+            self.manager.pages["notes"].close()     # (what you're writing there is saved)
         for r in self.sentence_readers.values():
             r.close()
         self.sentences.close()

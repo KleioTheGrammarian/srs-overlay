@@ -1,0 +1,32 @@
+The first word of the *Iliad* is the wrath of Achilles, and it's the word the whole poem is about. This note shows what a note can have in it. Click **Edit** to see how it's written, and change anything you like.
+
+> μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος
+> οὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,
+
+Click a Greek word to look it up, or the place, Il. 1.1, to open it in the reader if you have the text.
+
+## Vergil's answer
+
+> arma virumque cano, Troiae qui primus ab oris
+> Italiam, fato profugus, Laviniaque venit
+
+Vergil begins with *arma*, not with wrath, but Juno's *ira* comes three lines later (Aen. 1.4), and then he asks outright: ==can the gods be so angry?== (Aen. 1.11)
+
+| | Homer | Vergil |
+|---|---|---|
+| First word | μῆνιν | arma |
+| Who is asked | θεά | Musa (line 8) |
+
+## Still to do
+
+- [x] Read the first seven lines aloud
+- [ ] Scan them
+- [ ] Look up οὐλομένην: what does the middle voice do here? See Smyth 1713
+
+## Things to know
+
+- Two square brackets make a link to another note: [[Wrath in Homer]]. That one isn't written yet. Click it, and it will be.
+- A word after # is a tag, like #homer or #epic/openings. Click one to find every note that has it.
+- A footnote is a small number[^1] with what it says further down.
+
+[^1]: Like this one.

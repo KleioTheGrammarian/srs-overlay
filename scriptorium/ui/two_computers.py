@@ -17,10 +17,10 @@ from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFAC
                                   text_box, ui_font, ui_semibold)
 
 TITLE = "Two computers"
-COUNTS = {"cards": "Cards", "answers": "Answers", "notes": "Notes and highlights", "quotes": "Saved quotes",
+COUNTS = {"cards": "Cards", "answers": "Answers", "notes": "Highlights and their notes", "quotes": "Saved quotes",
           "cutouts": "Cutouts", "texts": "Texts of your own"}
 # what was changed twice: {its kind: what it's called}, and the parts of a card
-KINDS = {"cards": "Card", "notes": "Note", "written": "Written in Production", "translations": "Your translation",
+KINDS = {"cards": "Card", "notes": "Note on a text", "written": "Written in Production", "translations": "Your translation",
          "pages": "Manuscript page you typed", "cutouts": "Cutout's name", "own": "Text of your own"}
 PARTS = {"front": "front", "back": "back", "hint": "hint"}
 

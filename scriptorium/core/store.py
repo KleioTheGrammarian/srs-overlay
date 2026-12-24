@@ -226,6 +226,9 @@ DEFAULT_SETTINGS = {
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
     "stats_tab": "cards",           # and the Statistics page: cards, reading or week
     "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes, cutouts or search
+    "notes_last": "",               # the note that was open last on the Notes page, by its path (notebook/files.py),
+    "notes_open": "[]",             # the folders there that are open: JSON, their paths, and
+    "notes_greek": "0",             # 1 = what's typed in a note is turned into Greek letters as you type
     "search_query": "",             # the last search of its Search tab (texts/search.py: Query.text())
     "recommend_lang": "",           # its Recommended tab's language ('' = the first you study),
     "recommend_have": "0",          # 1 = recommend only texts that are in the library, and

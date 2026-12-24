@@ -23,7 +23,7 @@ LANG = {l.grammar: l.code for l in LANGUAGES.values()}          # the language o
 # ------------------------------------------------------------------ abbreviations
 # printed -> work. {} takes the first number as the speech's; a dict names it.
 
-_ISOCRATES = {1: 7, 2: 13, 3: 14, 4: 11, 5: 20, 6: 16, 7: 18, 8: 17, 9: 15, 10: 9, 11: 10, 12: 21, 13: 8, 14: 12,
+ISOCRATES = {1: 7, 2: 13, 3: 14, 4: 11, 5: 20, 6: 16, 7: 18, 8: 17, 9: 15, 10: 9, 11: 10, 12: 21, 13: 8, 14: 12,
               15: 19, 16: 4, 17: 5, 18: 2, 19: 6, 20: 3, 21: 1}
 
 
@@ -52,7 +52,7 @@ SMYTH = {
     **_works("Ar.", "tlg0019", "Ach.=tlg001; Eq.=tlg002; Nub.=tlg003; Vesp.=tlg004; P.=tlg005; Av.=tlg006; Lys.=tlg007; "
              "Thesm.=tlg008; Ran.=tlg009; Eccl.=tlg010; Plut.=tlg011"),
     "D.": "tlg0014.tlg{:03d}", "L.": "tlg0540.tlg{:03d}", "Is.": "tlg0017.tlg{:03d}", "And.": "tlg0027.tlg{:03d}",
-    "Ant.": "tlg0028.tlg{:03d}", "Aes.": "tlg0026.tlg{:03d}", "I.": _ISOCRATES,
+    "Ant.": "tlg0028.tlg{:03d}", "Aes.": "tlg0026.tlg{:03d}", "I.": ISOCRATES,
     "Hes. W. D.": "tlg0020.tlg002", "Hes. Op.": "tlg0020.tlg002", "Hes. Th.": "tlg0020.tlg001",
 }
 _HOMER = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"

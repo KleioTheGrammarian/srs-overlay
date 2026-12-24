@@ -21,7 +21,7 @@ from scriptorium.ui.tick_tree import Row, TickTree
 
 TITLE = "Class pack"
 FILES = [("Class packs", f"*{ENDING}"), ("All files", "*.*")]
-SECTIONS = {"deck": "Decks", "text": "Texts", "note": "Your notes and highlights", "set": "Your reading sets"}
+SECTIONS = {"deck": "Decks", "text": "Texts", "note": "Your highlights and their notes", "set": "Your reading sets"}
 LISTED = 8                      # how many of a kind the window names, before "and 12 more"
 
 

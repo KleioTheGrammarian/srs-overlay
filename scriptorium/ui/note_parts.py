@@ -1,4 +1,4 @@
-"""What the reader and the Library's Notes tab share for highlights and notes (texts/notes.py): the four colours, the dots
+"""What the reader and the Library's Highlights tab share for highlights and notes (texts/notes.py): the four colours, the dots
 to choose one with, and the box a note is written in, which saves as you type."""
 from __future__ import annotations
 

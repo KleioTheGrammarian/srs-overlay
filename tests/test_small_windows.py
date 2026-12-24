@@ -131,10 +131,16 @@ class SmallWindowsTest(unittest.TestCase):
                                                                                  "production")),
                                    ("stats", ("cards", "reading", "week")), ("grammars", ""),
                                    ("library", ("texts", "recommended", "quotes", "notes", "cutouts", "search")),
-                                   ("dicts", "")):
+                                   ("dicts", ""), ("notes", ("read", "edit"))):
                     m.show_page(page)
+                    if page == "notes":
+                        m.pages["notes"].make_example()
                     for tab in tabs or ("",):
-                        if tab:
+                        if page == "notes":
+                            m.pages["notes"].set_mode(tab)
+                            if tab == "read":
+                                m.pages["notes"].say("“An example note” is in the trash.", ("Undo", lambda: None))
+                        elif tab:
                             m.pages[page].show_tab(tab)
                         if page == "cards":
                             tree = m.pages["cards"].tree
@@ -167,6 +173,7 @@ class SmallWindowsTest(unittest.TestCase):
                 self.assertEqual(len(cards.tree["displaycolumns"]), 8, "all of them, where there's room")
                 self.assertEqual(self.errors, [])
                 m.pages["practice"].close()
+                m.pages["notes"].close()
 
     def sentence(self, m):
         """The Sentences tab with a long sentence: with a word open, compared, and with the list of yours."""

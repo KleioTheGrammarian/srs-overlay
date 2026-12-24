@@ -247,7 +247,7 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the Saved Quotes tab and its quote: {traceback.format_exc()}")
 
-    try:                                 # Library → Notes, and Statistics' tabs, with a note and a page read made up
+    try:                                 # Library → Highlights, and Statistics' tabs, with a note and a page read made up
         work, now = {"urn": "urn:cts:greekLit:tlg9999.tlg999", "author": "Homer", "title": "Iliad"}, time.time()
         note = a.notes.add(work, line, excerpt(line, {}, (0, 6), (0, 11), [(0, 6, 11, "ἀείδω")]), "green", "sing!")
         m.show_page("library")
@@ -256,7 +256,23 @@ def _run(out, report, check):
         pump(0.5)
         _capture(m.top, os.path.join(out, "notes.png"), pump)
         said = page.notes.details.words.get("1.0", "end-1c"), page.notes.details.writing.written
-        check(said == ("ἄειδε", "sing!"), f"the Notes tab lists a note ({' '.join(said)})")
+        m.show_page("notes")                # and the Notes page: the example, a link in it, and what's written there
+        notes = m.pages["notes"]
+        notes.make_example()
+        pump(0.8)
+        _capture(m.top, os.path.join(out, "notes_page.png"), pump)
+        notes.view.t.see("end")
+        check(notes.path == "An example note.md" and "μῆνιν ἄειδε" in notes.view.t.get("1.0", "end"),
+              f"the Notes page shows its example ({notes.path})")
+        notes.set_mode("edit")
+        notes.editor.t.insert("end", "\nξένος")
+        m.show_page("library")
+        notes.look(now=True)
+        pump(0.8)
+        found = [f.path for f in notes.index.search("ΞΕΝΟΣ")]
+        check(found == ["An example note.md"] and notes.book.read(notes.path).text.endswith("ξένος"),
+              f"what's written there is saved and found ({', '.join(found)})")
+        check(said == ("ἄειδε", "sing!"), f"the Highlights tab lists a note ({' '.join(said)})")
         a.reading.add(work["urn"], "Homer, Iliad", "1.1", 90, 5, now)
         m.show_page("stats")
         stats = m.pages["stats"]

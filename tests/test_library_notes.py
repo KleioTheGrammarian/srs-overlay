@@ -1,4 +1,4 @@
-"""The Library page's Notes tab, against small made-up texts in a temporary folder. Nothing real is read or written, the
+"""The Library page's Highlights tab, against small made-up texts in a temporary folder. Nothing real is read or written, the
 clipboard included.
 
 Run with:  python -m unittest tests.test_library_notes -v
@@ -65,7 +65,7 @@ class NotesTabTest(WindowTest):
                                        "Caesar, Gallic War": ["Gallia"]})      # the texts by their latest, the notes in order
         self.assertEqual(self.tree.set(ILIAD, "words"), "2 highlights, 1 with a note")
         self.assertEqual(self.tree.set(str(self.sing.id), "note"), "imperative: he asks the goddess")
-        self.assertEqual(self.page.tab_chips["notes"].cget("text"), "Notes · 4")
+        self.assertEqual(self.page.tab_chips["notes"].cget("text"), "Highlights · 4")
         self.assertIn("4 highlights, 2 with a note", self.tab.sub.texts)
 
     def test_searching_and_filters(self):

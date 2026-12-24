@@ -42,7 +42,7 @@ GOT_BACK = {old_copies.SPEECHES: "the speeches it left out of plays", old_copies
 class LibraryPage:
     """The Library page. On its Texts tab, the list of texts (`list`, a TextList), and at its right the one
     chosen (`details`, a TextDetails); words and levels not yet known are worked out a text at a time, so the
-    window never waits. The other tabs are `recommended`, a RecommendedTab, `quotes`, a QuotesTab, `notes`, a NotesTab,
+    window never waits. The other tabs are `recommended`, a RecommendedTab, `quotes`, a QuotesTab, `notes`, a NotesTab (Highlights),
     `cutouts`, a CutoutsTab, and `search`, a SearchTab. `tab` is the one showing: "texts", "recommended", "quotes",
     "notes", "cutouts" or "search"."""
 
@@ -65,7 +65,7 @@ class LibraryPage:
         tk.Label(top, text="Library", bg=BG, fg=TEXT, font=F_TITLE).pack(side="left", padx=(0, int(14 * s)))
         self.tab_chips = {}
         for key, name in (("texts", "Texts"), ("recommended", "Recommended"), ("quotes", "Saved Quotes"),
-                          ("notes", "Notes"), ("cutouts", "Cutouts"), ("search", "Search")):
+                          ("notes", "Highlights"), ("cutouts", "Cutouts"), ("search", "Search")):
             c = self.tab_chips[key] = Chip(top, name, lambda k=key: self.show_tab(k), BG, font=F_LABEL,
                                            padx=int(12 * s), pady=int(5 * s))
             c.pack(side="left", padx=(0, 4), pady=(4, 0))
@@ -159,7 +159,7 @@ class LibraryPage:
         """A highlight or a note was made, changed or removed in a text: count them again on the tab, and show it if the
         notes are showing."""
         n = len(self.notes.mine())
-        self.tab_chips["notes"].config(text=f"Notes · {n}" if n else "Notes")
+        self.tab_chips["notes"].config(text=f"Highlights · {n}" if n else "Highlights")
         if self.tab == "notes":
             self.notes.refresh()
 

@@ -26,12 +26,13 @@ MAY_IMPORT = {
     "grammar": {"lang", "texts"},
     "speech": {"lang", "texts"},
     "manuscripts": set(),
+    "notebook": {"lang", "texts", "forms", "core", "grammar"},
     "production": {"lang", "grammar"},
     "importing": {"lang", "texts", "production", "toolrun"},
     "tools": {"lang", "core", "texts", "grammar", "importing"},     # (core: for fit_schedule, which reads your cards)
     "jobs": {"lang", "toolrun"},
-    "ui": {"lang", "forms", "core", "texts", "grammar", "speech", "manuscripts", "production", "importing", "jobs", "toolrun",
-           "credits", "startup", "version"},
+    "ui": {"lang", "forms", "core", "texts", "grammar", "speech", "manuscripts", "notebook", "production", "importing", "jobs",
+           "toolrun", "credits", "startup", "version"},
 }
 STARTS_THE_APP = {"start", "app", "selftest"}                # they may import anything
 NEEDS_TKINTER = {"jobs.setup"} | STARTS_THE_APP     # (jobs/setup.py only to know when a window has gone)

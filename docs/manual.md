@@ -50,6 +50,11 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Your own texts](#your-own-texts)
   - [Exporting a text with its parses](#exporting-a-text-with-its-parses)
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
+- [Notes](#notes)
+  - [Writing a note](#writing-a-note)
+  - [Links and tags](#links-and-tags)
+  - [Folders, searching and the trash](#folders-searching-and-the-trash)
+  - [Notes and other programs](#notes-and-other-programs)
 - [What to read next](#what-to-read-next)
 - [The first weeks](#the-first-weeks)
 - [Letters](#letters)
@@ -325,6 +330,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   εἴλημμαι, ἐλήφθην*. Select several cards (`Ctrl+A` for all that are listed) to do them together. Straight after,
   the button is **Undo**. Only the front changes, not when the card is due. New cards you make from a text have them
   already. There are parts for the 420 commonest verbs and for their compounds.
+- **Notes**: notes of your own in folders, with links to each other, to your texts and to the grammars: see
+  [Notes](#notes).
 - **Dictionaries**: every dictionary the app has: LSJ and Middle Liddell for Greek, Lewis
   & Short and Lewis's *Elementary Latin Dictionary* for Latin. Open one to browse it from
   beginning to end, or search it: type Greek, or Beta Code if you have no Greek keyboard
@@ -353,7 +360,7 @@ Click the tray icon (or right-click → Manage cards) to open it.
   aim to remember, new cards per day, for all or for each language, and their order (see
   [How many new cards a day](#how-many-new-cards-a-day)), the reader's colours (by level, by case and by part of
   speech), start with Windows, your data (open folder, back
-  up, **Back up my cards once a day** (see [Backups](#backups)), export all cards, export for Anki, manuscript pages
+  up, **Back up my cards and notes once a day** (see [Backups](#backups)), export all cards, export for Anki, manuscript pages
   kept for reading offline), **Two computers** (see [Two computers in step](#two-computers-in-step)), **Class packs** (see
   [Class packs](#class-packs)), updates (whether to be told of a
   new version, and **Check now**), and **Credits and licenses** (who made the
@@ -457,15 +464,14 @@ meaning on the back.
 
 ## Reading Greek and Latin texts
 
-The manager's **Library** page has six tabs: **Texts**, **Recommended** (see [What to read
-next](#what-to-read-next)), **Saved Quotes** (see *Saved quotes* below), **Notes** (see *Highlights and notes*), **Cutouts** (see *Cutouts*) and **Search** (see [Searching all your
-texts](#searching-all-your-texts)). Texts lists your Greek and Latin texts with each one's **level**
-and how much of its vocabulary your cards cover. Double-click a text (or **Read**) to open
-it in the reader. Greek authors and titles are shown in Greek with the English in
-brackets: Ξενοφῶν (Xenophon), Ἀνάβασις (Anabasis); Latin authors by their usual English
-names (Vergil, Livy), with titles as Perseus gives them. Deck names stay English. When you have texts in both languages, **All / Greek / Latin** above the list
-shows one language at a time. The page fills in as it counts, so it opens at once even
-when the computer has just started.
+The manager's **Library** page has six tabs: **Texts**, **Recommended** (see [What to read next](#what-to-read-next)),
+**Saved Quotes** (see *Saved quotes* below), **Highlights** (see *Highlights and notes*), **Cutouts** (see *Cutouts*)
+and **Search** (see [Searching all your texts](#searching-all-your-texts)). Texts lists your Greek and Latin texts with
+each one's **level** and how much of its vocabulary your cards cover. Double-click a text (or **Read**) to open it in
+the reader. Greek authors and titles are shown in Greek with the English in brackets: Ξενοφῶν (Xenophon), Ἀνάβασις
+(Anabasis); Latin authors by their usual English names (Vergil, Livy), with titles as Perseus gives them. Deck names
+stay English. When you have texts in both languages, **All / Greek / Latin** above the list shows one language at a
+time. The page fills in as it counts, so it opens at once even when the computer has just started.
 
 - **Level** (1–10) is how hard a text is, the same for everyone, so the library works as
   a graded reader: sort by Level, and read your way up. Next to it, *Known* and *Running
@@ -823,15 +829,16 @@ Mark up a text as you would a book.
   is kept as you go; `Escape` or **✕** closes the box. A highlight with a note has a line under it. Point at it to read
   the note in the bottom bar, or click it to open the box again.
 - **Take one away** with **Remove** in the box, or from the right-click menu.
-- **Library → Notes** lists them all, text by text, in the order they come. Select one to read it on the right, change its
+- **Library → Highlights** lists them all, text by text, in the order they come. Select one to read it on the right, change its
   colour or what you wrote, or open the text there. Search (`Ctrl+F`) looks through the words you marked, their
   dictionary forms and your notes; you can narrow the list to one text, one colour, or only those with something written.
 
 **When a text is read again** (a newer version of Scriptorium sometimes offers to, to put right how it was imported), your
 highlights stay on their words, even if lines were added or numbered differently. If the new copy doesn't have those words at all,
-the note isn't thrown away: it's in the Notes tab, marked *not found*, and is looked for again the next time.
+the note isn't thrown away: it's in the Highlights tab, marked *not found*, and is looked for again the next time.
 
-Notes are kept in `cards.db` with your cards, so your backups have them.
+Highlights and their notes are kept in `cards.db` with your cards, so your backups have them. For longer notes, in folders
+of their own, there's the [Notes](#notes) page.
 
 ### What you've finished
 
@@ -1235,6 +1242,85 @@ goes on, and says so in its window.
 
 How both work, and where everything comes from: [Data and tools](data-and-tools.md).
 
+## Notes
+
+The **Notes** page is for what you want to write down about what you read: a page on a book, a word you're following
+through several authors, questions for class. (What you mark in a text as you read is a
+[highlight](#highlights-and-notes), and is on the Library page.) Your folders and notes are at the left, and the note
+that's open at the right. **New note** makes one in the folder you're in, with its name ready to be typed. If you'd like
+to see first what a note can do, choose **Show me an example**, or later **More… → Make an example note**.
+
+**Read** shows the note as it reads, and **Edit** as it's written; `Ctrl+E` goes from one to the other, and so do a
+double-click beside a word and `Escape`. There's nothing to save: a note is saved a moment after you stop typing, and
+whenever you go elsewhere.
+
+**Click a Greek or Latin word** and what's known of it opens under the note, as in the reader: its parse, your card for
+it, its dictionary entry, the grammar and its family. Greek words are told by their letters. Latin ones can be clicked
+in lines that are Latin, and in *italics*. Anywhere else, right-click a word to look it up as Latin. A word on its own
+can be a form of several others. The likeliest is shown; the right-click menu has the rest, under **It's a form of
+another word**.
+
+### Writing a note
+
+Notes are written in Markdown, which is plain text with a few signs in it. The buttons put them in for you:
+
+| You write | It shows |
+|---|---|
+| `# Name`, `## Name`, `### Name` | a heading, in three sizes |
+| `**bold**`, `*italic*`, `==lit up==`, `~~struck out~~` | **bold**, *italic*, highlighted, struck out |
+| `- one` or `1. one` | a list; `Enter` goes on with it, and `Tab` and `Shift+Tab` move a line in and out |
+| `- [ ] do this` | a tick box, which you can click when you're reading |
+| `> μῆνιν ἄειδε θεὰ` | a quotation |
+| `[^1]` in the text, and `[^1]: what it says` on a line of its own | a footnote |
+| `![[pot.png]]` | a picture |
+
+A new line stays a new line, and spaces at the start of one set it in, so verse can be written as it's printed. A table
+is written with `|` between its columns and a line of dashes under its first row. The example has one.
+
+- **Type Greek** (`Ctrl+G`) turns what you type into Greek letters: `mh=nin` gives μῆνιν and `a)/eide` ἄειδε. The marks
+  come after their letter, as in Beta Code, and only count where a word can have them, so you can still type brackets.
+- **Picture…** puts in a picture from a file. A picture you've copied can be pasted with `Ctrl+V`. They're kept in a
+  folder called *Pictures* among your notes. A picture on the web only shows as a link: nothing is fetched.
+- `Ctrl+B`, `Ctrl+I` and `Ctrl+H` make what's selected bold, italic or lit up, and take that off again. `Ctrl+Z` and
+  `Ctrl+Y` undo and redo.
+
+### Links and tags
+
+- **To another note**: type `[[`, and the notes are offered as you go on. `[[Iliad 1|the first book]]` shows other words,
+  and `[[Iliad 1#Proem]]` goes to a heading. A link to a note that isn't there yet is grey: click it, and it's made.
+- **To a text**: write a place as you would anywhere, `Il. 1.1`, `Verg. Aen. 4.1–5`, `Pl. Ap. 17a` or `Antigone 571`,
+  and it's a link that opens the reader there. It's grey if the text isn't in your library, and clicking it offers to
+  get it. A name that could be two works, like `Cat. 5` or `Phil. 1`, needs its author (`Cic. Cat. 1.5`).
+- **To a grammar**: `Smyth 1882` and `A&G 419` open the grammar at that section.
+- **Tags**: a word after `#`, like `#homer` or `#epic/openings`. Click one to find every note that has it. Type `#` in
+  the search box to see them all.
+
+At the end of a note is a list of the notes that link to it. When you rename a note or move it to another folder, the
+links to it are changed to match.
+
+### Folders, searching and the trash
+
+Drag a note or a folder onto a folder to put it there, or below them all to take it out. Right-click for the rest:
+rename (`F2`), delete (`Delete`), a new note or folder inside, or a link to copy. Folders can go inside each other as
+deep as you like.
+
+**Search** (`Ctrl+F`) finds the notes that have all your words, in their text or their name, whatever the accents and
+capitals: `μηνιν` finds μῆνιν. Put words in quotation marks to find them side by side. Words and tags can be mixed:
+`#homer anger`.
+
+What you delete goes to the trash, and **Undo** at the bottom of the page brings it straight back. **More… → Trash…**
+has everything deleted before. It's kept until you choose **Empty the trash…** there.
+
+### Notes and other programs
+
+Each note is an ordinary Markdown file (`.md`) in the `notes` folder of your data (**More… → Open the notes folder**), so
+other programs can open them, and you can put files there yourself. What another program does to them is seen when you
+come back to the window. If it changed the note you were writing in, neither version is lost: yours is saved, and the
+other is kept beside it with *(changed elsewhere …)* after its name.
+
+Your notes are in the [daily backup](#backups). They aren't kept in step between
+[two computers](#two-computers-in-step) yet, and class packs don't have them.
+
 ## What to read next
 
 **Library → Recommended** suggests texts by the words you know now, one language at a time. You know a word when its card is past
@@ -1577,13 +1663,14 @@ arrived on the other computer, choose the same one there. Before anything is don
 come to together. If some cards say something else on the two, you choose which counts. **Put them together** copies
 your cards into the `backups` folder first.
 
-**What's kept in step**: cards with their pictures, every answer you've given, notes and highlights, saved quotes,
+**What's kept in step**: cards with their pictures, every answer you've given, highlights and their notes, saved quotes,
 cutouts, what you've finished, the reading log, your translations, what you wrote in Production, what you've read in
 manuscripts, your own texts and editions you pasted, reading sets of your own, saved searches, your Library's
 categories, headwords and parses you've put right, where you are in each text, and the settings that are about how you
 learn (the languages, how much you aim to remember, new cards a day, the reader's colours).
 
-**What isn't**: texts from the collections, dictionaries and grammars, which each computer downloads for itself, and
+**What isn't**: the [Notes](#notes) page, for now; texts from the collections, dictionaries and grammars, which each
+computer downloads for itself; and
 settings that are about the computer, such as light or dark, the size of the text and when pop-ups come. If the other
 computer has texts that this one hasn't, Settings says so, with **Get them…**.
 
@@ -1624,7 +1711,7 @@ their files. What you ticked is remembered for the next time.
   cards you've turned off don't.
 - **Texts** from the collections go in as a list: each student's Scriptorium downloads them. Texts of your own go in
   whole, so make sure that you may pass them on.
-- **Notes and highlights** go in text by text, with the texts they're about.
+- **Highlights and their notes** go in text by text, with the texts they're about.
 - **Reading sets** are the ones you made (see [What to read next](#what-to-read-next)). Their texts go with them too.
 
 What you've read, your statistics and your settings are never in a pack.
@@ -1643,23 +1730,27 @@ either): `cards.db` (your cards, settings, headword choices, saved quotes, notes
 texts you added yourself, the editions you pasted and what you've read in manuscripts), `library.db` (imported texts,
 levels, and your own page marks in manuscripts), `lexicon.db` (Greek dictionaries), `latin.db` (Latin dictionaries,
 Whitaker's Words and the core list), `grammar.db` (Smyth, Allen & Greenough), `morph.db` (Morpheus forms), all SQLite,
-plus `backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English translations you've
-opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\` (manuscript pages kept
-for reading offline; Settings clears it). `editions\` has the other editions you've compared a text with. `sentences.db`
-is the list of sentences that the Sentences tab and fill-the-gap cards choose from; if you delete it, it's made again.
-Errors are logged to `error.log`. Keep the `data` folder when you update or move the program. Set `SCRIPTORIUM_DATA` to
-use another folder. While Scriptorium runs, `library.db` has two companions, `library.db-wal` and `library.db-shm`: the
-library is in WAL mode, so the window reads it while an import saves texts. They go when it closes; to copy the folder
-by hand, quit Scriptorium first.
+plus `notes\` (the [notes](#notes) you write, as Markdown files; `notes.db` is what searches them, and is made again if
+you delete it), `backups\`, `sources\` (downloaded files the tools build from), `translations\` (the English
+translations you've opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\`
+(manuscript pages kept for reading offline; Settings clears it). `editions\` has the other editions you've compared a
+text with. `sentences.db` is the list of sentences that the Sentences tab and fill-the-gap cards choose from; if you
+delete it, it's made again. Errors are logged to `error.log`. Keep the `data` folder when you update or move the
+program. Set `SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two companions,
+`library.db-wal` and `library.db-shm`: the library is in WAL mode, so the window reads it while an import saves texts.
+They go when it closes; to copy the folder by hand, quit Scriptorium first.
 
 ### Backups
 
-On every day that your cards have changed, Scriptorium copies `cards.db` into the `backups` folder, in the background,
-a minute or so after it starts (or after midnight, if it's running then). The copy is called
-`cards-auto-20261221-093000.db`, after the day and the time, and the newest 10 are kept. **Settings → Your data → Back up
-my cards once a day** turns it off; under it is when the last copy was made. **Back up now** makes one whenever you like,
-and those are never deleted, nor is the one made before a [schedule fitted to you](#a-schedule-fitted-to-you) is first
-used. They're on the same disk as your cards, so copy one somewhere else now and then.
+On every day that your cards have changed, Scriptorium copies `cards.db` into the `backups` folder, in the background, a
+minute or so after it starts (or after midnight, if it's running then). The copy is called
+`cards-auto-20261221-093000.db`, after the day and the time, and the newest 10 are kept. Your [notes](#notes) are copied
+the same way, when they have changed, into one file, `notes-auto-20261221-093000.zip`. (If they have a lot of large
+pictures, so that the copies come to over a gigabyte, fewer are kept, but never under 3.) **Settings → Your data → Back
+up my cards and notes once a day** turns it off; under it is when the last copy was made. **Back up now** makes one
+whenever you like, and those are never deleted, nor is the one made before a [schedule fitted to
+you](#a-schedule-fitted-to-you) is first used. They're on the same disk as your cards, so copy one somewhere else now
+and then.
 
 To go back to a copy:
 
@@ -1668,6 +1759,8 @@ To go back to a copy:
 3. Copy the backup you want out of `backups` into the data folder, and name the copy `cards.db`.
 4. Start Scriptorium. If this computer is kept [in step with another](#two-computers-in-step), Settings then asks which of
    the two should count.
+
+To go back to a copy of your notes, open the `.zip` and copy what you want from it into the `notes` folder.
 
 The texts from the catalog aren't in these copies, as they can be downloaded again. The ones you added yourself are: if
 `library.db` is ever lost, they're still listed in **Import texts…**, to tick and import again. When a new version has to change something in

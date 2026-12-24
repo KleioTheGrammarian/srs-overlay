@@ -5,6 +5,7 @@ import json
 import os
 import time
 import tkinter as tk
+import zipfile
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
@@ -280,7 +281,7 @@ class SettingsPage:
         self.data_status.grid(row=self.row + 1, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.row += 2
         self.auto_backup = tk.BooleanVar(value=store.setting("auto_backup") == "1")
-        self._check(body, "Back up my cards once a day", self.auto_backup, self._toggle_backup)
+        self._check(body, "Back up my cards and notes once a day", self.auto_backup, self._toggle_backup)
         self.backup_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left",
                                       wraplength=int(560 * s))
         self.backup_status.grid(row=self.row, column=0, columnspan=2, sticky="w")
@@ -774,8 +775,8 @@ class SettingsPage:
     def show_backup(self):
         """Say what the daily copies come to: how many are kept, and when the last was made."""
         made = backups.last(os.path.join(self.app.dir, "backups"))
-        text = (f"On days your cards have changed. The newest {backups.KEEP} copies are kept in the backups folder; "
-                "copies you make yourself are never deleted.")
+        text = (f"On days they have changed. The newest {backups.KEEP} copies are kept in the backups folder; copies you make "
+                "yourself are never deleted.")
         if getattr(self.app, "backup_failed", False):
             text += " The last one couldn't be saved: there's more in error.log."
         elif made:
@@ -783,9 +784,19 @@ class SettingsPage:
         self.backup_status.config(text=text)
 
     def backup(self):
-        """Save a copy of your cards in the backups folder of the app's data."""
-        path = self.app.store.backup(os.path.join(self.app.dir, "backups"))
-        self.data_status.config(text=f"Saved {os.path.basename(path)} in the backups folder.")
+        """Save a copy of your cards, and of your notes if there are any, in the backups folder of the app's data."""
+        folder, notes = os.path.join(self.app.dir, "backups"), os.path.join(self.app.dir, "notes")
+        path = self.app.store.backup(folder)
+        said = f"Saved {os.path.basename(path)}"
+        if backups.files_in(notes):
+            zipped = os.path.join(folder, os.path.basename(path).replace("cards-", "notes-", 1).removesuffix(".db") + ".zip")
+            try:
+                backups.zip_notes(notes, zipped)
+            except (OSError, ValueError, zipfile.BadZipFile) as e:
+                self.data_status.config(text=f"{said}, but the notes couldn't be copied: {e}")
+                return
+            said += f" and {os.path.basename(zipped)}"
+        self.data_status.config(text=f"{said} in the backups folder.")
 
     def refresh(self):
         """Called when the page is shown: which keys the shortcuts got, the manuscript pages' size, and what else

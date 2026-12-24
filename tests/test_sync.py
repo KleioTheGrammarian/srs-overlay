@@ -22,7 +22,7 @@ DAY = 86400.0
 STAY = """auto_backup batch_size check_updates compare_font compare_marks compare_picked compare_window cutout_deck
     cutout_reverse cutouts_loose_folded exercise_kinds exercise_level find_forms first_weeks_lang forms_deck forms_drill
     forms_lang forms_reverse forms_topics letters_lang library_lang library_tab manuscript_window mnemotype_custom
-    mnemotype_keyboard mnemotype_lang mnemotype_seconds note_color pack_last popup_minutes practice_popups practice_tab
+    mnemotype_keyboard mnemotype_lang mnemotype_seconds note_color notes_greek notes_last notes_open pack_last popup_minutes practice_popups practice_tab
     production_lang production_mode quotes_loose_folded reader_alone reader_colors reader_font reader_scansion reading_deck
     reading_log recommend_have recommend_lang scan_kinds scan_lang scan_way scheduler search_query seeded sentences_from
     sentences_kind sentences_lang sentences_new setup_offered setup_pending sheet_at_end sheet_names sheet_space sheet_words

@@ -21,6 +21,7 @@ from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, sty
 from scriptorium.ui.dictionary_page import DictionaryPage
 from scriptorium.ui.grammar_page import GrammarPage
 from scriptorium.ui.library_page import LibraryPage
+from scriptorium.ui.notes_page import NotesPage
 from scriptorium.ui.platform import bind_right_click, bind_shortcut, system
 from scriptorium.ui.practice_page import PracticePage
 from scriptorium.ui.settings_page import SettingsPage
@@ -62,6 +63,7 @@ class Manager:
             "practice": PracticePage(self, self.main),
             "cards": CardsPage(self, self.main),
             "library": LibraryPage(self, self.main),
+            "notes": NotesPage(self, self.main),
             "dicts": DictionaryPage(self, self.main),
             "grammars": GrammarPage(self, self.main),
             "stats": StatsPage(self, self.main),
@@ -71,7 +73,7 @@ class Manager:
             p.frame.grid(row=0, column=0, sticky="nsew")
 
         bind_shortcut(top, "<Control-f>", lambda e: self._find())
-        bind_shortcut(top, "<Control-n>", lambda e: self.app.open_card_dialog(deck=self.deck))
+        bind_shortcut(top, "<Control-n>", lambda e: self._new())
         w, h = within_screen(top, int(1240 * s), int(760 * s))
         top.geometry(f"{w}x{h}+{(top.winfo_screenwidth() - w) // 2}"
                      f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
@@ -114,7 +116,7 @@ class Manager:
         nav.grid(row=2, column=0, sticky="ew")
         self.nav = {}
         for key, text in (("practice", "Practice"), ("cards", "Cards"), ("library", "Library"),
-                          ("dicts", "Dictionaries"), ("grammars", "Grammars"), ("stats", "Statistics"),
+                          ("notes", "Notes"), ("dicts", "Dictionaries"), ("grammars", "Grammars"), ("stats", "Statistics"),
                           ("settings", "Settings")):
             c = Chip(nav, text, lambda k=key: self.show_page(k), SIDEBAR, font=F_UI,
                      anchor="w", padx=int(10 * s), pady=int(5 * s))
@@ -446,7 +448,9 @@ class Manager:
 
     # ------------------------------------------------------------ pages
     def show_page(self, key: str):
-        """Show a page: "practice", "cards", "library", "dicts", "grammars", "stats" or "settings"."""
+        """Show a page: "practice", "cards", "library", "notes", "dicts", "grammars", "stats" or "settings"."""
+        if self.page == "notes" and key != "notes" and not self.pages["notes"].leave():
+            return                                      # (what's been written couldn't be saved: the page says so)
         self.page = key
         for k, chip in self.nav.items():
             chip.set(k == key)
@@ -484,10 +488,19 @@ class Manager:
             page.cutouts.focus_search()
         elif self.page == "library" and page.tab == "notes":
             page.notes.focus_search()
+        elif self.page == "notes":
+            page.focus_search()
         elif self.page == "practice":
             return                          # (nothing to search, and you may be typing in it)
         else:
             self.pages["cards"].focus_search()
+
+    def _new(self):
+        """Ctrl+N: a new note on the Notes page, a new card anywhere else."""
+        if self.page == "notes":
+            self.pages["notes"].new_note()
+        else:
+            self.app.open_card_dialog(deck=self.deck)
 
     def refresh_page(self):
         """Have the page that's showing bring itself up to date."""
@@ -508,7 +521,7 @@ class Manager:
         new.frame.grid(row=0, column=0, sticky="nsew")
         old.frame.destroy()
         self.pages[self.page].frame.tkraise()
-        for key in ("library", "dicts", "grammars", "practice") if languages else ():
+        for key in ("library", "notes", "dicts", "grammars", "practice") if languages else ():
             self.pages[key].languages_changed()
         if colors:
             self.pages["library"].colors_changed()
@@ -535,6 +548,7 @@ class Manager:
     def hide(self):
         """Hide the window and keep running in the tray (a Mac's menu bar), which it says the first time. (Where
         nothing shows the icon, it says how to get the window back, and Settings has Quit.)"""
+        self.pages["notes"].leave()
         self.top.withdraw()
         if not self.app.told_about_tray:
             self.app.told_about_tray = True

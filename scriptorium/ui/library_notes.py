@@ -1,4 +1,4 @@
-"""The Library page's Notes tab: every highlight and note you've made in the reader (texts/notes.py), by the text it's
+"""The Library page's Highlights tab: every highlight and note you've made in the reader (texts/notes.py), by the text it's
 in, with a search and filters, and the one chosen in full at the right, where it can be changed.
 
 Notes stay in the order of their text, so this list isn't put in an order or in categories, as the others are."""
