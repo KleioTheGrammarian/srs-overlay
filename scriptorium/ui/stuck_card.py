@@ -9,9 +9,9 @@ from tkinter import ttk
 from scriptorium.core.mixups import mixups
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.gaps import Gap, gap_for
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.send import send_button
-from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM,
                                   FlatButton, Flow, text_box, ui_font, ui_semibold)
 
@@ -90,7 +90,7 @@ class StuckCard:
         self.hint = text_box(body, 3)
         self.hint.pack(fill="x", pady=(int(6 * s), 0))
         for w in (top, self.hint):
-            bind_shortcut(w, "<Control-s>", lambda e: (self.keep_hint(), "break")[1])
+            keys.bind(w, "every.save", lambda e: (self.keep_hint(), "break")[1])
         self.saved = self._label(body, F_SMALL, MUTED, pady=(4, 0))
         self.hint.bind("<KeyRelease>", lambda e: self._say_saved())
         self.hint.bind("<FocusOut>", lambda e: self.keep_hint())
@@ -207,7 +207,8 @@ class StuckCard:
     # ------------------------------------------------------------ what you can do about it
     def _say_saved(self):
         now = self.hint.get("1.0", "end-1c").strip()
-        self.saved.config(text="" if now == self.card.hint else f"{CTRL}+S keeps it, and so does Done")
+        self.saved.config(text="" if now == self.card.hint else keys.said("every.save", after=" keeps it, and so does Done")
+                          or "Done keeps it")
 
     def keep_hint(self):
         """Save your hint, if you've changed it."""

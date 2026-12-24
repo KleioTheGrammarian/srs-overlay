@@ -2,19 +2,20 @@
 pulling lines from one to another."""
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from scriptorium.core.keys import taken_apart
 from scriptorium.notebook.arrange import (OUT, Box, around, curve, fine, nearest_sides, on_side, resized, routed,
                                           side_at, snapped, touches, within)
 from scriptorium.notebook.graph import APP, FRAME, HEADING, TEXT, Edge, new_id
+from scriptorium.ui import keys
 from scriptorium.ui.clicks import WITHIN, TwoClicks
 from scriptorium.ui.graph.board import DOT, DOT_OUT, word_side
 from scriptorium.ui.graph.colors import BOARD
 from scriptorium.ui.graph.pen import ERASER, PEN
 from scriptorium.ui.graph.writer import LARGE, NEAR
-from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held
+from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, notches, shortcut_held
 from scriptorium.ui.theme import ACCENT_HI
 
 if TYPE_CHECKING:
@@ -33,9 +34,6 @@ elif not WINDOWS:
     CURSORS |= {"nw": "top_left_corner", "se": "bottom_right_corner", "ne": "top_right_corner", "sw": "bottom_left_corner"}
 BESIDE, PULL = 26, 14                                   # pixels: near a side of the canvas a drag moves the view, by so much
 SHIFT, BUTTON = 0x1, 0x100                              # Tk's state bits: the Shift key, the left button
-PEN_KEYS = {"b": PEN, "B": PEN, "Greek_beta": PEN, "Greek_BETA": PEN, "e": ERASER, "E": ERASER, "Greek_epsilon": ERASER,
-            "Greek_EPSILON": ERASER}                    # (the same keys, with a Greek keyboard)
-SIDES_KEYS = ("s", "S", "Greek_sigma", "Greek_SIGMA")
 
 
 class Mouse:
@@ -55,8 +53,7 @@ class Mouse:
         for seq, do in (("<ButtonPress-1>", self.press), ("<B1-Motion>", self.motion), ("<ButtonRelease-1>", self.release),
                         ("<Motion>", self.point), ("<Leave>", lambda e: self._hover("")),
                         ("<MouseWheel>", self.wheel), ("<Shift-MouseWheel>", lambda e: self.wheel(e, across=True)),
-                        ("<Control-MouseWheel>", self.wheel), ("<KeyPress>", self.key), ("<KeyRelease-space>",
-                                                                                         self._space_up)):
+                        ("<Control-MouseWheel>", self.wheel), ("<KeyPress>", self.key), ("<KeyRelease>", self._let_up)):
             c.bind(seq, do)
         if MAC:                                         # (there a Control-click is one too, so it opens at once)
             bind_right_click(c, pane.menus.open)
@@ -69,11 +66,14 @@ class Mouse:
             c.bind("<ButtonRelease-2>", self.release)
         # a word that's clicked opens under the graph, and that can be where the second click goes
         pane.mgr.top.bind("<ButtonPress-1>", self._beside, add="+")
-        for keys, do in (("a", pane.choose_all), ("c", pane.copy), ("x", pane.cut), ("v", pane.paste), ("d", pane.duplicate),
-                         ("z", pane.undo), ("y", pane.redo), ("g", pane.frame_chosen), ("0", lambda: pane.zoom_to(1.0)),
-                         ("s", pane.save), ("Shift-Z", pane.redo)):
-            for seq in {f"<Control-{keys}>", f"<Control-{keys.upper()}>" if len(keys) == 1 else f"<Control-{keys}>"}:
-                bind_shortcut(c, seq, lambda e, do=do: self._unless_writing(do))
+        # (what the letters and the other keys do is in key(), as it goes by what's chosen, and one of them is held)
+        self._does = {"every.all": pane.choose_all, "graph.copy": pane.copy, "graph.cut": pane.cut, "graph.paste": pane.paste,
+                      "graph.double": pane.duplicate, "every.undo": pane.undo, "every.redo": pane.redo,
+                      "graph.frame": pane.frame_chosen, "graph.usual": lambda: pane.zoom_to(1.0), "every.save": pane.save,
+                      "graph.pen": lambda: pane.pen.turn(PEN), "graph.eraser": lambda: pane.pen.turn(ERASER),
+                      "graph.sides": pane.toggle_sides, "graph.delete": pane.delete, "graph.fit": self.board.fit,
+                      "graph.full": lambda: pane.set_full(not pane.full), "graph.closer": lambda: self._zoom(1.25),
+                      "graph.further": lambda: self._zoom(.8)}
 
     def _place(self, e) -> tuple[int, int]:
         """Where the pointer is on the canvas."""
@@ -534,37 +534,37 @@ class Mouse:
             self.board.show_chosen()
 
     # ------------------------------------------------------------ keys
-    def _space_up(self, e):
-        self.space = False
-        self.c.config(cursor="arrow")
+    def _let_up(self, e):
+        """A key was let go: the one that moves the view about, perhaps. (Whatever else was held with it may be up already.)"""
+        if self.space and taken_apart(keys.of(e))[1] in {taken_apart(k)[1] for k in keys.mine.of("graph.hand")}:
+            self.space = False
+            self.c.config(cursor="arrow")
 
     def pen_key(self, e):
-        """A key was pressed in the list of folders: B and E are for the pen there too, while a graph is open beside it."""
-        if e.keysym in PEN_KEYS and not shortcut_held(e) and self.pane.path and self.c.winfo_viewable():
-            self.pane.pen.turn(PEN_KEYS[e.keysym])
+        """A key was pressed in the list of folders: those of the pen and the eraser work there too, while a graph is open
+        beside it."""
+        action = next((a for a in ("graph.pen", "graph.eraser") if keys.is_for(e, a)), "")
+        if action and self.pane.path and self.c.winfo_viewable():
+            self._does[action]()
             return "break"
         return None
 
-    def _unless_writing(self, do: Callable):
-        """What a shortcut does, but not while a line's being written."""
-        if not self.pane.pen.busy:
-            do()
-        return "break"
+    def _zoom(self, by: float):
+        """Closer or further, from the middle."""
+        x0, y0, x1, y1 = self.board.camera.view
+        self.board.zoom_at((x0 + x1) / 2, (y0 + y1) / 2, by)
 
     def key(self, e):
-        """A key: those that go with what's chosen."""
+        """A key: a shortcut, or one that goes with what's chosen. Not while a line's being written."""
         p, b, key = self.pane, self.board, e.keysym
+        action = next((a for a in self._does if keys.is_for(e, a)), "")
         if p.pen.busy:
             return "break"
-        if key == "space":
+        if keys.is_for(e, "graph.hand"):
             self.space = True
             self.c.config(cursor="fleur")
-        elif key in ("Delete", "BackSpace"):
-            p.delete()
-        elif key in PEN_KEYS and not shortcut_held(e):
-            p.pen.turn(PEN_KEYS[key])
-        elif key in SIDES_KEYS and not shortcut_held(e):
-            p.toggle_sides()
+        elif action:
+            self._does[action]()
         elif key == "Escape":
             if self._pulling is not None:
                 self._let_go()
@@ -577,17 +577,10 @@ class Mouse:
             else:
                 b.choose(())
                 p.chosen_changed()
-        elif key in ("Return", "F2") and len(b.chosen) == 1:
+        elif (key == "Return" or keys.is_for(e, "graph.write")) and len(b.chosen) == 1:
             p.write(next(iter(b.chosen)))
         elif key in ("Up", "Down", "Left", "Right"):
             self._arrow({"Up": "top", "Down": "bottom", "Left": "left", "Right": "right"}[key], bool(e.state & SHIFT))
-        elif key == "Home":
-            b.fit()
-        elif key == "F11":
-            p.set_full(not p.full)
-        elif key in ("plus", "equal", "KP_Add", "minus", "KP_Subtract"):
-            x0, y0, x1, y1 = b.camera.view
-            b.zoom_at((x0 + x1) / 2, (y0 + y1) / 2, 1.25 if key in ("plus", "equal", "KP_Add") else .8)
         else:
             return None
         return "break"

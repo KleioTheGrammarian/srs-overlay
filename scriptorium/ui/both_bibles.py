@@ -10,9 +10,9 @@ from tkinter import ttk
 from scriptorium.importing import vulgate
 
 from scriptorium.texts.across import SIDES, Across, Verse, evidence, meaning
+from scriptorium.ui import keys
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.theme import (BG, F_SMALL, F_UI, MUTED, SELECT_BG, SURFACE, TEXT, TEXT_DIM, FlatButton,
                                   greek_family)
@@ -81,8 +81,8 @@ class BothBibles:
         self.entry_btn.grid(row=0, column=1, sticky="ne")
         self.pair = None
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
-        top.bind("<Prior>", lambda e: self.scroller.scroll("scroll", -1, "pages"))
+        keys.bind(top, "every.close", lambda e: self.close())
+        top.bind("<Prior>", lambda e: self.scroller.scroll("scroll", -1, "pages"))      # (like any long page: these stay)
         top.bind("<Next>", lambda e: self.scroller.scroll("scroll", 1, "pages"))
         place_center(top, int(1080 * s), int(720 * s), parent)
         style_window(top)

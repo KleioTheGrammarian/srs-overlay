@@ -20,6 +20,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [The manager window](#the-manager-window)
   - [Pictures on cards](#pictures-on-cards)
   - [Light or dark, and larger text](#light-or-dark-and-larger-text)
+  - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Importing cards](#importing-cards)
   - [Anki decks](#anki-decks)
   - [The decks it comes with](#the-decks-it-comes-with)
@@ -113,6 +114,9 @@ Scriptorium never asks GitHub (see "New versions" below).
   otherwise `Ctrl+Shift+Alt+Space`. The tray menu shows which one is active.
 - **Add-card shortcut**: `Ctrl+Alt+N` (or `Ctrl+Shift+Alt+N`).
 
+You can choose other keys for both, and for every other shortcut: see [Keyboard shortcuts](#keyboard-shortcuts). The keys
+named in this manual are the ones they have to begin with.
+
 ## How the pop-up behaves
 
 - It never takes keyboard focus by itself, so it can't swallow what you're typing.
@@ -131,7 +135,7 @@ Scriptorium never asks GitHub (see "New versions" below).
 
 ### Typing your answers
 
-Turn on **Type my answers in Review now** in Settings (under *Reviews*; it's off to start), and a review you start
+Turn on **Settings → Reviews → Type my answers in Review now** (it's off to start), and a review you start
 yourself, with **Review now** or its shortcut, has a box to type the answer in. `Enter` checks it: the pop-up says how
 close it is and fills in the rating it suggests. `Enter` again takes that rating, or press or click another: it's always
 yours to choose.
@@ -193,7 +197,7 @@ deleted, or given a new date by **Aim to remember**.
 
 ## How many new cards a day
 
-**Settings → New cards per day** is 10 to begin with. If you used Scriptorium when it began
+**Settings → Reviews → New cards per day** is 10 to begin with. If you used Scriptorium when it began
 with 20, yours stays as it was. New cards are quick to add, but each comes back several
 times in its first weeks, so the work goes on growing long after the first day. Under the
 number, Settings says roughly what it comes to: how many days 1,000 new words take, and how
@@ -244,7 +248,7 @@ Cards are scheduled with **FSRS-6**, the memory model Anki uses, with its defaul
 settings, until you have it [fitted to you](#a-schedule-fitted-to-you). Each card has a *stability*: how many days it takes for your chance of
 remembering it to fall to 90%. It also has a *difficulty* from 1 to 10. Every answer
 updates both, using how long it has really been since you last saw the card. A card comes
-back when your chance of remembering it has fallen to the level you aim for (**Settings →
+back when your chance of remembering it has fallen to the level you aim for (**Settings → Reviews →
 Aim to remember**, 90% unless you change it).
 
 The ten numbers are read in four bands, the four grades FSRS uses:
@@ -369,28 +373,33 @@ Click the tray icon (or right-click → Manage cards) to open it.
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
   forecast, how you've been rating, and reviews per day. Hover a bar for its value. **Reading** and **Your week** are
   about what you read and how your week went: see [Your reading log, and your week](#your-reading-log-and-your-week).
-- **Settings**: a light or a dark window and the size of everything (see [Light or dark, and
-  larger text](#light-or-dark-and-larger-text)), pop-up timing and practice pop-ups, the languages you study, how much you
-  aim to remember, new cards per day, for all or for each language, and their order (see
-  [How many new cards a day](#how-many-new-cards-a-day)), the reader's colours (by level, by case and by part of
-  speech), start with Windows, your data (open folder, back
-  up, **Back up my cards and notes once a day** (see [Backups](#backups)), export all cards, export for Anki, manuscript pages
-  kept for reading offline), **Two computers** (see [Two computers in step](#two-computers-in-step)), **Class packs** (see
-  [Class packs](#class-packs)), updates (whether to be told of a
-  new version, and **Check now**), and **Credits and licenses** (who made the
-  dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
-  sets how likely you should be to remember a card when it comes back: higher means
-  shorter gaps and more reviews. Changing it moves the cards you've already studied to
-  their new dates. **Languages I study** (Ancient Greek, Latin, or both, the default):
-  untick one and the Library, Dictionaries, Grammars and Practice pages show only the other's
-  texts and books. Your cards are never touched.
+- **Settings** has its categories at the left. What you change is kept at once:
+  - **General**: the languages you study (Ancient Greek, Latin, or both, the default), First weeks, and starting with
+    Windows. Untick a language and the Library, Dictionaries, Grammars and Practice pages show only the other's texts and
+    books. Your cards are never touched.
+  - **Appearance**: a light or a dark window, and the size of everything (see [Light or dark, and larger
+    text](#light-or-dark-and-larger-text)).
+  - **Colours**: the reader's colours, by level, by case and by part of speech.
+  - **Pop-ups**: how often they come and with how many cards, and practice pop-ups.
+  - **Reviews**: typing your answers, the schedule, and new cards per day, for all or for each language, and their order
+    (see [How many new cards a day](#how-many-new-cards-a-day)). **Aim to remember** (70–97%, 90% by default) sets how
+    likely you should be to remember a card when it comes back: higher means shorter gaps and more reviews. Changing it
+    moves the cards you've already studied to their new dates.
+  - **Reading**: what the reader says of a word you click, and [the lemmatizers](#lemmatizers-matching-each-word-to-its-headword).
+  - **Shortcuts**: see [Keyboard shortcuts](#keyboard-shortcuts).
+  - **Your data**: open the folder, back up, **Back up my cards and notes once a day** (see [Backups](#backups)), export all
+    cards, export for Anki, and the manuscript pages kept for reading offline.
+  - **Two computers** (see [Two computers in step](#two-computers-in-step)) and **Class packs** (see [Class
+    packs](#class-packs)).
+  - **Updates and about**: whether to be told of a new version, **Check now**, and **Credits and licenses** (who made the
+    dictionaries, texts and tools it uses, and their licenses).
 
 A small window leaves out what there's no room for: columns of a list, or part of what a line says. Make it wider
 to see the rest.
 
 ### Light or dark, and larger text
 
-At the top of **Settings**, under **Appearance**:
+In **Settings → Appearance**:
 
 - **Theme**: *Dark*, *Light* or *The same as Windows*. The colours of words in your texts have a set for each, so that
   they can be read on either. Colours you pick yourself are kept for the theme you picked them in.
@@ -399,6 +408,28 @@ At the top of **Settings**, under **Appearance**:
 
 Both take effect when Scriptorium starts, so **Restart now** shows beside them once you've changed one. If something is
 being downloaded or imported, it asks first.
+
+### Keyboard shortcuts
+
+**Settings → Shortcuts** lists them all, in groups: the two that work from any program, the card that pops up, every window,
+lists, dictionaries and grammars, the reader, manuscripts, writing a note, the Notes graph, presenting a graph, and
+practice. The box above them finds one by its name, or by its key (`ctrl+g`).
+
+- **To change a key**, click it, and press the one you want. `Esc` leaves it as it was. It works at once, in windows that are
+  open too, and what's said about keys elsewhere in the app follows.
+- **To add another**, click **+**. An action can have four. **Take it away** removes the one you clicked, and an action with
+  none is only in the menus and buttons.
+- **If something else has the key**, you're told what, and **Use it here instead** takes it from there. The same key can do
+  different things in places that don't meet: `Ctrl+G` goes to a line in the reader, and types Greek in a note.
+- **reset**, beside an action you've changed, gives it back its usual keys. **Use the usual keys for all** does that for
+  every one.
+
+Some keys can't be used, and you're told why: a letter by itself where you may be writing, and a shortcut for any program
+that has neither `Ctrl` nor `Alt`. If another program has the one you chose for that, it says so: choose another.
+
+A few are always the same: `Enter`, `Esc` and `Tab`, the arrow keys in a list or a text, copying and pasting in a box, and
+what you do with the mouse while a key is held. Your shortcuts stay on this computer when you keep [two in
+step](#two-computers-in-step).
 
 ### Pictures on cards
 
@@ -586,7 +617,7 @@ well you know them:
 | green | growing: 1–3 weeks |
 | plain | known: 3 weeks or more |
 
-Those are the usual colours: **Settings → Reader colours** changes any of them (click a
+Those are the usual colours: **Settings → Colours** changes any of them (click a
 colour to pick another; a sample line shows how they look on the page), and **Use the
 usual colours** puts them back. In the light theme they're darker, and known words are
 black. The Library's bars use the same colours.
@@ -599,7 +630,7 @@ goes on to the next, and the reader remembers it:
   shows which colour is which case, with how many words on the page are in it. Words with
   no case (verbs, adverbs, prepositions) are plain, and so are words whose case isn't
   certain. The case is the one in the word's parse, so where the lemmatizer misread a
-  word, its colour is wrong too. **Settings → Case colours** changes the colours, with a
+  word, its colour is wrong too. **Settings → Colours** changes these colours, with a
   sentence in each language you study to show them on.
 - **Colours: part of speech**: whether each word is a noun, a name, a pronoun, an adjective,
   an article, a numeral, a verb, an adverb, a preposition, a conjunction, a particle or an
@@ -607,7 +638,7 @@ goes on to the next, and the reader remembers it:
   page, with how many words are in each (point at one for its full name). Participles and
   infinitives are verbs, *est* and εἰμί included; "and" and "because" are both conjunctions;
   Latin has no article, so *hic* and *omnis* are adjectives. Like the cases, it comes from the
-  word's parse. **Settings → Part-of-speech colours** changes the colours.
+  word's parse. **Settings → Colours** has these as well.
 - **Colours: off**: every word is plain.
 
 - **Hover** a word for its headword, parse and gloss (bottom bar).
@@ -721,7 +752,7 @@ are old, and now and then a newer one would say otherwise. The lists are plain t
 
 If you study both languages, the side panel says the Latin for a Greek word under its meaning (*Latin: verbum, sermō,
 ratiō, ōrātiō* for λόγος), and the Greek for a Latin one. Click the line, or the **Latin** or **Greek** button beside
-the dictionaries, for the whole entry. **Settings** has a box to turn the line off.
+the dictionaries, for the whole entry. **Settings → Reading** has a box to turn the line off.
 
 They come from two dictionaries of Scriptorium's own, **Greek → Latin** and **Latin → Greek**, at the bottom of the
 **Dictionaries** page. Type a word of either language and press Enter: it opens in the one that goes the other way.
@@ -1255,7 +1286,7 @@ of every word:
   columns are empty.
 
 Your corrections are in it, and the tables have a column that says which words they are. Headings and speakers' names are left out. The
-parses are a program's, so check what you rely on. The texts have licenses of their own: see **Credits and licenses** in Settings before
+parses are a program's, so check what you rely on. The texts have licenses of their own: see **Credits and licenses**, in Settings → Updates and about, before
 you share a file.
 
 ### Lemmatizers (matching each word to its headword)
@@ -1263,10 +1294,10 @@ you share a file.
 For Greek, out of the box a frequency lookup table is used: it works without context, so ambiguous
 forms sometimes get the wrong headword. For accuracy install **OdyCy**, which reads each
 word in its sentence (about 94% of headwords right): tick it in the welcome window, or
-**Install OdyCy** in Settings (or in the Import texts window). It takes a couple of
+**Install OdyCy** in Settings → Reading (or in the Import texts window). It takes a couple of
 minutes, about 130 MB to download and 320 MB on disk, and nothing else to install. Once
 it's installed the Library page offers to re-read your texts with it, and new imports use
-it automatically. Settings → **Remove OdyCy** takes it away again.
+it automatically. **Remove OdyCy**, in the same place, takes it away again.
 
 **Latin** works with nothing installed: William Whitaker's Words takes every form apart by its
 stem and ending, and a table of forms and the words around it help choose between the headwords
@@ -1274,7 +1305,7 @@ it allows.
 
 For words read in their sentence, as OdyCy does for Greek, install **LatinCy** (Patrick
 Burns's Latin model for spaCy; MIT): tick it in the welcome window, or **Install LatinCy**
-in Settings, the Library or Practice → Production. It's about 155 MB to download and 310 MB
+in Settings → Reading, the Library or Practice → Production. It's about 155 MB to download and 310 MB
 on disk, less if OdyCy is there already, as they share a Python. It's the sentence that
 tells *cum* "with" from *cum* "when", and *rosa* from *rosā*, and the parse in the reader
 becomes the one that fits there. Whitaker's Words still says what a form can be: LatinCy
@@ -1385,7 +1416,7 @@ folder called *Templates*, and from then on it's in that window too. Change it l
 When you click a word in the reader, the panel says which of your notes and graphs have it: *In your notes: Anger, Glory and 2
 more*. Click it to open one, at that place. Any form of the word counts, with or without the right accents. As *me* and *in* are
 English too, a Latin word only counts in *italics*, in a list or a table, in a link, or in a line that's Latin. **Settings →
-In the reader, say which of your notes and graphs have the word you click** turns it off.
+Reading → Say which of your notes and graphs have the word you click** turns it off.
 
 ### The Notes graph
 
@@ -1666,8 +1697,8 @@ pack](#class-packs).
 4. **10 real sentences**: on the [Sentences](#sentences) tab.
 5. **A page of a real text**: the Gospel of John for Greek, and Nepos' *Hannibal* for Latin, unless you choose something else.
 
-Tick a step you can do already, and it goes on to the next. **Hide this tab** takes it away when you don't need it. You get it back in **Settings**, under
-**Practice**. If you know 300 words or more of each language you study, it isn't shown unless you tick it there.
+Tick a step you can do already, and it goes on to the next. **Hide this tab** takes it away when you don't need it. You get it back in **Settings →
+General**. If you know 300 words or more of each language you study, it isn't shown unless you tick it there.
 
 ## Letters
 
@@ -1959,7 +1990,7 @@ texts stay as they are (see "Where data lives").
 It asks a minute or so after Scriptorium starts, if a day has gone by since it last heard back, and then once a
 day while it runs. It sends only the program's name and version, as it does to libraries, nothing about you or
 your cards; GitHub sees your internet address, as any website does. Without the network nothing is said: it
-tries again an hour later. **Settings → Updates** turns it off (*Tell me when there's a new version*), asks
+tries again an hour later. **Settings → Updates and about** turns it off (*Tell me when there's a new version*), asks
 straight away (**Check now**), and says what the last check found; the welcome window has the same tick box,
 and until you've answered that window it doesn't ask. A version counts as newer by its number: two builds of
 the same version are the same to it.

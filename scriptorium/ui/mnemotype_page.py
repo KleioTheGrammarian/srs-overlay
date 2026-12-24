@@ -18,7 +18,7 @@ from scriptorium.core.look import pick
 from scriptorium.lang import greek_keyboards
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts.library import work_names
-from scriptorium.ui.platform import bind_shortcut
+from scriptorium.ui import keys
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FitLabel, FlatButton, Flow, greek_family, ui_semibold)
@@ -141,8 +141,8 @@ class MnemoTypePage:
         self.tags = ("current", "gold", "cursor") + tuple(COLORS)
         t.bind("<Key>", self._key)
         t.bind("<BackSpace>", lambda e: self._backspace(False))
-        bind_shortcut(t, "<Control-BackSpace>", lambda e: self._backspace(True))
-        t.bind("<Tab>", lambda e: (self.restart(), "break")[1])
+        keys.bind(t, "test.word", lambda e: self._backspace(True))
+        keys.bind(t, "test.again", lambda e: (self.restart(), "break")[1])
         for ev in ("<Button-1>", "<Double-Button-1>", "<Triple-Button-1>", "<B1-Motion>"):
             t.bind(ev, lambda e: (t.focus_set(), "break")[1])
         t.bind("<FocusIn>", lambda e: self._show_status())
@@ -476,6 +476,8 @@ class MnemoTypePage:
     # ------------------------------------------------------------ typing
     def _key(self, e):
         ch = e.char
+        if ch == "\t":                      # (nothing to type, if it isn't a shortcut)
+            return "break"
         if not ch or any(ord(c) < 32 or ord(c) == 127 for c in ch):
             return None                     # shortcuts (Ctrl+F…) go on to the window
         test = self.test

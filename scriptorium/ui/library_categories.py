@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import messagebox
 from typing import TYPE_CHECKING
 
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import ask_text
 from scriptorium.ui.theme import ACCENT_HI, F_SMALL, SURFACE, FlatButton, menu
 
@@ -151,9 +152,9 @@ class CategoryMenu:
         sibs = list(t.get_children(t.parent(row)))
         k = sibs.index(row)
         if k > 0:
-            m.add_command(label="Move up", accelerator="Alt+↑", command=lambda: self.list.nudge(-1, row))
+            m.add_command(label="Move up", accelerator=keys.said("list.up"), command=lambda: self.list.nudge(-1, row))
         if k < len(sibs) - 1:
-            m.add_command(label="Move down", accelerator="Alt+↓", command=lambda: self.list.nudge(1, row))
+            m.add_command(label="Move down", accelerator=keys.said("list.down"), command=lambda: self.list.nudge(1, row))
 
 
 class CategoryButtons(tk.Frame):

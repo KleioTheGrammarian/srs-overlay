@@ -42,6 +42,8 @@ import tempfile
 import threading
 import tkinter as tk
 
+from scriptorium.core.keys import taken_apart
+
 
 def is_wayland(env) -> bool:
     """Whether the desktop is a Wayland one (the app then runs through XWayland)."""
@@ -465,6 +467,18 @@ def hotkey_fallback(hk_id: int) -> str:
     return f"set a shortcut in your desktop's keyboard settings that runs\n        {command(FLAGS[hk_id])}"
 
 
+KEYSYMS = {"Backspace": 0xFF08, "Home": 0xFF50, "Left": 0xFF51, "Up": 0xFF52, "Right": 0xFF53, "Down": 0xFF54,
+           "PageUp": 0xFF55, "PageDown": 0xFF56, "End": 0xFF57, "Insert": 0xFF63, "Delete": 0xFFFF, "Space": KEY_SPACE}
+
+
+def hotkey_code(key: str) -> tuple[int, int] | None:
+    """(the modifiers, the key's keysym) of a shortcut as core/keys.py writes it; None for one it can't be."""
+    held, last = taken_apart(key)
+    code = KEYSYMS.get(last) or (ord(last.lower()) if len(last) == 1 else 0xFFBD + int(last[1:]) if last[1:].isdigit() else 0)
+    mods = sum(bit for name, bit in (("Ctrl", CONTROL), ("Alt", ALT), ("Shift", SHIFT)) if name in held)
+    return (mods, code) if code and mods & (CONTROL | ALT) else None
+
+
 def command(flag: str) -> str:
     """The command line that starts this copy of the app (or tells it, if it's running) with a flag: the
     `scriptorium` the installer puts on PATH, where it's this one."""
@@ -766,16 +780,18 @@ class Keys:
         self.grabbed: dict[tuple[int, int], int] = {}      # (keycode, modifiers) -> hotkey id
         self.names: dict[int, str] = {}
 
-    def register(self) -> dict[int, str]:
-        """Grab each action's first free shortcut; {hotkey id: its name}."""
+    def register(self, chosen: dict[int, str] | None = None) -> dict[int, str]:
+        """Grab each action's first free shortcut, or the one that was `chosen` for it ("" for none); {hotkey id: its name}."""
         x = x11()
         self.dpy = x.XOpenDisplay(None) if x is not None else None
         if not self.dpy:
             return {}
         take_errors(self.dpy)
         root = x.XDefaultRootWindow(self.dpy)
-        for hk_id, candidates in HOTKEYS.items():
-            for mods, keysym, name in candidates:
+        for hk_id, usual in HOTKEYS.items():
+            mine = (chosen or {}).get(hk_id)
+            its = hotkey_code(mine) if mine else None
+            for mods, keysym, name in usual if mine is None else [(*its, mine)] if its else []:
                 code = x.XKeysymToKeycode(self.dpy, keysym)
                 if not code:
                     continue
@@ -824,6 +840,7 @@ class Keys:
         _errors.pop(self.dpy, None)
         x.XCloseDisplay(self.dpy)
         self.dpy = None
+        self.grabbed, self.names = {}, {}
 
 
 # ---------------------------------------------------------------- the tray icon (D-Bus)
@@ -1069,7 +1086,7 @@ class StatusIcon:
 class Shell:
     """The tray icon, the global shortcuts and a second start's requests, as windows.py's Shell. What happens is
     put on `events` for the app's Tk loop (the app's `root` is needed for the shortcuts):
-      ("hotkey", id, foreground)   ("tray_click",)   ("menu", id)
+      ("hotkey", id, foreground)   ("tray_click",)   ("menu", id)   ("hotkeys",) once set_hotkeys() is done
     `hotkey_names` maps each hotkey id to the shortcut that was registered (missing if every candidate was
     taken, and always on Wayland: hotkey_fallback() says what then). `menu_items` is a list of (id, label) or
     None for a separator; it may be replaced at any time. `has_icon`: whether a tray shows the icon.
@@ -1144,6 +1161,18 @@ class Shell:
             t.join(timeout)
 
     # on the thread that runs Tk --------------------------------------------
+    def set_hotkeys(self, mine: dict[int, str]):
+        """Have these shortcuts in place of the usual ones, by their ids, each as core/keys.py writes it, or "" for none.
+        ("hotkeys",) comes once it's done, and hotkey_names has those that could be had. (On Wayland the desktop has
+        them: nothing changes.)"""
+        if self.keys is not None:
+            self.keys.stop()
+            try:
+                self.hotkey_names = self.keys.register(mine)
+            except (OSError, AttributeError, tk.TclError):
+                self.hotkey_names = {}
+        self.events.put(("hotkeys",))
+
     def set_tip(self, tip: str):
         """Change the tray icon's tooltip."""
         self.tip = tip

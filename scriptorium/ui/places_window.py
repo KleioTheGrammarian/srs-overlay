@@ -23,6 +23,7 @@ from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import concordance, search
 from scriptorium.texts.library import work_names
 from scriptorium.texts.search import Part, Query, in_scope
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
@@ -235,7 +236,7 @@ class PlacesWindow:
         t.bind("<Double-1>", self._double)
         t.bind("<Return>", lambda e: self.open_selected())
         bind_shortcut(t, "<Control-c>", lambda e: (self.copy(), "break")[1])
-        bind_shortcut(t, "<Control-a>", lambda e: (t.selection_set(t.get_children()), "break")[1])
+        keys.bind(t, "every.all", lambda e: (t.selection_set(t.get_children()), "break")[1])
         bind_right_click(t, self._right_click)
 
         pv = tk.Frame(top, bg=SURFACE, highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
@@ -262,7 +263,7 @@ class PlacesWindow:
         self.note.pack(side="right")
 
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        keys.bind(top, "every.close", lambda e: self.close())
         place_center(top, int(1120 * s), int(680 * s), parent)
         style_window(top)
         bring_forward(top, t)

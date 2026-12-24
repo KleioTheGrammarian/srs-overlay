@@ -18,10 +18,10 @@ from scriptorium.production.reading import as_read
 from scriptorium.texts import clauses
 from scriptorium.texts.library import work_names
 from scriptorium.texts.search import Text
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.model_readers import reader_for
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, MUTED, ON_ACCENT, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, greek_family, ui_font, ui_semibold)
@@ -102,9 +102,9 @@ class SentenceView:
         t.bind("<Button-1>", self._click)
         t.bind("<Motion>", lambda e: t.config(cursor="hand2" if self._word_at(e) is not None else "arrow"))
         top.bind("<Escape>", lambda e: self.close())
-        top.bind("<Left>", lambda e: self.step(-1))
-        top.bind("<Right>", lambda e: self.step(1))
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        keys.bind(top, "reader.back", lambda e: self.step(-1))
+        keys.bind(top, "reader.next", lambda e: self.step(1))
+        keys.bind(top, "every.close", lambda e: self.close())
         place_center(top, int(760 * s), int(600 * s), near)
         style_window(top)
 

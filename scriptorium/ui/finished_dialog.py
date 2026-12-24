@@ -7,6 +7,7 @@ from tkinter import ttk
 
 from scriptorium.texts.finished import percent
 from scriptorium.texts.library import work_names
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.theme import BG, F_SMALL, MUTED, TEXT, FlatButton, ui_semibold
 
@@ -51,8 +52,8 @@ class FinishedDialog:
         for key in self.spans:
             t.insert("", "end", iid=key, tags=("whole",) if key == WHOLE else ())
         t.bind("<ButtonRelease-1>", lambda e: self.toggle(t.identify_row(e.y)))
-        for key in ("<space>", "<Return>"):
-            t.bind(key, lambda e: (self.toggle(t.focus()), "break")[1])
+        keys.bind(t, "list.toggle", lambda e: (self.toggle(t.focus()), "break")[1])
+        t.bind("<Return>", lambda e: (self.toggle(t.focus()), "break")[1])
         top.bind("<Escape>", lambda e: self.close())
         top.protocol("WM_DELETE_WINDOW", self.close)
         self.show()

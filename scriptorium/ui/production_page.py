@@ -31,12 +31,13 @@ from scriptorium.production import (accents as production_accents, gloss as prod
 from scriptorium.production.sentence_reader import SentenceReader
 from scriptorium.texts import names
 from scriptorium.texts.dictionaries import KINDS
+from scriptorium.ui import keys
 from scriptorium.ui.bookview import GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
 from scriptorium.ui.exercise_card import ExerciseCard, answer_tags
 from scriptorium.ui.graph.send import add_send, send_button
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.model_readers import reader_for, readers_of
-from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
+from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, GOLD, MUTED, ON_ACCENT, SURFACE, SURFACE_HI,
                                   TEXT, TEXT_DIM, Chip, FlatButton, greek_family, menu, ui_font, ui_semibold)
 
@@ -206,8 +207,8 @@ class ProductionPage:
         b.grid(row=0, column=0, sticky="ew")
         for level, color in COLOR.items():
             b.tag_configure(level, underline=True, underlinefg=color)
-        bind_shortcut(b, "<Control-Return>", lambda e: (self.check(), "break")[1])
-        bind_shortcut(b, "<Control-Key-s>", lambda e: (self.save(), "break")[1])
+        keys.bind(b, "every.done", lambda e: (self.check(), "break")[1])
+        keys.bind(b, "every.save", lambda e: (self.save(), "break")[1])
         b.bind("<<Modified>>", self._typed)
         bind_right_click(b, self._right_click)
         self.beta = tk.Label(self.work, bg=BG, fg=TEXT_DIM, font=(self.family, 14), anchor="w", justify="left")
@@ -216,7 +217,8 @@ class ProductionPage:
         bar.grid(row=2, column=0, sticky="ew", pady=(int(8 * s), 0))
         self.check_btn = FlatButton(bar, "Check", self.check, kind="primary")
         self.check_btn.pack(side="left")
-        self.keys = tk.Label(bar, text=f"{CTRL}+Enter", bg=BG, fg=MUTED, font=F_SMALL)
+        self.keys = tk.Label(bar, bg=BG, fg=MUTED, font=F_SMALL)
+        keys.follow(self.keys, lambda: self.keys.config(text=keys.said("every.done")))
         self.keys.pack(side="left", padx=(8, 0))
         self.status = tk.Label(bar, bg=BG, fg=TEXT_DIM, font=F_SMALL, anchor="w")
         self.status.pack(side="left", padx=(int(18 * s), 0))

@@ -32,7 +32,7 @@ from scriptorium.texts.principal_parts import principal_parts
 
 WORDS_VERSION = "4"     # bump when card_word changes, so the cards' words are worked out again
 LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
-LEVEL_HINTS = ["", "new, still in learning steps, or keeps slipping", "next review under a week away",
+LEVEL_HINTS = ["", "new, being learned, or keeps slipping", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
 # the usual colours, for the dark theme and the light one (tests/test_look.py holds both to being readable and
 # told apart); None: plain text

@@ -25,9 +25,9 @@ from scriptorium.texts import sentences
 from scriptorium.texts.library import work_names
 from scriptorium.texts.my_translations import MyTranslation
 from scriptorium.texts.quotes import Quote
+from scriptorium.ui import keys
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.library_shelf import panel_width
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.quote_words import ClickableQuote, QuoteWords
 from scriptorium.ui.sentence_answers import SentenceAnswers
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
@@ -187,7 +187,7 @@ class YourTranslations:
         t.configure(yscrollcommand=bar.set)
         t.bind("<Double-1>", lambda e: t.identify_row(e.y) and self.open())
         t.bind("<Return>", lambda e: self.open())
-        t.bind("<Delete>", lambda e: self.remove())
+        keys.bind(t, "list.delete", lambda e: self.remove())
         btns = tk.Frame(f, bg=BG)
         btns.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(8 * s), 0))
         FlatButton(btns, "Open", self.open, kind="primary", font=F_SMALL, pady=5).pack(side="left")
@@ -323,7 +323,7 @@ class SentencesPage:
         b = self.box = text_box(left, 2)
         b.grid(row=3, column=0, sticky="ew", pady=(int(2 * s), 0))
         b.bind("<<Modified>>", self._typed)
-        bind_shortcut(b, "<Control-Return>", lambda e: (self.compare(), "break")[1])
+        keys.bind(b, "every.done", lambda e: (self.compare(), "break")[1])
         btns = self.buttons = Flow(left)
         btns.grid(row=4, column=0, sticky="ew", pady=(int(8 * s), int(4 * s)))
         btns.bind("<Configure>", lambda e: self.sentence.fit(), add="+")        # (they can take two lines)

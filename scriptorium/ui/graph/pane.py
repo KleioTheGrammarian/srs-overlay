@@ -18,6 +18,7 @@ from scriptorium.notebook.ink import NotInk, Stroke
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
 from scriptorium.notebook.markdown import Link, parse, tick
 from scriptorium.paths import RESOURCES
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import ask_text
 from scriptorium.ui.graph.board import Board
 from scriptorium.ui.graph.colors import COLORS
@@ -144,11 +145,14 @@ class GraphPane:
             ("+ Heading", lambda: self.new_heading()), ("+ Frame", self.frame_chosen), ("+ Pad", lambda: self.new_pad()),
             ("+ Picture…", lambda: self.new_picture()), ("+ Web link…", lambda: self.new_web()),
             ("+ From Scriptorium…", lambda: self.sources.choose()))]
-        its += [Chip(bar, "Pen  B", lambda: self.pen.turn(PEN), BG, **small),
-                Chip(bar, "Eraser  E", lambda: self.pen.turn(ERASER), BG, **small)]
+        its += [Chip(bar, "Pen", lambda: self.pen.turn(PEN), BG, **small),
+                Chip(bar, "Eraser", lambda: self.pen.turn(ERASER), BG, **small)]
         self.pen_chips = {PEN: its[-2], ERASER: its[-1]}
-        self.sides_chip = Chip(bar, "Choose sides  S", self.toggle_sides, BG, **small)
+        self.sides_chip = Chip(bar, "Choose sides", self.toggle_sides, BG, **small)
         self.sides_chip.set(self.sides_on)
+        for chip, name, action in ((its[-2], "Pen", "graph.pen"), (its[-1], "Eraser", "graph.eraser"),
+                                   (self.sides_chip, "Choose sides", "graph.sides")):
+            keys.follow(chip, lambda chip=chip, name=name, action=action: chip.config(text=name + keys.said(action, "  ")))
         self.hand_chip = Chip(bar, "Move about", self._toggle_hand, BG, **small)
         self.undo_btn = FlatButton(bar, "Undo", self.undo, kind="ghost", **small)
         self.redo_btn = FlatButton(bar, "Redo", self.redo, kind="ghost", **small)

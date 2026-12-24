@@ -27,6 +27,8 @@ import tempfile
 import threading
 import tkinter as tk
 
+from scriptorium.core.keys import taken_apart
+
 NAME = "Mac"                        # the system, as Settings names its section
 TRAY = "the menu bar"               # where the app's icon is
 TRAY_QUIT = "Click its icon there to quit."
@@ -45,6 +47,14 @@ HOTKEYS = {
     HOTKEY_ADD: [(CONTROL | OPTION, KEY_N, "Ctrl+Option+N"),
                  (CONTROL | SHIFT | OPTION, KEY_N, "Ctrl+Shift+Option+N")],
 }
+
+# where each key is on the keyboard (Carbon goes by the place: these are a US keyboard's letters)
+CODES = {**dict(zip("ASDFHGZXCV", range(10))), "B": 11, "Q": 12, "W": 13, "E": 14, "R": 15, "Y": 16, "T": 17, "1": 18, "2": 19,
+         "3": 20, "4": 21, "6": 22, "5": 23, "=": 24, "+": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "O": 31,
+         "U": 32, "[": 33, "I": 34, "P": 35, "L": 37, "J": 38, "'": 39, "K": 40, ";": 41, "\\": 42, ",": 43, "/": 44, "N": 45,
+         "M": 46, ".": 47, "`": 50, "Space": 49, "Backspace": 51, "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96,
+         "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109, "F11": 103, "F12": 111, "Home": 115, "PageUp": 116,
+         "Delete": 117, "End": 119, "PageDown": 121, "Left": 123, "Right": 124, "Down": 125, "Up": 126}
 
 CARBON = "/System/Library/Frameworks/Carbon.framework/Carbon"
 CORE_GRAPHICS = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics"
@@ -172,6 +182,14 @@ def show_running(what: str = "show") -> bool:
 def hotkey_fallback(hk_id: int) -> str:
     """What Settings says for a shortcut that couldn't be had: every choice was taken by another app."""
     return "none free"
+
+
+def hotkey_code(key: str) -> tuple[int, int] | None:
+    """(the modifiers, the key's code) of a shortcut as core/keys.py writes it, for Carbon; None for one it can't be. Its Ctrl
+    is Ctrl here, and not Cmd, which is for the menus of the app in front."""
+    held, last = taken_apart(key)
+    mods = sum(bit for name, bit in (("Ctrl", CONTROL), ("Alt", OPTION), ("Shift", SHIFT)) if name in held)
+    return (mods, CODES[last]) if last in CODES and mods & (CONTROL | OPTION) else None
 
 
 # ---------------------------------------------------------------- windows
@@ -352,7 +370,7 @@ def menu_target():
 class Shell:
     """The menu-bar icon and the global shortcuts, as windows.py's Shell. What happens is put on `events` for
     the app's Tk loop:
-      ("hotkey", id, foreground)   ("tray_click",)   ("menu", id)   ("quit",)   ("settings",)
+      ("hotkey", id, foreground)   ("tray_click",)   ("menu", id)   ("quit",)   ("settings",)   ("hotkeys",)
     `hotkey_names` maps each hotkey id to the shortcut that was registered (missing if every candidate was
     taken). `menu_items` is a list of (id, label) or None for a separator; it may be replaced at any time.
 
@@ -366,6 +384,7 @@ class Shell:
         self._menu_items: list = []
         self.default_item = 0
         self.hotkey_names: dict[int, str] = {}
+        self.my_hotkeys: dict[int, str] = {}    # those you chose yourself (set_hotkeys)
         self.ready = threading.Event()
         self.item = None                # the NSStatusItem
         self.target = None              # what its menu calls
@@ -439,8 +458,18 @@ class Shell:
         self.handler = HANDLER(pressed)
         spec = EventTypeSpec(fourcc("keyb"), HOT_KEY_PRESSED)
         c.InstallEventHandler(target, self.handler, 1, ctypes.byref(spec), None, None)
-        for hk_id, candidates in HOTKEYS.items():
-            for mods, key, name in candidates:
+        self._take_hotkeys()
+
+    def _take_hotkeys(self):
+        """Ask for the shortcuts, in place of the ones there are: yours, or the first of the usual ones that's free."""
+        c, target = self.carbon, self.carbon.GetApplicationEventTarget()
+        for ref in self.hotkeys:
+            c.UnregisterEventHotKey(ref)
+        self.hotkeys, self.hotkey_names = [], {}
+        for hk_id, usual in HOTKEYS.items():
+            mine = self.my_hotkeys.get(hk_id)
+            code = hotkey_code(mine) if mine else None
+            for mods, key, name in usual if mine is None else [(*code, mine)] if code else []:
                 ref = ctypes.c_void_p()
                 if c.RegisterEventHotKey(key, mods, EventHotKeyID(fourcc("Scri"), hk_id), target,
                                          HOT_KEY_EXCLUSIVE, ctypes.byref(ref)) == 0:
@@ -480,6 +509,14 @@ class Shell:
         return menu
 
     # on the thread that runs Tk --------------------------------------------
+    def set_hotkeys(self, mine: dict[int, str]):
+        """Have these shortcuts in place of the usual ones, by their ids, each as core/keys.py writes it, or "" for none.
+        ("hotkeys",) comes once it's done, and hotkey_names has those that could be had."""
+        self.my_hotkeys = dict(mine)
+        if self.handler is not None:
+            self._take_hotkeys()
+        self.events.put(("hotkeys",))
+
     def set_tip(self, tip: str):
         """Change the menu-bar icon's tooltip."""
         self.tip = tip

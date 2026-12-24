@@ -12,10 +12,11 @@ from typing import TYPE_CHECKING
 from scriptorium.lang.languages import LANG_NAMES, sort_key
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.notes import COLORS, Note, narrow
+from scriptorium.ui import keys
 from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.note_parts import PAINT, ColorDots, WritingBox, swatches
-from scriptorium.ui.platform import CTRL, bind_right_click
+from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip,
                                   FitLabel, FlatButton, Flow, entry, greek_family, menu, placeholder, typed, ui_semibold,
                                   wrap_inside)
@@ -151,10 +152,12 @@ class NotesTab:
                      pady=int(3 * s))
             c.pack(side="left", padx=(0, 2))
             self.lang_chips[key] = c
-        hint = tk.Label(f, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left", text=(
-            f"To highlight something or write a note on it, open a text, click a word or drag over a passage, and right-click "
-            f"it; or press {CTRL}+1 to {CTRL}+4 for a colour, or {CTRL}+N to write. Notes stay on their words when a text is "
-            "read again."))
+        hint = tk.Label(f, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+        keys.follow(hint, lambda: hint.config(text=(
+            "To highlight something or write a note on it, open a text, click a word or drag over a passage, and right-click "
+            "it" + keys.said("reader.yellow", "; or press ", " to have it yellow")
+            + keys.said("reader.note", ", or ", " to write")
+            + ". Notes stay on their words when a text is read again.")))
         hint.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 8))
         hint.bind("<Configure>", lambda e: hint.config(wraplength=max(200, e.width - 4)))
         self._build_filters()
@@ -177,7 +180,7 @@ class NotesTab:
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         self.search = entry(bar, width=24)
         self.search.grid(row=0, column=0, sticky="ew", ipady=5, ipadx=6)
-        placeholder(self.search, f"Search  ({CTRL}+F)")
+        keys.search_hint(self.search)
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
 
@@ -212,7 +215,7 @@ class NotesTab:
         t.bind("<<TreeviewSelect>>", self._selected)
         t.bind("<Double-Button-1>", self._double_click)
         t.bind("<Return>", lambda e: self.open_note())
-        t.bind("<Delete>", lambda e: self.remove())
+        keys.bind(t, "list.delete", lambda e: self.remove())
         t.bind("<<TreeviewOpen>>", lambda e: self._folded.discard(t.focus()))
         t.bind("<<TreeviewClose>>", lambda e: self._folded.add(t.focus()))
         t.bind("<Configure>", lambda e: t.configure(

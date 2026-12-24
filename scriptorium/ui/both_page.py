@@ -18,6 +18,7 @@ from scriptorium.texts import greek_and_latin
 from scriptorium.texts.across import SIDES, Across
 from scriptorium.texts.greek_and_latin import HalfKnown, Model
 from scriptorium.texts.pair_drill import Pair, Round, compare, pick_verse, usual_pairs
+from scriptorium.ui import keys
 from scriptorium.ui.across_line import to_other
 from scriptorium.ui.bookview import LinkText, to_greek
 from scriptorium.ui.both_bibles import BothBibles
@@ -280,7 +281,7 @@ class PutVerse:
         self.box = text_box(f, 2)
         self.box.config(font=(fam, 14))
         self.box.grid(row=3, column=0, sticky="ew", pady=(int(8 * s), 0))
-        self.box.bind("<Control-Return>", lambda e: (self.compare(), "break")[1])
+        keys.bind(self.box, "every.done", lambda e: (self.compare(), "break")[1])
         self.answer = LinkText(f, styles, s, bg=BG, on_word=lambda w, e: page.look_up(w), padx=4, pady=8)
         for how, (_, colour) in self.LOOKS.items():
             self.answer.t.tag_configure("how_" + how, foreground=colour)

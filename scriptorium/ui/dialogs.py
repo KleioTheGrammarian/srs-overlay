@@ -6,7 +6,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from scriptorium.core import look
-from scriptorium.ui.platform import CTRL, bind_shortcut, notches, system
+from scriptorium.ui import keys
+from scriptorium.ui.platform import notches, system
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE, MUTED, ON_ACCENT, SURFACE, TEXT,
                                   TEXT_DIM, WARN, FlatButton, entry, text_box, ui_font, ui_semibold)
 
@@ -139,7 +140,7 @@ class CardDialog:
             ttk.Checkbutton(top, variable=self.reverse, text="Also make one the other way round: what it says "
                             "first, then the picture").grid(row=10, column=0, sticky="w", pady=(0, 8))
 
-        self.status = tk.Label(top, text=f"{CTRL}+Enter saves", bg=BG, fg=MUTED, font=F_SMALL)
+        self.status = tk.Label(top, text=keys.said("every.done", after=" saves"), bg=BG, fg=MUTED, font=F_SMALL)
         self.status.grid(row=11, column=0, sticky="w", pady=(0, 10))
 
         bar = tk.Frame(top, bg=BG)
@@ -157,7 +158,7 @@ class CardDialog:
         self.status.config(wraplength=int(470 * s), justify="left")
 
         again = not card and not self.from_cutout
-        bind_shortcut(top, "<Control-Return>", lambda e: (self.save(again=again), "break")[1])
+        keys.bind(top, "every.done", lambda e: (self.save(again=again), "break")[1])
         top.bind("<Escape>", lambda e: self.close())
         top.protocol("WM_DELETE_WINDOW", self.close)
 

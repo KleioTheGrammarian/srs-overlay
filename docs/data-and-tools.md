@@ -113,7 +113,7 @@ The Latin ones (about 100 MB of sources) go into `latin.db`:
   (CC BY-NC-SA), so not for commercial use.
 
 Every source, its makers and its license are listed in [CREDITS.md](../CREDITS.md) and in the app under
-Settings → About → Credits and licenses, both made from `scriptorium/credits.py`
+Settings → Updates and about → Credits and licenses, both made from `scriptorium/credits.py`
 (`python -m scriptorium.credits` rewrites CREDITS.md).
 
 ## Grammars

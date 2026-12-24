@@ -18,13 +18,14 @@ from scriptorium.notebook.files import (GRAPH, NOTE, Entry, NameProblem, Page, S
                                         ink_of, is_graph, join, parent, title)
 from scriptorium.notebook.index import MOST_FOUND, Found, plain
 from scriptorium.paths import RESOURCES
+from scriptorium.ui import keys
 from scriptorium.ui.graph.pane import GraphPane
 from scriptorium.ui.link_map_pane import LinkMapPane
 from scriptorium.ui.note_pane import NotePane
 from scriptorium.ui.notes_desk import Desk
 from scriptorium.ui.notes_trash import NotesTrash
 from scriptorium.ui.notes_tree import FoundNotes, NoteTree
-from scriptorium.ui.platform import CTRL, system
+from scriptorium.ui.platform import system
 from scriptorium.ui.template_dialog import TemplateDialog
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, MUTED, TEXT, WARN, Chip, FitLabel,
                                   FlatButton, entry, menu, placeholder, retype, typed)
@@ -83,7 +84,7 @@ class NotesPage:
         left.rowconfigure(1, weight=1)
         self.search = entry(left)
         self.search.grid(row=0, column=0, sticky="ew", ipady=int(4 * s), ipadx=int(4 * s), pady=(0, int(8 * s)))
-        placeholder(self.search, f"Search  ({CTRL}+F)")
+        keys.search_hint(self.search)
         self.search.bind("<KeyRelease>", self._search_typed)
         self.search.bind("<Escape>", lambda e: self.clear_search())
         self.search.bind("<Return>", lambda e: self.found.open())

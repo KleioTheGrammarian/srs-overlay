@@ -11,9 +11,9 @@ from scriptorium.importing.plain import Plain, guess_lang, guess_verse, read_pla
 from scriptorium.lang.languages import LANG_NAMES, word_re
 from scriptorium.texts.own import OwnText, OwnTexts
 from scriptorium.texts.passages import cite_range, with_section
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, read_text_file, style_window
 from scriptorium.ui.language_ui import UI
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_UI, MUTED, TEXT, TEXT_DIM, WARN, FlatButton, entry,
                                   greek_family, text_box, ui_font, ui_semibold)
 
@@ -107,7 +107,7 @@ class OwnTextDialog:
         FlatButton(foot, "Save" if text else "Add to the library", self.save, kind="primary").pack(side="left")
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-Return>", lambda e: (self.save(), "break")[1])
+        keys.bind(top, "every.done", lambda e: (self.save(), "break")[1])
         self.look()
         place_center(top, int(820 * s), int(680 * s), parent)
         style_window(top)

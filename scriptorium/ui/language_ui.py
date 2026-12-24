@@ -81,7 +81,7 @@ UI = {
                          "Greek keyboard (lu/w for λύω, qeo/s for θεός). Press Enter to look up an inflected form "
                          "such as ἔλυσε. Switch to “English meaning” to find the Greek for an English word.\n\n"
                          "In an entry every Greek word is a link: click it to go to its entry, and use ← and → "
-                         "(or Alt+Left and Alt+Right) to go back and forward.",
+                         "{keys} to go back and forward.",
         write_hint="Type Greek, or Beta Code (o( a)/nqrwpos tre/xei). Accents are optional: the ones you leave out "
                    "are filled in.",
         caveat="Take all of this with a grain of salt. A program reads your sentence and can misread it, and its "
@@ -130,7 +130,7 @@ UI = {
                          "macrons). Press Enter to look up an inflected form such as tulit or virumque. Switch to "
                          "“English meaning” to find the Latin for an English word.\n\n"
                          "In an entry every word of a Latin quotation, and every Greek word, is a link: click it to "
-                         "go to its entry, and use ← and → (or Alt+Left and Alt+Right) to go back and forward.",
+                         "go to its entry, and use ← and → {keys} to go back and forward.",
         write_hint="Type Latin. Long marks are optional, and u/v don't matter.",
         caveat="Take all of this with a grain of salt. A program reads your sentence and can misread it, and its "
                "rules know only common mistakes in classical prose: poetry, early and later Latin will likely set "

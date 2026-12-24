@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.reading import Read, duration
 from scriptorium.core.scheduler import day_start_after
+from scriptorium.ui import keys
 from scriptorium.ui.stats_parts import Panel, Tiles
 from scriptorium.ui.theme import ACCENT, BG, F_SMALL, GOOD, MUTED, SURFACE, TEXT_DIM, WARN, FlatButton, entry
 
@@ -55,7 +56,7 @@ class ReadingStats:
                                 ("place", "Page", 90, False, False), ("time", "Time", 90, False, True),
                                 ("words", "Words", 90, False, True)), selectmode="extended")
         t.bind("<<TreeviewSelect>>", lambda e: self._chosen())
-        t.bind("<Delete>", lambda e: self.remove())
+        keys.bind(t, "list.delete", lambda e: self.remove())
         # what puts a line right
         lbl = lambda text: tk.Label(fix, text=text, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL)      # noqa: E731
         self.min_box, self.word_box = entry(fix, width=6, justify="right"), entry(fix, width=7, justify="right")

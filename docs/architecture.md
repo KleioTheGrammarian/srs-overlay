@@ -214,10 +214,18 @@ texts, call `app.changed()`, which redraws what's showing.
 
 `ui/platform/` has everything that talks to the system directly: `windows.py` for Windows, `mac.py` for a
 Mac, `linux.py` for Linux, with the same names (`INTERFACE` in its `__init__.py`). The rest of the app reaches the one for this
-computer as `system` (`system.foreground()`, `system.Shell`), and uses `bind_shortcut`, `bind_right_click`
-and `notches` from there for the keys and the mouse; docs/mac.md and docs/linux.md have the differences. One thing in
+computer as `system` (`system.foreground()`, `system.Shell`), and uses `bind_right_click` and `notches` from there for the
+mouse; docs/mac.md and docs/linux.md have the differences. One thing in
 `windows.py` is easy to miss: Tk turns typed letters outside monotonic Greek into "?", so
 `read_every_typed_letter()` hands it them as Unicode.
+
+**Keyboard shortcuts** are all in one list, `core/keys.py`: groups of actions, each with its usual keys and the places it's
+listened to (`at`), by which two that would clash are found. The user's own keys are in the setting `keys`, only where they
+differ. A window doesn't bind a key itself: it says `keys.bind(top, "reader.sheet", do)` (`ui/keys.py`), which binds the
+action's keys, on a Greek keyboard too, and binds others when they're changed. A text that names a key asks `keys.said()` for
+it, inside `keys.follow()` if it stays on the screen. The two that work from any program are asked for by the `Shell`
+(`set_hotkeys`), which says `("hotkeys",)` when the system has answered. `Enter`, `Esc`, `Tab` and the arrows in a list are
+bound as usual. Settings → Shortcuts (`ui/keys_page.py`) shows the list, so a new action is there by itself.
 
 ## Work in the background
 
@@ -303,6 +311,8 @@ rest.
 
 | To change... | Look in |
 |---|---|
+| a keyboard shortcut, or a new one | `core/keys.py`, then `keys.bind` where it works |
+| a setting's place on the Settings page | `ui/settings_page.py: CATEGORIES`, and a method for each |
 | when a card comes back | `core/scheduler.py` |
 | Mark as forgotten | `core/store.py: Store.forget`, and its button, `ui/forget_button.py` |
 | catching up after a break | `core/catch_up.py` (the plan), `Store.held_back` and those by it, and `ui/catch_up_dialog.py` |

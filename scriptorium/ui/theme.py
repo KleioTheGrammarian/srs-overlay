@@ -255,10 +255,18 @@ def entry(parent, **kw) -> tk.Entry:
 
 
 def placeholder(box: tk.Entry, text: str) -> None:
-    """Show a grey hint in a box while it's empty and isn't being typed in. typed() tells it from what's typed."""
+    """Show a grey hint in a box while it's empty and isn't being typed in. typed() tells it from what's typed. Ask again for
+    another hint."""
+    again, box._hint_says = hasattr(box, "_hint_says"), text
+    if again:
+        if getattr(box, "_ph", False):
+            box.delete(0, "end")
+            box._hint()
+        return
+
     def show(_=None):
         if not box.get():
-            box.insert(0, text)
+            box.insert(0, box._hint_says)
             box.config(fg=MUTED)
             box._ph = True
 

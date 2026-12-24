@@ -11,9 +11,10 @@ from scriptorium.lang.type_greek import typed
 from scriptorium.notebook.editing import LISTED, begun, heading, next_line, set_in, wrapped
 from scriptorium.notebook.markdown import CODE, FENCE, MARKED, STRUCK, parse
 from scriptorium.notebook.words import by_script
+from scriptorium.ui import keys
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.note_fonts import NoteFonts
-from scriptorium.ui.platform import bind_shortcut, shortcut_held
+from scriptorium.ui.platform import shortcut_held
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_UI, GOLD, LINE, MUTED, ON_ACCENT, SURFACE, SURFACE_HI, TEXT,
                                   TEXT_DIM, Chip, FlatButton, Flow, ui_font)
 
@@ -94,14 +95,12 @@ class NoteEditor:
         t.bind("<Tab>", lambda e: self._tab(False))
         t.bind("<Shift-Tab>", lambda e: self._tab(True))
         t.bind("<Escape>", lambda e: (self.offer.is_open and self.offer.key("Escape") or on_done(), "break")[1])
-        for keys, do in (("b", lambda: self.wrap("**")), ("i", lambda: self.wrap("*")), ("k", self.link),
-                         ("h", lambda: self.wrap("==")), ("g", lambda: self.set_greek(not self.greek))):
-            for seq in (f"<Control-{keys}>", f"<Control-{keys.upper()}>"):
-                bind_shortcut(t, seq, lambda e, do=do: (do(), "break")[1])
-        bind_shortcut(t, "<Control-y>", lambda e: (self._undo("edit_redo"), "break")[1])
-        bind_shortcut(t, "<Control-Shift-Z>", lambda e: (self._undo("edit_redo"), "break")[1])
-        bind_shortcut(t, "<Control-z>", lambda e: (self._undo("edit_undo"), "break")[1])
-        bind_shortcut(t, "<Control-a>", lambda e: (t.tag_add("sel", "1.0", "end-1c"), "break")[1])
+        for action, do in (("note.bold", lambda: self.wrap("**")), ("note.italic", lambda: self.wrap("*")),
+                           ("note.link", self.link), ("note.lit", lambda: self.wrap("==")),
+                           ("note.greek", lambda: self.set_greek(not self.greek)),
+                           ("every.redo", lambda: self._undo("edit_redo")), ("every.undo", lambda: self._undo("edit_undo")),
+                           ("every.all", lambda: t.tag_add("sel", "1.0", "end-1c"))):
+            keys.bind(t, action, lambda e, do=do: (do(), "break")[1])
 
     def _buttons(self, f, bg: str, greek: bool):
         """The row of buttons over the text."""

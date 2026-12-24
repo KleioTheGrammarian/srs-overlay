@@ -318,7 +318,7 @@ class OpenPack:
         if langs:
             its_name = " and ".join(sorted(LANG_NAMES[x] for x in langs))
             out.append((f"Some of its texts are in {its_name}",
-                        [f"Tick {its_name} in Settings, Languages I study, to see them."]))
+                        [f"Tick {its_name} in Settings, under General, to see them."]))
         return out
 
     def _buttons(self, *those: tuple):

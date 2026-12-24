@@ -12,6 +12,7 @@ import tkinter as tk
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of, match_key
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.across import SIDES, Word
+from scriptorium.ui import keys
 from scriptorium.ui.across_line import to_other
 from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
                                      set_chip, shelf_card, to_greek)
@@ -83,6 +84,12 @@ ACROSS_INTRO = ("Pick a headword on the left, or type a word above it, in either
                 "which were put into Latin from Greek, or in the rest of the Old Testament. That’s late Latin, and a program "
                 "matched the words, so a small number can be a slip. “Of like meaning” is only a guess, from the English.")
 ENGLISH_HINT = "Type an English meaning (horse, to persuade)"
+
+
+def or_keys() -> str:
+    """The keys for back and forward, for what a dictionary says before anything's looked up: "(or Alt+← and Alt+→) "."""
+    its = [k for k in (keys.said("book.back"), keys.said("book.forward")) if k]
+    return f"(or {' and '.join(its)}) " if its else ""
 
 
 class DictionaryPage:
@@ -318,8 +325,8 @@ class DictionaryPage:
         self.text.t.tag_configure("sep", spacing1=int(14 * s), spacing3=int(14 * s))
         self.text.t.tag_configure("intro", spacing3=int(6 * s))
         for w in (self.text.t, self.search, self.results.lb):
-            w.bind("<Alt-Left>", lambda e: self.back() or "break")
-            w.bind("<Alt-Right>", lambda e: self.forward() or "break")
+            keys.bind(w, "book.back", lambda e: self.back() or "break")
+            keys.bind(w, "book.forward", lambda e: self.forward() or "break")
         set_chip(self.mode_chips["greek"], True)
 
     def _fit_bar(self):
@@ -342,8 +349,8 @@ class DictionaryPage:
                              on_enter=lambda k=d: self._open_index(k, self.lists[k]["lb"].sel))
             vl.box.grid(row=0, column=0, sticky="nsew")
             vl.set_items(labels)
-            vl.lb.bind("<Alt-Left>", lambda e: self.back() or "break")
-            vl.lb.bind("<Alt-Right>", lambda e: self.forward() or "break")
+            keys.bind(vl.lb, "book.back", lambda e: self.back() or "break")
+            keys.bind(vl.lb, "book.forward", lambda e: self.forward() or "break")
             self.lists[d] = {"ids": ids, "bares": [r[3] for r in rows], "lb": vl,
                              "pos": {i: n for n, i in enumerate(ids)}}
         return self.lists[d]
@@ -393,7 +400,7 @@ class DictionaryPage:
         lt.clear()
         lt.write(DICT_INFO[self.dict]["title"] + "\n", "s_h", "intro")
         lt.write(DICT_INFO[self.dict]["by"] + "\n\n", "s_note")
-        lt.write(ACROSS_INTRO if self.dict in ACROSS else UI[self.lang()].dictionary_intro, "s_")
+        lt.write(ACROSS_INTRO if self.dict in ACROSS else UI[self.lang()].dictionary_intro.replace("{keys} ", or_keys()), "s_")
         lt.done()
 
     def _shown_head(self) -> str:

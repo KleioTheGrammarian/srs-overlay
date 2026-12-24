@@ -7,8 +7,8 @@ from tkinter import ttk
 
 from scriptorium.lang.dialect import Dialect
 from scriptorium.lang.languages import match_key
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, MUTED, WARN, FlatButton, greek_family, text_box, ui_font
 
 DECK = "Forms"
@@ -65,13 +65,14 @@ class FormCardDialog:
         self.also = tk.BooleanVar(value=app.store.setting("forms_reverse") == "1")
         ttk.Checkbutton(top, text="Also make one that asks for the form", variable=self.also).grid(
             row=6, column=0, sticky="w", pady=(4, 8))
-        self.status = tk.Label(top, text=f"Edit anything before saving · {CTRL}+Enter saves", bg=BG, fg=MUTED, font=F_SMALL)
+        self.status = tk.Label(top, text="Edit anything before saving" + keys.said("every.done", " · ", " saves"),
+                               bg=BG, fg=MUTED, font=F_SMALL)
         self.status.grid(row=7, column=0, sticky="w", pady=(0, 10))
         bar = tk.Frame(top, bg=BG)
         bar.grid(row=8, column=0, sticky="e")
         FlatButton(bar, "Cancel", top.destroy, kind="ghost").pack(side="left", padx=(0, 8))
         FlatButton(bar, "Add card", self.save, kind="primary").pack(side="left")
-        bind_shortcut(top, "<Control-Return>", lambda e: (self.save(), "break")[1])
+        keys.bind(top, "every.done", lambda e: (self.save(), "break")[1])
         top.bind("<Escape>", lambda e: top.destroy())
         place_center(top, int(540 * s), int(510 * s), parent)
         style_window(top)

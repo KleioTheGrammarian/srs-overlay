@@ -11,11 +11,12 @@ from typing import TYPE_CHECKING
 from scriptorium.notebook.files import NOTE, NameProblem, Page, title
 from scriptorium.notebook.index import plain
 from scriptorium.notebook.markdown import Link, tick
+from scriptorium.ui import keys
 from scriptorium.ui.name_box import NameBox
 from scriptorium.ui.note_editor import NoteEditor
 from scriptorium.ui.note_view import NoteView, Surroundings
 from scriptorium.ui.note_words import NoteWords
-from scriptorium.ui.platform import bind_right_click, bind_shortcut
+from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.theme import BG, F_SMALL_BOLD, F_UI, SURFACE, TEXT, TEXT_DIM, Chip, FlatButton, menu, ui_semibold
 
 if TYPE_CHECKING:
@@ -67,10 +68,9 @@ class NotePane:
         self.editor.frame.grid(row=0, column=0, sticky="nsew")
         self.editor.frame.grid_remove()
         for w in (self.view.t, self.editor.t, self.name.box):
-            for seq, do in (("<Control-e>", lambda: self.set_mode("edit" if self.mode == "read" else "read")),
-                            ("<Control-s>", self.save)):
-                bind_shortcut(w, seq, lambda e, do=do: (do(), "break")[1])
-                bind_shortcut(w, seq.upper().replace("CONTROL", "Control"), lambda e, do=do: (do(), "break")[1])
+            for action, do in (("note.mode", lambda: self.set_mode("edit" if self.mode == "read" else "read")),
+                               ("every.save", self.save)):
+                keys.bind(w, action, lambda e, do=do: (do(), "break")[1])
         empty = self.empty = tk.Frame(r, bg=SURFACE, padx=int(26 * s), pady=int(22 * s))
         self.empty_title = tk.Label(empty, bg=SURFACE, fg=TEXT, font=ui_semibold(13))
         self.empty_title.pack(anchor="w")

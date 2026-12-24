@@ -19,10 +19,13 @@ from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
 from scriptorium.startup import another_copy, set_start_at_sign_in, starts_at_sign_in
 from scriptorium.ui import pack_windows
 from scriptorium.ui.dialogs import CreditsWindow
+from scriptorium.ui.keys_page import KeysPage
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.own_schedule import OwnSchedule
-from scriptorium.ui.platform import CTRL, notches, system
-from scriptorium.ui.theme import BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, FlatButton
+from scriptorium.ui.platform import notches, system
+from scriptorium.ui.scroller import wrapped
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, Chip, FlatButton,
+                                  Flow, ui_semibold)
 from scriptorium.ui.two_computers import TwoComputers
 from scriptorium.version import VERSION
 
@@ -33,22 +36,57 @@ if TYPE_CHECKING:
 SYSTEM_NAMES = {"Windows": "Windows", "Mac": "the Mac", "Linux": "the desktop"}
 
 
+# the categories, in the order of the list at the left
+CATEGORIES = {"general": "General", "appearance": "Appearance", "colours": "Colours", "popups": "Pop-ups",
+              "reviews": "Reviews", "reading": "Reading", "shortcuts": "Shortcuts", "data": "Your data",
+              "computers": "Two computers", "packs": "Class packs", "about": "Updates and about"}
+WIDE = 560                                      # how wide a text is at most, at 100%
+
+
 class SettingsPage:
-    """The Settings page. Each setting is saved as soon as it's changed, so there's no Save button."""
+    """The Settings page: its categories at the left, and the one you chose beside them. Each setting is saved as soon as it's
+    changed, so there's no Save button."""
 
     def __init__(self, mgr: Manager, parent):
         self.mgr, self.app = mgr, mgr.app
         s = self.s = mgr.s
-        store = self.app.store
-        self.weeks = FirstWeeks(store)
-        # the page scrolls: it's taller than the window's usual height
-        outer = self.frame = tk.Frame(parent, bg=BG)
-        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0, bd=0)
-        sb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        self.weeks = FirstWeeks(self.app.store)
+        outer = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
+        outer.columnconfigure(1, weight=1)
+        outer.rowconfigure(1, weight=1)
+        tk.Label(outer, text="Settings", bg=BG, fg=TEXT, font=F_TITLE).grid(row=0, column=0, columnspan=2, sticky="w",
+                                                                           pady=(0, int(12 * s)))
+        left = tk.Frame(outer, bg=BG)
+        left.grid(row=1, column=0, sticky="n", padx=(0, int(20 * s)))
+        self.chips = {}
+        for key, name in CATEGORIES.items():
+            c = self.chips[key] = Chip(left, name, lambda k=key: self.show_category(k), BG, anchor="w", font=F_UI,
+                                       padx=int(10 * s), pady=int(5 * s))
+            c.pack(fill="x", pady=(0, 1))
+        self._build_scroller(outer)
+        self.bodies: dict[str, tk.Frame] = {}
+        for key in CATEGORIES:
+            body = self.bodies[key] = tk.Frame(self.inside, bg=BG)
+            body.columnconfigure(1, weight=1)
+            tk.Label(body, text=CATEGORIES[key], bg=BG, fg=TEXT, font=ui_semibold(13)).grid(row=0, column=0, columnspan=2,
+                                                                                            sticky="w", pady=(0, int(6 * s)))
+            self.row = 1
+            getattr(self, f"_{key}")(body)
+        self.category = ""
+        self.show_category("general")
+
+    def _build_scroller(self, outer):
+        """The part that scrolls, as a category can be taller than the window."""
+        s = self.s
+        wrap = tk.Frame(outer, bg=BG)
+        wrap.grid(row=1, column=1, sticky="nsew")
+        canvas = self.canvas = tk.Canvas(wrap, bg=BG, highlightthickness=0, bd=0, width=10)
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=sb.set)
         canvas.pack(side="left", fill="both", expand=True)
-        f = tk.Frame(canvas, bg=BG, padx=int(22 * s), pady=int(16 * s))
+        f = self.inside = tk.Frame(canvas, bg=BG)
         item = canvas.create_window(0, 0, window=f, anchor="nw")
+        self._fitting = None
 
         def fit(_=None):
             canvas.configure(scrollregion=(0, 0, f.winfo_reqwidth(), f.winfo_reqheight()))
@@ -58,6 +96,8 @@ class SettingsPage:
             elif sb.winfo_ismapped():
                 sb.pack_forget()
                 canvas.yview_moveto(0)
+            if self._fitting is None:
+                self._fitting = canvas.after_idle(self._wrap_all)
 
         def wheel(e):
             if not isinstance(e.widget, tk.Misc) or not str(e.widget).startswith(str(canvas)):
@@ -65,16 +105,100 @@ class SettingsPage:
             if sb.winfo_ismapped() and e.widget.winfo_class() not in ("TCombobox", "Spinbox", "TSpinbox"):
                 canvas.yview_scroll(int(-notches(e)) * 3, "units")
 
+        self._fit = fit
         f.bind("<Configure>", fit)
         canvas.bind("<Configure>", lambda e: (canvas.itemconfigure(item, width=e.width), fit()))
         canvas.bind_all("<MouseWheel>", wheel, add="+")
-        tk.Label(f, text="Settings", bg=BG, fg=TEXT, font=F_TITLE).pack(anchor="w")
-        body = tk.Frame(f, bg=BG)
-        body.pack(fill="x", pady=(int(10 * s), 0))
-        body.columnconfigure(1, weight=1)
-        self.row = 0
 
-        self._section(body, "Appearance")
+    def fit(self):
+        """There's more in the part that scrolls, or less. (Tk only says so by itself of what's in view.)"""
+        self.inside.update_idletasks()
+        self._fit()
+
+    def see(self, widget: tk.Widget):
+        """Scroll down till all of a widget in the category is in view, if it isn't."""
+        self.fit()
+        room, whole = self.canvas.winfo_height(), max(1, self.inside.winfo_reqheight())
+        end = widget.winfo_rooty() - self.inside.winfo_rooty() + widget.winfo_height() + int(8 * self.s)
+        if end > self.canvas.canvasy(0) + room > 1:
+            self.canvas.yview_moveto((end - room) / whole)
+
+    def _wrap_all(self):
+        """The texts go on to the next line where the window is narrow."""
+        self._fitting = None
+        if not self.canvas.winfo_exists():
+            return
+        wide = max(int(200 * self.s), min(int(WIDE * self.s), self.canvas.winfo_width() - int(8 * self.s)))
+
+        def go(w):
+            for c in w.winfo_children():
+                if c.winfo_class() == "Label" and int(str(c.cget("wraplength"))) > int(400 * self.s) or \
+                        getattr(c, "_wraps", False):
+                    c._wraps = True
+                    if int(str(c.cget("wraplength"))) != wide:
+                        c.config(wraplength=wide)
+                go(c)
+        go(self.bodies[self.category])
+        if self.category == "shortcuts":                # (the keys not too far from what they're for)
+            self.shortcuts.grid_configure(padx=(0, max(0, self.canvas.winfo_width() - int((WIDE + 80) * self.s))))
+
+    def show_category(self, key: str):
+        """Show one of the categories."""
+        if key == self.category:
+            return
+        if self.category:
+            self.bodies[self.category].pack_forget()
+        self.category = key
+        for k, chip in self.chips.items():
+            chip.set(k == key)
+        if key == "shortcuts":
+            self.shortcuts.build()
+        self.bodies[key].pack(fill="x")
+        self.canvas.yview_moveto(0)
+        self._wrap_all()
+        self.fit()
+
+    def _general(self, body):
+        """What you study, and how the app starts."""
+        s = self.s
+        store = self.app.store
+        self._section(body, "Languages I study")
+        langs = store.languages()
+        self.lang_vars = {l: tk.BooleanVar(value=l in langs) for l in LANGUAGES}
+        wrap = tk.Frame(body, bg=BG)
+        wrap.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=4)
+        for key, l in LANGUAGES.items():
+            ttk.Checkbutton(wrap, text=l.full_name, variable=self.lang_vars[key],
+                            command=lambda k=key: self._set_languages(k)).pack(side="left", padx=(0, 18))
+        self.row += 1
+        tk.Label(body, text="The Library, Dictionaries, Grammars and Practice show only these languages. "
+                            "Your cards stay as they are.", bg=BG, fg=MUTED, font=F_SMALL, justify="left",
+                 wraplength=int(560 * s)).grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+
+        self.first_weeks = tk.BooleanVar(value=self.weeks.shown(self.app.vocab))
+        self._check(body, "Show First weeks, the steps for somebody new to a language", self.first_weeks,
+                    self._toggle_first_weeks)
+        self._section(body, system.NAME)
+        self.startup = tk.BooleanVar(value=starts_at_sign_in())
+        self._check(body, "Start Scriptorium when you sign in", self.startup, self._toggle_startup)
+        self.other_copy = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s))
+        self.other_copy.grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        self.show_startup()
+        # where no tray shows the app's icon (a Linux desktop without one), there's no other way to quit
+        self.no_tray = tk.Frame(body, bg=BG)
+        tk.Label(self.no_tray, text="Nothing here shows Scriptorium's icon, so it keeps running when its window "
+                                    "is closed: start it again to get the window back. To stop it:",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)).pack(anchor="w")
+        FlatButton(self.no_tray, "Quit Scriptorium", lambda: self.app.quit()).pack(anchor="w", pady=(6, 0))
+        self.no_tray.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(4, 8))
+        self.no_tray.grid_remove()
+        self.row += 1
+
+    def _appearance(self, body):
+        """Dark or light, and how large."""
+        s = self.s
         self._label(body, "Theme")
         self.themes = {look.DARK: "Dark", look.LIGHT: "Light", look.SYSTEM: f"The same as {SYSTEM_NAMES[system.NAME]}"}
         self.theme = self._choice(body, "theme", self.themes)
@@ -88,13 +212,65 @@ class SettingsPage:
                  ).pack(side="left", padx=(12, 0))
         self.row += 1
         tk.Label(body, text="The reader's own text size (A− and A+ at its top) is on top of this one. Colours you've "
-                            "chosen yourself, below, are kept for each theme.",
+                            "chosen yourself are kept for each theme.",
                  bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.row += 1
         self.show_look()
 
-        self._section(body, "Pop-ups")
+    def _colours(self, body):
+        """What words are coloured in the reader, in its three ways."""
+        s = self.s
+        self._section(body, "Reader colours")
+        tk.Label(body, text="Words in the reader are coloured by how well you know them, and the Library's "
+                            "bars use the same colours. Click a colour to change it.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        self.row += 1
+        self.swatches = []
+        for lvl in range(5):
+            _, _, sw, code = self._swatch(body, LEVEL_NAMES[lvl], LEVEL_HINTS[lvl], lambda l=lvl: self.pick_color(l))
+            self.swatches.append((sw, code))
+        self.sample = self._sample_box(body)    # how they look on the reader's page, one word for each level
+        self._usual_colors(body, lambda: self.save_colors([""] * 5))
+
+        self._section(body, "Case colours")
+        tk.Label(body, text="The Colours button at the top of the reader goes from the colours above to these, one for "
+                            "each case. Click a colour to change it.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        self.row += 1
+        self.case_swatches = {}
+        for case in CASE_COLORS:
+            having = [l.name for l in LANGUAGES.values() if case in l.text.CASES]
+            hint = f"only in {' and '.join(having)}" if len(having) < len(LANGUAGES) else ""
+            self.case_swatches[case] = self._swatch(body, CASE_NAMES[case].capitalize(), hint,
+                                                    lambda c=case: self.pick_case_color(c))
+        self.case_sample = self._sample_box(body)       # a sentence of each language you study
+        self._usual_colors(body, lambda: self.save_case_colors({}))
+
+        self._section(body, "Part-of-speech colours")
+        tk.Label(body, text="After the cases, the Colours button goes to these, one for each part of speech (as each "
+                            "word's parse has it), and then to none. Click a colour to change it.",
+                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
+                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        self.row += 1
+        self.pos_swatches = {}
+        for c in POS_COLORS:
+            having = [lang.name for code, lang in LANGUAGES.items() if c in word_classes(code)]
+            hint = (f"only in {' and '.join(having)}" if len(having) < len(LANGUAGES)
+                    else "with its participles and infinitives" if c == "VERB" else "")
+            self.pos_swatches[c] = self._swatch(body, WORD_CLASSES[c].capitalize(), hint,
+                                                lambda c=c: self.pick_pos_color(c))
+        self.pos_sample = self._sample_box(body)        # a sentence of each language you study, in two lines
+        self._usual_colors(body, lambda: self.save_pos_colors({}))
+        self._sample_text()
+        self.show_colors()
+
+    def _popups(self, body):
+        """When cards come up by themselves."""
+        s = self.s
+        store = self.app.store
         self._spin(body, "Pop up every", "popup_minutes", 1, 240, "minutes")
         self._spin(body, "Cards per pop-up", "batch_size", 1, 20)
         self.fullscreen = tk.BooleanVar(value=store.setting("skip_fullscreen") == "1")
@@ -114,33 +290,10 @@ class SettingsPage:
                  ).grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
 
-        self._section(body, "Languages I study")
-        langs = store.languages()
-        self.lang_vars = {l: tk.BooleanVar(value=l in langs) for l in LANGUAGES}
-        wrap = tk.Frame(body, bg=BG)
-        wrap.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=4)
-        for key, l in LANGUAGES.items():
-            ttk.Checkbutton(wrap, text=l.full_name, variable=self.lang_vars[key],
-                            command=lambda k=key: self._set_languages(k)).pack(side="left", padx=(0, 18))
-        self.row += 1
-        tk.Label(body, text="The Library, Dictionaries, Grammars and Practice show only these languages. "
-                            "Your cards stay as they are.", bg=BG, fg=MUTED, font=F_SMALL, justify="left"
-                 ).grid(row=self.row, column=0, columnspan=2, sticky="w")
-        self.row += 1
-
-        self.model_lbl, self.model_btns = {}, {}
-        for lang, l in LANGUAGES.items():
-            self._section(body, f"{l.name} lemmatizer")
-            lbl = self.model_lbl[lang] = tk.Label(body, bg=BG, fg=TEXT, font=F_UI, justify="left", anchor="w",
-                                                  wraplength=int(560 * s))
-            lbl.grid(row=self.row, column=0, columnspan=2, sticky="w")
-            self.row += 1
-            btns = self.model_btns[lang] = tk.Frame(body, bg=BG)
-            btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
-            self.row += 1
-            self.show_model(lang)
-
-        self._section(body, "Reviews")
+    def _reviews(self, body):
+        """How cards come back, typing answers, and new cards."""
+        s = self.s
+        store = self.app.store
         self._spin(body, "Aim to remember", "retention", 70, 97, "% of cards when they come up",
                    on_change=self._retention_changed)
         tk.Label(body, text="Each card comes back when your chance of remembering it has fallen to this. "
@@ -194,96 +347,50 @@ class SettingsPage:
         self.order.grid(row=self.row, column=1, sticky="w", pady=4)
         self.row += 1
 
-        self._section(body, "Practice")
-        self.first_weeks = tk.BooleanVar(value=self.weeks.shown(self.app.vocab))
-        self._check(body, "Show First weeks, the steps for somebody new to a language", self.first_weeks,
-                    self._toggle_first_weeks)
+    def _reading(self, body):
+        """What the reader says of a word, and what reads the texts."""
+        s = self.s
+        store = self.app.store
+        self._section(body, "When you click a word")
         self.across = tk.BooleanVar(value=store.setting("across_line") == "1")
-        self._check(body, "In the reader, show the Latin for a Greek word and the Greek for a Latin one (if you study both)",
+        self._check(body, "Show the Latin for a Greek word and the Greek for a Latin one (if you study both)",
                     self.across, lambda: store.set_setting("across_line", int(self.across.get())))
         self.in_notes = tk.BooleanVar(value=store.setting("notes_line") == "1")
-        self._check(body, "In the reader, say which of your notes and graphs have the word you click", self.in_notes,
+        self._check(body, "Say which of your notes and graphs have the word you click", self.in_notes,
                     lambda: store.set_setting("notes_line", int(self.in_notes.get())))
 
-        self._section(body, "Reader colours")
-        tk.Label(body, text="Words in the reader are coloured by how well you know them, and the Library's "
-                            "bars use the same colours. Click a colour to change it.",
-                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
-                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
-        self.row += 1
-        self.swatches = []
-        for lvl in range(5):
-            _, _, sw, code = self._swatch(body, LEVEL_NAMES[lvl], LEVEL_HINTS[lvl], lambda l=lvl: self.pick_color(l))
-            self.swatches.append((sw, code))
-        self.sample = self._sample_box(body)    # how they look on the reader's page, one word for each level
-        self._usual_colors(body, lambda: self.save_colors([""] * 5))
+        self.model_lbl, self.model_btns = {}, {}
+        for lang, l in LANGUAGES.items():
+            self._section(body, f"{l.name} lemmatizer")
+            lbl = self.model_lbl[lang] = tk.Label(body, bg=BG, fg=TEXT, font=F_UI, justify="left", anchor="w",
+                                                  wraplength=int(560 * s))
+            lbl.grid(row=self.row, column=0, columnspan=2, sticky="w")
+            self.row += 1
+            btns = self.model_btns[lang] = tk.Frame(body, bg=BG)
+            btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+            self.row += 1
+            self.show_model(lang)
 
-        self._section(body, "Case colours")
-        tk.Label(body, text="The Colours button at the top of the reader goes from the colours above to these, one for "
-                            "each case. Click a colour to change it.",
-                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
-                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
-        self.row += 1
-        self.case_swatches = {}
-        for case in CASE_COLORS:
-            having = [l.name for l in LANGUAGES.values() if case in l.text.CASES]
-            hint = f"only in {' and '.join(having)}" if len(having) < len(LANGUAGES) else ""
-            self.case_swatches[case] = self._swatch(body, CASE_NAMES[case].capitalize(), hint,
-                                                    lambda c=case: self.pick_case_color(c))
-        self.case_sample = self._sample_box(body)       # a sentence of each language you study
-        self._usual_colors(body, lambda: self.save_case_colors({}))
-
-        self._section(body, "Part-of-speech colours")
-        tk.Label(body, text="After the cases, the Colours button goes to these, one for each part of speech (as each "
-                            "word's parse has it), and then to none. Click a colour to change it.",
-                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)
-                 ).grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(0, 4))
-        self.row += 1
-        self.pos_swatches = {}
-        for c in POS_COLORS:
-            having = [lang.name for code, lang in LANGUAGES.items() if c in word_classes(code)]
-            hint = (f"only in {' and '.join(having)}" if len(having) < len(LANGUAGES)
-                    else "with its participles and infinitives" if c == "VERB" else "")
-            self.pos_swatches[c] = self._swatch(body, WORD_CLASSES[c].capitalize(), hint,
-                                                lambda c=c: self.pick_pos_color(c))
-        self.pos_sample = self._sample_box(body)        # a sentence of each language you study, in two lines
-        self._usual_colors(body, lambda: self.save_pos_colors({}))
-        self._sample_text()
-        self.show_colors()
-
-        self._section(body, "Shortcuts")
-        self.keys = tk.Label(body, bg=BG, fg=TEXT, font=F_UI, justify="left", anchor="w")
-        self.keys.grid(row=self.row, column=0, columnspan=2, sticky="w")
+    def _shortcuts(self, body):
+        """Every shortcut, to look up or to change."""
+        self.shortcuts = KeysPage(body, self.app, self.s, self)
+        self.shortcuts.grid(row=self.row, column=0, columnspan=2, sticky="ew")
         self.row += 1
 
-        self._section(body, system.NAME)
-        self.startup = tk.BooleanVar(value=starts_at_sign_in())
-        self._check(body, "Start Scriptorium when you sign in", self.startup, self._toggle_startup)
-        self.other_copy = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s))
-        self.other_copy.grid(row=self.row, column=0, columnspan=2, sticky="w")
-        self.row += 1
-        self.show_startup()
-        # where no tray shows the app's icon (a Linux desktop without one), there's no other way to quit
-        self.no_tray = tk.Frame(body, bg=BG)
-        tk.Label(self.no_tray, text="Nothing here shows Scriptorium's icon, so it keeps running when its window "
-                                    "is closed: start it again to get the window back. To stop it:",
-                 bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s)).pack(anchor="w")
-        FlatButton(self.no_tray, "Quit Scriptorium", lambda: self.app.quit()).pack(anchor="w", pady=(6, 0))
-        self.no_tray.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(4, 8))
-        self.no_tray.grid_remove()
-        self.row += 1
-
-        self._section(body, "Your data")
-        tk.Label(body, text=self.app.dir, bg=BG, fg=TEXT_DIM, font=F_SMALL).grid(
+    def _data(self, body):
+        """Where your cards and notes are, copies of them, and taking them elsewhere."""
+        s = self.s
+        store = self.app.store
+        tk.Label(body, text=self.app.dir, bg=BG, fg=TEXT_DIM, font=F_SMALL, justify="left", wraplength=int(560 * s)).grid(
             row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
-        btns = tk.Frame(body, bg=BG)
-        btns.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        FlatButton(btns, "Open data folder", lambda: system.open_path(self.app.dir)).pack(side="left")
-        FlatButton(btns, "Back up now", self.backup).pack(side="left", padx=(8, 0))
-        FlatButton(btns, "Export all cards…", lambda: self.mgr.export(None)).pack(side="left", padx=(8, 0))
-        FlatButton(btns, "Export for Anki…", lambda: self.mgr.export_anki(None)).pack(side="left", padx=(8, 0))
-        self.data_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL)
+        btns = Flow(body)
+        btns.grid(row=self.row, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        btns.show(FlatButton(btns, "Open data folder", lambda: system.open_path(self.app.dir)),
+                  FlatButton(btns, "Back up now", self.backup),
+                  FlatButton(btns, "Export all cards…", lambda: self.mgr.export(None)),
+                  FlatButton(btns, "Export for Anki…", lambda: self.mgr.export_anki(None)))
+        self.data_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s))
         self.data_status.grid(row=self.row + 1, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self.row += 2
         self.auto_backup = tk.BooleanVar(value=store.setting("auto_backup") == "1")
@@ -296,20 +403,22 @@ class SettingsPage:
         # manuscript pages kept for reading offline (manuscript_window.py)
         pics = tk.Frame(body, bg=BG)
         pics.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        self.ms_cache = tk.Label(pics, bg=BG, fg=TEXT_DIM, font=F_SMALL)
-        self.ms_cache.pack(side="left")
-        FlatButton(pics, "Clear", self.clear_manuscript_pages, kind="ghost", font=F_SMALL, pady=3
-                   ).pack(side="left", padx=(8, 0))
+        self.ms_cache = tk.Label(pics, bg=BG, fg=TEXT_DIM, font=F_SMALL, justify="left", wraplength=int(560 * s))
+        self.ms_cache.pack(anchor="w")
+        FlatButton(pics, "Clear them", self.clear_manuscript_pages, font=F_SMALL, pady=3).pack(anchor="w", pady=(6, 0))
         self.row += 1
         self.show_manuscript_cache()
 
-        self._section(body, "Two computers")
-        self.in_step = TwoComputers(body, self.app, s, lambda urns: self.mgr.pages["library"].open_import(urns=urns))
+    def _computers(self, body):
+        """Keeping in step with another computer."""
+        self.in_step = TwoComputers(body, self.app, self.s, lambda urns: self.mgr.pages["library"].open_import(urns=urns))
         self.in_step.grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
         self.in_step.show()
 
-        self._section(body, "Class packs")
+    def _packs(self, body):
+        """One file for a class."""
+        s = self.s
         tk.Label(body, text="If you teach, you can put decks, texts, notes and reading sets in one file for your students. "
                             "Your answers and progress are never in it.", bg=BG, fg=MUTED, font=F_SMALL, justify="left",
                  wraplength=int(560 * s)).grid(row=self.row, column=0, columnspan=2, sticky="w")
@@ -320,6 +429,9 @@ class SettingsPage:
         FlatButton(packs, "Open one…", lambda: self.mgr.open_pack()).pack(side="left", padx=(8, 0))
         self.row += 1
 
+    def _about(self, body):
+        """Whether there's a newer version, and whose work this is built on."""
+        s = self.s
         self._section(body, "Updates")
         self.updates = tk.BooleanVar(value=self.app.store.setting("check_updates") == "1")
         self._check(body, "Tell me when there's a new version", self.updates, self._toggle_updates)
@@ -329,12 +441,11 @@ class SettingsPage:
                  justify="left", wraplength=int(560 * s)).grid(row=self.row, column=0, columnspan=2, sticky="w")
         self.row += 1
         row = tk.Frame(body, bg=BG)
-        row.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        row.grid(row=self.row, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         FlatButton(row, "Check now", lambda: self.app.check_for_update()).pack(side="left")
         self.update_page = FlatButton(row, "See what's new", lambda: self.app.open_update_page(), kind="primary")
-        self.update_status = tk.Label(row, bg=BG, fg=TEXT_DIM, font=F_SMALL, justify="left",
-                                      wraplength=int(380 * s))
-        self.update_status.pack(side="left", padx=(10, 0))
+        self.update_status = wrapped(row, fg=TEXT_DIM, font=F_SMALL)
+        self.update_status.pack(side="left", fill="x", expand=True, padx=(10, 0))
         self.row += 1
         self.show_update()
 
@@ -514,11 +625,11 @@ class SettingsPage:
         font = (greek_family(self.app.root), max(11, self.app.store.setting_int("reader_font") - 2))
 
         def line(box, words) -> list[tk.Label]:
-            row = tk.Frame(box, bg=BG)
-            row.pack(anchor="w")
+            row = Flow(box, gap=int(8 * self.s))
             labels = [tk.Label(row, text=w, bg=BG, fg=TEXT, font=font) for w in words]
-            for w in labels:
-                w.pack(side="left", padx=(0, int(8 * self.s)))
+            row.config(width=sum(w.winfo_reqwidth() + row.gap for w in labels))
+            row.pack(fill="x")
+            row.show(*labels)
             return labels
 
         for box in (self.sample, self.case_sample, self.pos_sample):
@@ -804,21 +915,20 @@ class SettingsPage:
             said += f" and {os.path.basename(zipped)}"
         self.data_status.config(text=f"{said} in the backups folder.")
 
+    def show_shortcuts(self):
+        """The shortcuts that work from any program are other ones now, or couldn't be had: say so."""
+        self.shortcuts.show_everywhere()
+
     def refresh(self):
         """Called when the page is shown: which keys the shortcuts got, the manuscript pages' size, and what else
         may have changed since."""
         self.own_schedule.show()
         self.first_weeks.set(self.weeks.shown(self.app.vocab))
-        review = self.app.hotkey(system.HOTKEY_REVIEW) or system.hotkey_fallback(system.HOTKEY_REVIEW)
-        add = self.app.hotkey(system.HOTKEY_ADD) or system.hotkey_fallback(system.HOTKEY_ADD)
         if self.app.shell.has_icon:
             self.no_tray.grid_remove()
         else:
             self.no_tray.grid()
-        self.keys.config(text=f"Review now / answer with keys:   {review}\n"
-                              f"Add a card from any app:   {add}\n"
-                              "Inside the card:   Space shows the answer · 1–9, 0 = 10 · E edits · "
-                              f"{CTRL}+Z undoes the last answer · Esc closes")
+        self.show_shortcuts()
         self.show_manuscript_cache()
         self.show_backup()
         self.in_step.show()

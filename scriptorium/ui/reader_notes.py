@@ -13,9 +13,9 @@ from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import notes as its
 from scriptorium.texts.notes import COLORS, Note
 from scriptorium.texts.quotes import Excerpt, excerpt
+from scriptorium.ui import keys
 from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.note_parts import PAINT, STRONG, ColorDots, WritingBox, swatches
-from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import F_SMALL, F_SMALL_BOLD, MUTED, SURFACE, TEXT, FitLabel, FlatButton, menu
 
 if TYPE_CHECKING:
@@ -44,7 +44,7 @@ class NoteBox:
         t = self.text = self.writing.text
         t.pack(fill="x", pady=(int(5 * s), 0))
         t.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(t, "<Control-Return>", lambda e: self.close())
+        keys.bind(t, "every.done", lambda e: self.close())
 
     @property
     def is_open(self) -> bool:
@@ -132,9 +132,9 @@ class ReaderNotes:
         """Make the box, which isn't shown until there's a note to show."""
         self.box = NoteBox(self.reader, self, parent, **where)
         top = self.reader.top
-        for n, color in enumerate(COLORS, 1):
-            bind_shortcut(top, f"<Control-Key-{n}>", lambda e, c=color: self.highlight(c))
-        bind_shortcut(top, "<Control-n>", lambda e: self.write())
+        for color in COLORS:
+            keys.bind(top, f"reader.{color}", lambda e, c=color: self.highlight(c))
+        keys.bind(top, "reader.note", lambda e: self.write())
 
     def reload(self):
         """Read the text's notes again. If they were placed in another copy of it than this, they're put in place."""
@@ -241,8 +241,9 @@ class ReaderNotes:
             self.recolor(note, color)
         elif part is not None:
             note = self._make(part, color)
-            self.reader.say(f"Highlighted in {COLORS[note.color].lower()}   ·   {CTRL}+N writes a note on it   ·   it's "
-                            "on the Library page too, under Notes")
+            writes = keys.said("reader.note", "   ·   ", " writes a note on it")
+            self.reader.say(f"Highlighted in {COLORS[note.color].lower()}{writes}"
+                            "   ·   it's on the Library page too, under Highlights")
         else:
             self.reader.say("Drag over some of the text first, or click a word of it.")
         return "break"
@@ -313,12 +314,13 @@ class ReaderNotes:
                 return
             part = self._word(info)
         sub = menu(m)
-        for n, (color, name) in enumerate(COLORS.items(), 1):
-            sub.add_command(label=name, accelerator=f"{CTRL}+{n}", image=swatches(self.app.root, self.reader.s)[color],
+        for color, name in COLORS.items():
+            sub.add_command(label=name, accelerator=keys.said(f"reader.{color}"),
+                            image=swatches(self.app.root, self.reader.s)[color],
                             compound="left", command=lambda c=color: self.highlight(c, part, note))
         m.add_cascade(label="Highlight" if note is None else "Highlight in another colour", menu=sub)
         m.add_command(label="Change your note…" if note is not None and note.text else "Write a note…",
-                      accelerator=f"{CTRL}+N", command=lambda: self.write(part, note))
+                      accelerator=keys.said("reader.note"), command=lambda: self.write(part, note))
         under = note or self.on(info)
         if under is not None:
             add_send(m, self.app, NODES["highlight"].of(under), self.reader.top)

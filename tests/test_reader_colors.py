@@ -95,6 +95,7 @@ class ColorsTest(unittest.TestCase):
         mgr = NS(app=self.app, s=1.0, top=self.root, pages={})
         page = mgr.pages["settings"] = settings_page.SettingsPage(mgr, self.root)
         page.frame.pack(fill="both", expand=True)
+        page.show_category("colours")
         self.root.update()
         return page
 

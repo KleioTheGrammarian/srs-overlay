@@ -11,8 +11,8 @@ from tkinter import filedialog, messagebox, ttk
 from scriptorium.core import sync
 from scriptorium.core.scheduler import format_gap
 from scriptorium.notebook.files import title
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.table import Column, Table
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton, greek_family,
                                   text_box, ui_font, ui_semibold)
@@ -336,7 +336,7 @@ class ChangedTwice:
         FlatButton(foot, "Forget them all", self.forget_all, font=F_SMALL, pady=4).pack(side="left", padx=(int(8 * s), 0))
         FlatButton(foot, "Close", top.destroy, font=F_SMALL, pady=4).pack(side="right")
         top.bind("<Escape>", lambda e: top.destroy())
-        bind_shortcut(top, "<Control-w>", lambda e: top.destroy())
+        keys.bind(top, "every.close", lambda e: top.destroy())
         self.fill()
         place_center(top, int(760 * s), int(560 * s), parent)
         style_window(top)

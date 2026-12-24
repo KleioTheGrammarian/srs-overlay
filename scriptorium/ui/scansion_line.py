@@ -9,6 +9,7 @@ from tkinter import font as tkfont
 from scriptorium.lang import scan_help
 from scriptorium.lang.meter import LONG, MARK as SIGN, SHORT
 from scriptorium.texts.scansion_drill import MARK, Line
+from scriptorium.ui import keys
 from scriptorium.ui.scansion_strips import FOOT_COLORS, FOOT_NAMES, bands, draw_bands, draw_mark, round_rect
 from scriptorium.ui.theme import ACCENT_HI, BG, GOOD, MUTED, SURFACE_HI, TEXT, WARN, mix
 
@@ -33,10 +34,10 @@ class LineToScan(tk.Canvas):
         self.font = tkfont.Font(root=parent, family=family, size=SIZES[0])
         self.bind("<Configure>", lambda e: self.draw())
         self.bind("<Button-1>", lambda e: self.focus_set())
-        for key, do in {"<Left>": lambda: self.move(-1), "<Right>": lambda: self.move(1), "<Up>": lambda: self.put(LONG),
-                        "<Down>": lambda: self.put(SHORT), "<BackSpace>": self.back, "<Key-2>": lambda: self.put_foot("LL"),
-                        "<Key-3>": lambda: self.put_foot("LSS")}.items():
-            self.bind(key, lambda e, do=do: (do(), "break")[1])
+        for action, do in {"back": lambda: self.move(-1), "next": lambda: self.move(1), "long": lambda: self.put(LONG),
+                           "short": lambda: self.put(SHORT), "clear": self.back, "two": lambda: self.put_foot("LL"),
+                           "three": lambda: self.put_foot("LSS")}.items():
+            keys.bind(self, f"scan.{action}", lambda e, do=do: (do(), "break")[1])
 
     # ------------------------------------------------------------ your answer
     @property

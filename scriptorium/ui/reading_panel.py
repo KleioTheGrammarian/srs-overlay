@@ -11,9 +11,9 @@ from scriptorium.lang.languages import lang_of_urn
 from scriptorium.texts.cutouts import Cutout
 from scriptorium.texts.page_readings import PageReadings
 from scriptorium.texts.transcribe import (DIFFERS, EXTRA, LEAST, MISSING, OUTSIDE, SHORT, SPELLED, Printed, Reading)
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window, within_screen
 from scriptorium.ui.pictures import pictures_of
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, GOLD, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip, FitLabel,
                                   FlatButton, greek_family, mix, text_box, ui_font)
@@ -57,7 +57,7 @@ class ReadingPanel(tk.Frame):
         self.box.configure(font=(family, 14), width=20, padx=int(10 * s), pady=int(6 * s))
         self.box.grid(row=1, column=0, sticky="ew")
         self.box.bind("<FocusOut>", lambda e: self.save(), add="+")
-        bind_shortcut(self.box, "<Control-Return>", lambda e: (self.compare(), "break")[1])
+        keys.bind(self.box, "every.done", lambda e: (self.compare(), "break")[1])
         self.said = wrapped(self, fg=TEXT_DIM, font=F_SMALL)
         self.said.grid(row=2, column=0, sticky="ew", pady=(int(6 * s), int(6 * s)))
         self.result = tk.Frame(self, bg=SURFACE)
@@ -249,7 +249,7 @@ class CutoutReading:
                                                                       pady=(0, int(8 * s)))
         top.protocol("WM_DELETE_WINDOW", self.close)
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        keys.bind(top, "every.close", lambda e: self.close())
         w, h = cutout.size
         place_center(top, int(760 * s), int((440 + min(300, 728 * h / max(1, w))) * s), near)
         style_window(top)

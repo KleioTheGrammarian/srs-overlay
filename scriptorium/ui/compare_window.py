@@ -22,9 +22,9 @@ from scriptorium.texts.editions import collection, printed
 from scriptorium.texts.library import work_names
 from scriptorium.texts.other_editions import Listed, Pasted, PastedEditions, listed
 from scriptorium.texts.passages import is_verse, paginate
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, read_text_file, style_window, within_screen
 from scriptorium.ui.graph.send import send_button
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, GOLD, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip,
                                   FlatButton, entry, greek_family, mix, text_box, ui_font, ui_semibold)
@@ -212,12 +212,11 @@ class CompareWindow:
         send_button(go, self.app, self._to_send, font=F_SMALL, pady=5).pack(side="left")
         FlatButton(go, "Previous difference", lambda: self.step(-1), kind="ghost", font=F_SMALL, pady=5).pack(side="left")
         FlatButton(go, "Next difference", lambda: self.step(1), font=F_SMALL, pady=5).pack(side="left", padx=(int(6 * s), 0))
-        for key in ("<Control-equal>", "<Control-plus>"):
-            bind_shortcut(top, key, lambda e: self.zoom(1))
-        bind_shortcut(top, "<Control-minus>", lambda e: self.zoom(-1))
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
-        for key, d in (("<Left>", -1), ("<Prior>", -1), ("<Right>", 1), ("<Next>", 1)):
-            top.bind(key, lambda e, d=d: e.widget is not self.pick and self.view == PAGES and self.turn(d))
+        keys.bind(top, "every.larger", lambda e: self.zoom(1))
+        keys.bind(top, "every.smaller", lambda e: self.zoom(-1))
+        keys.bind(top, "every.close", lambda e: self.close())
+        for action, d in (("reader.back", -1), ("reader.next", 1)):
+            keys.bind(top, action, lambda e, d=d: e.widget is not self.pick and self.view == PAGES and self.turn(d))
         top.bind("<Escape>", lambda e: self.close())
 
     def _text(self, parent, cursor: str = "xterm") -> tk.Text:
@@ -747,7 +746,7 @@ class PasteDialog:
         FlatButton(foot, "Compare", self.done, kind="primary").pack(side="right")
         FlatButton(foot, "Cancel", self.close, kind="ghost").pack(side="right", padx=(0, 8))
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-Return>", lambda e: (self.done(), "break")[1])
+        keys.bind(top, "every.done", lambda e: (self.done(), "break")[1])
         place_center(top, *within_screen(top, int(720 * s), int(560 * s)), window.top)
         style_window(top)
         bring_forward(top, self.name)

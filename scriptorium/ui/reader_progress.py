@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 from scriptorium.core.reading import IDLE, WORTH, Clock, duration, enough
 from scriptorium.texts.finished import covers
 from scriptorium.texts.passages import parts_of
-from scriptorium.ui.platform import CTRL, notches, system
+from scriptorium.ui import keys
+from scriptorium.ui.platform import notches, system
 from scriptorium.ui.theme import BG, F_SMALL, GOOD, Flow, FlatButton
 
 if TYPE_CHECKING:
@@ -214,7 +215,7 @@ class Progress:
             row.append(FlatButton(f, f"Mark all of {larger[0]} finished", lambda: self.finish(larger[1]), **small))
         sheet = FlatButton(f, "Reading sheet…", r.reading_sheet, kind="ghost", **small)
         about = ("Make a sheet of this page to print, with room to write between the lines and the words you don't know "
-                 f"below   ·   {CTRL}+P")
+                 "below" + keys.said("reader.sheet", "   ·   "))
         sheet.bind("<Enter>", lambda e: r.status.config(text=about), add="+")
         sheet.bind("<Leave>", lambda e: r.hint(), add="+")
         row.append(sheet)

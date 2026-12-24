@@ -10,11 +10,12 @@ from typing import TYPE_CHECKING
 from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap
 from scriptorium.core.store import pretty_deck, short_deck, struggling
 from scriptorium.notebook.nodes import KINDS as NODES
+from scriptorium.ui import keys
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.parts_button import PartsButton
-from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
+from scriptorium.ui.platform import CTRL, bind_right_click
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, HOVER, MUTED, OFF_FG, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, WARN, Chip, FitLabel, FlatButton,
                                   entry, placeholder, text_box, typed, ui_font, ui_semibold, menu)
@@ -68,7 +69,7 @@ class CardsPage:
         bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(14 * s), int(10 * s)))
         self.search = entry(bar, width=28)
         self.search.pack(side="left", ipady=5, ipadx=6)
-        placeholder(self.search, f"Search  ({CTRL}+F)")
+        keys.search_hint(self.search)
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
         chips = tk.Frame(bar, bg=BG)
@@ -103,12 +104,12 @@ class CardsPage:
         sb.grid(row=0, column=1, sticky="ns")
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.load_editor())
-        self.tree.bind("<Delete>", lambda e: self.delete())
+        keys.bind(self.tree, "list.delete", lambda e: self.delete())
         self.tree.bind("<Button-1>", self._click)
         bind_right_click(self.tree, self._right_click)
         self.tree.bind("<Configure>", lambda e: self._fit_columns(e.width))
-        self.tree.bind("<space>", lambda e: (self.toggle_selected(), "break")[1])
-        bind_shortcut(self.tree, "<Control-a>", lambda e: (self.tree.selection_set(self.tree.get_children()), "break")[1])
+        keys.bind(self.tree, "list.toggle", lambda e: (self.toggle_selected(), "break")[1])
+        keys.bind(self.tree, "every.all", lambda e: (self.tree.selection_set(self.tree.get_children()), "break")[1])
         self.empty = tk.Label(table, bg=SURFACE, fg=MUTED, font=ui_font(10, "italic"))
 
         self.editor = Editor(self, f)
@@ -345,7 +346,8 @@ class Editor:
         btns.pack(fill="x")
         self.save_btn = FlatButton(btns, "Save", self.save, kind="primary", pady=4)
         self.save_btn.pack(side="left")
-        self.status = tk.Label(btns, text=f"{CTRL}+S", bg=SURFACE, fg=MUTED, font=F_SMALL)
+        self.status = tk.Label(btns, bg=SURFACE, fg=MUTED, font=F_SMALL)
+        keys.follow(self.status, self._dirty_hint)
         self.status.pack(side="left", padx=(10, 0))
         # every sentence in your texts with the card's word in it (places_window.py)
         self.find_btn = FlatButton(btns, "Find in texts", self.find_in_texts, pady=4)
@@ -363,9 +365,9 @@ class Editor:
         self.gap_note = tk.Label(row, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
                                  wraplength=int(290 * s))
         for w in (self.front, self.back):
-            bind_shortcut(w, "<Control-s>", lambda e: (self.save(), "break")[1])
+            keys.bind(w, "every.save", lambda e: (self.save(), "break")[1])
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
-        bind_shortcut(self.deck, "<Control-s>", lambda e: (self.save(), "break")[1])
+        keys.bind(self.deck, "every.save", lambda e: (self.save(), "break")[1])
 
         # in a short window this is what's cut off first; then the boxes for the two sides are lower
         rest = tk.Frame(one, bg=SURFACE)
@@ -450,7 +452,7 @@ class Editor:
                 or self.deck.get().strip() != deck or self.pictures() != pics or self.own_images() != imgs)
 
     def _dirty_hint(self):
-        self.status.config(text="Unsaved changes" if self.is_dirty() else f"{CTRL}+S",
+        self.status.config(text="Unsaved changes" if self.is_dirty() else keys.said("every.save"),
                            fg=TEXT if self.is_dirty() else MUTED)
 
     def load(self, ids: list[int], keep_dirty: bool = False):

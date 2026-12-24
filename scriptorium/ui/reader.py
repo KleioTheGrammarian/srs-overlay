@@ -37,13 +37,14 @@ from scriptorium.texts.moves import moves, page_now
 from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
 from scriptorium.texts.scansion import text_metres
+from scriptorium.ui import keys
 from scriptorium.ui.compare_window import edition_name, editions_of
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window, within_screen
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
 from scriptorium.ui.find_bar import FOUND, FOUND_NOW, FindBar
 from scriptorium.ui.graph.send import add_send
-from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
+from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
 from scriptorium.ui.reader_notes import ReaderNotes
 from scriptorium.ui.reader_progress import Progress
@@ -111,18 +112,15 @@ class Reader(TextWords):
         self._hinted = None                 # the hint, while that's what it says
         self.status.bind("<Configure>", lambda e: self.hint() if self.status.cget("text") == self._hinted else None)
         self.hint()
+        keys.follow(self.status, lambda: self.hint() if self.status.cget("text") == self._hinted else None)
 
-        for key in ("<Left>", "<Prior>"):
-            top.bind(key, lambda e: self._nav_key(e, -1))
-        for key in ("<Right>", "<Next>"):
-            top.bind(key, lambda e: self._nav_key(e, 1))
-        bind_shortcut(top, "<Control-equal>", lambda e: self.zoom(1))
-        bind_shortcut(top, "<Control-plus>", lambda e: self.zoom(1))
-        bind_shortcut(top, "<Control-minus>", lambda e: self.zoom(-1))
-        bind_shortcut(top, "<Control-g>", lambda e: self.line_box.box.focus_set())
-        bind_shortcut(top, "<Control-f>", lambda e: (self.find_bar.open(), "break")[1])
-        bind_shortcut(top, "<Control-p>", lambda e: (self.reading_sheet(), "break")[1])
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        for action, do in (("reader.back", lambda e: self._nav_key(e, -1)), ("reader.next", lambda e: self._nav_key(e, 1)),
+                           ("every.larger", lambda e: self.zoom(1)), ("every.smaller", lambda e: self.zoom(-1)),
+                           ("reader.goto", lambda e: self.line_box.box.focus_set()),
+                           ("every.find", lambda e: (self.find_bar.open(), "break")[1]),
+                           ("reader.sheet", lambda e: (self.reading_sheet(), "break")[1]),
+                           ("every.close", lambda e: self.close())):
+            keys.bind(top, action, do)
         top.bind("<Escape>", lambda e: self.clear_selection())
 
         w, h = within_screen(top, int(1320 * s), int(860 * s))
@@ -178,7 +176,8 @@ class Reader(TextWords):
             else:
                 self.old_btn.pack_forget()
                 model = LANGUAGES[self.lang].model.name
-                text += f" {model} read it but doesn't load now: repair it in Settings, then read this text again."
+                text += (f" {model} read it but doesn't load now: repair it in Settings, under Reading, then read "
+                         "this text again.")
             self.old_lbl.config(text=text)
             self.old_bar.grid()
 
@@ -760,10 +759,12 @@ class Reader(TextWords):
         """Show at the bottom what the mouse and keys do."""
         self._said_until = 0.0
         big = self.lex.part(self.lang)
-        keys = f"go to the next {self.PAGE.split()[-1]}" if self.alone else "turn pages"
+        does = f"go to the next {self.PAGE.split()[-1]}" if self.alone else "turn pages"
+        turn, size = keys.pair("reader.back", "reader.next"), keys.pair("every.larger", "every.smaller")
         says = ["Click a word for its dictionary entry", f"right-click for {big.DICTS[big.BIG]}, cards and more",
-                "drag over text and right-click it to highlight it, write a note or save a quote", f"←/→ {keys}",
-                f"{CTRL}+F finds words", "Ctrl +/− text size"]
+                "drag over text and right-click it to highlight it, write a note or save a quote", turn and f"{turn} {does}",
+                keys.said("every.find", after=" finds words"), size and f"{size} text size"]
+        says = [x for x in says if x]
         room = self.status.winfo_width() - 2 * int(str(self.status.cget("padx")))
         font = tkfont.Font(root=self.status, font=self.status.cget("font"))
         while len(says) > 1 and 0 < room < font.measure(" · ".join(says)):

@@ -20,8 +20,8 @@ from scriptorium.importing import translation_tei
 from scriptorium.texts import translations
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import cite_range
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, style_window
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton,
                                   greek_family, mix, ui_font, ui_semibold)
 
@@ -142,10 +142,9 @@ class TranslationWindow:
             link.bind("<ButtonRelease-1>", lambda e, url=url: webbrowser.open(url()))
         foot.bind("<Configure>", lambda e: [w.config(wraplength=max(200, e.width - int(32 * s)))
                                             for w in (self.place_lbl, self.credit)])
-        for key in ("<Control-equal>", "<Control-plus>"):
-            bind_shortcut(top, key, lambda e: self.zoom(1))
-        bind_shortcut(top, "<Control-minus>", lambda e: self.zoom(-1))
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        keys.bind(top, "every.larger", lambda e: self.zoom(1))
+        keys.bind(top, "every.smaller", lambda e: self.zoom(-1))
+        keys.bind(top, "every.close", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.close())
 
     def _configure_text(self):

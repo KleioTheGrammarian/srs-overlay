@@ -14,10 +14,10 @@ from scriptorium.texts import word_profile
 from scriptorium.texts.library import work_names
 from scriptorium.texts.search import Part, Query
 from scriptorium.texts.word_profile import NEAR, PER, Profile
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.places_window import PlacesWindow, SearchResults, plural
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.table import Column, Table
 from scriptorium.ui.theme import (BG, F_SMALL, F_UI, MUTED, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, greek_family, ui_font,
@@ -99,7 +99,7 @@ class WordProfile:
         FlatButton(foot, "Close", self.close, font=F_SMALL, pady=4).pack(side="right")
         send_button(foot, app, lambda: NODES["profile"].of(lemma), font=F_SMALL, pady=4).pack(side="right")
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        keys.bind(top, "every.close", lambda e: self.close())
         self.show_tab("uses")
         place_center(top, int(920 * s), int(640 * s), parent)
         style_window(top)

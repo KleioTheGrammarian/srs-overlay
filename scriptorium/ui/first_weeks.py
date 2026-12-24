@@ -104,7 +104,7 @@ class FirstWeeksPage:
 
     def hide(self):
         """Take the tab off the Practice page, after saying how to get it back."""
-        if messagebox.askyesno("Hide this tab", "Hide First weeks? You can bring it back in Settings, under Practice.",
+        if messagebox.askyesno("Hide this tab", "Hide First weeks? You can bring it back in Settings, under General.",
                                parent=self.mgr.top):
             self.weeks.show(False)
             self.mgr.pages["practice"].tabs_changed()

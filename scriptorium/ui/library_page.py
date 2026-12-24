@@ -31,6 +31,7 @@ from scriptorium.ui.library_notes import NotesTab
 from scriptorium.ui.library_quotes import QuotesTab
 from scriptorium.ui.library_recommended import RecommendedTab
 from scriptorium.ui.library_search import SearchTab
+from scriptorium.ui.library_shelf import nudges
 from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.rare_words import RareWordsWindow
 from scriptorium.ui.text_export_dialog import TextExportDialog
@@ -278,7 +279,7 @@ class LibraryPage:
                 "Running text counts every word as you'd read it, repeats included. (A narrow window has no room "
                 "for the last columns.) Put texts and "
                 "categories in any order: drag one above or below another, or onto a category to put it "
-                "in there (Alt+↑ and Alt+↓ move the one picked). Click a column's heading to sort by it; "
+                f"in there{nudges()}. Click a column's heading to sort by it; "
                 "click a category to fold it.")
 
     def refresh(self):

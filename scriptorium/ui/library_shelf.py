@@ -7,6 +7,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox, ttk
 
+from scriptorium.ui import keys
 from scriptorium.ui.library_categories import CategoryMenu
 from scriptorium.ui.library_drag import RowDrag
 from scriptorium.ui.platform import bind_right_click
@@ -18,6 +19,12 @@ DROP_BG = "#4A3F86"               # a category something is being dragged onto
 def panel_width(page: int, s: float) -> int:
     """How wide the panel beside a list is, on a page this wide: narrower in a narrow window, to leave the list room."""
     return min(int(440 * s), max(int(330 * s), int(page * 0.4)))
+
+
+def nudges() -> str:
+    """How the one that's picked is moved with the keyboard, for a sentence: " (Alt+↑ and Alt+↓ move the one picked)"."""
+    its = [k for k in (keys.said("list.up"), keys.said("list.down")) if k]
+    return f" ({' and '.join(its)} move{'s' * (len(its) == 1)} the one picked)" if its else ""
 
 
 class ShelfList:
@@ -71,8 +78,8 @@ class ShelfList:
         t.bind("<B1-Motion>", self.drag.motion)
         t.bind("<ButtonRelease-1>", self.drag.release)
         bind_right_click(t, self.categories.menu)
-        t.bind("<Alt-Up>", lambda e: self.nudge(-1))
-        t.bind("<Alt-Down>", lambda e: self.nudge(1))
+        keys.bind(t, "list.up", lambda e: self.nudge(-1))
+        keys.bind(t, "list.down", lambda e: self.nudge(1))
         t.bind("<Configure>", lambda e: self.fit(), add=True)
         t.bind("<<TreeviewOpen>>", lambda e: self._folded(False))
         t.bind("<<TreeviewClose>>", lambda e: self._folded(True))

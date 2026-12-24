@@ -17,9 +17,11 @@ import time
 import tkinter as tk
 
 from scriptorium.core import scheduler
+from scriptorium.core.keys import alone
 from scriptorium.core.store import short_deck, struggling
+from scriptorium.ui import keys
 from scriptorium.ui.card_pictures import SideView
-from scriptorium.ui.platform import CTRL, shortcut_held, system
+from scriptorium.ui.platform import system
 from scriptorium.ui.theme import (BG, F_BACK, F_CARD, F_CHIP, F_SMALL, F_SMALL_BOLD, LINE, MUTED, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, hex_rgb,
                                   ui_font, ui_semibold)
@@ -376,28 +378,27 @@ class Overlay:
             self._default_hint()
 
     def _on_key(self, e):
-        k = e.keysym
-        if k.startswith("KP_"):
-            k = k[3:]
+        key = keys.of(e)
         typed = self.asks() and self.answer_box.focus_get() is self.answer_box
-        if k.lower() in ("m", "greek_mu") and (shortcut_held(e) or not typed):          # (M's place with a Greek layout)
+        if keys.is_for(e, "card.meaning") and not (typed and alone(key)):
             self.show_meaning()
             return
-        if typed and k not in ("Return", "Enter", "Escape"):
+        if typed and key not in ("Enter", "Esc"):
             return                          # it's being typed
-        if self.suggested and k in ("Return", "Enter"):
+        if self.suggested and key == "Enter":
             self.rate(self.suggested)
-            return
-        if shortcut_held(e) and k.lower() in ("z", "greek_zeta"):       # (Z's place with a Greek layout)
+        elif keys.is_for(e, "card.undo"):
             self.undo()
-        elif k in ("space", "Return", "Enter"):
+        elif key == "Enter" or keys.is_for(e, "card.show"):
             self.reveal()
-        elif k == "Escape":
+        elif key == "Esc":
             self.dismiss()
-        elif k in ("e", "E"):
+        elif keys.is_for(e, "card.edit"):
             self._edit()
-        elif k.isdigit() and len(k) == 1:
-            self.rate(10 if k == "0" else int(k))
+        else:
+            n = next((n for n in range(1, 11) if keys.is_for(e, f"card.{n}")), 0)
+            if n:
+                self.rate(n)
 
     # ------------------------------------------------------------ bits
     def _edit(self):
@@ -482,18 +483,21 @@ class Overlay:
             return
         front = " ".join(card.front.split()) or "the card"
         front = front if len(front) <= 24 else front[:23].rstrip() + "…"
-        self.hint_lbl.config(fg=TEXT, text=f"Take back your {last.rating} for {front}  ·  {CTRL}+Z")
+        self.hint_lbl.config(fg=TEXT, text=f"Take back your {last.rating} for {front}"
+                             + keys.said("card.undo", "  ·  "))
 
     def _default_hint(self):
         if self.engaged and self.asks():
-            meaning = f"{CTRL}+M shows the meaning  ·  " if self._hides_meaning() else ""
+            held = next((k for k in keys.mine.of("card.meaning") if not alone(k)), "")
+            meaning = f"{keys.shown(held)} shows the meaning  ·  " if held and self._hides_meaning() else ""
             text = f"Type the answer, then Enter  ·  {meaning}Esc closes"
         elif self.engaged and self.suggested:
             text = f"Enter gives {self.suggested}, or press another number  ·  Esc closes"
         elif self.engaged:
-            undo = f"{CTRL}+Z undoes the last one  ·  " if self.app.last_answer() else ""
-            text = (f"1–9, 0 = 10  ·  {undo}Esc closes" if self.revealed
-                    else f"Space shows the answer  ·  {'M the meaning  ·  ' if self._hides_meaning() else ''}Esc closes")
+            undo = keys.said("card.undo", after=" undoes the last one  ·  ") if self.app.last_answer() else ""
+            meaning = keys.said("card.meaning", after=" the meaning  ·  ") if self._hides_meaning() else ""
+            text = (f"{self._rating_keys()}{undo}Esc closes" if self.revealed
+                    else f"{keys.said('card.show') or 'Enter'} shows the answer  ·  {meaning}Esc closes")
         elif self.revealed and self.card and self.card.practice:
             text = f"Practice: your answer won't change when it's due ({self._due_text()})"
         elif self.revealed:
@@ -503,6 +507,14 @@ class Overlay:
             text = (f"Click the card or press {key} to use the keyboard" if key
                     else "Click the card to use the keyboard")
         self.hint_lbl.config(fg=MUTED, text=text)
+
+    @staticmethod
+    def _rating_keys() -> str:
+        """The keys that rate a card: the numbers, unless you've chosen others."""
+        if not any(keys.mine.is_mine(f"card.{n}") for n in range(1, 11)):
+            return "1–9, 0 = 10  ·  "
+        its = [keys.said(f"card.{n}", f"{n} is ") for n in (1, 4, 7, 10)]
+        return ", ".join(x for x in its if x) + "  ·  " if any(its) else ""
 
     def _due_text(self) -> str:
         gap = self.card.sched.due - time.time() if self.card else 0

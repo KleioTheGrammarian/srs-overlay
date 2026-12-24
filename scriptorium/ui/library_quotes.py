@@ -16,10 +16,10 @@ from scriptorium.lang.languages import LANG_NAMES, sort_key
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.quotes import Quote, found_words, narrow
 from scriptorium.texts.shelf import natural_key
+from scriptorium.ui import keys
 from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_categories import CategoryButtons
-from scriptorium.ui.library_shelf import ShelfList, panel_width
-from scriptorium.ui.platform import CTRL
+from scriptorium.ui.library_shelf import ShelfList, nudges, panel_width
 from scriptorium.ui.quote_export_dialog import QuoteExportDialog
 from scriptorium.ui.quote_words import ClickableQuote, QuoteWords
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, TEXT,
@@ -299,11 +299,11 @@ class QuotesTab:
         FlatButton(bar, "New category…", lambda: self.list.categories.new_category(), kind="ghost").pack(side="right")
         self.export_btn = FlatButton(bar, "Export…", lambda: QuoteExportDialog(self), kind="ghost")
         self.order_btn = FlatButton(bar, "Back to your order", lambda: self.list.your_order(), kind="ghost")
-        hint = tk.Label(f, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left", text=(
+        hint = tk.Label(f, bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+        keys.follow(hint, lambda: hint.config(text=(
             "To save a quote, drag over it in the reader, right-click it and choose Save quote. Put quotes and "
-            "categories in any order: drag one above or below another, or onto a category to put it in there (Alt+↑ "
-            "and Alt+↓ move the one picked). Double-click a quote to see it in its text, or click a word of it at the "
-            "right to look it up."))
+            f"categories in any order: drag one above or below another, or onto a category to put it in there{nudges()}. "
+            "Double-click a quote to see it in its text, or click a word of it at the right to look it up.")))
         hint.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 8))
         hint.bind("<Configure>", lambda e: hint.config(wraplength=max(200, e.width - 4)))
         self._build_filters()
@@ -328,7 +328,7 @@ class QuotesTab:
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         self.search = entry(bar, width=24)
         self.search.grid(row=0, column=0, sticky="ew", ipady=5, ipadx=6)
-        placeholder(self.search, f"Search  ({CTRL}+F)")
+        keys.search_hint(self.search)
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
 

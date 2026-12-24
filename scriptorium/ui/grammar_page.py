@@ -19,6 +19,7 @@ from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.notebook.nodes.learning import BOOKS
 from scriptorium.texts import greek_and_latin
 from scriptorium.texts.across import SIDES
+from scriptorium.ui import keys
 from scriptorium.ui.across_line import to_other
 from scriptorium.ui.bookview import (History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card,
                                      write_section)
@@ -290,8 +291,8 @@ class GrammarPage:
         tx.bind("<MouseWheel>", lambda e: self._close_popup(), add="+")
         tx.bind("<ButtonPress-1>", lambda e: self._close_popup(), add="+")
         for w in (tx, self.toc, self.results, self.search):
-            w.bind("<Alt-Left>", lambda e: self.back() or "break")
-            w.bind("<Alt-Right>", lambda e: self.forward() or "break")
+            keys.bind(w, "book.back", lambda e: self.back() or "break")
+            keys.bind(w, "book.forward", lambda e: self.forward() or "break")
             w.bind("<Escape>", lambda e: self._close_popup(), add="+")
 
     def toggle_contents(self):

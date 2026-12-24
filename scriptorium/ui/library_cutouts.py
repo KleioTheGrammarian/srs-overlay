@@ -15,13 +15,13 @@ from scriptorium.manuscripts import iiif
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.cutouts import Cutout, narrow
 from scriptorium.texts.shelf import natural_key
+from scriptorium.ui import keys
 from scriptorium.ui.card_pictures import CardChooser
 from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_quotes import WHENS, saved_on, since
 from scriptorium.ui.library_shelf import ShelfList, panel_width
 from scriptorium.ui.pictures import pictures_of
-from scriptorium.ui.platform import CTRL
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
                                   FitLabel, FlatButton, Flow, entry, placeholder, typed, ui_semibold, wrap_inside)
 
@@ -298,7 +298,7 @@ class CutoutsTab:
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, int(10 * s)))
         self.search = entry(bar, width=24)
         self.search.grid(row=0, column=0, sticky="ew", ipady=5, ipadx=6)
-        placeholder(self.search, f"Search  ({CTRL}+F)")
+        keys.search_hint(self.search)
         self.search.bind("<KeyRelease>", self._search_changed)
         self.search.bind("<Escape>", lambda e: (self.search.delete(0, "end"), self.refresh()))
 

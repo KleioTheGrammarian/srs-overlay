@@ -11,10 +11,10 @@ from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.library import work_names
 from scriptorium.texts.rare import FEW, Rare, RareWords, rare_words
 from scriptorium.texts.search import Part, Query
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.places_window import PlacesWindow, SearchResults
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.table import Column, Table
 from scriptorium.ui.theme import BG, F_SMALL, F_UI, MUTED, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, greek_family, ui_semibold
@@ -63,7 +63,7 @@ class RareWordsWindow:
         FlatButton(foot, "Close", top.destroy, font=F_SMALL, pady=4).pack(side="right")
         send_button(foot, app, lambda: NODES["rare"].of(urn, which=self.tab), font=F_SMALL, pady=4).pack(side="right")
         top.bind("<Escape>", lambda e: top.destroy())
-        bind_shortcut(top, "<Control-w>", lambda e: top.destroy())
+        keys.bind(top, "every.close", lambda e: top.destroy())
         place_center(top, int(920 * s), int(640 * s), parent)
         style_window(top)
         bring_forward(top, top)

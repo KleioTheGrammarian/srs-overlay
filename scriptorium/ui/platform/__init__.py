@@ -33,7 +33,7 @@ INTERFACE = (
     # constants
     "NAME", "TRAY", "TRAY_QUIT", "CLICK_TAKES_KEYBOARD", "HOTKEY_REVIEW", "HOTKEY_ADD",
     # the app's start, and what Settings says of a shortcut it couldn't have
-    "set_dpi_aware", "prefers_light", "prepare", "single_instance", "show_running", "hotkey_fallback",
+    "set_dpi_aware", "prefers_light", "prepare", "single_instance", "show_running", "hotkey_fallback", "hotkey_code",
     # windows: a window's handle, and the pop-up's
     "handle", "make_overlay_window", "set_no_activate", "show_no_activate", "hide", "rounded_corners",
     "title_bar",

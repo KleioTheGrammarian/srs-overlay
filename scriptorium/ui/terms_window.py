@@ -8,9 +8,9 @@ from tkinter import ttk
 from scriptorium.lang.languages import LANG_NAMES
 from scriptorium.lang.terms import SUBJECTS, TERMS, pieces
 from scriptorium.notebook.nodes import KINDS as NODES
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, style_window, within_screen
 from scriptorium.ui.graph.send import send_button
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.theme import (BG, F_SMALL, F_TITLE, LINE, MUTED, SURFACE, TEXT, TEXT_DIM, Flow, greek_family, ui_font,
                                   ui_semibold)
 
@@ -142,7 +142,7 @@ class TermsWindow:
         send_button(main, app, lambda: NODES["term"].of(self.tree.selection()[0]), font=F_SMALL, padx=0).pack(
             side="bottom", anchor="w")
         top.bind("<Escape>", lambda e: top.destroy())
-        bind_shortcut(top, "<Control-w>", lambda e: top.destroy())
+        keys.bind(top, "every.close", lambda e: top.destroy())
         w, h = within_screen(top, int(760 * s), int(520 * s))
         top.minsize(*within_screen(top, int(560 * s), int(320 * s)))
         top.geometry(f"{w}x{h}+{max(0, near.winfo_rootx() + int(60 * s))}+{max(0, near.winfo_rooty() + int(60 * s))}")

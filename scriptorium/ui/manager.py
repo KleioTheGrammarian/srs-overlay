@@ -14,6 +14,7 @@ from scriptorium.core.scheduler import format_gap
 from scriptorium.core.store import deck_order, pretty_deck, short_deck
 from scriptorium.lang.first_forms import GRAMMAR
 from scriptorium.texts.cutouts import picture_kind
+from scriptorium.ui import keys
 from scriptorium.ui import pack_windows
 from scriptorium.ui.cards_page import CardsPage
 from scriptorium.ui.catch_up_dialog import CatchUpButton
@@ -23,7 +24,7 @@ from scriptorium.ui.grammar_page import GrammarPage
 from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_page import LibraryPage
 from scriptorium.ui.notes_page import NotesPage
-from scriptorium.ui.platform import bind_right_click, bind_shortcut, system
+from scriptorium.ui.platform import bind_right_click, system
 from scriptorium.ui.practice_page import PracticePage
 from scriptorium.ui.settings_page import SettingsPage
 from scriptorium.ui.stats_page import StatsPage
@@ -73,8 +74,8 @@ class Manager:
         for p in self.pages.values():
             p.frame.grid(row=0, column=0, sticky="nsew")
 
-        bind_shortcut(top, "<Control-f>", lambda e: self._find())
-        bind_shortcut(top, "<Control-n>", lambda e: self._new())
+        keys.bind(top, "every.find", lambda e: self._find())
+        keys.bind(top, "every.new", lambda e: self._new())
         w, h = within_screen(top, int(1240 * s), int(760 * s))
         top.geometry(f"{w}x{h}+{(top.winfo_screenwidth() - w) // 2}"
                      f"+{max(0, (top.winfo_screenheight() - h) // 3)}")
@@ -537,6 +538,7 @@ class Manager:
         old = self.pages["settings"]
         new = self.pages["settings"] = SettingsPage(self, self.main)
         new.frame.grid(row=0, column=0, sticky="nsew")
+        new.show_category(old.category)
         old.frame.destroy()
         self.pages[self.page].frame.tkraise()
         for key in ("library", "notes", "dicts", "grammars", "practice") if languages else ():

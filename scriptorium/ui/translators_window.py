@@ -8,9 +8,9 @@ import tkinter as tk
 from scriptorium.importing import vulgate
 from scriptorium.lang.languages import LANG_NAMES
 from scriptorium.texts.across import SIDES, SURE, Across, Link, Word
+from scriptorium.ui import keys
 from scriptorium.ui.bookview import LinkText
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.table import Column, Table
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton,
@@ -103,7 +103,7 @@ class TranslatorsWindow:
         self.said = wrapped(foot, "", fg=MUTED, font=F_SMALL)
         self.said.pack(side="left", fill="x", expand=True)
         top.bind("<Escape>", lambda e: self.close())
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        keys.bind(top, "every.close", lambda e: self.close())
         self.show_side("greek" if word.greek else "hebrew")
         place_center(top, int(1040 * s), int(660 * s), parent)
         style_window(top)

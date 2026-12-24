@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterable
 from tkinter import ttk
 from typing import NamedTuple
 
+from scriptorium.ui import keys
 from scriptorium.ui.theme import F_UI, SURFACE, SURFACE_HI, TEXT, check_images, ui_semibold
 
 
@@ -46,7 +47,7 @@ class TickTree(tk.Frame):
         bar.grid(row=0, column=1, sticky="ns")
         t.configure(yscrollcommand=bar.set)
         t.bind("<Button-1>", self._click)
-        t.bind("<space>", lambda e: self._toggle(t.focus()))
+        keys.bind(t, "list.toggle", lambda e: self._toggle(t.focus()))
 
     def fill(self, rows: Iterable[Row], on: Iterable[str] = (), opened: Iterable[str] = ()):
         """List these, each after the one it's in, with some ticked and some open."""

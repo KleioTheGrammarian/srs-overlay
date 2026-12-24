@@ -12,6 +12,8 @@ import os
 import queue
 import threading
 
+from scriptorium.core.keys import taken_apart
+
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 shell32 = ctypes.WinDLL("shell32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -29,6 +31,7 @@ WM_LBUTTONUP, WM_RBUTTONUP, WM_CONTEXTMENU = 0x0202, 0x0205, 0x007B
 WM_APP = 0x8000
 WM_TRAY = WM_APP + 1
 WM_SHOW = WM_APP + 2          # from a second copy: show the window
+WM_HOTKEYS = WM_APP + 3       # from the app: other shortcuts were chosen
 SHELL_CLASS = "ScriptoriumShell"
 MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
 GWL_STYLE, GWL_EXSTYLE = -16, -20
@@ -374,11 +377,26 @@ HOTKEYS = {
 }
 
 
+VK = {"Space": 0x20, "PageUp": 0x21, "PageDown": 0x22, "End": 0x23, "Home": 0x24, "Left": 0x25, "Up": 0x26, "Right": 0x27,
+      "Down": 0x28, "Insert": 0x2D, "Delete": 0x2E, "Backspace": 0x08, ";": 0xBA, "=": 0xBB, "+": 0xBB, ",": 0xBC, "-": 0xBD,
+      ".": 0xBE, "/": 0xBF, "`": 0xC0, "[": 0xDB, "\\": 0xDC, "]": 0xDD, "'": 0xDE}
+
+
+def hotkey_code(key: str) -> tuple[int, int] | None:
+    """(the modifiers, the key's code) of a shortcut as core/keys.py writes it, for RegisterHotKey; None if it can't be one."""
+    held, last = taken_apart(key)
+    code = VK.get(last, 0)
+    if not code and last.isalnum():                 # a letter or a number, or F1 to F24
+        code = ord(last) if len(last) == 1 else 0x6F + int(last[1:]) if last[1:].isdigit() else 0
+    mods = sum(bit for name, bit in (("Ctrl", MOD_CONTROL), ("Alt", MOD_ALT), ("Shift", MOD_SHIFT)) if name in held)
+    return (mods, code) if code and mods & (MOD_CONTROL | MOD_ALT) else None
+
+
 class Shell(threading.Thread):
     """Runs a hidden Win32 window that owns the tray icon and global hotkeys.
 
     Everything it sees is put on `events` for the Tk thread to handle:
-      ("hotkey", id, foreground_hwnd)   ("tray_click",)   ("menu", id)
+      ("hotkey", id, foreground_hwnd)   ("tray_click",)   ("menu", id)   ("hotkeys",) once set_hotkeys() is done
     (mac.py's also sends ("quit",) and ("settings",), from the Mac's own menu.)
     `hotkey_names` maps each hotkey id to the shortcut that was registered
     (missing if every candidate was taken).
@@ -393,6 +411,7 @@ class Shell(threading.Thread):
         self.default_item = 0
         self.hwnd = None
         self.hotkey_names: dict[int, str] = {}
+        self.my_hotkeys: dict[int, str] = {}    # those you chose yourself (set_hotkeys)
         self.has_icon = True            # (the tray is always there)
         self._taskbar_created = None
         self.ready = threading.Event()
@@ -414,16 +433,26 @@ class Shell(threading.Thread):
                       or user32.LoadIconW(None, ctypes.c_void_p(32512)))
         self._taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
         self._notify(NIM_ADD)
-        for hk_id, candidates in HOTKEYS.items():
-            for mods, vk, name in candidates:
-                if user32.RegisterHotKey(self.hwnd, hk_id, mods | MOD_NOREPEAT, vk):
-                    self.hotkey_names[hk_id] = name
-                    break
+        self._take_hotkeys()
         self.ready.set()
         msg = wt.MSG()
         while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             user32.TranslateMessage(ctypes.byref(msg))
             user32.DispatchMessageW(ctypes.byref(msg))
+
+    def _take_hotkeys(self):
+        """Ask for the shortcuts, in place of the ones there are: yours, or the first of the usual ones that's free."""
+        names = {}
+        for hk_id in HOTKEYS:                       # (all of them first: one may have the other's now)
+            user32.UnregisterHotKey(self.hwnd, hk_id)
+        for hk_id, usual in HOTKEYS.items():
+            mine = self.my_hotkeys.get(hk_id)
+            code = hotkey_code(mine) if mine else None
+            for mods, vk, name in usual if mine is None else [(*code, mine)] if code else []:
+                if user32.RegisterHotKey(self.hwnd, hk_id, mods | MOD_NOREPEAT, vk):
+                    names[hk_id] = name
+                    break
+        self.hotkey_names = names
 
     def _nid(self, flags: int) -> NOTIFYICONDATAW:
         nid = NOTIFYICONDATAW()
@@ -449,6 +478,10 @@ class Shell(threading.Thread):
             return 0
         if msg == WM_SHOW:
             self.events.put(("tray_click",))
+            return 0
+        if msg == WM_HOTKEYS:               # (they can only be asked for in this thread)
+            self._take_hotkeys()
+            self.events.put(("hotkeys",))
             return 0
         if msg == self._taskbar_created:   # explorer restarted
             self._notify(NIM_ADD)
@@ -484,6 +517,13 @@ class Shell(threading.Thread):
             self.events.put(("menu", cmd))
 
     # safe to call from the Tk thread --------------------------------------
+    def set_hotkeys(self, mine: dict[int, str]):
+        """Have these shortcuts in place of the usual ones, by their ids, each as core/keys.py writes it, or "" for none.
+        ("hotkeys",) comes once it's done, and hotkey_names has those that could be had."""
+        self.my_hotkeys = dict(mine)
+        if self.hwnd:
+            user32.PostMessageW(self.hwnd, WM_HOTKEYS, 0, 0)
+
     def set_tip(self, tip: str):
         """Change the tray icon's tooltip."""
         self.tip = tip

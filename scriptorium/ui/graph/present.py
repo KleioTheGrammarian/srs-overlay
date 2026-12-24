@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from scriptorium.notebook.graph import FRAME, HEADING, TEXT, Node
 from scriptorium.notebook.markdown import parse
 from scriptorium.notebook.present import box_of, stops
+from scriptorium.ui import keys
 from scriptorium.ui.graph.board import Board
 from scriptorium.ui.graph.colors import BOARD
 from scriptorium.ui.graph.contents import Contents
@@ -21,7 +22,14 @@ if TYPE_CHECKING:
     from scriptorium.ui.graph.pane import GraphPane
 
 SECONDS, LARGEST = .45, 6.0                             # how long going to the next takes, and how far it's zoomed in at most
-HELP = "→ or a click goes on, ← goes back, Home shows all of it, Esc ends it"
+
+
+def said() -> str:
+    """What the keys do, while all of it is shown."""
+    its = [keys.said("present.next", after=" or a click goes on") or "a click goes on",
+           keys.said("present.back", after=" goes back"),
+           keys.said("present.all", after=" shows all of it"), "Esc ends it"]
+    return ", ".join(x for x in its if x)
 
 
 class Present:
@@ -43,13 +51,13 @@ class Present:
         b.graph = pane.graph
         b._grid = lambda: None                          # (a slide has no lines behind it)
         b.c.pack(fill="both", expand=True)
-        self.said = tk.Label(top, bg=BOARD, fg=MUTED, font=F_SMALL, text=HELP)
+        self.said = tk.Label(top, bg=BOARD, fg=MUTED, font=F_SMALL, text=said())
         self.said.place(relx=1.0, rely=1.0, x=-int(18 * s), y=-int(12 * s), anchor="se")
-        for keys, do in (("<Right> <Down> <Next> <space> <Return>", self.next), ("<Left> <Up> <Prior> <BackSpace>", self.back),
-                         ("<Home>", lambda: self.show(-1)), ("<End>", lambda: self.show(len(self.its) - 1)),
-                         ("<Escape>", self.close)):
-            for key in keys.split():
-                top.bind(key, lambda e, do=do: (do(), "break")[1])
+        for action, do in (("next", self.next), ("back", self.back), ("all", lambda: self.show(-1)),
+                           ("last", lambda: self.show(len(self.its) - 1))):
+            keys.bind(top, f"present.{action}", lambda e, do=do: (do(), "break")[1])
+        top.bind("<Return>", lambda e: (self.next(), "break")[1])
+        top.bind("<Escape>", lambda e: (self.close(), "break")[1])
         c = b.c
         c.bind("<ButtonPress-1>", lambda e: setattr(self, "_drag", (e.x, e.y, False)))
         c.bind("<B1-Motion>", self._move)
@@ -103,7 +111,7 @@ class Present:
         cam = self.board.camera
         if self.at < 0:
             box = self.board.extent()
-            self.said.config(text=HELP if self.its else "There's nothing on this graph yet. Esc goes back.")
+            self.said.config(text=said() if self.its else "There's nothing on this graph yet. Esc goes back.")
         else:
             n = self.its[self.at]
             box = box_of(n)

@@ -532,8 +532,20 @@ def _run(out, report, check):
         a.keeper.step.turn_off()
         a.paused_until = 0.0
         m.show_page("settings")
+        m.pages["settings"].show_category("computers")
         pump(0.3)
         check("OneDrive" in m.pages["settings"].in_step.said.cget("text"), "Settings offers to keep two computers in step")
+        from scriptorium.ui import keys
+        its = m.pages["settings"]
+        its.show_category("shortcuts")
+        its.shortcuts.rows["reader.sheet"].ask(0)
+        its.shortcuts.rows["reader.sheet"].choose("F9")
+        pump(0.3)
+        chosen = keys.mine.of("reader.sheet"), a.store.setting("keys")
+        _capture(m.top, os.path.join(out, "shortcuts.png"), pump)
+        its.shortcuts.all_usual()
+        check(chosen == (("F9",), '{"reader.sheet": ["F9"]}') and keys.mine.of("reader.sheet") == ("Ctrl+P",)
+              and not a.store.setting("keys"), "a shortcut is changed on the Settings page, and put back")
     except Exception:  # noqa: BLE001
         check(False, f"this computer's cards go to a folder to be kept in step: {traceback.format_exc()}")
 
@@ -584,6 +596,7 @@ def _run(out, report, check):
                                                      "Scriptorium-99.0.0-linux-x86_64.tar.gz",
                                                      "Scriptorium-99.0.0-linux-aarch64.tar.gz"))
         m.show_page("settings")
+        m.pages["settings"].show_category("about")
         a._update_heard(True, made_up)
         pump(0.4)
         offered = (m.update_box.winfo_ismapped(), m.update_lbl.cget("text"),

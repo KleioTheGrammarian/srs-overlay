@@ -9,6 +9,7 @@ from tkinter import ttk
 from scriptorium.notebook.files import Entry, inside, is_graph, parent, title
 from scriptorium.notebook.index import Found
 from scriptorium.notebook.words import by_script
+from scriptorium.ui import keys
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, MUTED, ON_ACCENT, SELECT_BG, SURFACE, SURFACE_HI,
@@ -58,8 +59,8 @@ class NoteTree:
         t.bind("<ButtonRelease-1>", self._release)
         t.bind("<Double-Button-1>", lambda e: "break")
         t.bind("<Return>", lambda e: self._return())
-        t.bind("<F2>", lambda e: self.chosen and self.rename(self.chosen))
-        t.bind("<Delete>", lambda e: self.chosen and on_delete(self.chosen))
+        keys.bind(t, "list.rename", lambda e: self.chosen and self.rename(self.chosen))
+        keys.bind(t, "list.delete", lambda e: self.chosen and on_delete(self.chosen))
         t.bind("<<TreeviewOpen>>", lambda e: t.after_idle(on_fold))
         t.bind("<<TreeviewClose>>", lambda e: t.after_idle(on_fold))
         bind_right_click(t, lambda e: self._menu(e, on_menu))

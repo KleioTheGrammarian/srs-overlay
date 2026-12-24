@@ -11,8 +11,8 @@ from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import lang_of, match_key
 from scriptorium.lang.lemmafix import MORPH_POS
 from scriptorium.lang.parses import describe_morph
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
-from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, OFF_FG, ON_ACCENT, SURFACE, TEXT, TEXT_DIM,
                                   WARN, FlatButton, Flow, entry, text_box, ui_font, ui_semibold)
 
@@ -62,14 +62,14 @@ class AddWordDialog:
         self.back.grid(row=5, column=0, sticky="nsew", pady=(4, 6))
         self.back.insert("1.0", back)
         top.rowconfigure(5, weight=1)
-        self.status = tk.Label(top, text="Edit anything before saving · Ctrl+Enter saves", bg=BG, fg=MUTED,
-                               font=F_SMALL)
+        self.status = tk.Label(top, text="Edit anything before saving" + keys.said("every.done", " · ", " saves"),
+                               bg=BG, fg=MUTED, font=F_SMALL)
         self.status.grid(row=6, column=0, sticky="w", pady=(0, 10))
         bar = tk.Frame(top, bg=BG)
         bar.grid(row=7, column=0, sticky="e")
         FlatButton(bar, "Cancel", top.destroy, kind="ghost").pack(side="left", padx=(0, 8))
         FlatButton(bar, "Add card", self.save, kind="primary").pack(side="left")
-        bind_shortcut(top, "<Control-Return>", lambda e: (self.save(), "break")[1])
+        keys.bind(top, "every.done", lambda e: (self.save(), "break")[1])
         top.bind("<Escape>", lambda e: top.destroy())
         place_center(top, int(560 * s), int(520 * s), reader.top)
         style_window(top)
@@ -485,7 +485,7 @@ class PreReadDialog:
             return ""
         store, each = self.app.store, self._new_pace()
         if not each:
-            return "New cards are set to 0 a day in Settings, so these won't come up until you change that."
+            return "New cards are set to 0 a day in Settings, under Reviews, so these won't come up until you change that."
         waiting = store.new_waiting(self.words.lang if store.new_limits() else None)
         text = f"At {each:,} new card{'s' if each != 1 else ''} a day that's {self._days(n)}."
         if waiting:

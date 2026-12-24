@@ -31,10 +31,11 @@ from scriptorium.manuscripts import catalogue as manuscripts, iiif
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.library import work_names
 from scriptorium.texts.page_readings import PageReadings
+from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, style_window
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.manuscript_cut import CutTool
-from scriptorium.ui.platform import bind_shortcut, notches
+from scriptorium.ui.platform import notches
 from scriptorium.ui.reading_panel import PageReading
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FitLabel,
                                   FlatButton, room_taken)
@@ -342,17 +343,13 @@ class ManuscriptWindow:
         foot.bind("<Configure>", lambda e: [w.config(wraplength=max(200, e.width - int(32 * s)))
                                             for w in (self.credit, self.marks_credit)])
 
-        for key in ("<Left>", "<Prior>"):
-            top.bind(key, lambda e: self._key(lambda: self.go(self.page_i - 1)))
-        for key in ("<Right>", "<Next>"):
-            top.bind(key, lambda e: self._key(lambda: self.go(self.page_i + 1)))
-        for key in ("<plus>", "<equal>", "<KP_Add>"):
-            top.bind(key, lambda e: self._key(lambda: self.zoom_by(ZOOM_STEP ** 2)))
-        for key in ("<minus>", "<KP_Subtract>"):
-            top.bind(key, lambda e: self._key(lambda: self.zoom_by(ZOOM_STEP ** -2)))
-        top.bind("<Key-0>", lambda e: self._key(self.fit))
-        top.bind("<Home>", lambda e: self._key(self.go_start))
-        bind_shortcut(top, "<Control-w>", lambda e: self.close())
+        for action, do in (("reader.back", lambda: self.go(self.page_i - 1)),
+                           ("reader.next", lambda: self.go(self.page_i + 1)),
+                           ("paper.closer", lambda: self.zoom_by(ZOOM_STEP ** 2)),
+                           ("paper.further", lambda: self.zoom_by(ZOOM_STEP ** -2)), ("paper.fit", self.fit),
+                           ("paper.start", self.go_start)):
+            keys.bind(top, action, lambda e, do=do: self._key(do))
+        keys.bind(top, "every.close", lambda e: self.close())
         top.bind("<Escape>", lambda e: self.cut.escape() or self.reading.escape() or self.close())
 
     def _key(self, fn):

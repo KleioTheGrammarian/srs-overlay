@@ -280,6 +280,7 @@ DEFAULT_SETTINGS = {
     "pack_papers": "[]",        # the notes and graphs that class packs have brought in already (notebook/packing.py)
     "links_tags": "0",          # whether the Notes page's Link map shows tags,
     "links_alone": "1",         # and the notes without any links
+    "keys": "",                 # the shortcuts you've given other keys (core/keys.py), as JSON
     "notes_line": "1",          # whether the side panel says which of your notes have a word
     "both_part": "match",       # the part of Practice → Greek and Latin that's shown
     "across_line": "1",         # the reader's side panel says the Latin for a Greek word, and the other way round

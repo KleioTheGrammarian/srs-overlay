@@ -36,6 +36,7 @@ from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.notes import Notes
 from scriptorium.texts.quotes import Quotes
 from scriptorium.texts.sentences import Sentences
+from scriptorium.ui import keys
 from scriptorium.ui import setup_window as firstrun
 from scriptorium.ui.dialogs import CardDialog, bring_forward
 from scriptorium.ui.in_step import Keeper
@@ -49,6 +50,7 @@ IDLE_BEFORE_POPUP_MS = 1500     # wait for a pause in your typing...
 MAX_WAIT_FOR_PAUSE_S = 90       # ...but not forever
 FIRST_POPUP_AFTER_S = 20
 AGAIN = "--again"               # started by a copy that's about to end (App.restart)
+EVERYWHERE = {system.HOTKEY_REVIEW: "anywhere.review", system.HOTKEY_ADD: "anywhere.add"}   # the shortcuts from any program
 MOST_UNDO = 50                  # how many answers can be taken back, one after another
 
 MENU_REVIEW, MENU_ADD, MENU_MANAGE, MENU_PAUSE, MENU_REVIEW_SEEN, MENU_UPDATE, MENU_UNDO, MENU_QUIT = (
@@ -91,6 +93,9 @@ class App:
         self.shell.ready.wait(5)
 
         self.store = Store(os.path.join(self.dir, "cards.db"))
+        keys.use(self.store)
+        self._asked_for: dict[int, str] = {}            # your shortcuts from any program, as the system was told
+        self.shortcuts_changed()
         if not self.store.setting_int("seeded"):
             if self.store.stats(time.time())["total"] == 0:
                 seed_welcome(self.store, self.hotkey(system.HOTKEY_REVIEW) or "the review shortcut",
@@ -200,6 +205,9 @@ class App:
                     self.review_now(engage=True, prev_fg=fg)
             elif hk == system.HOTKEY_ADD:
                 self.open_card_dialog(prev_fg=fg)
+        elif kind == "hotkeys":                 # the shortcuts from any program are other ones now, or couldn't be had
+            if self.manager is not None:
+                self.manager.pages["settings"].show_shortcuts()
         elif kind == "tray_click":
             self.open_manager()
         elif kind == "quit":                    # a Mac's Quit: its app menu, Cmd+Q, the Dock
@@ -527,9 +535,19 @@ class App:
         self.root.after(300, lambda: firstrun.maybe_welcome(self))
 
     def hotkey(self, hk_id: int) -> str:
-        """The keys of one of the app's shortcuts, as text to show, or nothing if every choice for it was
-        taken by another program."""
-        return self.shell.hotkey_names.get(hk_id, "")
+        """The keys of one of the shortcuts that work from any program, as text to show, or nothing if it was taken by
+        another one, or you want none."""
+        name = self.shell.hotkey_names.get(hk_id, "")
+        return keys.shown(name, everywhere=True) if name and hk_id in self._asked_for else name
+
+    def shortcuts_changed(self):
+        """You chose other keys (Settings → Shortcuts): the app's windows listen to them, and the system is asked for those
+        that are to work from any program. ("hotkeys" comes when it has answered.)"""
+        keys.changed()
+        its = {hk: (keys.mine.of(action) or ("",))[0] for hk, action in EVERYWHERE.items() if keys.mine.is_mine(action)}
+        if its != self._asked_for:
+            self._asked_for = its
+            self.shell.set_hotkeys(its)
 
     def is_paused(self) -> bool:
         """Whether pop-ups are paused just now."""
