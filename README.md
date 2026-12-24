@@ -15,6 +15,8 @@ which words your cards already cover.
   Highlight and write notes, mark what you've finished, and print a page to work on by hand.
   Many texts open with an English translation beside them, and you can add texts of your own.
   See how a sentence fits together, compare two editions, and read a manuscript page yourself and check it.
+- **From Greek to Latin and back**: two dictionaries that say how each pair of words is known, and how translators put a word in the
+  Bible, with the verses.
 - **Notes** of your own in folders, as Markdown files, with every Greek and Latin word in them to click, and links to each other,
   to passages (Il. 1.1) and to the grammars (Smyth 1882). Lay them out on a **graph** without edges, connect them, and
   write between them by hand. Passages, scanned lines, sentences taken apart, dictionary entries, cards, searches, manuscript

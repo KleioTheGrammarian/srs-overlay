@@ -9,6 +9,7 @@ import time
 import urllib.error
 import xml.etree.ElementTree as ET
 
+from scriptorium.importing import vulgate
 from scriptorium.importing.download import fetch, log
 from scriptorium.importing.names import KNOWN_TITLES, LATIN_AUTHORS, tei_title, work_metadata
 from scriptorium.importing.writer import LibraryWriter
@@ -90,6 +91,10 @@ def from_github(urn: str, catalog: dict | None = None):
     """Download one work from the repositories, as (metadata, edition, source, XML). The catalog, if it has
     the work, says where it is; otherwise each repository of its language is tried. Raises LookupError if
     none has it."""
+    if urn in vulgate.books():                   # (that one isn't on GitHub)
+        c = next(r for r in vulgate.rows() if r["urn"] == urn)
+        return {k: c[k] for k in ("title", "author", "title_grc", "author_grc")}, f"{urn}.ebible-lat1", vulgate.SOURCE, \
+            vulgate.fetch_book(urn)
     m = re.match(rf"urn:cts:({'|'.join(l.namespace for l in LANGUAGES.values())}):(\w+)\.(\w+)", urn)
     if not m:
         raise ValueError(f"not a work URN: {urn}")
@@ -220,6 +225,10 @@ def build_catalog(lib: "LibraryWriter"):
                     r = list(rows[urn])
                     r[2], r[7] = t, t
                     rows[urn] = tuple(r)
+    if "latinLit" in TREES:                    # the Latin Bible, which is in none of them
+        rows |= {r["urn"]: tuple(r[k] for k in ("urn", "author", "title", "source", "edition", "size", "author_grc",
+                                                "title_grc",
+                                                "grade_info")) for r in vulgate.rows()}
     lib.db.execute("DELETE FROM catalog")
     lib.db.executemany("INSERT INTO catalog (urn, author, title, source, edition, size, author_grc, "
                        "title_grc, grade_info) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", list(rows.values()))
@@ -228,10 +237,29 @@ def build_catalog(lib: "LibraryWriter"):
     log(f"Catalog: {len(rows)} works.")
 
 
+def list_vulgate(lib: "LibraryWriter") -> None:
+    """Put the books of the Latin Bible in the catalog, if there is one: a catalog downloaded before 2.0.0 hasn't got them."""
+    if not lib.db.execute("SELECT 1 FROM catalog LIMIT 1").fetchone():
+        return
+    lib.db.executemany("INSERT OR IGNORE INTO catalog (urn, author, title, source, edition, size, author_grc, title_grc, grade_info) "
+                       "VALUES (:urn, :author, :title, :source, :edition, :size, :author_grc, :title_grc, :grade_info)",
+                       vulgate.rows())
+    lib.db.commit()
+
+
+def file_of(source: str, urn: str, edition: str, first: int | None = None) -> bytes:
+    """A catalogued text's file, or its first `first` bytes."""
+    if source == vulgate.SOURCE:
+        return vulgate.fetch_book(urn)[:first]
+    group, work = urn.split(":")[-1].split(".")[:2]
+    return fetch(f"{SOURCES[source]}/{group}/{work}/{edition}.xml", first)
+
+
 def load_catalog(lib: "LibraryWriter") -> dict:
     """{urn: what's known about it} for every work the repositories have, from library.db's catalog."""
     cols = ["urn", "author", "title", "source", "edition", "size", "author_grc", "title_grc"]
     return {r[0]: dict(zip(cols, r)) for r in lib.db.execute(f"SELECT {', '.join(cols)} FROM catalog")}
 
 
-SOURCE_NAMES = {"greekLit": "Perseus", "first1k": "First1KGreek", "latinLit": "Perseus (Latin)", "own": "Your own text"}
+SOURCE_NAMES = {"greekLit": "Perseus", "first1k": "First1KGreek", "latinLit": "Perseus (Latin)", vulgate.SOURCE: "eBible.org",
+                "own": "Your own text"}

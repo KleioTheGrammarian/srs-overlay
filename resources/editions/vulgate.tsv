@@ -1,0 +1,74 @@
+# the books of the Vulgate on eBible.org: its name there, title, Latin title, the Greek text it goes with, grc if it was translated from the Greek, words, level (importing/vulgate.py)
+GEN	Genesis	Genesis	tlg0527.tlg001		26026	{"new":13.06,"core":78.3,"sent":16.2,"verse":0.0,"words":23991,"lang":"la","rare":3.65,"v":2}
+EXO	Exodus	Exodus	tlg0527.tlg002		20621	{"new":14.86,"core":71.9,"sent":18.1,"verse":0.0,"words":19456,"lang":"la","rare":5.05,"v":2}
+LEV	Leviticus	Leviticus	tlg0527.tlg003		13999	{"new":14.97,"core":69.6,"sent":21.0,"verse":0.0,"words":13736,"lang":"la","rare":5.17,"v":2}
+NUM	Numbers	Numeri	tlg0527.tlg004		19730	{"new":13.07,"core":70.7,"sent":18.4,"verse":0.0,"words":18057,"lang":"la","rare":4.06,"v":2}
+DEU	Deuteronomy	Deuteronomium	tlg0527.tlg005		18769	{"new":14.18,"core":78.7,"sent":24.5,"verse":0.0,"words":18034,"lang":"la","rare":4.29,"v":2}
+JOS	Joshua	Josue	tlg0527.tlg006		12548	{"new":11.09,"core":78.3,"sent":21.0,"verse":0.0,"words":10909,"lang":"la","rare":3.22,"v":2}
+JDG	Judges	Judicum	tlg0527.tlg008		13038	{"new":13.5,"core":78.7,"sent":17.7,"verse":0.0,"words":11895,"lang":"la","rare":3.77,"v":2}
+RUT	Ruth	Ruth	tlg0527.tlg010		1825	{"new":13.3,"core":80.2,"sent":17.1,"verse":0.0,"words":1711,"lang":"la","rare":3.95,"v":2}
+1SA	1 Samuel	Regum I	tlg0527.tlg011		18639	{"new":12.25,"core":80.9,"sent":16.5,"verse":0.0,"words":16809,"lang":"la","rare":3.54,"v":2}
+2SA	2 Samuel	Regum II	tlg0527.tlg012		14938	{"new":12.9,"core":80.2,"sent":16.9,"verse":0.0,"words":13282,"lang":"la","rare":3.55,"v":2}
+1KI	1 Kings	Regum III	tlg0527.tlg013		17526	{"new":11.76,"core":78.2,"sent":19.9,"verse":0.0,"words":15983,"lang":"la","rare":3.44,"v":2}
+2KI	2 Kings	Regum IV	tlg0527.tlg014		16330	{"new":12.27,"core":79.2,"sent":17.6,"verse":0.0,"words":14692,"lang":"la","rare":3.51,"v":2}
+1CH	1 Chronicles	Paralipomenon I	tlg0527.tlg015		14535	{"new":12.7,"core":73.0,"sent":14.1,"verse":0.0,"words":11541,"lang":"la","rare":3.77,"v":2}
+2CH	2 Chronicles	Paralipomenon II	tlg0527.tlg016		18326	{"new":14.65,"core":76.7,"sent":21.7,"verse":0.0,"words":16562,"lang":"la","rare":4.19,"v":2}
+EZR	Ezra	Esdrae I	tlg0527.tlg018		5165	{"new":12.12,"core":74.5,"sent":19.4,"verse":0.0,"words":4405,"lang":"la","rare":3.55,"v":2}
+NEH	Nehemiah	Esdrae II	tlg0527.tlg018		7411	{"new":12.07,"core":75.4,"sent":19.9,"verse":0.0,"words":6452,"lang":"la","rare":3.35,"v":2}
+TOB	Tobit	Tobiae	tlg0527.tlg021		5099	{"new":14.18,"core":77.7,"sent":18.0,"verse":0.0,"words":4850,"lang":"la","rare":4.14,"v":2}
+JDT	Judith	Judith	tlg0527.tlg020		6693	{"new":15.57,"core":78.4,"sent":22.6,"verse":0.0,"words":6316,"lang":"la","rare":4.25,"v":2}
+EST	Esther	Esther	tlg0527.tlg019		6059	{"new":16.33,"core":76.8,"sent":22.1,"verse":0.0,"words":5667,"lang":"la","rare":4.57,"v":2}
+JOB	Job	Job	tlg0527.tlg032		12605	{"new":20.52,"core":74.0,"sent":12.4,"verse":0.0,"words":12385,"lang":"la","rare":6.39,"v":2}
+PSA	Psalms	Psalmi	tlg0527.tlg027	grc	30354	{"new":17.04,"core":75.0,"sent":11.3,"verse":0.0,"words":29657,"lang":"la","rare":5.5,"v":2}
+PRO	Proverbs	Proverbia	tlg0527.tlg029		10215	{"new":22.13,"core":69.1,"sent":12.2,"verse":0.0,"words":10186,"lang":"la","rare":7.11,"v":2}
+ECC	Ecclesiastes	Ecclesiastes			3841	{"new":15.32,"core":77.7,"sent":16.1,"verse":0.0,"words":3808,"lang":"la","rare":4.85,"v":2}
+SOL	Song of Songs	Canticum Canticorum	tlg0527.tlg031		1852	{"new":21.75,"core":65.1,"sent":12.2,"verse":0.0,"words":1807,"lang":"la","rare":6.95,"v":2}
+WIS	Wisdom	Sapientia	tlg0527.tlg033	grc	7291	{"new":19.5,"core":74.6,"sent":19.8,"verse":0.0,"words":7243,"lang":"la","rare":6.17,"v":2}
+SIR	Sirach	Ecclesiasticus	tlg0527.tlg034	grc	20761	{"new":19.88,"core":73.3,"sent":14.4,"verse":0.0,"words":20480,"lang":"la","rare":6.56,"v":2}
+ISA	Isaiah	Isaias	tlg0527.tlg048		24686	{"new":18.72,"core":74.9,"sent":17.2,"verse":0.0,"words":23855,"lang":"la","rare":5.99,"v":2}
+JER	Jeremiah	Jeremias	tlg0527.tlg049		29660	{"new":14.16,"core":79.0,"sent":21.6,"verse":0.0,"words":27903,"lang":"la","rare":4.65,"v":2}
+LAM	Lamentations	Lamentationes	tlg0527.tlg051		2434	{"new":20.4,"core":71.2,"sent":13.6,"verse":0.0,"words":2361,"lang":"la","rare":8.2,"v":2}
+BAR	Baruch	Baruch	tlg0527.tlg050	grc	3620	{"new":13.77,"core":79.5,"sent":21.0,"verse":0.0,"words":3481,"lang":"la","rare":4.1,"v":2}
+EZE	Ezekiel	Ezechiel	tlg0527.tlg053		27007	{"new":13.1,"core":75.2,"sent":23.3,"verse":0.0,"words":26329,"lang":"la","rare":4.44,"v":2}
+DAN	Daniel	Daniel	tlg0527.tlg057		10879	{"new":13.24,"core":77.6,"sent":20.2,"verse":0.0,"words":10424,"lang":"la","rare":3.79,"v":2}
+HOS	Hosea	Osee	tlg0527.tlg036		3516	{"new":18.37,"core":74.0,"sent":14.2,"verse":0.0,"words":3311,"lang":"la","rare":6.4,"v":2}
+JOE	Joel	Joel	tlg0527.tlg039		1359	{"new":19.5,"core":72.2,"sent":17.1,"verse":0.0,"words":1318,"lang":"la","rare":7.0,"v":2}
+AMO	Amos	Amos	tlg0527.tlg037		2806	{"new":17.47,"core":75.8,"sent":17.6,"verse":0.0,"words":2658,"lang":"la","rare":6.3,"v":2}
+OBA	Obadiah	Abdias	tlg0527.tlg040		429	{"new":16.2,"core":75.8,"sent":16.7,"verse":0.0,"words":401,"lang":"la","rare":4.15,"v":2}
+JON	Jonah	Jonas	tlg0527.tlg041		969	{"new":11.87,"core":82.8,"sent":18.2,"verse":0.0,"words":930,"lang":"la","rare":3.71,"v":2}
+MIC	Micah	Michaeas	tlg0527.tlg038		2076	{"new":18.55,"core":76.0,"sent":16.7,"verse":0.0,"words":1986,"lang":"la","rare":6.1,"v":2}
+NAH	Nahum	Nahum	tlg0527.tlg042		853	{"new":23.94,"core":69.3,"sent":14.1,"verse":0.0,"words":834,"lang":"la","rare":8.33,"v":2}
+HAB	Habakkuk	Habacuc	tlg0527.tlg043		1003	{"new":20.62,"core":73.2,"sent":13.8,"verse":0.0,"words":993,"lang":"la","rare":6.54,"v":2}
+ZEP	Zephaniah	Sophonias	tlg0527.tlg044		1066	{"new":18.8,"core":74.4,"sent":20.5,"verse":0.0,"words":1024,"lang":"la","rare":6.9,"v":2}
+HAG	Haggai	Aggaeus	tlg0527.tlg045		800	{"new":10.47,"core":82.5,"sent":23.0,"verse":0.0,"words":759,"lang":"la","rare":3.12,"v":2}
+ZEC	Zechariah	Zacharias	tlg0527.tlg046		4378	{"new":13.83,"core":79.1,"sent":19.0,"verse":0.0,"words":4204,"lang":"la","rare":4.5,"v":2}
+MAL	Malachi	Malachias	tlg0527.tlg047		1221	{"new":13.1,"core":81.1,"sent":15.7,"verse":0.0,"words":1193,"lang":"la","rare":4.6,"v":2}
+1MA	1 Maccabees	Machabaeorum I	tlg0527.tlg023	grc	16635	{"new":13.17,"core":80.4,"sent":22.1,"verse":0.0,"words":15447,"lang":"la","rare":3.41,"v":2}
+2MA	2 Maccabees	Machabaeorum II	tlg0527.tlg024	grc	10557	{"new":20.97,"core":73.4,"sent":22.0,"verse":0.0,"words":9898,"lang":"la","rare":6.15,"v":2}
+MAT	Matthew	Evangelium secundum Matthaeum	tlg0031.tlg001	grc	16564	{"new":12.11,"core":81.2,"sent":14.2,"verse":0.0,"words":15809,"lang":"la","rare":3.75,"v":2}
+MAR	Mark	Evangelium secundum Marcum	tlg0031.tlg002	grc	10320	{"new":13.39,"core":79.9,"sent":14.1,"verse":0.0,"words":9859,"lang":"la","rare":3.81,"v":2}
+LUK	Luke	Evangelium secundum Lucam	tlg0031.tlg003	grc	18113	{"new":12.94,"core":81.7,"sent":15.4,"verse":0.0,"words":17338,"lang":"la","rare":3.84,"v":2}
+JOH	John	Evangelium secundum Joannem	tlg0031.tlg004	grc	14109	{"new":7.82,"core":84.7,"sent":13.1,"verse":0.0,"words":13274,"lang":"la","rare":2.54,"v":2}
+ACT	Acts	Actus Apostolorum	tlg0031.tlg005	grc	16843	{"new":13.67,"core":81.2,"sent":16.2,"verse":0.0,"words":15473,"lang":"la","rare":4.01,"v":2}
+ROM	Romans	Ad Romanos	tlg0031.tlg006	grc	6609	{"new":13.73,"core":76.0,"sent":14.0,"verse":0.0,"words":6230,"lang":"la","rare":4.6,"v":2}
+1CO	1 Corinthians	Ad Corinthios I	tlg0031.tlg007	grc	6452	{"new":12.43,"core":78.4,"sent":13.1,"verse":0.0,"words":6192,"lang":"la","rare":4.3,"v":2}
+2CO	2 Corinthians	Ad Corinthios II	tlg0031.tlg008	grc	4303	{"new":15.12,"core":75.3,"sent":18.7,"verse":0.0,"words":4110,"lang":"la","rare":4.78,"v":2}
+GAL	Galatians	Ad Galatas	tlg0031.tlg009	grc	2132	{"new":14.95,"core":74.7,"sent":13.9,"verse":0.0,"words":1988,"lang":"la","rare":5.05,"v":2}
+EPH	Ephesians	Ad Ephesios	tlg0031.tlg010	grc	2150	{"new":16.75,"core":75.9,"sent":26.4,"verse":0.0,"words":2034,"lang":"la","rare":6.7,"v":2}
+PHI	Philippians	Ad Philippenses	tlg0031.tlg011	grc	1562	{"new":13.6,"core":78.5,"sent":19.4,"verse":0.0,"words":1455,"lang":"la","rare":4.3,"v":2}
+COL	Colossians	Ad Colossenses	tlg0031.tlg012	grc	1466	{"new":17.1,"core":77.5,"sent":26.4,"verse":0.0,"words":1375,"lang":"la","rare":5.3,"v":2}
+1TH	1 Thessalonians	Ad Thessalonicenses I	tlg0031.tlg013	grc	1405	{"new":10.4,"core":82.3,"sent":20.6,"verse":0.0,"words":1321,"lang":"la","rare":2.8,"v":2}
+2TH	2 Thessalonians	Ad Thessalonicenses II	tlg0031.tlg014	grc	752	{"new":12.7,"core":78.6,"sent":22.0,"verse":0.0,"words":705,"lang":"la","rare":4.63,"v":2}
+1TI	1 Timothy	Ad Timotheum I	tlg0031.tlg015	grc	1592	{"new":20.0,"core":71.2,"sent":17.7,"verse":0.0,"words":1522,"lang":"la","rare":5.95,"v":2}
+2TI	2 Timothy	Ad Timotheum II	tlg0031.tlg016	grc	1174	{"new":19.0,"core":74.4,"sent":16.2,"verse":0.0,"words":1087,"lang":"la","rare":6.5,"v":2}
+TIT	Titus	Ad Titum	tlg0031.tlg017	grc	664	{"new":19.2,"core":70.4,"sent":21.6,"verse":0.0,"words":626,"lang":"la","rare":6.25,"v":2}
+PHM	Philemon	Ad Philemonem	tlg0031.tlg018	grc	323	{"new":9.88,"core":82.3,"sent":19.5,"verse":0.0,"words":293,"lang":"la","rare":1.6,"v":2}
+HEB	Hebrews	Ad Hebraeos	tlg0031.tlg019	grc	4605	{"new":18.18,"core":74.2,"sent":19.0,"verse":0.0,"words":4445,"lang":"la","rare":6.68,"v":2}
+JAM	James	Epistula Jacobi	tlg0031.tlg020	grc	1650	{"new":18.6,"core":74.3,"sent":13.2,"verse":0.0,"words":1624,"lang":"la","rare":6.05,"v":2}
+1PE	1 Peter	Epistula Petri I	tlg0031.tlg021	grc	1662	{"new":20.7,"core":71.1,"sent":21.0,"verse":0.0,"words":1577,"lang":"la","rare":7.4,"v":2}
+2PE	2 Peter	Epistula Petri II	tlg0031.tlg022	grc	1057	{"new":19.4,"core":73.8,"sent":23.7,"verse":0.0,"words":1017,"lang":"la","rare":7.9,"v":2}
+1JO	1 John	Epistula Joannis I	tlg0031.tlg023	grc	1889	{"new":5.45,"core":85.3,"sent":14.5,"verse":0.0,"words":1796,"lang":"la","rare":1.6,"v":2}
+2JO	2 John	Epistula Joannis II	tlg0031.tlg024	grc	220	{"new":9.03,"core":76.8,"sent":16.2,"verse":0.0,"words":211,"lang":"la","rare":1.74,"v":2}
+3JO	3 John	Epistula Joannis III	tlg0031.tlg025	grc	211	{"new":13.15,"core":73.7,"sent":12.8,"verse":0.0,"words":205,"lang":"la","rare":3.55,"v":2}
+JUD	Jude	Epistula Judae	tlg0031.tlg026	grc	442	{"new":17.45,"core":75.2,"sent":20.4,"verse":0.0,"words":407,"lang":"la","rare":6.36,"v":2}
+REV	Revelation	Apocalypsis Joannis	tlg0031.tlg027	grc	8495	{"new":11.88,"core":79.4,"sent":22.2,"verse":0.0,"words":8271,"lang":"la","rare":3.2,"v":2}

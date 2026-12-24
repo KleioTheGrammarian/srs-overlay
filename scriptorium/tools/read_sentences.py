@@ -42,10 +42,21 @@ def load(lang: str):
     return name, spacy.load(name)
 
 
-def tokens(doc) -> list[list]:
+def places(text: str, read: str) -> list[int] | None:
+    """Where each letter of what the model read is in the text it was given, or None if they're the same length. LatinCy
+    reads æ and œ as two letters, so what comes after one is a place further on for it."""
+    if len(text) == len(read):
+        return None
+    out = [i for i, c in enumerate(text) for _ in range(2 if c in "æœÆŒ" else 1)]
+    return [*out, len(text)] if len(out) == len(read) else None
+
+
+def tokens(doc, text: str) -> list[list]:
     """What the app needs to know of each word: [word, start, part of speech, relation, number of the word it
-    goes with, headword, features]."""
-    return [[t.text, t.idx, t.pos_, t.dep_, t.head.i, t.lemma_, str(t.morph)] for t in doc]
+    goes with, headword, features]. The word and its start are the text's."""
+    at = places(text, doc.text)
+    return [[text[at[t.idx]:at[t.idx + len(t.text)]] if at else t.text, at[t.idx] if at else t.idx, t.pos_, t.dep_, t.head.i,
+             t.lemma_, str(t.morph)] for t in doc]
 
 
 def main() -> None:
@@ -71,7 +82,7 @@ def main() -> None:
             if ask.get("limit") and sys.stderr is not None:
                 # (a timer in C, as the parser may be stuck in code that lets no other Python thread run)
                 faulthandler.dump_traceback_later(ask["limit"], exit=True, file=sys.stderr)
-            say({"id": n, "read": [tokens(doc) for doc in nlp.pipe(ask["texts"])]})
+            say({"id": n, "read": [tokens(doc, text) for doc, text in zip(nlp.pipe(ask["texts"]), ask["texts"])]})
         except Exception as e:  # noqa: BLE001
             say({"id": n, "error": f"{type(e).__name__}: {e}"})
         finally:

@@ -15,7 +15,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from scriptorium.importing import lemmatizers, levels, names, sources
+from scriptorium.importing import lemmatizers, names, sources, vulgate
 from scriptorium.importing.writer import LibraryWriter
 from scriptorium.lang import grade
 from scriptorium.tools import build_library
@@ -75,7 +75,7 @@ class ImportTest(unittest.TestCase):
         lib.db.close()
         self.web: dict[str, bytes] = {}
         for p in (mock.patch.dict(os.environ, SCRIPTORIUM_DATA=self.dir, LOCALAPPDATA=tmp.name),     # (no LatinCy)
-                  *(mock.patch.object(m, "fetch", self.fetch) for m in (lemmatizers, levels, names, sources))):
+                  *(mock.patch.object(m, "fetch", self.fetch) for m in (lemmatizers, names, sources))):
             p.start()
             self.addCleanup(p.stop)
 
@@ -156,7 +156,8 @@ class ImportTest(unittest.TestCase):
         self.assertIsNone(graded[LATIN])
         self.assertIn("Grading 1 works", self.run_tool("--grade-catalog"))      # only the one without a level
         self.assertEqual(dict(self.rows("SELECT urn, grade_info FROM catalog"))[LATIN], NO_LEVEL)
-        self.assertIn("All 2 works in the catalog have a level", self.run_tool("--grade-catalog"))
+        # (the Latin Bible's books are in the catalog by now, and have theirs from the start)
+        self.assertIn(f"All {2 + len(vulgate.books())} works in the catalog have a level", self.run_tool("--grade-catalog"))
 
     def test_levels_from_an_older_version_are_worked_out_again(self):
         self.list_it(GREEK, '{"new":5.0,"core":80.0,"sent":9.0,"verse":0.0,"words":200,"prt":2.0}')

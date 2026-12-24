@@ -116,6 +116,10 @@ class App:
         self.cutouts = Cutouts(self.store)
         self.library = Library(os.path.join(self.dir, "library.db"))
         self.lexicon = Lexicon(os.path.join(self.dir, "lexicon.db"))
+        try:
+            self.lexicon.la.mend()
+        except sqlite3.Error:                         # it can't be written now: next time, then
+            pass
         self.vocab = Vocab(self.store, self.library, self.lexicon)
         self.forms = Forms(self.lexicon)
         self.sentences = Sentences(self.dir, self.library.path)

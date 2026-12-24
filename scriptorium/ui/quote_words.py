@@ -15,6 +15,7 @@ from scriptorium.lang.lemmafix import shared_feats
 from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import paginate
 from scriptorium.texts.quotes import Quote, by_itself, in_text
+from scriptorium.ui.across_line import AcrossLine
 from scriptorium.ui.dialect_line import DialectLine
 from scriptorium.ui.forget_button import ForgetButton
 from scriptorium.ui.platform import bind_right_click
@@ -288,6 +289,8 @@ class QuotePanel(WordPanel):
         self.w_dialect = DialectLine(self.app, head, self.family, 12, self.open_section)
         self.w_dialect.pack(fill="x", padx=(2, 0))
         self.w_gloss = line(fg=TEXT, font=F_UI)
+        self.w_across = AcrossLine(self.app, head, self.family, 300, self.show_across, size=11)
+        self.w_across.bind("<Configure>", lambda e: self.w_across.config(wraplength=max(100, e.width - 4)))
         row = self.buttons = Flow(head, gap=int(4 * s))
         row.pack(fill="x", pady=(int(4 * s), 0))
         state = self.state = tk.Frame(row, bg=SURFACE)

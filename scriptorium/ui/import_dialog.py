@@ -7,6 +7,7 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from scriptorium.importing import vulgate
 from scriptorium.importing.sources import SAMPLE_BYTES, SOURCE_LANG, SOURCE_NAMES, STARTERS
 from scriptorium.jobs.models import check_models, model_ok
 from scriptorium.jobs.tools import ImportJob
@@ -26,6 +27,7 @@ WORDS_PER_BYTE = 1 / 16          # rough size of a TEI file per word, for catalo
 # the repositories, to choose among: what each is called on its own language's list, and on a list of several languages
 CHOICES = {"greekLit": ("Perseus", "Perseus Greek"), "first1k": ("First1KGreek", "First1KGreek"),
            "latinLit": ("Perseus", "Latin")}
+WITH = {vulgate.SOURCE: "latinLit"}         # and what's listed with one of them
 
 
 class ImportDialog:
@@ -61,7 +63,7 @@ class ImportDialog:
         self.heading.grid(row=0, column=0, sticky="ew")
         self.own_btn = FlatButton(top, "Add your own text…", self.add_own, font=F_SMALL, pady=4)
         self.own_btn.grid(row=0, column=0, sticky="e")
-        tk.Label(top, text="; ".join(UI[l].sources for l in langs) + ". Each text is downloaded from GitHub and "
+        tk.Label(top, text="; ".join(UI[l].sources for l in langs) + ". Each text is downloaded and "
                            "every word is matched to its dictionary headword. Levels run from 1 (easiest) to "
                            "10 (hardest): pick a level to browse texts of about the same difficulty. "
                            "Manuscript: how much of the text you can see in a manuscript online "
@@ -207,6 +209,10 @@ class ImportDialog:
                 cols = ("urn", "author", "title", "source", "size", "author_grc", "title_grc", "grade_info")
                 self.catalog = [c for c in (dict(zip(cols, r)) for r in lib.q(
                     f"SELECT {', '.join(cols)} FROM catalog")) if lang_of_urn(c["urn"]) in self.langs]
+                if self.catalog:                    # (one downloaded before 2.0.0 hasn't got the Latin Bible)
+                    listed = {c["urn"] for c in self.catalog}
+                    self.catalog += [{k: r[k] for k in cols} for r in vulgate.rows()
+                                     if r["urn"] not in listed and lang_of_urn(r["urn"]) in self.langs]
                 self.n_catalog = len(self.catalog)
                 names = dict(lib.q("SELECT id, grc FROM names"))
             except Exception:  # noqa: BLE001  (no catalog table yet)
@@ -264,7 +270,7 @@ class ImportDialog:
         for c in self._sorted():
             if self.only_picked and c["urn"] not in self.picked:
                 continue
-            if src != "all" and c["source"] != src:
+            if src != "all" and WITH.get(c["source"], c["source"]) != src:
                 continue
             if band and not (c["level"] and band[2] <= c["level"] < band[3]):
                 continue

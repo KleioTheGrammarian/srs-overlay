@@ -20,8 +20,13 @@ LONGEST = 5000                                          # letters: of a longer e
 MOST_WORDS = 300                                        # in a list
 # how a dictionary's styles are written here: (style, look)
 STYLES = {"h": (BOLD, ""), "f": ("", "muted"), "g": ("", ""), "tr": (ITALIC, ""), "b": ("", "muted"), "n": (BOLD, ""),
-          "la": (ITALIC, ""), "lab": (BOLD, ""), "lh": (BOLD, "")}
+          "la": (ITALIC, ""), "lab": (BOLD, ""), "lh": (BOLD, ""), "gb": (BOLD, "")}
 SENSE = re.compile(r"^\s*(?:[A-Z]|[IVX]+|\d+|[a-z]|\(?[a-zα-ω]\)?)\.?\s*$")
+
+
+def names_of(lex) -> dict[str, str]:
+    """{short name: name} of every dictionary, with those from one language to the other."""
+    return getattr(lex, "names", None) or lex.DICTS
 
 
 def looked_up(things: Things, typed: str, most: int) -> list[str]:
@@ -66,7 +71,7 @@ class Entry(Source):
     def shown(self, things: Things, of: dict) -> Shown | None:
         """See Source."""
         name, word, gloss, lex = text(of, "dict"), text(of, "head"), text(of, "gloss", ""), things.app.lexicon
-        its = [e for e in lex.entries(word, name) if e["head"] == word] if name in lex.DICTS else []
+        its = [e for e in lex.entries(word, name) if e["head"] == word] if name in names_of(lex) else []
         if not its:
             return None
         entry = next((e for e in its if (e["gloss"] or "").startswith(gloss)), its[0])
@@ -86,7 +91,7 @@ class Entry(Source):
             if used > LONGEST and n + 1 < len(senses):
                 blocks.append(para(run("… The rest is in the dictionary.", ITALIC, "muted")))
                 break
-        return Shown(f"{entry['head']} · {lex.DICTS[name]}", blocks, opens=("entry", entry["head"], name))
+        return Shown(f"{entry['head']} · {names_of(lex)[name]}", blocks, opens=("entry", entry["head"], name))
 
     @staticmethod
     def _run(words: str, style: str, name: str) -> Run:

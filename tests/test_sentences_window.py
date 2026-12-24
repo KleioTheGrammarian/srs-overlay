@@ -169,11 +169,13 @@ class SentencesTest(WindowTest):
             self.assertNotIn(self.shown(page), ("", before))
 
     def test_a_word_opens_beside_the_sentence(self):
+        self.app.store.set_setting("languages", "grc,la")
         page = self.make()
         self.assertTrue(page.sentence.open_word(self.shown(page).index("λόγος")))
         self.root.update()
         panel = page.sentence.word.panel
         self.assertEqual(panel.w_form.cget("text"), "λόγος")
+        self.assertEqual(panel.w_across.cget("text"), "Latin: verbum, sermō, ratiō, ōrātiō")
         self.assertTrue(panel.side.winfo_viewable())
         self.assertFalse(page.sentence.hint.winfo_viewable())
         page.next()                                     # another sentence: it's put away

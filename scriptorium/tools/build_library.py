@@ -47,7 +47,7 @@ from scriptorium.importing.download import log
 from scriptorium.importing.importers import IMPORTERS, Importer
 from scriptorium.importing.levels import grade_catalog, grade_work
 from scriptorium.importing.plain import read_plain
-from scriptorium.importing.sources import STARTERS, build_catalog, from_github, from_repo, load_catalog
+from scriptorium.importing.sources import STARTERS, build_catalog, from_github, from_repo, list_vulgate, load_catalog
 from scriptorium.importing.tei import parse_tei
 from scriptorium.importing.writer import LibraryWriter
 from scriptorium.lang import grade
@@ -84,6 +84,7 @@ def main():
     importers = {lang: make(lib, data, args) for lang, make in IMPORTERS.items()}
     if args.catalog:
         build_catalog(lib)
+    list_vulgate(lib)
     if args.grade_catalog:
         langs = {x.strip() for x in args.langs.split(",")}
         grade_catalog(lib, {lang: i for lang, i in importers.items() if lang in langs}, redo=args.regrade)

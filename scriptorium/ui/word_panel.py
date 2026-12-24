@@ -12,6 +12,7 @@ from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import LANG_NAMES, bare, lang_of, match_key
 from scriptorium.lang.parses import UNCASED, describe_morph
 from scriptorium.texts.names import who
+from scriptorium.ui.across_line import AcrossLine, to_other
 from scriptorium.ui.bookview import LATIN_STYLES, clean_word, word_choices, word_links
 from scriptorium.ui.dialect_line import DialectLine
 from scriptorium.ui.family_tab import FamilyTab
@@ -20,6 +21,7 @@ from scriptorium.ui.grammar_tab import GrammarTab
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.platform import shortcut_held
 from scriptorium.ui.terms_window import ParseLine
+from scriptorium.ui.translators_window import TranslatorsWindow
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, GOLD, LINE, MUTED, SURFACE,
                                   SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, ui_font, ui_semibold)
 
@@ -53,7 +55,9 @@ class WordPanel:
         tabs = tk.Frame(side, bg=SURFACE, padx=pad)
         tabs.grid(row=2, column=0, sticky="ew", pady=(int(self.OVER_TABS * s), 0))
         self.dict_chips = {}
-        for key, name in self.lex.DICTS.items():
+        others = {d: name for lang in getattr(self.lex, "across", {}) if (its := to_other(self.app, lang))
+                  for d, name in its.DICTS.items()}
+        for key, name in (self.lex.DICTS | others).items():
             c = tk.Label(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
                          padx=int(10 * s), pady=int(4 * s))
             c.pack(side="left", padx=(0, 4))
@@ -86,6 +90,7 @@ class WordPanel:
         fam = self.family
         d.tag_configure("d_h", font=(fam, 15, "bold"), foreground=TEXT)
         d.tag_configure("d_g", font=(fam, 12), foreground=TEXT)
+        d.tag_configure("d_gb", font=(fam, 12, "bold"), foreground=TEXT)
         d.tag_configure("d_f", font=(fam, 12), foreground=MUTED)
         d.tag_configure("d_la", font=(fam, 12, "italic"), foreground=TEXT)      # Latin in an entry
         d.tag_configure("d_lab", font=(fam, 12, "bold"), foreground=TEXT)
@@ -98,6 +103,9 @@ class WordPanel:
         d.tag_bind("d_link", "<Enter>", lambda e: d.config(cursor="hand2"))
         d.tag_bind("d_link", "<Leave>", lambda e: d.config(cursor="arrow"))
         d.tag_bind("d_link", "<Button-1>", self._dict_link)
+        d.tag_configure("d_uses", font=ui_semibold(10), foreground=ACCENT_HI)
+        d.tag_bind("d_uses", "<Enter>", lambda e: d.config(cursor="hand2"))
+        d.tag_bind("d_uses", "<Leave>", lambda e: d.config(cursor="arrow"))
         d.tag_bind("d_gw", "<Enter>", lambda e: d.config(cursor="hand2"))     # Greek or Latin words in an entry
         d.tag_bind("d_gw", "<Leave>", lambda e: d.config(cursor="arrow"))
         d.tag_bind("d_gw", "<ButtonRelease-1>", self._dict_word)
@@ -139,6 +147,7 @@ class WordPanel:
         self.w_gloss = tk.Label(head, bg=SURFACE, fg=TEXT, font=ui_font(11), anchor="w",
                                 justify="left", wraplength=wl)
         self.w_gloss.pack(fill="x", pady=(6, 0))
+        self.w_across = AcrossLine(self.app, head, self.family, wl, self.show_across)
         st = tk.Frame(head, bg=SURFACE)
         st.pack(fill="x", pady=(8, 0))
         self.w_dot = tk.Label(st, text="●", bg=SURFACE, font=F_UI)
@@ -204,6 +213,19 @@ class WordPanel:
             return f"Count {info['form']} as part of {info['lemma']}"
         return f"Count {info['form']} as a word of its own"
 
+    def say_across(self, word: str):
+        """The line with the other language's words for a headword, or none."""
+        if self.w_across.say(word):
+            self.w_across.pack(fill="x", pady=(3, 0), after=self.w_gloss)
+        else:
+            self.w_across.pack_forget()
+
+    def show_across(self, word: str):
+        """A word's entry in the dictionary to the other language."""
+        its = to_other(self.app, lang_of(word))
+        if its is not None:
+            self.show_dict(word, its.SMALL)
+
     def show_word(self, info, keep_dict: bool = False):
         """Show a word from the text: its form, headword, parse and meaning, its card if there is one, and its
         entry. None clears the panel. With keep_dict, the dictionary stays on what it's showing."""
@@ -217,6 +239,7 @@ class WordPanel:
             self.w_parse.say(f"Right-click it to open {big.DICTS[big.BIG]}, add it to your cards, or count "
                              f"a form like {UI[self.lang].example_form} as a word of its own.")
             self.w_gloss.config(text="")
+            self.say_across("")
             self.w_dot.config(fg=SURFACE)
             self.w_status.config(text="")
             self.show_buttons()
@@ -231,6 +254,7 @@ class WordPanel:
                          + ("  (your choice)" if info["parse_fixed"] else ""))
         self.w_gloss.config(text=self.r.about_name(info) if info["kind"] == "name"
                             else self.lex.gloss(lemma) if info["pos"] != "X" else "")
+        self.say_across(lemma if info["pos"] != "X" else "")
         buttons = []
         if self.r.can_fix and info["kind"] in ("word", "name", "unrec"):
             self.fix_btn.config(text=self.FIX[info["kind"]])
@@ -328,7 +352,9 @@ class WordPanel:
         tried."""
         # a Greek word in a Latin text (or the other way round) opens its own language's dictionary
         lang = lang_of(word) if word else self.lex.for_dict(dict_name).LANG
-        part = self.lex.part(lang)
+        part, across = self.lex.part(lang), getattr(self.lex, "across", {})
+        if any(dict_name in p.DICTS for p in across.values()):          # (it stays in the one to the other language)
+            part = across[lang]
         if dict_name not in part.DICTS:
             dict_name = part.SMALL
         self.dict_name, self.dict_word = dict_name, word
@@ -342,20 +368,21 @@ class WordPanel:
         if not word:
             d.insert("end", "Dictionary entries show here.", ("d_",))
             return
-        if not self.lex.available_for(lang):
+        if part is not across.get(lang) and not self.lex.available_for(lang):
             d.insert("end", f"The {LANG_NAMES[lang]} dictionaries aren't set up yet: set them up on the Dictionaries "
                             "page (Download and set up).", ("d_",))
             return
         entries = self.lex.entries(word, dict_name)
         if not entries:
             other = part.BIG if dict_name == part.SMALL else part.SMALL
-            name = self.lex.DICTS[dict_name]
-            if self.lex.entries(word, other):
+            name = part.DICTS[dict_name]
+            if other != dict_name and self.lex.entries(word, other):
                 d.insert("end", f"No {name} entry for {word}. ", ("d_",))
                 d.insert("end", f"Showing {self.lex.DICTS[other]}.\n\n", ("d_title",))
                 entries = self.lex.entries(word, other)
             else:
-                d.insert("end", f"No entry for {word}.", ("d_",))
+                d.insert("end", f"No entry for {word}." if part is not across.get(lang) else
+                         f"There’s no {name} for {word} here yet.", ("d_",))
                 near = self.lex.search(word[:max(2, len(word) - 2)], 12, lang)
                 if near:
                     d.insert("end", "\n\nClose headwords:\n", ("d_title",))
@@ -376,6 +403,10 @@ class WordPanel:
                     d.insert("end", m.group(), (f"d_{style}", "d_gw"))
                     pos = m.end()
                 d.insert("end", text[pos:], (f"d_{style}",))
+        if part is across.get(lang) and (its := part.across.word(word)) and its.greek + its.hebrew:
+            d.insert("end", "\n\n")
+            d.insert("end", "How translators put it…", ("d_uses",))
+            d.tag_bind("d_uses", "<Button-1>", lambda e: TranslatorsWindow.show(self.app, its, self.r.top))
         d.yview_moveto(0)
 
     def _dict_link(self, e):
@@ -406,4 +437,5 @@ class WordPanel:
         self.w_parse.say("")
         self.w_dialect.look_up(None, "", "")
         self.w_gloss.config(text=(who(word, self.lex) if word[:1].isupper() else "") or self.lex.gloss(word))
+        self.say_across(word)
         self.show_dict(word, self.dict_name)

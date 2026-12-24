@@ -2,18 +2,44 @@
 and the table of Greek forms (morph.db): looking words up."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import re
 import sqlite3
 import zlib
+from functools import cached_property
 
 from scriptorium.lang import grade
-from scriptorium.lang.greek import nfc
+from scriptorium.lang.greek import LETTER, beta_to_unicode, nfc
 from scriptorium.lang.languages import bare, lang_of, match_key
 from scriptorium.lang.latin import tidy_card
 from scriptorium.lang.lemmafix import Morph
 
 LATIN_ID_BASE = 10_000_000      # Latin dictionary entries are numbered from here (latin.db)
+
+# Lewis's Greek is in Beta Code, but with th for θ, and so for τη too: tha/lamos, but krath/r. It's θ before another vowel
+# than an accented η, and before λ μ ν ρ, all but in these
+LEWIS_THETA = re.compile(r"th(?=[aeiouwhlmnr])")
+LEWIS_ETA = ("a)rthri/a", "au)sthro/s", "triethri")
+LEWIS_MISPRINTS = {"graiko/stas<*>s": "graiko/stasis", "gu/ysos": "gu/yos", "pa/thh": "fa/th", "a)lw/thc": "a)lw/phc",
+                   "o)/stresn": "o)/streon", "filulogi/a": "filologi/a", "do/gos": "do/los", "mustogwgo/s": "mustagwgo/s",
+                   "koto/rthwma": "kato/rqwma", "kerkopi/thkos": "kerkopi/thhkos"}
+# What a latin.db built before 2.0.0 has without its ȳ, which Lewis's file writes in a way the tool didn't know: aslum
+LOST_Y = ("Abȳdēnus Amphrȳsius Amphrȳsos Amphrȳsus Amȳclae Amȳclaeus apodȳtērium asȳlum bombȳcinus bombȳx chrȳsolithos "
+          "chrȳsophrȳs collȳrium conchȳlium conchȳliātus Cōcȳtus cōlȳphia cōrȳtos cȳclas cȳclicus cȳgnus depȳgis Dionȳsia "
+          "enthȳmēma grȳpis grȳps gōrȳtos gȳrus Harpȳia Hȳmēn mȳtilus mȳtulus orȳza papȳrifer papȳrus peristȳlum phȳ "
+          "phȳlarchus psȳchomantīum pȳga pȳgargus pȳramis Pȳrēnaeus Pȳthagoricus Pȳthagorēus Pȳthia Pȳthicus Pȳthius "
+          "pȳtisma pȳtīsō sandȳx sȳcophanta Thȳas Thȳias thȳius tȳrotarīchos").split()
+
+
+def lewis_greek(text: str) -> str:
+    """The Greek in Lewis's dictionary, out of the Beta Code its file has it in: 'filosofi/a' → φιλοσοφία. Greek letters
+    stay as they are."""
+    if LETTER.search(text) or not re.search("[A-Za-z]", text):
+        return text
+    text = LEWIS_MISPRINTS.get(text.strip(), text)
+    return beta_to_unicode(text if text.startswith(LEWIS_ETA) else LEWIS_THETA.sub("q", text))
 
 
 class Dictionaries:
@@ -167,6 +193,31 @@ class LatinDictionaries(Dictionaries):
     def __init__(self, path: str, morph_path: str | None = None):
         super().__init__(path, morph_path=path)         # the forms are in the same file
 
+    def runs(self, entry_id):
+        """An entry's text as [text, style] pairs. Lewis's Greek is in Beta Code in the dictionaries built before 2.0.0."""
+        return [[lewis_greek(text) if style == "g" else text, style] for text, style in super().runs(entry_id)]
+
+    def mend(self) -> int:
+        """Put back the ȳ that a latin.db built before 2.0.0 leaves out of some sixty of Lewis's headwords, so that they can
+        be found (aslum → asȳlum), and say how many. It's done once."""
+        if self.db is None or not self.db.execute("SELECT 1 FROM entries WHERE key='pthia' AND dict='lewis'").fetchone():
+            return 0
+        lost = {nfc(w).replace("ȳ", ""): w for w in LOST_Y}
+        n = 0
+        with contextlib.closing(sqlite3.connect(self.path, timeout=5)) as db, db:
+            for entry, head, runs in db.execute(f"SELECT id, head, runs FROM entries WHERE dict='lewis' AND head IN "
+                                                f"({','.join('?' * len(lost))})", list(lost)).fetchall():
+                right = lost[head]
+                its = [[re.sub(r"\w+", lambda m: lost.get(m[0], m[0]), t) if s == "h" else t, s]
+                       for t, s in json.loads(zlib.decompress(runs))]
+                db.execute("UPDATE entries SET head=?, key=?, bare=?, runs=? WHERE id=?", (
+                    right, match_key(right), bare(right), zlib.compress(json.dumps(its, ensure_ascii=False).encode(), 6),
+                    entry))
+                db.execute("UPDATE shortdefs SET head=?, key=?, bare=? WHERE key=? AND src='Lewis'",
+                           (right, match_key(right), bare(right), match_key(head)))
+                n += 1
+        return n
+
     def _new_morph(self):
         from scriptorium.lang.latin_morph import LatinMorph
         return LatinMorph(self.path)
@@ -226,6 +277,14 @@ class Lexicon:
             lang: kind(os.path.join(os.path.dirname(path), kind.FILE)) for lang, kind in KINDS.items()}
         self._morphs = _Morphs(self)
 
+    @cached_property
+    def across(self) -> dict:
+        """The dictionaries from one language to the other, by the language of their headwords (texts/across.py). They're not
+        among the rest, which all say things in English."""
+        from scriptorium.texts.across import SIDES, Across, AcrossDictionary
+        file = Across()
+        return {lang: AcrossDictionary(file, lang) for lang in SIDES}
+
     # which dictionaries -------------------------------------------------
     def part(self, lang: str) -> Dictionaries:
         """The dictionaries of a language, by its code. One there's no such code for gets the Greek ones."""
@@ -237,7 +296,12 @@ class Lexicon:
 
     def for_dict(self, dict_name: str) -> Dictionaries:
         """The language's dictionaries that a dictionary, such as "lsj", is one of."""
-        return next((p for p in self.parts.values() if dict_name in p.DICTS), self.grc)
+        return next((p for p in (*self.parts.values(), *self.across.values()) if dict_name in p.DICTS), self.grc)
+
+    @property
+    def names(self) -> dict[str, str]:
+        """{short name: name} of every dictionary there is, with those from one language to the other."""
+        return self.DICTS | {d: name for p in self.across.values() for d, name in p.DICTS.items()}
 
     @property
     def DICTS(self) -> dict[str, str]:
@@ -311,7 +375,8 @@ class Lexicon:
     def runs(self, entry_id: int) -> list[list[str]]:
         """An entry's text as [text, style] pairs. Its number says which language it's in, as each language's
         start from a number of their own."""
-        return max((p for p in self.parts.values() if p.FIRST_ID <= entry_id), key=lambda p: p.FIRST_ID).runs(entry_id)
+        return max((p for p in (*self.parts.values(), *self.across.values()) if p.FIRST_ID <= entry_id),
+                   key=lambda p: p.FIRST_ID).runs(entry_id)
 
     def gloss(self, lemma: str) -> str:
         """The best one-line meaning there is for a headword."""

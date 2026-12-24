@@ -169,6 +169,10 @@ those.
 - **The words of the catalog's texts**, `resources/profiles`: which words each has and how often, to tell how much of it you'd know
   before you download it. Its [README](../resources/profiles/README.md) has the format and how good the estimates are.
   `python -m maintenance.make_profiles` makes them from the collections' files, with OdyCy and LatinCy.
+- **From Greek to Latin and back**, `resources/greek_latin`: the two dictionaries, and the Greek and Latin Bible with the words that
+  go together. `python -m maintenance.build_greek_latin` makes them: `bible` matches the verses, from libraries with both Bibles, and
+  `write` puts that together with what the dictionaries say and with the lists written by hand. The README there says how right
+  they are.
 - **The reading sets**, `resources/reading_sets.json`: written by hand.
 - `python -m maintenance.make_test_forms <folder with lexicon.db, morph.db and latin.db>` writes `tests/data/forms.json`: the
   part of those three that the words in the tests of forms need, as the tests can't use the databases themselves.

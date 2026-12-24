@@ -156,6 +156,13 @@ texts, call `app.changed()`, which redraws what's showing.
   links, word profiles and exports all ask it, so they never differ.
 - **Search**: `library_search.py` (the tab), with `parse_picker.py` (the buttons for a parse) and `places_window.py` (what's
   found). `texts/search.py` looks, in a thread, with a connection of its own; what can be asked of a parse is in `lang/parses.py`.
+- **From one language to the other**: `texts/across.py` reads `resources/greek_latin/across.db`, which
+  `maintenance/build_greek_latin.py` makes. `AcrossDictionary` is a dictionary like the rest, so the Dictionaries page,
+  the side panel and a graph's entries need to know little of it, but it isn't among `Lexicon.parts`: it's in
+  `Lexicon.across`, by the language of its headwords, and only `Lexicon.names` lists every dictionary there is. What
+  differs between going from Greek and going from Latin is in `SIDES`. Every pair says how it's known, and a guess is
+  never shown with the rest (`sort_out()`). In the windows: `across_line.py`, `translators_window.py`. The Latin Bible
+  as texts to import is `importing/vulgate.py`: a source of its own, not a repository.
 - **About words**: `word_profile.py` and `rare_words.py`, windows with a list from `table.py`; `texts/word_profile.py` and
   `texts/rare.py` do the counting.
 - **Exports**: `text_export_dialog.py`, and `texts/export.py`, with a function for each kind of file.
@@ -285,6 +292,7 @@ rest.
 | what Grow brings for a kind of node | `notebook/nodes/growing.py` |
 | what a working node has the window do | `ui/graph/doing.py` |
 | which words count as having a like meaning | `texts/meanings.py` |
+| which Latin goes with a Greek word, and the other way round | the lists in `maintenance/` (`greek_latin_common.tsv` and its neighbours), then `python -m maintenance.build_greek_latin write` |
 | how a line goes round what it connects | `notebook/arrange.py: routed()` |
 | how wide the pen's lines are, and how far the eraser reaches | `ui/graph/pen.py: SIZES` and `RUB`; how a line is smoothed, `notebook/ink.py` |
 | the papers a handwriting pad can have | `notebook/graph.py: PAPERS`, `ui/graph/ink.py: ruling` and `ui/graph/menus.py: PAPER_NAMES` |

@@ -109,7 +109,7 @@ UI = {
                  "Phaedrus)",
         levels="Nepos to Persius",
         levels_alone="1 to 10 (Nepos about 3, Vergil 7, Persius 10)",
-        sources="Latin from Perseus canonical-latinLit (classical)",
+        sources="Latin from Perseus canonical-latinLit (classical) and the Latin Bible from eBible.org",
         read_with_model="LatinCy, which reads each word in its sentence, checked against Whitaker's "
                         "Words and Lewis & Short.",
         read_without_model="Whitaker's Words, checked against Lewis and Lewis & Short. It takes each word on "

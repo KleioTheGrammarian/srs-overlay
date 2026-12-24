@@ -11,12 +11,16 @@ import tkinter as tk
 
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of, match_key
 from scriptorium.notebook.nodes import KINDS as NODES
+from scriptorium.texts.across import SIDES, Word
+from scriptorium.ui.across_line import to_other
 from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
                                      set_chip, shelf_card, to_greek)
 from scriptorium.ui.graph.send import of_headword, send_button
 from scriptorium.ui.language_ui import UI
+from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, GOLD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, entry, greek_family, ui_font, ui_semibold)
+from scriptorium.ui.translators_window import TranslatorsWindow
 from scriptorium.ui.word_profile import WordProfile
 
 DICT_INFO = {
@@ -53,6 +57,30 @@ DICT_INFO = {
         "credit": "Perseus Digital Library, Tufts University, CC BY-SA 4.0",
     },
 }
+ACROSS = {
+    "gl": {
+        "lang": "grc",
+        "title": "Greek → Latin",
+        "by": "Made for Scriptorium",
+        "about": "The Latin for a Greek word, and how each pair is known: the usual word, one a dictionary gives, a word Latin took "
+                 "from Greek, or the one translators used in the Bible. Guesses are marked as guesses.",
+        "credit": "From Middle Liddell, LSJ, Lewis, Lewis & Short, the Greek Bible and the Vulgate; CC BY-SA 4.0",
+    },
+    "lg": {
+        "lang": "la",
+        "title": "Latin → Greek",
+        "by": "Made for Scriptorium",
+        "about": "The same the other way round: the Greek for a Latin word.",
+        "credit": "From Middle Liddell, LSJ, Lewis, Lewis & Short, the Greek Bible and the Vulgate; CC BY-SA 4.0",
+    },
+}
+DICT_INFO |= ACROSS                 # (after the others, on the shelf as in the bar)
+ACROSS_INTRO = ("Pick a headword on the left, or type a word above it, in either language: a word of the other one opens the other "
+                "dictionary. Click any word to go across to it, and use ← and → to go back and forward.\n\n"
+                "Under each word is how it’s known. “The usual word” is chosen by hand, for the commonest words of both languages. "
+                "“In the Bible 236 of 386 times” is how often translators used it, counted in the New Testament and the Psalms, "
+                "which were put into Latin from Greek, or in the rest of the Old Testament. That’s late Latin, and a program "
+                "matched the words, so a small number can be a slip. “Of like meaning” is only a guess, from the English.")
 ENGLISH_HINT = "Type an English meaning (horse, to persuade)"
 
 
@@ -80,13 +108,14 @@ class DictionaryPage:
         f = self.frame = tk.Frame(parent, bg=BG, padx=int(22 * s), pady=int(16 * s))
         f.columnconfigure(0, weight=1)
         f.rowconfigure(0, weight=1)
-        self.shelf = tk.Frame(f, bg=BG)
-        self.shelf.grid(row=0, column=0, sticky="nsew")
+        self.scroller = Scroller(f)
+        self.scroller.grid(row=0, column=0, sticky="nsew")
+        self.shelf = self.scroller.body
         self.view = tk.Frame(f, bg=BG)
         self.view.grid(row=0, column=0, sticky="nsew")
         self._build_view()
         self._shelf_built = False
-        self.shelf.tkraise()
+        self.scroller.tkraise()
 
     # ------------------------------------------------------------ shelf
     def counts(self) -> dict[str, int]:
@@ -97,15 +126,32 @@ class DictionaryPage:
                 part = self.lex.part(lang)
                 if part.available:
                     self._counts.update(part.db.execute("SELECT dict, COUNT(*) FROM entries GROUP BY dict"))
+            for its in self._across().values():
+                self._counts.update(its.db.execute("SELECT dict, COUNT(*) FROM entries GROUP BY dict"))
         return self._counts
+
+    def _across(self) -> dict:
+        """The dictionaries from one language to the other, by the language of their headwords: none if you don't study
+        both."""
+        its = {lang: to_other(self.app, lang) for lang in getattr(self.lex, "across", {})}
+        return {lang: d for lang, d in its.items() if d is not None}
+
+    def ready(self, d: str) -> bool:
+        """Whether a dictionary can be opened."""
+        lang = DICT_INFO[d]["lang"]
+        return lang in self._across() if d in ACROSS else self.lex.available_for(lang)
 
     def lang(self) -> str:
         """Language of the dictionary open now."""
         return DICT_INFO[self.dict]["lang"] if self.dict else "grc"
 
-    def query(self, text: str) -> str:
-        """What's typed, as a headword: Beta Code becomes Greek in a Greek dictionary."""
-        return to_greek(text) if LANGUAGES[self.lang()].beta_code else text.strip()
+    def query(self, text: str, whole: bool = False) -> str:
+        """What's typed, as a headword: Beta Code becomes Greek in a Greek dictionary. `whole`: it's all there, so in the
+        one to Latin it may be Latin, if it's no Greek word."""
+        greek = to_greek(text) if LANGUAGES[self.lang()].beta_code else text.strip()
+        if whole and self.dict in ACROSS and greek != text.strip() and not self.resolve(self.dict, greek)[0]:
+            return text.strip()
+        return greek
 
     def refresh(self):
         """Called when the page is shown: fill the shelf if it hasn't been yet."""
@@ -146,7 +192,7 @@ class DictionaryPage:
                 continue
             for key, info in DICT_INFO.items():
                 n = counts.get(key, 0)
-                if info["lang"] != lang or not n:
+                if info["lang"] != lang or not n or key in ACROSS:
                     continue
                 card = shelf_card(self.shelf, s, info["title"], info["by"], info["about"],
                                   f"{n:,} entries  ·  {info['credit']}",
@@ -155,6 +201,14 @@ class DictionaryPage:
                 for w in [card] + card.winfo_children():
                     if isinstance(w, tk.Label):
                         w.bind("<Double-1>", lambda e, k=key: self.open_dict(k))
+
+        if self._across():
+            tk.Label(self.shelf, text="From one to the other", bg=BG, fg=TEXT_DIM, font=ui_semibold(12),
+                     anchor="w").pack(fill="x", pady=(int(4 * s), int(6 * s)))
+            for key, info in ACROSS.items():
+                shelf_card(self.shelf, s, info["title"], info["by"], info["about"],
+                           f"{counts.get(key, 0):,} words  ·  {info['credit']}",
+                           [("Open", lambda k=key: self.open_dict(k), "primary")]).pack(fill="x", pady=(0, int(10 * s)))
 
     def _setup_card(self, lang: str):
         """A language whose dictionaries aren't built: what they are, and a button that sets them up."""
@@ -178,7 +232,7 @@ class DictionaryPage:
         """Go back to the shelf, filled again in case a dictionary has been built since."""
         self.showing = "shelf"
         self._fill_shelf()
-        self.shelf.tkraise()
+        self.scroller.tkraise()
 
     # ------------------------------------------------------------ viewer
     def _build_view(self):
@@ -200,8 +254,10 @@ class DictionaryPage:
         self.send_btn.pack(side="right")
         self.dict_chips = {}
         self.chip_bar = bar
+        bar.bind("<Configure>", lambda e: self._fit_bar())
         for key in DICT_INFO:
-            self.dict_chips[key] = chip(bar, self.lex.DICTS.get(key, key), lambda k=key: self.switch(k), bg=BG,
+            self.dict_chips[key] = chip(bar, getattr(self.lex, "names", self.lex.DICTS).get(key, key),
+                                        lambda k=key: self.switch(k), bg=BG,
                                         s=s, font=ui_semibold(10))
 
         left = tk.Frame(v, bg=SURFACE, width=int(300 * s))
@@ -243,6 +299,8 @@ class DictionaryPage:
             "": {"font": ui_font(11), "foreground": TEXT_DIM},
             "h": {"font": (fam, 19, "bold"), "foreground": TEXT},
             "g": {"font": (fam, 13), "foreground": TEXT},
+            "gb": {"font": (fam, 14, "bold"), "foreground": TEXT},
+            "lab": {"font": (fam, 14, "bold"), "foreground": TEXT},
             "f": {"font": (fam, 13), "foreground": MUTED},
             "la": {"font": (fam, 12, "italic"), "foreground": TEXT},
             "tr": {"font": ui_semibold(11), "foreground": GOLD},
@@ -250,9 +308,10 @@ class DictionaryPage:
             "n": {"font": ui_semibold(11), "foreground": ACCENT_HI},
             "note": {"font": ui_font(10), "foreground": MUTED},
             "noteg": {"font": (fam, 13), "foreground": ACCENT_HI},
+            "r": {"font": ui_semibold(10), "foreground": ACCENT_HI},
             "rule": {"font": ui_font(4), "foreground": SURFACE_HI},
         }
-        self.text = LinkText(v, styles, s, bg=BG, on_word=self._word)
+        self.text = LinkText(v, styles, s, bg=BG, on_word=self._word, on_ref=lambda target: self.translators())
         self.text.frame.grid(row=1, column=1, sticky="nsew")
         self.text.t.tag_raise("hover")
         self.text.t.tag_configure("sep", spacing1=int(14 * s), spacing3=int(14 * s))
@@ -261,6 +320,15 @@ class DictionaryPage:
             w.bind("<Alt-Left>", lambda e: self.back() or "break")
             w.bind("<Alt-Right>", lambda e: self.forward() or "break")
         set_chip(self.mode_chips["greek"], True)
+
+    def _fit_bar(self):
+        """In a narrow window the dictionary's name makes room for the chips, as the one that's lit says it too."""
+        need = sum(w.winfo_reqwidth() + int(8 * self.s) for w in self.chip_bar.winfo_children()
+                   if w.winfo_manager() or w is self.title)
+        if need > self.chip_bar.winfo_width() > 1:
+            self.title.pack_forget()
+        elif not self.title.winfo_manager():
+            self.title.pack(side="left", padx=(int(10 * self.s), 0), after=self.fwd_btn)
 
     def _list(self, d: str) -> dict:
         """Every headword of a dictionary in alphabetical order, in a list box."""
@@ -288,22 +356,23 @@ class DictionaryPage:
     def open_dict(self, d: str, show_intro: bool = True):
         """Open a dictionary, if it's been built, with its headwords at the left. The first time, or on
         changing languages, it starts with a few words on how to use it."""
-        if d not in DICT_INFO or not self.lex.available_for(DICT_INFO[d]["lang"]):
+        if d not in DICT_INFO or not self.ready(d):
             return
         self.showing = "view"
         self.view.tkraise()
-        first = self.dict is None or DICT_INFO[self.dict]["lang"] != DICT_INFO[d]["lang"]
+        first = self.dict is None or DICT_INFO[self.dict]["lang"] != DICT_INFO[d]["lang"] or (d in ACROSS) != (self.dict in ACROSS)
         self.dict = d
         self.title.config(text=DICT_INFO[d]["title"].split(" · ")[0])
         lang = DICT_INFO[d]["lang"]
         for k in reversed(list(DICT_INFO)):         # the chips of this dictionary's language
             c = self.dict_chips[k]
             c.pack_forget()
-            if DICT_INFO[k]["lang"] == lang:
+            if DICT_INFO[k]["lang"] == lang and self.ready(k):
                 c.pack(side="right", padx=(4, 0))
             set_chip(c, k == d)
+        self._fit_bar()
         if self.mode == "greek":
-            self.hint.config(text=UI[lang].look_up_hint)
+            self.hint.config(text=self._hint())
         lst = self._list(d)
         if self.mode == "greek":
             lst["lb"].box.tkraise()
@@ -314,12 +383,16 @@ class DictionaryPage:
             self._intro()
         self._nav_state()
 
+    def _hint(self) -> str:
+        """What's under the search box, for headwords."""
+        return "Type Greek or Latin, and press Enter" if self.dict in ACROSS else UI[self.lang()].look_up_hint
+
     def _intro(self):
         lt = self.text
         lt.clear()
         lt.write(DICT_INFO[self.dict]["title"] + "\n", "s_h", "intro")
         lt.write(DICT_INFO[self.dict]["by"] + "\n\n", "s_note")
-        lt.write(UI[self.lang()].dictionary_intro, "s_")
+        lt.write(ACROSS_INTRO if self.dict in ACROSS else UI[self.lang()].dictionary_intro, "s_")
         lt.done()
 
     def _shown_head(self) -> str:
@@ -345,8 +418,7 @@ class DictionaryPage:
         self.mode = mode
         for k, c in self.mode_chips.items():
             set_chip(c, k == mode)
-        self.hint.config(text=UI[self.lang()].look_up_hint if mode == "greek"
-                         else ENGLISH_HINT)
+        self.hint.config(text=self._hint() if mode == "greek" else ENGLISH_HINT)
         self.search.configure(font=(self.family, 13) if mode == "greek" else ui_font(11))
         if mode == "greek" and self.dict:
             self.lists[self.dict]["lb"].box.tkraise()
@@ -394,7 +466,7 @@ class DictionaryPage:
         job = self._jobs.pop("open", None)
         if job:
             self.frame.after_cancel(job)
-        self.look_up(self.query(q), self.dict)
+        self.look_up(self.query(q, True), self.dict)
 
     def _into_list(self, step: int):
         vl = self.results if self.mode == "english" else (self.lists[self.dict]["lb"] if self.dict else None)
@@ -459,7 +531,9 @@ class DictionaryPage:
         lang = lang_of(clean_word(word) or "x")
         if not d or DICT_INFO.get(d, {}).get("lang") != lang:
             part = self.lex.part(lang)
-            if not self.dict:
+            if (d or self.dict) in ACROSS:                  # across, to the other of the two
+                d = self.lex.across[lang].SMALL
+            elif not self.dict:
                 d = part.LOOKED_UP_IN
             else:
                 d = self.dict if DICT_INFO[self.dict]["lang"] == lang else part.SMALL
@@ -501,6 +575,10 @@ class DictionaryPage:
                     note.append([head, "noteg"])
             note.append([".\n", "note"])
             return found[0][1], note
+        if d in ACROSS:
+            its = lang_of(word)
+            return [], [[f"There’s no {SIDES[its].name} here yet for the {LANG_NAMES[its]} word ", "note"],
+                        [word, "noteg"], [".\n", "note"]]
         note = [[f"{name} has no entry for ", "note"], [word, "noteg"], [".", "note"]]
         part = self.lex.for_dict(d)
         other = part.SMALL if d == part.BIG else part.BIG
@@ -537,6 +615,9 @@ class DictionaryPage:
             for run in self.lex.runs(eid):
                 lt.runs([run])
             lt.write("\n")
+        if self._translated() is not None:
+            lt.write("\n")
+            lt.link("How translators put it…", "uses")
         lt.done()
         lt.t.update_idletasks()
         lt.t.yview_moveto(y or 0)
@@ -546,6 +627,18 @@ class DictionaryPage:
             if i is not None and self.mode == "greek" and lst["lb"].sel != i:
                 lst["lb"].select(i)
         self._nav_state()
+
+    def _translated(self) -> Word | None:
+        """The word whose entry is shown, if it's in the Bible that translators put into the other language."""
+        if not self.shown or self.shown["dict"] not in ACROSS or not self.shown["ids"]:
+            return None
+        its = self.lex.across[self.lang()].across.word(self._shown_head())
+        return its if its and its.greek + its.hebrew else None
+
+    def translators(self):
+        """Open the window that shows how translators put the word."""
+        if (word := self._translated()) is not None:
+            return TranslatorsWindow.show(self.app, word, self.mgr.top)
 
     def _word(self, word: str, e):
         if word and self.dict:

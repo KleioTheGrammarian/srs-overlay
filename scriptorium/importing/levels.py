@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import time
 
-from scriptorium.importing.download import fetch, log
+from scriptorium.importing.download import log
 from scriptorium.importing.lemmatizers import Lookup
-from scriptorium.importing.sources import SAMPLE_BYTES, SOURCES, SOURCE_LANG
+from scriptorium.importing.sources import SAMPLE_BYTES, file_of
 from scriptorium.importing.tei import parse_tei
 from scriptorium.importing.writer import LibraryWriter
 from scriptorium.lang import grade
@@ -80,7 +80,7 @@ def grade_catalog(lib: "LibraryWriter", importers: dict, redo=False):
         return
     size = {u: min(n or SAMPLE_BYTES, SAMPLE_BYTES) for u, _, _, n, _ in rows}
     todo = [(u, src, ed) for u, src, ed, _, g in rows
-            if (redo or not g or grade.stale(grade.load(g))) and SOURCE_LANG.get(src) in importers]
+            if (redo or not g or grade.stale(grade.load(g))) and lang_of_urn(u) in importers]
     if not todo:
         log(f"All {len(rows):,} works in the catalog have a level.")
         return
@@ -90,9 +90,8 @@ def grade_catalog(lib: "LibraryWriter", importers: dict, redo=False):
     def get(job, first=SAMPLE_BYTES):
         """The start of a work's file: (the job, its first bytes, what went wrong)."""
         urn, source, edition = job
-        group, work = urn.split(":")[-1].split(".")[:2]
         try:
-            return job, fetch(f"{SOURCES[source]}/{group}/{work}/{edition}.xml", first), None
+            return job, file_of(source, urn, edition, first), None
         except Exception as e:  # noqa: BLE001
             return job, None, e
 

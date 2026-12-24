@@ -198,6 +198,9 @@ class SettingsPage:
         self.first_weeks = tk.BooleanVar(value=self.weeks.shown(self.app.vocab))
         self._check(body, "Show First weeks, the steps for somebody new to a language", self.first_weeks,
                     self._toggle_first_weeks)
+        self.across = tk.BooleanVar(value=store.setting("across_line") == "1")
+        self._check(body, "In the reader, show the Latin for a Greek word and the Greek for a Latin one (if you study both)",
+                    self.across, lambda: store.set_setting("across_line", int(self.across.get())))
 
         self._section(body, "Reader colours")
         tk.Label(body, text="Words in the reader are coloured by how well you know them, and the Library's "

@@ -75,6 +75,16 @@ CREDITS = [
          "Greek, with OdyCy, LatinCy and Morpheus to find the headwords", "CC BY-SA 4.0", "",
          "How much of a text you'd know before you download it, on the Library's Recommended tab (profiles\\greek.db and "
          "latin.db)."),
+        ("Greek → Latin and Latin → Greek", "The Scriptorium authors, from Middle Liddell, LSJ, Lewis and Lewis & Short (Perseus "
+         "Digital Library; Unicode Middle Liddell by Helma Dik), the Dickinson College core vocabulary and Wilfred Major's list, and "
+         "by matching the verses of the Greek and the Latin Bible", "CC BY-SA 4.0", "",
+         "The dictionaries from one language to the other, and how translators put a word (greek_latin\\across.db)."),
+        ("The Greek Bible", "Westcott and Hort's New Testament (Perseus Digital Library) and Swete's Septuagint (First Thousand Years "
+         "of Greek)", "CC BY-SA 4.0", "https://github.com/PerseusDL/canonical-greekLit",
+         "The Greek verses in How translators put it (greek_latin\\across.db)."),
+        ("The Clementine Vulgate", "eBible.org", "Public domain", "https://ebible.org/latVUC/",
+         "The Latin verses in How translators put it, and the books of the Latin Bible in the catalog, which are downloaded when you "
+         "import one."),
         ("Lengths of Greek vowels", "Learned from the verse of the Perseus Digital Library and the First Thousand Years of Greek",
          "CC BY-SA 4.0", "",
          "Which syllables of a sung line are long and which short, in the reader's scansion (lengths\\greek.tsv)."),

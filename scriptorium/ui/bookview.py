@@ -620,8 +620,9 @@ def shelf_card(parent, s: float, title: str, byline: str, about: str, details: s
                   justify="left")
     ab.grid(row=2, column=0, sticky="ew", pady=(int(8 * s), 0))
     ab.bind("<Configure>", lambda e: ab.config(wraplength=max(200, e.width - 4)))
-    tk.Label(card, text=details, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left"
-             ).grid(row=3, column=0, sticky="w", pady=(int(6 * s), 0))
+    det = tk.Label(card, text=details, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+    det.grid(row=3, column=0, sticky="ew", pady=(int(6 * s), 0))
+    det.bind("<Configure>", lambda e: det.config(wraplength=max(200, e.width - 4)))
     side = tk.Frame(card, bg=SURFACE)
     side.grid(row=0, column=1, rowspan=4, sticky="ne", padx=(int(16 * s), 0))
     for text, cmd, kind in buttons:

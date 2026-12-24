@@ -46,7 +46,7 @@ from scriptorium import paths
 from scriptorium.importing.download import fetch_to, log
 from scriptorium.lang import latin, latin_morph
 from scriptorium.lang.latin import bare, match_key, nfc
-from scriptorium.texts.dictionaries import LATIN_ID_BASE
+from scriptorium.texts.dictionaries import LATIN_ID_BASE, lewis_greek
 from scriptorium.tools.build_lexicon import SCHEMA, Runs, clean_gloss, gather_gloss
 
 LEXICA = "https://raw.githubusercontent.com/PerseusDL/lexica/master/CTS_XML_TEI/perseus/pdllex/lat"
@@ -110,7 +110,7 @@ def load_xml(path: str) -> io.BytesIO:
         name = m.group(1)
         if name in keep:
             return m.group(0)
-        return html.entities.html5.get(name + ";", "")
+        return "ȳ" if name == "ymacr" else html.entities.html5.get(name + ";", "")      # (HTML has no &ymacr;)
     text = re.sub(r"&([A-Za-z][A-Za-z0-9]*);", ent, text)
     return io.BytesIO(text.encode("utf-8"))
 
@@ -279,7 +279,7 @@ def lewis_runs(entry) -> list[list[str]]:
             r.add("\n" + "    " * max(0, int(el.get("level")) - 1), "n")
         if tag == "etym":
             r.add(" [", "")
-        r.add(el.text or "", st)
+        r.add(lewis_greek(el.text or "") if st == "g" else el.text or "", st)
         for ch in el:
             walk(ch, st)
             r.add(ch.tail or "", st)

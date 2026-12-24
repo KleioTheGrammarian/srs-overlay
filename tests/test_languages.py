@@ -14,6 +14,7 @@ from scriptorium.core.vocab import CASE_COLORS
 from scriptorium.grammar import books, links
 from scriptorium.importing.importers import IMPORTERS
 from scriptorium.importing.names import METADATA
+from scriptorium.importing import vulgate
 from scriptorium.importing.sources import (LISTINGS, REPOSITORIES, SOURCE_LANG, SOURCE_NAMES, SOURCES, STARTERS,
                                            TREES)
 from scriptorium.jobs.setup import MODEL_STEPS, STEPS
@@ -97,7 +98,8 @@ class TablesTest(unittest.TestCase):
     def test_every_repository_is_in_every_table(self):
         for table in (TREES, SOURCE_LANG, REPOSITORIES, import_dialog.CHOICES):
             self.assertEqual(set(table), set(SOURCES))
-        self.assertEqual(set(SOURCE_NAMES), {*SOURCES, own.SOURCE})         # the texts you add yourself have a name too
+        # the Latin Bible isn't in a repository, and nor are the texts you add yourself, but they have a name too
+        self.assertEqual(set(SOURCE_NAMES), {*SOURCES, vulgate.SOURCE, own.SOURCE})
 
     def test_dictionary_entries_are_numbered_apart(self):
         firsts = [k.FIRST_ID for k in KINDS.values()]

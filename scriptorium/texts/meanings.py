@@ -80,40 +80,54 @@ class Meanings:
         for key, mine in self.of.items():
             for sense in mine:
                 self.by[sense].append(key)
-        self._size = {k: self._long(v) for k, v in self.of.items()}
+        self._size = {k: self.long(v) for k, v in self.of.items()}
+        self._across: dict[tuple[str, str], float] = {}
 
-    def _idf(self, sense: str) -> float:
-        return math.log(1 + len(self.of) / (1 + len(self.by[sense])))
+    def idf(self, sense: str, other: Meanings | None = None) -> float:
+        """How much it says that two words share a meaning: the more, the fewer words have it (with another language's, theirs
+        count too)."""
+        words, have = (len(m.of) for m in (self, other or self)), (len(m.by.get(sense, ())) for m in (self, other or self))
+        return math.log(1 + sum(words) / (2 + sum(have)))
 
-    def _long(self, mine: dict[str, float]) -> float:
-        return math.sqrt(sum((v * self._idf(s)) ** 2 for s, v in mine.items())) or 1.0
+    def long(self, mine: dict[str, float], other: Meanings | None = None) -> float:
+        """How much there is of a word's meanings altogether, to measure what it shares by."""
+        return math.sqrt(sum((v * self.idf(s, other)) ** 2 for s, v in mine.items())) or 1.0
 
-    def like(self, word: str, most: int = 12, same_kind=lambda a, b: True) -> list[Like]:
+    def like(self, word: str, most: int = 12, same_kind=lambda a, b: True, other: Meanings | None = None) -> list[Like]:
         """The words most like one, the likeliest first; a common word comes before a rare one that's as like.
-        `same_kind(a, b)` says whether two headwords are the same part of speech."""
-        key = match_key(word)
+        `same_kind(a, b)` says whether two headwords are the same part of speech. `other`: another language's words, to find
+        those that are like this one there."""
+        key, there = match_key(word), other or self
         mine = self.of.get(key)
         if not mine:
             return []
         score: Counter = Counter()
         for sense, worth in mine.items():
-            idf = self._idf(sense)
-            for other in self.by[sense]:
-                if other != key:
-                    score[other] += worth * self.of[other][sense] * idf * idf
-        found = []
-        for other, n in score.items():
-            alike = min(1.0, n / (self._size[key] * self._size[other]))
-            if len(key) > 3 and other.endswith(key[1:]):       # (made from it: ἀναλέγω says little about λέγω)
+            idf = self.idf(sense, other)
+            for w in there.by.get(sense, ()):
+                if other or w != key:
+                    score[w] += worth * there.of[w][sense] * idf * idf
+        found, size = [], self._size[key] if other is None else self.long(mine, other)
+        for w, n in score.items():
+            alike = min(1.0, n / (size * there.size(w, self if other else None)))
+            if not other and len(key) > 3 and w.endswith(key[1:]):       # (made from it: ἀναλέγω says little about λέγω)
                 alike *= .5
-            texts = self.texts.get(other, 0)
-            found.append((alike * (.35 + .65 * min(1.0, math.log1p(texts) / 6)), alike, texts, other))
+            texts = there.texts.get(w, 0)
+            found.append((alike * (.35 + .65 * min(1.0, math.log1p(texts) / 6)), alike, texts, w))
         out = []
-        for _, alike, texts, other in sorted(found, reverse=True)[:most * 8]:
+        for _, alike, texts, w in sorted(found, reverse=True)[:most * 8]:
             if alike < .12 or len(out) >= most:
                 break
-            if same_kind(word, self.heads[other]):
-                shared = sorted((s for s in mine if s in self.of[other] and " " not in s or s in self.of[other]),
-                                key=lambda s: -mine[s] * self.of[other][s] * self._idf(s))
-                out.append(Like(self.heads[other], round(alike, 3), texts, tuple(shared[:3])))
+            if same_kind(word, there.heads[w]):
+                shared = sorted((s for s in mine if s in there.of[w]),
+                                key=lambda s: -mine[s] * there.of[w][s] * self.idf(s, other))
+                out.append(Like(there.heads[w], round(alike, 3), texts, tuple(shared[:3])))
         return out
+
+    def size(self, key: str, other: Meanings | None) -> float:
+        """long() of a word's meanings, worked out once."""
+        if other is None:
+            return self._size[key]
+        if (key, other.lang) not in self._across:
+            self._across[key, other.lang] = self.long(self.of[key], other)
+        return self._across[key, other.lang]

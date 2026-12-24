@@ -10,7 +10,7 @@ from typing import NamedTuple
 from scriptorium import paths
 
 PATH = os.path.join(paths.RESOURCES, "editions", "printed.tsv")
-PERSEUS, FIRST1K = "Perseus Digital Library", "First Thousand Years of Greek"
+PERSEUS, FIRST1K, EBIBLE = "Perseus Digital Library", "First Thousand Years of Greek", "eBible.org"
 
 
 class Printed(NamedTuple):
@@ -23,6 +23,10 @@ class Printed(NamedTuple):
     year: str = ""
     series: str = ""
     link: str = ""                  # a scan of it
+
+
+CLEMENTINE = Printed("Biblia Sacra Vulgatae Editionis (the Clementine Vulgate)", year="1598",
+                     link="https://ebible.org/latVUC/")
 
 
 @lru_cache(maxsize=1)
@@ -43,7 +47,7 @@ def the_list() -> dict[str, Printed]:
 
 def printed(edition: str) -> Printed | None:
     """The book an edition is from, by its urn ("urn:cts:greekLit:tlg0059.tlg002.perseus-grc2"), if it's known."""
-    return the_list().get(edition.split(":")[-1])
+    return the_list().get(edition.split(":")[-1]) or (CLEMENTINE if ".ebible-lat" in edition else None)
 
 
 def only_edition(urn: str) -> str:
@@ -55,4 +59,4 @@ def only_edition(urn: str) -> str:
 
 def collection(edition: str) -> str:
     """The collection an edition is in, by its urn."""
-    return FIRST1K if "1st1K" in edition or ".opp-" in edition else PERSEUS
+    return EBIBLE if ".ebible-" in edition else FIRST1K if "1st1K" in edition or ".opp-" in edition else PERSEUS

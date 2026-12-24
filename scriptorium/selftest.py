@@ -206,6 +206,10 @@ def _run(out, report, check):
                 known.append(len(its.texts()))
         check(all(known), f"the words of the catalog's texts are in the build ({' and '.join(map(str, known))} texts)")
         check(all(reading_sets.sets_in(lang) for lang in LANGUAGES), "so are the reading sets")
+        across = a.lexicon.across
+        said = {lang: d.across.said_of(d.across.word(word), 2) for (lang, d), word in zip(across.items(), ("λόγος", "verbum"))
+                if d.available}
+        check(len(said) == len(across), f"and the dictionaries from one language to the other ({said})")
         m.show_page("library")
         page = m.pages["library"]
         page.show_tab("recommended")

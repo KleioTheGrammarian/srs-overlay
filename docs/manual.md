@@ -346,7 +346,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   ferō). **English meaning** finds the Greek or Latin for an English word (horse → ἵππος,
   equus). Every Greek word in an entry, and every word of a Latin quotation, is a link to
   its own entry; ← and → (Alt+Left / Alt+Right) go back and forward, and the buttons at
-  the top right show the same word in the other dictionary of that language.
+  the top right show the same word in the other dictionary of that language. If you study both languages there are two more:
+  see [From Greek to Latin and back](#from-greek-to-latin-and-back).
 - **Grammars**: Smyth's *A Greek Grammar for Colleges* and Allen & Greenough's *New Latin
   Grammar*. The first time, click **Download and set up** (Smyth about 11 MB, A&G 4 MB, a
   few seconds). Browse a grammar by its contents, or search: a section number (`1911`,
@@ -708,6 +709,35 @@ colour of how well you know it. Click one for its entry.
 What comes from what is taken from the notes in Middle Liddell and Lewis, about 18,000 Greek words and 9,000 Latin ones. The dictionaries
 are old, and now and then a newer one would say otherwise. The lists are plain text files that you can correct (see
 [their README](../resources/families/README.md)).
+
+### From Greek to Latin and back
+
+If you study both languages, the side panel says the Latin for a Greek word under its meaning (*Latin: verbum, sermō,
+ratiō, ōrātiō* for λόγος), and the Greek for a Latin one. Click the line, or the **Latin** or **Greek** button beside
+the dictionaries, for the whole entry. **Settings** has a box to turn the line off.
+
+They come from two dictionaries of Scriptorium's own, **Greek → Latin** and **Latin → Greek**, at the bottom of the
+**Dictionaries** page. Type a word of either language and press Enter: it opens in the one that goes the other way.
+Click any word in an entry to go across to it. Each line says how the pair is known:
+
+| It says | It means |
+|---|---|
+| the usual word | Chosen by hand, for the commonest words of both languages |
+| Middle Liddell, LSJ, Lewis, Lewis & Short | That dictionary gives it. The gold words are the meaning it gives it for |
+| Latin took it from Greek | φιλοσοφία, *philosophia* |
+| of one origin | πατήρ, *pater*. Those that no longer mean the same, such as ἄνεμος and *animus*, are listed apart |
+| in the Bible 236 of 386 times | How often translators put the one for the other |
+| Of like meaning | **A guess**, from the words' English. It's always at the bottom, and it's often wrong |
+
+**How translators put it…**, at the end of an entry, opens a window with every Latin word that stands for the Greek one
+in the Bible, how often, and the verses in both languages with the two words lit. It comes with the program, so it needs
+no internet. **Greek text** and **Latin text** open the verse in the reader, or offer to import the book if you don't
+have it. The New Testament and the Psalms were put into Latin from the Greek, so they show what translators made of a
+word. In the rest of the Old Testament both were put from the Hebrew, so there the two words only stand for the same
+thing.
+
+Two things to know. The Latin of the Bible is late Latin: *dīlēctiō*, for ἀγάπη, is a word Cicero never used. And a
+program matched the words, so one that's listed once or twice can be a slip.
 
 ### Finding words in the text
 
@@ -1150,27 +1180,25 @@ words of their own (they're in the core list), so *senātus populusque* is *sen�
 
 ### Importing texts
 
-**Import texts…** on the Library page shows the catalog of every Greek work in Perseus
-**canonical-greekLit** (772 works, classical Greek) and **First1KGreek** (about 1,050 more,
-mostly later Greek), and every Latin work in Perseus **canonical-latinLit** (351 works,
-from Plautus to late antiquity: the classical authors, then Ammianus, Augustine, Jerome,
-Boethius, Bede). Only the languages
-you study are listed. Search, tick, and import; or **Import a local clone…** to import a
-whole repository you've cloned with git. canonical-greekLit is the better place to start
-for Greek: it's the classical canon with careful editions; First1KGreek adds
-Hellenistic, Roman-era and Christian authors. **Greek starter set** and **Latin starter
-set** tick ten well-known works of that language to begin with. Search works in English, Greek or Latin, Greek with or
-without accents (ξενοφων finds Ξενοφῶν). A catalog from before Latin was added has no
-Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** or **with LatinCy** (or **Re-read**, for texts that
-an older version left something out of) opens the same window with only the
-texts to re-read listed and ticked; **Show the whole catalog** shows everything.
-**Levels in the catalog**: pick a level in the drop-down to see only texts of about that
-difficulty, or click **Level** to sort. Works in the catalog are graded from their first
-few thousand words. **Grade the catalog…** does it for every work of the languages you
-study: about 140 MB to download for Greek, some ten minutes, and three more minutes for
-Latin; it can be stopped and run again, and a refreshed catalog keeps its levels. It also does again the levels that
-an older version worked out, as some of those are wrong (Lucan was a 3 and is a 6): the bottom of the window says how
-many there are. A text you import is graded again from all of it.
+**Import texts…** on the Library page shows the catalog of every Greek work in Perseus **canonical-greekLit** (772
+works, classical Greek) and **First1KGreek** (about 1,050 more, mostly later Greek), and every Latin work in Perseus
+**canonical-latinLit** (351 works, from Plautus to late antiquity: the classical authors, then Ammianus, Augustine,
+Jerome, Boethius, Bede). The Latin Bible is there too: the 73 books of the Clementine Vulgate, from eBible.org, whose
+author is given as *Vulgate*. The first one you import downloads all of them (5 MB, once). The Gospel and the first
+letter of John are among the easiest Latin there is. Only the languages you study are listed. Search, tick, and import;
+or **Import a local clone…** to import a whole repository you've cloned with git. canonical-greekLit is the better place
+to start for Greek: it's the classical canon with careful editions; First1KGreek adds Hellenistic, Roman-era and
+Christian authors. **Greek starter set** and **Latin starter set** tick ten well-known works of that language to begin
+with. Search works in English, Greek or Latin, Greek with or without accents (ξενοφων finds Ξενοφῶν). A catalog from
+before Latin was added has no Latin works: **Refresh catalog** fetches them. **Re-read with OdyCy** or **with LatinCy**
+(or **Re-read**, for texts that an older version left something out of) opens the same window with only the texts to
+re-read listed and ticked; **Show the whole catalog** shows everything. **Levels in the catalog**: pick a level in the
+drop-down to see only texts of about that difficulty, or click **Level** to sort. Works in the catalog are graded from
+their first few thousand words. **Grade the catalog…** does it for every work of the languages you study: about 140 MB
+to download for Greek, some ten minutes, and three more minutes for Latin; it can be stopped and run again, and a
+refreshed catalog keeps its levels. It also does again the levels that an older version worked out, as some of those are
+wrong (Lucan was a 3 and is a 6): the bottom of the window says how many there are. A text you import is graded again
+from all of it.
 
 **Manuscripts in the catalog**: the **Manuscript** column says how much of a text you can
 see in a medieval or ancient manuscript that a library has put online: **Full**,

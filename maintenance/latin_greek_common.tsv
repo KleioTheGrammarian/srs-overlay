@@ -1,0 +1,375 @@
+# Latin words and the Greek for them, the usual word first, written by hand for build_greek_latin.py: those that the Greek list
+# (greek_latin_common.tsv) doesn't have already, or that need more. A third column is a note.
+-que	τε, καί	It comes after its word, as τε does.
+ut	ὡς, ἵνα, ὅπως, ὥστε	“So that” of a purpose is ἵνα or ὅπως, of a result ὥστε.
+ā	ἀπό, ὑπό, παρά	Of who does it, with a passive, it's ὑπό.
+ab	ἀπό, ὑπό, παρά	Of who does it, with a passive, it's ὑπό.
+ex	ἐκ, ἀπό
+ac	καί, τε
+atque	καί, τε
+nihil	οὐδέν, μηδέν
+īdem	αὐτός	With the article: ὁ αὐτός.
+nam	γάρ
+enim	γάρ
+quoque	καί	καί stands before its word, quoque after.
+tam	οὕτω
+superus	ἄνω
+nisi	εἰ μή, ἐὰν μή, πλήν
+sī	εἰ, ἐάν
+deinde	εἶτα, ἔπειτα
+scelus	κακούργημα, ἀδίκημα, ἀνόμημα
+inquam	φημί, ἠμί
+referō	ἀναφέρω, ἀποφέρω, ἀπαγγέλλω
+ūllus	τις, οὐδείς	After a negative it's οὐδείς or μηδείς.
+parēns	γονεύς, πατήρ, μήτηρ	The plural, parentēs, is οἱ γονεῖς or οἱ τοκεῖς.
+parum	ὀλίγον, μικρόν
+unda	κῦμα
+trahō	ἕλκω, σύρω
+tantum	μόνον
+coniūnx	γυνή, ἀνήρ, σύζυγος, ἄλοχος
+levis	κοῦφος, ἐλαφρός
+ferus	ἄγριος
+fera	θηρίον, θήρ
+castrum	στρατόπεδον	The plural, castra, “camp”, is the usual word.
+castra	στρατόπεδον
+ferrum	σίδηρος, ξίφος
+silva	ὕλη, δρυμός
+-ne	ἆρα, ἦ
+premō	πιέζω, θλίβω
+uterque	ἑκάτερος, ἀμφότερος
+saevus	ὠμός, ἄγριος, χαλεπός
+lītus	αἰγιαλός, ἀκτή
+soleō	εἴωθα, φιλέω
+dūrus	σκληρός, χαλεπός
+numquam	οὔποτε, οὐδέποτε, μήποτε
+prīmum	πρῶτον
+carmen	ᾠδή, ᾆσμα, μέλος, ἔπος
+umbra	σκιά, εἴδωλον
+laetus	φαιδρός, ἡδύς, περιχαρής
+pereō	ἀπόλλυμι, ὄλλυμι, ἀποθνῄσκω	In Greek it's the middle, ἀπόλλυμαι.
+trīstis	λυπηρός, σκυθρωπός, στυγνός
+quisquam	τις, οὐδείς
+negō	ἀρνέομαι	“Say that … not” is οὔ φημι.
+flamma	φλόξ
+quō	ποῖ, οἷ, ὅποι	The question is ποῖ, the relative οἷ or ὅποι.
+-ve	ἤ
+coepī	ἄρχω	In Greek it's the middle, ἄρχομαι.
+ops	βοήθεια, πλοῦτος, δύναμις	The plural, opēs, is πλοῦτος.
+vitium	κακία, ἁμάρτημα
+vōtum	εὐχή
+iugum	ζυγόν, ζυγός
+quā	ᾗ, πῇ
+victor	νικητής, νικηφόρος
+satis	ἱκανός, ἅλις	The adverb is ἱκανῶς.
+frangō	κλάω, ἄγνυμι, ῥήγνυμι
+ēripiō	ἁρπάζω, ἐξαιρέω, ἀφαιρέω, ῥύομαι
+cursus	δρόμος
+vix	μόλις, μόγις
+lacrima	δάκρυον, δάκρυ
+hūmānus	ἀνθρώπινος, ἀνθρώπειος, φιλάνθρωπος
+mollis	μαλακός, ἁπαλός
+agmen	πορεία, στρατός
+sīdus	ἄστρον
+diū	πάλαι, μακρόν	πολὺν χρόνον is common for it too.
+auris	οὖς
+taceō	σιγάω, σιωπάω
+legiō	λεγεών, στρατόπεδον
+tēctum	στέγη, οἶκος
+ingenium	φύσις, εὐφυΐα
+claudō	κλείω
+mora	διατριβή, μέλλησις
+cūr	τί, διὰ τί
+coma	κόμη
+incipiō	ἄρχω	In Greek it's the middle, ἄρχομαι.
+parcō	φείδομαι
+optō	εὔχομαι, αἱρέω
+aura	αὔρα, πνοή
+aequor	πόντος, πέλαγος
+misceō	μείγνυμι, κεράννυμι
+spatium	διάστημα, χρόνος
+tandem	τέλος, ποτέ
+īnferus	κάτω	The plural, īnferī, is οἱ κάτω or οἱ ἔνεροι.
+īnferior	ἥσσων, ἐλάσσων
+grātus	χαρίεις, ἀρεστός, εὐχάριστος
+laus	ἔπαινος, αἶνος
+quīn	μὴ οὐ	After a word of preventing or doubting. It has no single Greek word.
+nōlō	οὐ βούλομαι
+adversus	ἐναντίος, πρός
+nemus	ἄλσος, νάπη
+dēsum	ἄπειμι, ἐλλείπω
+mox	τάχα, αὐτίκα
+tergum	νῶτον
+nōtus	γνωστός, γνώριμος
+rumpō	ῥήγνυμι
+membrum	μέλος, κῶλον
+prius	πρότερον, πρίν
+āmittō	ἀποβάλλω, ἀπόλλυμι
+tener	ἁπαλός, τέρην
+fluctus	κῦμα, κλύδων
+exigō	ἐξελαύνω, εἰσπράσσω
+nimius	περισσός, ἄγαν
+fax	δᾴς, λαμπάς
+iungō	ζεύγνυμι, συνάπτω
+līmen	οὐδός
+queror	μέμφομαι, ὀδύρομαι
+exemplum	παράδειγμα
+prex	εὐχή, λιτή, δέησις
+odium	μῖσος, ἔχθος
+fūnus	κῆδος, ἐκφορά, ταφή
+dubius	ἀμφίβολος, ἄδηλος
+tangō	ἅπτω, θιγγάνω, ψαύω	In Greek ἅπτομαι, the middle, is “touch”.
+respondeō	ἀποκρίνω, ἀμείβω	In Greek it's the middle: ἀποκρίνομαι, ἀμείβομαι.
+subeō	ὑπέρχομαι, ὑποδύομαι
+nefās	ἀνόσιος	It's the neuter: ἀνόσιον, or οὐ θέμις.
+fās	θέμις, ὅσιος
+animal	ζῷον
+decus	κόσμος, κλέος
+pateō	ἀναπετάννυμι
+frōns	μέτωπον	That's frōns, frontis; frōns, frondis, “leaves”, is φύλλον.
+pellō	ὠθέω, ἐλαύνω
+pecus	βόσκημα, πρόβατον, κτῆνος
+careō	στέρομαι, ἀπορέω
+exerceō	ἀσκέω, γυμνάζω
+gradus	βῆμα, βάσις
+forte	τυγχάνω, τύχη	Greek says it with the verb: ἔτυχε παρών, forte aderat.
+sonō	ἠχέω, ψοφέω, φθέγγομαι
+ingrātus	ἀχάριστος
+vinculum	δεσμός
+ultrā	πέρα
+male	κακός	The adverb is κακῶς.
+clāmor	κραυγή, βοή
+officium	καθῆκον, ἔργον
+crēscō	αὐξάνω	In Greek it's the middle, αὐξάνομαι.
+ārdeō	καίω, φλέγω	In Greek it's the passive, καίομαι.
+prōvincia	ἐπαρχία
+custōs	φύλαξ
+supersum	περίειμι, περιγίγνομαι
+fessus	κάμνω	Greek uses the participle, κεκμηκώς.
+praeda	λεία
+varius	ποικίλος
+pondus	σταθμός, βάρος
+arvum	ἄρουρα
+arx	ἀκρόπολις, ἄκρα
+vīnum	οἶνος
+dīversus	διάφορος
+facinus	ἔργον, τόλμημα
+repetō	ἀπαιτέω
+marītus	ἀνήρ, πόσις
+superbus	ὑπερήφανος
+rīpa	ὄχθη
+vetō	ἀπαγορεύω, κωλύω
+cohors	σπεῖρα
+maestus	κατηφής, σκυθρωπός
+meminī	μιμνήσκω	In Greek it's the perfect middle, μέμνημαι.
+vagus	πλάνος, πλανήτης
+ideō	διό, διὰ τοῦτο
+praetereā	πρός, ἔτι
+astrum	ἄστρον, ἀστήρ
+undique	πανταχόθεν, πάντοθεν
+interim	μεταξύ
+fōns	πηγή, κρήνη
+invidia	φθόνος
+moneō	νουθετέω, παραινέω
+superī	ἄνω	In Greek οἱ ἄνω.
+vestīgium	ἴχνος
+effundō	ἐκχέω
+fingō	πλάσσω
+respiciō	ἀναβλέπω, περιβλέπω
+vacō	σχολάζω
+color	χρῶμα
+gaudium	χαρά
+caecus	τυφλός
+libet	ἀρέσκω
+cōnstō	συνίστημι
+aeternus	αἰώνιος, ἀΐδιος
+tardus	βραδύς
+for	φημί
+aes	χαλκός
+mēnsa	τράπεζα
+pius	εὐσεβής, ὅσιος
+rārus	σπάνιος, μανός
+intersum	διαφέρω, πάρειμι
+libīdō	ἐπιθυμία
+pietās	εὐσέβεια
+reor	οἴομαι, ἡγέομαι
+tenebrae	σκότος
+saeculum	αἰών, γενεά
+cinis	τέφρα, σποδός
+recēns	νέος, πρόσφατος
+probō	δοκιμάζω, ἐπαινέω
+doleō	ἀλγέω, λυπέω
+sēnsus	αἴσθησις
+exilium	φυγή
+dēnique	τέλος
+contineō	συνέχω, κατέχω
+dēferō	καταφέρω, ἀπαγγέλλω
+tribūnus	δήμαρχος, χιλίαρχος	A tribune of the people is δήμαρχος, of the soldiers χιλίαρχος.
+īrāscor	ὀργίζω, χολόω	In Greek it's the middle, ὀργίζομαι.
+aeger	νοσέω, ἀσθενής	Greek uses the participle, νοσῶν.
+revocō	ἀνακαλέω
+cingō	ζώννυμι, κυκλόω
+ictus	πληγή, βολή
+pergō	διατελέω, πορεύω
+praesēns	πάρειμι	Greek uses the participle, παρών.
+praeceptum	παράγγελμα, ἐντολή
+utrum	πότερος	It's the neuter, πότερον.
+appāreō	φαίνω	In Greek it's the middle, φαίνομαι.
+error	πλάνη, ἁμαρτία
+forsitan	ἴσως, τάχα
+castus	ἁγνός
+onus	φορτίον, ἄχθος
+opera	ἐργασία, σπουδή
+pauper	πένης, πτωχός
+āēr	ἀήρ
+aethēr	αἰθήρ
+mereō	ἄξιος
+avis	ὄρνις
+vānus	κενός, μάταιος
+māteria	ὕλη
+paucī	ὀλίγος
+ēgregius	ἔξοχος, ἐκπρεπής
+gladius	ξίφος, μάχαιρα
+turbō	ταράσσω
+cōnsūmō	ἀναλίσκω
+aevum	αἰών
+audāx	θρασύς, τολμηρός
+posterus	ὕστερος, ἐπιγιγνόμενος
+rūs	ἀγρός
+vītō	φεύγω, ἐκκλίνω
+serviō	δουλεύω
+perpetuus	συνεχής, διηνεκής
+celebrō	ἑορτάζω, ὑμνέω
+intendō	ἐντείνω, προσέχω
+auctōritās	ἀξίωμα, ἐξουσία
+narrō	διηγέομαι
+condīciō	συνθήκη, κατάστασις
+convīvium	συμπόσιον
+fruor	ἀπολαύω
+damnum	ζημία, βλάβη
+prōpōnō	προτίθημι
+item	ὡσαύτως, ὁμοίως
+magister	διδάσκαλος
+stella	ἀστήρ
+quasi	ὡς, ὥσπερ
+caveō	φυλάσσω, εὐλαβέομαι	In Greek it's the middle, φυλάσσομαι.
+ēligō	ἐκλέγω, αἱρέω
+dīgnitās	ἀξίωμα, ἀξία
+fugō	τρέπω
+afficiō	διατίθημι
+caelestis	οὐράνιος
+celeriter	ταχύς	The adverb is ταχέως.
+plērusque	πολύς	In Greek οἱ πολλοί.
+quiēscō	ἡσυχάζω
+quotiēns	ποσάκις, ὁσάκις
+dormiō	καθεύδω, κοιμάω
+volucris	ὄρνις, πτηνός
+creō	κτίζω, ποιέω, χειροτονέω
+hodiē	σήμερον
+disciplīna	παιδεία, μάθησις
+vērē	ἀληθής	The adverb is ἀληθῶς.
+aegrē	μόλις, χαλεπός
+pendō	ἵστημι, τίνω
+revertor	ἐπανέρχομαι, ἀναστρέφω
+sed	ἀλλά, δέ
+et	καί, τε
+is	αὐτός, οὗτος
+quī	ὅς, ὅστις
+quis	τίς
+hic	οὗτος, ὅδε
+ille	ἐκεῖνος
+ager	ἀγρός, χώρα
+equus	ἵππος
+terra	γῆ, γαῖα, χθών
+caelum	οὐρανός
+deus	θεός
+homō	ἄνθρωπος
+vir	ἀνήρ
+rēs	πρᾶγμα, χρῆμα
+urbs	πόλις, ἄστυ
+arma	ὅπλον	In Greek it's nearly always plural too: ὅπλα.
+rosa	ῥόδον
+leō	λέων
+lupus	λύκος
+ursus	ἄρκτος
+canis	κύων
+porcus	χοῖρος, ὗς
+ovis	ὄϊς, πρόβατον
+capra	αἴξ
+asinus	ὄνος
+piscis	ἰχθύς
+serpēns	ὄφις, δράκων
+arbor	δένδρον
+folium	φύλλον
+herba	πόα, βοτάνη
+pānis	ἄρτος
+aqua	ὕδωρ
+lac	γάλα
+mel	μέλι
+sāl	ἅλς
+oleum	ἔλαιον
+nix	χιών
+imber	ὄμβρος
+pluvia	ὑετός
+fulmen	κεραυνός
+caput	κεφαλή
+oculus	ὀφθαλμός
+nāsus	ῥίς
+dēns	ὀδούς
+collum	αὐχήν, τράχηλος
+bracchium	βραχίων
+digitus	δάκτυλος
+genū	γόνυ
+os	ὀστέον	That's os, ossis; ōs, ōris, “mouth”, is στόμα.
+cutis	δέρμα
+pellis	δέρμα
+sōl	ἥλιος
+lūna	σελήνη
+māter	μήτηρ
+frāter	ἀδελφός
+soror	ἀδελφή
+avus	πάππος
+nepōs	ἔγγονος
+rēgīna	βασίλεια, ἄνασσα
+liber		That's līber, lībera, “free”; liber, librī, “book”, is βίβλος or βιβλίον.
+pāx	εἰρήνη
+bellum	πόλεμος
+hostis	πολέμιος
+amīcus	φίλος
+scūtum	ἀσπίς, θυρεός
+hasta	δόρυ, ἔγχος
+sagitta	ὀϊστός, τόξευμα
+hiems	χειμών
+aestās	θέρος
+autumnus	φθινόπωρον
+māne	πρωΐ
+herī	χθές
+crās	αὔριον
+dulcis	γλυκύς, ἡδύς
+acerbus	πικρός
+amārus	πικρός
+frīgidus	ψυχρός
+calidus	θερμός
+siccus	ξηρός
+ūmidus	ὑγρός
+plēnus	πλήρης, μεστός
+vacuus	κενός
+ruber	ἐρυθρός
+viridis	χλωρός
+albus	λευκός
+niger	μέλας
+fortis	ἀνδρεῖος, ἰσχυρός
+stultus	μῶρος, ἀνόητος
+piger	ὀκνηρός, ἀργός
+sepeliō	θάπτω
+nāvigō	πλέω
+natō	νέω
+volō	βούλομαι, ἐθέλω	That's volō, velle; volō, volāre, “fly”, is πέτομαι.
+cantō	ᾄδω, ἀείδω
+rīdeō	γελάω
+fleō	κλαίω, δακρύω
+ambulō	περιπατέω, βαδίζω
+sedeō	κάθημαι
+iaceō	κεῖμαι
+aperiō	ἀνοίγνυμι
+emō	ὠνέομαι, ἀγοράζω
+vēndō	πωλέω, ἀποδίδωμι
