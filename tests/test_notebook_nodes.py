@@ -64,6 +64,10 @@ ENTRY = [["λόγος", "h"], [", ὁ, ", ""], ["I. ", "n"], ["word", "tr"], [",
          ["reason", "tr"], [" ", ""], ["Il. 1.1", "b"], ["II. ", "n"], ["account", "tr"]]
 
 
+FIRST = """passage quote highlight word cutout text entry meaning card words forms name section term written translation
+    stats""".split()                                    # the kinds that fill() has one of
+
+
 def make_app(folder: str) -> NS:
     """The app's things, as nodes use them, on small files of their own."""
     make_library(os.path.join(folder, "library.db"), TEXTS, SECTIONS, WORDS)
@@ -157,8 +161,7 @@ class NodesTest(unittest.TestCase):
 class EveryKindTest(NodesTest):
     def test_each_shows_and_can_be_copied(self):
         of = fill(self.app)
-        self.assertEqual(set(of) - {"written_id"}, set(KINDS))
-        for kind in KINDS:
+        for kind in FIRST:                              # (the others are in test_notebook_nodes5.py)
             with self.subTest(kind):
                 its = self.show(of[kind])
                 self.assertTrue(its.blocks and its.opens)
@@ -213,7 +216,7 @@ class EveryKindTest(NodesTest):
         of, rng = fill(self.app), random.Random(4)
         odd = [None, "", "x", -1, 10 ** 30, 1.5, True, [], {}, [[]], ["a", 2], "ζ" * 5000, float("nan"), [0, 0], {"a": 1}]
         for _ in range(4000):
-            its = dict(of[rng.choice(list(KINDS))])
+            its = dict(of[rng.choice(FIRST)])
             for _ in range(rng.randrange(1, 3)):
                 its[rng.choice([*its, "sense", "tables", "only", "said", "english", "words", "deck"])] = rng.choice(odd)
             shown(self.things, its)

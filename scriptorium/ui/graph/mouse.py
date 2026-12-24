@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook.arrange import (OUT, Box, around, curve, fine, nearest_sides, on_side, resized, routed,
                                           side_at, snapped, touches, within)
-from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, new_id
+from scriptorium.notebook.graph import APP, FRAME, HEADING, TEXT, Edge, new_id
 from scriptorium.ui.clicks import WITHIN, TwoClicks
 from scriptorium.ui.graph.board import DOT, DOT_OUT, word_side
 from scriptorium.ui.graph.painter import BOARD
@@ -250,8 +250,8 @@ class Mouse:
 
     def _line(self, d: dict, e, stays: Box, side: str, but: str):
         """Show the line that's being pulled, from a side of the box of what it's from, or the nearest; and what it would
-        go to: `d["to"]`, a node, `d["to_word"]`, a word of it, if it's from a word or Ctrl is held, and `d["to_side"]`, which of
-        its sides, if it's to keep that."""
+        go to: `d["to"]`, a node, `d["to_word"]`, a word of it, if it's from a word or Ctrl is held, and `d["to_side"]`,
+        which of its sides, if it's to keep that."""
         b, (x, y), keeps = self.board, self._place(e), self._keeps(e)
         self.c.delete("pulled")
         word = b.word_at(x, y) if d.get("word") or shortcut_held(e) else None
@@ -397,7 +397,8 @@ class Mouse:
                 self._first = None                      # (clicking it again turns it back)
                 self.pane.sources.turn(n)
                 return
-            got = b.piece_at(x, y)
+            covered = b.contents.covered(n)
+            got = b.piece_at(x, y) if not covered else None
             if got is not None and got[0] == i:
                 _, piece, letter = got
                 if piece.link is not None:
@@ -407,8 +408,11 @@ class Mouse:
                 if self.pane.words.is_word(i, piece, letter):
                     self.pane.open_word(n, piece, letter)
                     return
+            if n.kind == TEXT and n.cover:
+                self.pane.sources.turn(n)
+                return
         # (from afar only a double click goes there)
-        if was_chosen and n.kind != APP and NEAR <= b.camera.zoom * n.scale <= LARGE:
+        if was_chosen and (n.kind != APP or self.pane.sources.writes(n)) and NEAR <= b.camera.zoom * n.scale <= LARGE:
             self.pane.write(i, (x, y))
 
     def double(self, what: str, i: str, at: tuple[float, float], when: int = 0):

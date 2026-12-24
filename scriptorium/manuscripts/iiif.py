@@ -277,6 +277,21 @@ def fit_width(width: int, height: int, room_w: int, room_h: int) -> int:
     return max(1, min(width, round(width * f)))
 
 
+def page_picture(fetch: Fetcher, page: Page, room: tuple[int, int], fmt: str = "jpg") -> bytes:
+    """A whole page's picture as a file's bytes, no larger than this room, from its image server; or the plain picture there
+    is of it, if that's all."""
+    if page.service:
+        try:
+            size = info_size(fetch.get(page.service + "/info.json"))
+            return fetch.get(image_url(page, None, fit_width(*size, *room), fmt))
+        except FetchError:
+            if not page.image:
+                raise
+    if not page.image:
+        raise FetchError("the library's list has no picture of this page")
+    return fetch.get(page.image)
+
+
 LICENCES = {"by": "CC BY", "by-sa": "CC BY-SA", "by-nc": "CC BY-NC", "by-nc-sa": "CC BY-NC-SA",
             "by-nd": "CC BY-ND", "by-nc-nd": "CC BY-NC-ND"}
 RIGHTS_STATEMENTS = {"InC": "In copyright", "InC-EDU": "In copyright, educational use permitted",

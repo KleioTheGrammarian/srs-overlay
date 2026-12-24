@@ -56,13 +56,15 @@ class Link:
 class Run:
     """A stretch of text in one style. `at` is where it starts in the source. What isn't from a source (a node of the
     graph that shows something of the app's) can have a colour too, `look`, and one behind it, `back`: "#RRGGBB", or for a
-    look "dim" or "muted"."""
+    look "dim", "muted" or "link". `over` is what's written small over it: a syllable's length in a line of verse, | before
+    one that begins a foot, or ‖ for the caesura."""
     text: str
     style: str = PLAIN
     link: Link | None = None
     at: int = 0
     look: str = ""
     back: str = ""
+    over: str = ""
 
 
 @dataclass
@@ -707,8 +709,13 @@ def escaped(text: str) -> str:
 
 
 def _inline(runs: list[Run]) -> str:
-    out = ""
-    for r in runs:
+    out, joined = "", []
+    for r in runs:                                      # (what only differs in its colour is one stretch here)
+        if joined and (joined[-1].style, joined[-1].link) == (r.style, r.link) and (r.link is None or r.link.kind != "image"):
+            joined[-1] = replace(joined[-1], text=joined[-1].text + r.text)
+        else:
+            joined.append(r)
+    for r in joined:
         if r.link is not None and r.link.kind == "image":
             out += f"![[{r.link.target}]]"
             continue
@@ -744,6 +751,8 @@ def written(blocks: list[Block]) -> str:
             elif b.mark and b.kind != "line":
                 mark = {BULLET: "-", TODO: "- [ ]", DONE: "- [x]"}.get(b.mark, b.mark)
                 lines = [f"{mark} {lines[0]}", *(" " * 2 + line for line in lines[1:])]
+        if any(r.over for r in b.runs):                 # (what's over the words can only go under them)
+            lines.append(" ".join(" ".join(r.over) for r in b.runs if r.over))
         out += ["> " * b.quote + line for line in lines]
         if b.kind in ("table", "rule", "head"):
             out.append("")

@@ -7,10 +7,12 @@ from collections.abc import Iterator
 
 from scriptorium.core.vocab import parse_unit
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.library import work_names
 from scriptorium.texts.rare import FEW, Rare, RareWords, rare_words
 from scriptorium.texts.search import Part, Query
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.places_window import PlacesWindow, SearchResults
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
@@ -46,7 +48,8 @@ class RareWordsWindow:
         chips.pack(anchor="w")
         self.chips = {}
         for name, label in (("only", "Only in this text"), ("few", "Rare anywhere")):
-            c = self.chips[name] = FlatButton(chips, label, lambda n=name: self.show_tab(n), kind="ghost", font=ui_semibold(10),
+            c = self.chips[name] = FlatButton(chips, label, lambda n=name: self.show_tab(n), kind="ghost",
+                                              font=ui_semibold(10),
                                               padx=int(12 * s), pady=int(5 * s))
             c.pack(side="left", padx=(0, int(4 * s)))
         self.about = wrapped(head, "", fg=MUTED, font=F_SMALL)
@@ -58,6 +61,7 @@ class RareWordsWindow:
         FlatButton(foot, "Show the places", self.open_places, kind="primary", font=F_SMALL, pady=4).pack(side="left")
         FlatButton(foot, "Word profile", self.word_profile, font=F_SMALL, pady=4).pack(side="left", padx=(int(8 * s), 0))
         FlatButton(foot, "Close", top.destroy, font=F_SMALL, pady=4).pack(side="right")
+        send_button(foot, app, lambda: NODES["rare"].of(urn, which=self.tab), font=F_SMALL, pady=4).pack(side="right")
         top.bind("<Escape>", lambda e: top.destroy())
         bind_shortcut(top, "<Control-w>", lambda e: top.destroy())
         place_center(top, int(920 * s), int(640 * s), parent)

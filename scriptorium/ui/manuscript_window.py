@@ -28,8 +28,11 @@ from tkinter import ttk
 
 from scriptorium.core.look import pick
 from scriptorium.manuscripts import catalogue as manuscripts, iiif
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.library import work_names
+from scriptorium.texts.page_readings import PageReadings
 from scriptorium.ui.dialogs import bring_forward, style_window
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.manuscript_cut import CutTool
 from scriptorium.ui.platform import bind_shortcut, notches
 from scriptorium.ui.reading_panel import PageReading
@@ -214,6 +217,7 @@ class ManuscriptWindow:
         self.ms_i = 0
         self.manifest: iiif.Manifest | None = None
         self.placement: manuscripts.Placement | None = None    # where the text is in it
+        self._wanted = ""                       # the id of a page to go to once the list of pages is there
         self.page_i = -1
         self.zoom, self.cx, self.cy = 1.0, 0.5, 0.5
         self.view_job: Job | None = None
@@ -331,6 +335,7 @@ class ManuscriptWindow:
         self.home = tk.Label(links, bg=SURFACE, fg=ACCENT_HI, font=F_SMALL, cursor="hand2",
                              text="The library's page")
         self.home.bind("<ButtonRelease-1>", lambda e: self._open_link(self.manifest and self.manifest.homepage))
+        self.send_btn = send_button(links, self.app, self._to_send, font=F_SMALL, padx=int(8 * s), pady=0)
         self.marks_credit = tk.Label(foot, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
         self.marks_credit.bind("<ButtonRelease-1>", lambda e: self._open_link(
             (self.entries[self.ms_i].get("marks_source") or {}).get("url") if self.entries else ""))
@@ -444,6 +449,7 @@ class ManuscriptWindow:
         self.credit.config(text="")
         self.licence.config(text="")
         self.home.pack_forget()
+        self.send_btn.pack_forget()
         self.cut.page_changed()
         self.reading.page_changed()
         self.view_job = None
@@ -471,12 +477,13 @@ class ManuscriptWindow:
             self.licence.unbind("<ButtonRelease-1>")
         if man.homepage.startswith(("http://", "https://")):
             self.home.pack(side="left", padx=(14, 0))
+        self.send_btn.pack(side="left", padx=(14, 0))
         if self._start() is not None:
             self.start_btn.pack(side="left", padx=(14, 0))
         self._fit_nav()
         self._place_text()
         target = self._target()
-        if not self.cut.go_saved():
+        if not self._go_wanted() and not self.cut.go_saved():
             self.go(target[0] if target else (self._start() or 0))
 
     def _start(self) -> int | None:
@@ -673,6 +680,35 @@ class ManuscriptWindow:
         self.cut.saved_at, self.cut.zoom_pending = (cutout.canvas, cutout.region), True
         if self.manifest is not None:
             self.cut.go_saved()
+
+    def _to_send(self) -> list | None:
+        """What there is to send to a graph: the page that's showing, and what you've read on it."""
+        if self.manifest is None or not 0 <= self.page_i < len(self.manifest.pages):
+            return None
+        address, canvas = self.entries[self.ms_i]["manifest"], self.manifest.pages[self.page_i].id
+        out = [("This page", NODES["page"].of(self.urn, address, canvas))]
+        if PageReadings(self.app.store).get((self.urn, address, canvas)):
+            out.append(("What you’ve read on it", NODES["read"].of((self.urn, address, canvas))))
+        return out
+
+    def go_to_page(self, manifest: str, canvas: str = ""):
+        """Turn to a page of one of this text's manuscripts, by the ids of both, once its list of pages is there."""
+        i = next((k for k, m in enumerate(self.entries) if m["manifest"] == manifest), None)
+        if i is None:
+            return
+        self._wanted = canvas
+        loading = self.view_job is not None and self.view_job.kind == "manifest" and self.ms_i == i
+        if i != self.ms_i or (self.manifest is None and not loading):
+            self.choose(i)
+        elif self.manifest is not None:
+            self._go_wanted()
+
+    def _go_wanted(self) -> bool:
+        """Turn to the page that was asked for. Whether there was one, and it's there."""
+        k, self._wanted = self.manifest.index_of(self._wanted) if self._wanted else None, ""
+        if k is not None:
+            self.go(k)
+        return k is not None
 
     def zoom_to(self, region: tuple[int, int, int, int]):
         """Show this part of the page (x, y, w, h in its picture's pixels) as large as it fits with room round it."""

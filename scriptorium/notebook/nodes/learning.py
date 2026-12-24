@@ -11,7 +11,8 @@ from scriptorium.core.vocab import LEVEL_NAMES, card_level
 from scriptorium.grammar import links
 from scriptorium.lang.terms import SUBJECTS
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Link, Run
-from scriptorium.notebook.nodes.base import (Chart, Offer, Option, Shown, Source, Things, head, number, para, run, short, table,
+from scriptorium.notebook.nodes.base import (Chart, Offer, Option, Shown, Source, Things, head, number, para, run, short,
+                                             table,
                                              text)
 from scriptorium.notebook.nodes.texts import matching, quote_blocks
 from scriptorium.texts import quotes as saved
@@ -156,6 +157,7 @@ class Written(Source):
     """A sentence you've written and saved on the Production tab, with what the checker said of it."""
     kind, name = "written", "Production sentence"
     about = "A sentence of yours, with what the checker says"
+    nothing = "You haven’t saved any sentences yet."
     size = (360.0, 170.0)
 
     @staticmethod
@@ -189,6 +191,7 @@ class Translated(Source):
     """A sentence of a text and what you made of it, from the Sentences tab."""
     kind, name = "translation", "Your translation"
     about = "A sentence you've translated, with the original"
+    nothing = "You haven’t translated any sentences yet."
     size = (380.0, 170.0)
 
     @staticmethod

@@ -15,12 +15,14 @@ from typing import TYPE_CHECKING
 from scriptorium.core.vocab import KNOWN_FROM
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANG_NAMES, lang_of, lang_of_urn
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import reading_sets, recommend, sentences
 from scriptorium.texts.finished import percent
 from scriptorium.texts.library import work_names
 from scriptorium.texts.reading_sets import MySets, ReadingSet
 from scriptorium.texts.recommend import Lists, Text
 from scriptorium.texts.translations import shared
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.reading_set_dialog import ReadingSetDialog
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
@@ -35,7 +37,6 @@ SECTIONS = (            # (which of recommend.Lists, what it's called, and what 
     ("stretch", "A stretch", f"You know at least {recommend.STRETCH}%: slower going, with a word to look up in most lines."),
     ("nearest", "The nearest", "Not in reach yet, but these need the fewest words."),
 )
-START = 100             # words known: below this no text is recommended, as learning the commonest ones is worth more
 
 
 def roughly(n: int) -> int:
@@ -89,6 +90,7 @@ class RecommendedTab:
                            for lang, name in LANG_NAMES.items()}
         self.have_chip = Chip(bar, "Only texts I have", self.toggle_have, BG, **small)
         self.back_btn = FlatButton(bar, "", self.bring_back, kind="ghost", **small)
+        self.send_btn = send_button(bar, self.app, lambda: NODES["next"].of(self.lang), **small)
         self.note = wrapped(f, fg=TEXT_DIM, font=F_UI)
         self.note.grid(row=1, column=0, sticky="ew", pady=(int(4 * s), int(6 * s)))
         self.scroller = Scroller(f)
@@ -119,7 +121,7 @@ class RecommendedTab:
         n = len([u for u in self.hidden() if lang_of_urn(u) == lang])
         self.back_btn.config(text=f"Bring back {'the one' if n == 1 else f'the {n}'} you've hidden")
         self.bar.show(*([self.lang_chips[x] for x in langs] if len(langs) > 1 else []), self.have_chip,
-                      *([self.back_btn] if n else []))
+                      *([self.back_btn] if n else []), self.send_btn)
         while self._to_sort and self.app.library.db is not None:       # (there's no library before the first import)
             reading_sets.put_in_category(self.app.library, self._to_sort.pop())
         self._watch()
@@ -197,14 +199,14 @@ class RecommendedTab:
         texts = [t for t in self.texts if t.mine or not self.only_mine]
         waiting, name = bool(self._looking and not self.texts), LANG_NAMES[self.lang]
         n = self.words_known()
-        self.lists = recommend.choose(texts if n >= START else [], self.hidden())
+        self.lists = recommend.choose(texts if n >= recommend.START else [], self.hidden())
         if waiting:
             note = "Looking at the texts…"
         elif not self.texts:
             note = ("There's nothing to choose from yet: import some texts, or download the catalog." if not self.only_mine
                     else "There's no such text in your library yet.")
-        elif n < START:
-            note = (f"Texts are recommended here once you know {START} {name} words. You know {n} so far. The commonest words help "
+        elif n < recommend.START:
+            note = (f"Texts are recommended here once you know {recommend.START} {name} words. You know {n} so far. The commonest words help "
                     f"most, so start with the {name} Top 1000 deck, on the Cards page.")
         else:
             note = (f"By the {n:,} {name} words you know. Names don't count. For texts you don't have yet it's an estimate, "

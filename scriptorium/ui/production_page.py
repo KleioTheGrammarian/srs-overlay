@@ -33,7 +33,7 @@ from scriptorium.texts import names
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.ui.bookview import GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
 from scriptorium.ui.exercise_card import ExerciseCard, answer_tags
-from scriptorium.ui.graph.send import add_send
+from scriptorium.ui.graph.send import add_send, send_button
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.model_readers import reader_for, readers_of
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
@@ -188,6 +188,9 @@ class ProductionPage:
         self.exercise = ExerciseCard(f, self.app.store, s, self.family, self._another,
                                      lambda ref: self.mgr.open_grammar(self.lang, ref))
         self.exercise.grid(row=2, column=0, sticky="ew", pady=(0, int(10 * s)))
+        send_button(self.exercise.card, self.app, lambda: NODES["exercise"].of(self.lang, self.exercise.now.id)
+                    if self.exercise.now else None, font=F_SMALL, padx=0, pady=0).grid(row=4, column=0, sticky="w",
+                                                                                       pady=(int(8 * s), 0))
         # the box, what Beta Code comes to, the buttons, the accents that were filled in
         self.work = tk.Frame(f, bg=BG)
         self.work.grid(row=3, column=0, sticky="ew")

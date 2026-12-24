@@ -23,6 +23,7 @@ OVER = {1: 14, 2: 12, 3: 10}                            # over a heading
 LEAST_COLUMN = 40
 NUMBER_IN = 34                                          # how far in a line of verse goes, for its number
 NO_SOURCE = -10 ** 9                                    # a piece's `at`, where it's no part of the source
+OVER_HIGH = 13                                          # how high what's written over a line is
 
 Measure = Callable[[str, int, str, bool], float]        # (text, level, style, is it Greek?): how wide it is
 
@@ -45,14 +46,17 @@ class Piece:
     start: int = 0
     w: float = 0.0
     back: str = ""                                      # a colour behind it
+    over: str = ""                                      # and what's over it (markdown.py: Run)
 
 
 @dataclass
 class Line:
-    """A line of text: how far down it starts, how high it is, and what's on it."""
+    """A line of text: how far down it starts, how high it is, what's on it, and how much of it is for what's over the
+    words."""
     y: float
     h: float
     pieces: list[Piece] = field(default_factory=list)
+    over: float = 0.0
 
 
 @dataclass
@@ -206,7 +210,9 @@ class _Setter:
         """Some text on as many lines as it takes between these sides. `at` is where it is among its paragraph's words, and
         `skip` how many letters at its start are left out."""
         high = line_height(level)
-        lines, x = [Line(0, high)], left
+        over = OVER_HIGH if any(r.over for r in runs) else 0
+        high += over
+        lines, x = [Line(0, high, [], over)], left
         for atom in self._atoms(runs, level, look, la, at, skip):
             size = self.picture(atom[0].link) if atom[0].link is not None and atom[0].link.kind == "image" else None
             if size is not None:                        # on a line of its own
@@ -216,13 +222,13 @@ class _Setter:
             tail = atom[-1]
             bare = wide - tail.w + self._wide(tail, tail.text.rstrip())     # (spaces may hang over the side)
             if x > left and x + bare > right:
-                lines.append(Line(0, high))
+                lines.append(Line(0, high, [], over))
                 x = left
             if left + bare > right:
                 atom = self._cut(atom, right - left)
             for p in atom:
                 if x > left and x + p.w > right and p is not atom[0] and left + bare > right:
-                    lines.append(Line(0, high))
+                    lines.append(Line(0, high, [], over))
                     x = left
                 row = lines[-1].pieces
                 last = row[-1] if row else None
@@ -230,7 +236,7 @@ class _Setter:
                 x += p.w
                 if last is not None and last.block == p.block and last.start + len(last.text) == p.start and (
                         last.style, last.greek, last.look, last.link, last.latin, last.back) == (
-                        p.style, p.greek, p.look, p.link, p.latin, p.back):
+                        p.style, p.greek, p.look, p.link, p.latin, p.back) and not last.over and not p.over:
                     last.text += p.text
                     last.w += p.w
                 else:
@@ -279,7 +285,8 @@ class _Setter:
                         at, source = at + cut, source + cut
                         if not word:
                             continue
-                    p = Piece(0, word, its_level, r.style, greek, its_look, r.link, latin, source, block, at, 0.0, r.back)
+                    p = Piece(0, word, its_level, r.style, greek, its_look, r.link, latin, source, block, at, 0.0, r.back,
+                              r.over)
                     p.w = self._wide(p, word)
                     at, source = at + len(word), source + len(word)
                     atom.append(p)
@@ -313,7 +320,10 @@ class _Setter:
         need = [max(sum(self.measure(part, 0, r.style, greek) for r in row[i] for part, greek in by_script(r.text))
                     for row in rows) + 1 for i in range(len(b.sides))]
         room = self.width - left - COLUMN_GAP * (len(need) - 1)
-        widths = _shared(need, room)
+        longest = [max((sum(p.w for p in atom) for row in rows for atom in self._atoms(row[i], 0, "", False, 0, 0)),
+                       default=0) + 1
+                   for i in range(len(b.sides))]
+        widths = _shared(need, room, longest)
         for n, row in enumerate(rows):
             columns, x = [], left
             for cell, wide, side in zip(row, widths, b.sides):
@@ -335,11 +345,15 @@ class _Setter:
             self.y += 3
 
 
-def _shared(need: list[float], room: float) -> list[float]:
-    """How wide each column is: as it needs, or if that's more than there's room for, the widest give way."""
+def _shared(need: list[float], room: float, longest: list[float] | None = None) -> list[float]:
+    """How wide each column is: as it needs, or if that's more than there's room for, the widest give way, but no more than
+    to their `longest` word if all of those fit."""
     if sum(need) <= room:
         return need
-    widths, room = [0.0] * len(need), max(room, LEAST_COLUMN * len(need))
+    if longest is not None and sum(longest) <= room:
+        more = _shared([a - b for a, b in zip(need, longest)], room - sum(longest))
+        return [a + b for a, b in zip(longest, more)]
+    widths, room = [0.0] * len(need), max(room, LEAST_COLUMN * len(need) if longest is not None else 0)
     left = sorted(range(len(need)), key=lambda i: need[i])
     while left:
         share = room / len(left)

@@ -13,7 +13,7 @@ from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of, mat
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
                                      set_chip, shelf_card, to_greek)
-from scriptorium.ui.graph.send import send_button
+from scriptorium.ui.graph.send import of_headword, send_button
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, GOLD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, entry, greek_family, ui_font, ui_semibold)
@@ -583,7 +583,7 @@ class DictionaryPage:
         lang = lang_of(head)
         if self.app.forms.available(lang) and self.app.forms.letters(lang, head):
             out.append(("Its forms", NODES["forms"].of(lang, head)))
-        return out
+        return out + of_headword(self.app, head)
 
     def word_profile(self):
         """Open the profile of the word whose entry is shown: who uses it, in which forms and with which words."""

@@ -6,8 +6,9 @@ it's of is gone, the copy is shown. So `of` has nothing in it but what can be wr
 trusted: it may come from a stranger's graph."""
 from __future__ import annotations
 
+import threading
 from bisect import bisect_left
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
@@ -21,9 +22,13 @@ from scriptorium.texts.parsed import Read
 from scriptorium.texts.quotes import Quote, excerpt, locate
 
 NOWHERE = -10 ** 9                                      # a run's `at`, when it's no part of what the words are looked up in
+MANY = 10 ** 8                                          # letters: a run of a node's second quote is this many further on
 NOT_HERE = "The translation isn’t on this computer yet."
 BEFORE, MOST_PASSAGES = 60, 400                         # passages: read before a part, for who's speaking; and in it at most
 BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"   # what words are coloured by: the reader_colors setting
+
+
+REST = "rest"                                           # a bar's colour: of what there's still to do
 
 
 class Chart(NamedTuple):
@@ -35,13 +40,27 @@ class Chart(NamedTuple):
 
 @dataclass
 class Shown:
-    """What a node shows. `quote` is the part of a text that its words are from: a run's `at` is a letter of it. `opens`
-    is where it is in the app: a kind of place, and what tells which (ui/graph/sources.py goes there)."""
+    """What a node shows. `quote` is the part of a text that its words are from: a run's `at` is a letter of it, or of one
+    of the `others`, MANY letters further on for each. `opens` is where it is in the app: a kind of place, and what tells which
+    (ui/graph/sources.py goes there). `keep` is what was found out that `of` should say from now on, so that it needn't be
+    found out again. While it's being worked out, it's `waiting`: there's nothing to keep a copy of yet."""
     title: str
     blocks: list[Block]
     quote: Quote | None = None
     chart: Chart | None = None
     opens: tuple = ()
+    others: tuple[Quote, ...] = ()
+    keep: dict = field(default_factory=dict)
+    waiting: bool = False
+
+    def quoted(self, at: int) -> tuple[Quote, int] | None:
+        """(the quote, which letter of it), for a run's letter that's in a word of one."""
+        if at < 0:
+            return None
+        n, letter = divmod(at, MANY)
+        its = (self.quote, *self.others)
+        q = its[n] if n < len(its) else None
+        return (q, letter) if q is not None and any(a <= letter < b for a, b, _ in q.words) else None
 
 
 class Offer(NamedTuple):
@@ -59,13 +78,27 @@ class Option(NamedTuple):
     under: str = ""                                     # the submenu it's in
 
 
+class NotYet(Exception):
+    """What a node shows is being worked out in the background. It's asked for again when that's done."""
+
+
+class Failed(Exception):
+    """It couldn't be worked out just now: no network, or a database that's busy. Its text says why."""
+
+
 class Source:
-    """A kind of node. `size` is how large one is at first, `what` what the window to choose one from asks for."""
+    """A kind of node. `size` is how large one is at first, `what` what the window to choose one from asks for, and `nothing`
+    what it says there when there's none. `waits` is what one says while it's being worked out, and `writes` which part of `of`
+    is what you write in it, if you can."""
     kind = ""
     name = ""
     about = ""
     what = "Search"
+    nothing = "Type something to look for."
     size = (320.0, 160.0)
+    highest = 520.0                                     # how high one is at most when it's put down
+    waits = ""
+    writes = ""
 
     def shown(self, things: Things, of: dict) -> Shown | None:
         """What it shows; None if it isn't there any more."""
@@ -77,6 +110,10 @@ class Source:
 
     def options(self, things: Things, of: dict) -> list[Option]:
         """What can be changed about one."""
+        return []
+
+    def options_at(self, things: Things, of: dict, block: Block) -> list[Option]:
+        """What can be changed about the paragraph of it that was clicked."""
         return []
 
 
@@ -102,15 +139,62 @@ class Part:
     words: list[Word] = field(default_factory=list)
 
 
+class Helpers:
+    """What nodes need of whoever shows them, for what takes long or is outside the app. This one does it all at once, and has
+    no network; the graph's (ui/graph/helpers.py) works in the background, and raises NotYet meanwhile."""
+
+    def later(self, key: tuple, version: object, begin: Callable[[], Callable[[threading.Event], object]]) -> object:
+        """What begin()'s function gives, which is run in the background; it's told when to stop. It's kept by its key, and
+        found out again if the version is another. begin() is called here, so it can read the databases."""
+        return begin()(threading.Event())
+
+    def steps(self, key: tuple, version: object, begin: Callable[[], Iterator]) -> object:
+        """The same for what has to read the app's own databases: an iterator, that's gone through a step at a time and returns
+        what's wanted."""
+        its = begin()
+        while True:
+            try:
+                next(its)
+            except StopIteration as e:
+                return e.value
+
+    def tokens(self, lang: str, text: str) -> list | str:
+        """What the language's model makes of a sentence; or why it can't be asked."""
+        return ""
+
+    def editions(self, urn: str) -> list[tuple[str, str]]:
+        """The editions a text can be compared with: [(its key, what it's called)]"""
+        return []
+
+    def collated(self, urn: str, key: str) -> object:
+        """A text beside one of those (texts/collate.py: Collation), or why that can't be."""
+        return "The other edition isn't here."
+
+    def manifest(self, entry: dict) -> object:
+        """The list of a manuscript's pages (manuscripts/iiif.py: Manifest), if it has been fetched before, or None."""
+        return None
+
+    def page_picture(self, entry: dict, of: dict, which: Callable[[object], int | None]) -> object:
+        """A manuscript's page: (its list of pages, which it is, the picture as a file's bytes), or why it can't be had.
+        `which` says which of the manifest's pages is the one that a node is `of`."""
+        return "The page isn't here."
+
+    def picture(self, name: str, data: bytes) -> str:
+        """Put a picture among the notes' own: what its file is called."""
+        return name
+
+
 class Things:
     """What nodes are made of: the app's own things (`app` has its cards, texts and dictionaries), and what's been read of
     them. `paint` and `strong` are the colours of highlights; `translation(urn)` gives a text's translation lined up with
     it (texts/translations.py: Lined), None while it isn't there yet, or words that say why it can't be."""
 
     def __init__(self, app, paint: dict[str, str] | None = None, strong: dict[str, str] | None = None,
-                 translation: Callable[[str], object] = lambda urn: "", find: Callable[[str], list] = lambda text: []):
+                 translation: Callable[[str], object] = lambda urn: "", find: Callable[[str], list] = lambda text: [],
+                 helpers: Helpers | None = None):
         self.app, self.paint, self.strong = app, paint or {}, strong or {}
         self.translation, self.find = translation, find
+        self.helpers = helpers or Helpers()
         self._numbers: dict[str, tuple[float, Numbering]] = {}
         self._works: tuple = (None, {})
         self._colors: tuple = (None, ())

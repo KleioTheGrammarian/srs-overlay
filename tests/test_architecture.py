@@ -26,7 +26,7 @@ MAY_IMPORT = {
     "grammar": {"lang", "texts"},
     "speech": {"lang", "texts"},
     "manuscripts": set(),
-    "notebook": {"lang", "texts", "forms", "core", "grammar"},
+    "notebook": {"lang", "texts", "forms", "core", "grammar", "production", "speech", "manuscripts"},
     "production": {"lang", "grammar"},
     "importing": {"lang", "texts", "production", "toolrun"},
     "tools": {"lang", "core", "texts", "grammar", "importing"},     # (core: for fit_schedule, which reads your cards)

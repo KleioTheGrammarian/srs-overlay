@@ -17,6 +17,11 @@ class PageReadings:
         row = self.db.execute("SELECT text FROM page_readings WHERE urn=? AND manifest=? AND canvas=?", page).fetchone()
         return row[0] if row else ""
 
+    def all(self) -> list[tuple[tuple[str, str, str], str]]:
+        """[(the page, what you typed)], the latest first."""
+        rows = self.db.execute("SELECT urn, manifest, canvas, text FROM page_readings ORDER BY changed DESC").fetchall()
+        return [((r[0], r[1], r[2]), r[3]) for r in rows]
+
     def keep(self, page: tuple[str, str, str], text: str):
         """Keep it. With nothing in it, the page has none."""
         with self.db:

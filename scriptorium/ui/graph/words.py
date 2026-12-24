@@ -30,10 +30,7 @@ class GraphWords(LooseWords):
         """(the part of a text that a node shows, which letter of it this is), if a piece is from one."""
         n = self.board.node(node)
         its = self.board.contents.shown(n) if n is not None and n.kind == APP else None
-        at = piece.at + letter
-        if its is None or its.quote is None or piece.at < 0 or not any(a <= at < b for a, b, _ in its.quote.words):
-            return None
-        return its.quote, at
+        return its.quoted(piece.at + letter) if its is not None and piece.at >= 0 else None
 
     def is_word(self, node: str, piece: Piece, letter: int, any_letters: bool = False) -> bool:
         """Whether a letter of a piece is in a Greek word, or a Latin one where it's in Latin (or with `any_letters`)."""

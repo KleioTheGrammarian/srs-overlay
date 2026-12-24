@@ -9,7 +9,9 @@ import tkinter as tk
 
 from scriptorium.core.first_weeks import LETTERS, FirstWeeks
 from scriptorium.lang.languages import LANG_NAMES
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.speech.letters import ALPHABETS, Group, Letter, question
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
@@ -148,6 +150,13 @@ class LettersPage:
         self.scroller.to_top()
         self.choose(alphabet.groups[0].letters[0])
 
+    def open_letter(self, lang: str, key: str):
+        """Show one of a language's letters, by its key."""
+        self.choose_lang(lang)
+        its = next((x for x in ALPHABETS[lang].letters() if x.key == key), None)
+        if its is not None:
+            self.choose(its)
+
     def choose(self, letter: Letter):
         """Show how a letter is said. It ends a quiz."""
         self.quiz, self.letter = None, letter
@@ -189,6 +198,8 @@ class LettersPage:
             self._line(letter.meaning, F_UI, TEXT_DIM)
         if letter.ipa:
             self._line(f"In phonetic letters: {letter.ipa}", F_SMALL, MUTED, gap=12)
+        send_button(self.panel.body, self.app, lambda: NODES["letter"].of(self.lang, letter.key), font=F_SMALL, padx=0).pack(
+            anchor="w", pady=(int(10 * self.s), 0))
 
     # ------------------------------------------------------------ the quiz
     def start_quiz(self, group: Group):

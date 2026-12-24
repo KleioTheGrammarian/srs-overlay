@@ -9,11 +9,13 @@ from tkinter import font as tkfont
 
 from scriptorium.lang.languages import LANG_NAMES, lang_of
 from scriptorium.lang.parses import asked_of
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import word_profile
 from scriptorium.texts.library import work_names
 from scriptorium.texts.search import Part, Query
 from scriptorium.texts.word_profile import NEAR, PER, Profile
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.places_window import PlacesWindow, SearchResults, plural
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
@@ -95,6 +97,7 @@ class WordProfile:
         self.open_btn = FlatButton(foot, "Show the places", self.open_places, kind="primary", font=F_SMALL, pady=4)
         self.open_btn.pack(side="left")
         FlatButton(foot, "Close", self.close, font=F_SMALL, pady=4).pack(side="right")
+        send_button(foot, app, lambda: NODES["profile"].of(lemma), font=F_SMALL, pady=4).pack(side="right")
         top.bind("<Escape>", lambda e: self.close())
         bind_shortcut(top, "<Control-w>", lambda e: self.close())
         self.show_tab("uses")
@@ -141,7 +144,8 @@ class WordProfile:
                                                           for author, title, _ in p.most[:3]) + "."
             self.listed.config(text=text)
         most = max((u.rate for u in p.uses), default=0)
-        self.lists["uses"].fill((self.names.get(u.urn, u.urn), f"{u.times:,}", often(u.rate), bar(u.rate, most)) for u in p.uses)
+        self.lists["uses"].fill((self.names.get(u.urn, u.urn), f"{u.times:,}", often(u.rate),
+                                 bar(u.rate, most)) for u in p.uses)
         most = max((f.times for f in p.forms), default=0)
         self.lists["forms"].fill((", ".join(form for form, _ in f.spelt), f.said, f"{f.times:,}", bar(f.times, most))
                                  for f in p.forms)

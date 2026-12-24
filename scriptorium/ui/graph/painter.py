@@ -12,14 +12,17 @@ from typing import TYPE_CHECKING
 from scriptorium.core.look import pick
 from scriptorium.notebook.arrange import Box, on_curve, seen_part
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, Edge, Node
-from scriptorium.notebook.layout import BIG, SIZES, SMALL, UNIT, Page, Piece
+from scriptorium.notebook.layout import BIG, OVER_HIGH, SIZES, SMALL, UNIT, Page, Piece
 from scriptorium.notebook.markdown import CODE, MARKED, STRUCK
 from scriptorium.notebook.nodes import Chart
+from scriptorium.notebook.nodes.base import REST
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.graph.contents import PADDING
 from scriptorium.ui.note_fonts import font
 from scriptorium.ui.note_view import CALLOUTS, CODE_FG
-from scriptorium.ui.theme import (ACCENT_HI, GOLD, LINE, MUTED, SURFACE_HI, TEXT, TEXT_DIM, mix, ui_font, ui_semibold)
+from scriptorium.ui.scansion_strips import draw_mark
+from scriptorium.ui.theme import (ACCENT_HI, GOLD, LINE, MUTED, SURFACE_HI, TEXT, TEXT_DIM, WARN, mix, ui_font,
+                                  ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.board import Board
@@ -39,7 +42,8 @@ LARGEST = 3000                                          # pixels: letters higher
 # (as patterns of numbers, Windows draws both as dots when they're thick)
 ARROWS = {(False, False): "none", (True, False): "first", (False, True): "last", (True, True): "both"}
 DASHES = {"dashed": "-", "dotted": "."}
-MARKS = re.compile(r"[*_`#>=~|]+|\[\[|\]\]|(?<=[-*] )\[.\]|^\s*[-*] ", re.MULTILINE)     # Markdown's signs, more or less
+# Markdown's signs, more or less
+MARKS = re.compile(r"\\(?=[^\w\s])|[*_`#>=~|]+|\[\[|\]\]|(?<=[-*] )\[.\]|^\s*[-*] ", re.MULTILINE)
 FAR = 20_000                                            # pixels past the canvas's sides where a box is cut off
 TITLE = 16                                              # units: a frame's title
 
@@ -250,7 +254,7 @@ class Painter:
             for _, n, color, _ in chart.bars:
                 wide = (x1 - x0) * n / whole
                 self.c.create_rectangle(x, y0, max(x + 1, x + wide - (1.5 * u if wide > 4 * u else 0)), y0 + high,
-                                        fill=color or MUTED, outline="", tags=tags)
+                                        fill=SHADE if color == REST else color or MUTED, outline="", tags=tags)
                 x += wide
             x, y, line = x0, y0 + high + 8 * u, SIZES[SMALL] * UNIT * 1.6 * u
             for label, n, color, _ in chart.bars if chart.bars[0][0] else ():
@@ -320,7 +324,7 @@ class Painter:
             if line.pieces[0].look == "picture":
                 self._in_text(node, line.pieces[0], left, y, u, tags)
                 continue
-            base = y + high * .7
+            base = y + line.over * u + (high - line.over * u) * .7
             if near:
                 self._line(node, line.pieces, left, y, base, high, u, tags, dim)
             else:
@@ -367,6 +371,8 @@ class Painter:
             x = x if end is not None and abs(p.x - end) < .01 else left + p.x * u
             end = p.x + p.w
             wide = self.width(its, p.text)
+            if p.over:
+                self._over(p.over, x, wide, y, u, tags)
             if MARKED in p.style or CODE in p.style and p.look != "program":
                 c.create_rectangle(x, y + high * .1, x + wide, y + high * .92,
                                    fill=HIT_BG if MARKED in p.style else SURFACE_HI,
@@ -378,6 +384,20 @@ class Painter:
                                  fill=MUTED if dim else CODE_FG if CODE in p.style else self._color(p.look))
             self.pieces[item] = node, p, its
             x += wide
+
+    def _over(self, marks: str, x: float, wide: float, y: float, u: float, tags: tuple):
+        """What's over a syllable of a line of verse: how long it is, and where a foot begins or the caesura is."""
+        c, high = self.c, OVER_HIGH * u
+        mid, thick = y + high * .62, max(1, round(1.4 * u))
+        for sign in marks:
+            if sign == "|":
+                at = x + (wide / 2 if marks == "|" else 0)
+                c.create_line(at, y + high * .15, at, y + high * 1.05, fill=MUTED, width=1, tags=tags)
+            elif sign == "‖":
+                for at in (x + wide / 2 - 1.2 * u, x + wide / 2 + 1.2 * u):
+                    c.create_line(at, y + high * .15, at, y + high * 1.05, fill=WARN, width=1, tags=tags)
+            else:
+                draw_mark(c, sign, x + wide / 2, mid, max(2.0, min(4.4 * u, max(3 * u, wide * .42))), thick, ACCENT_HI, tags)
 
     @staticmethod
     def _color(look: str) -> str:

@@ -1,5 +1,5 @@
 """Writing on the graph: a note, or a quick text, is an editor while it's written in, laid over the node; a heading, a frame's
-title and what a line says are a box for one line.
+title and what a line says are a box for one line. An answer to an exercise is written under the exercise.
 
 A note is saved to its file as you write, as in the Notes tab. The rest is part of the graph, and all that's written in one go
 is one step to undo."""
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 LEAST_ROOM = (240, 110)                                 # pixels: an editor is at least this large, however small the node
 # the zooms between which it's written in: outside them it's gone nearer to
 NEAR, LARGE = .75, 2.2
+MOST_LETTERS = 2000                                     # in an answer
 
 
 class Writer:
@@ -34,6 +35,7 @@ class Writer:
         self.id = ""
         self.new = False                                # has it been put on the graph just for this?
         self.naming = False                             # is it a note's name that's being written?
+        self.field = ""                                 # which part of what a node of the app's is of is being written
         self.dirty = False
         self._job = None
         self._window: int | None = None                 # the canvas item that the editor or the box is
@@ -69,13 +71,17 @@ class Writer:
         n, edge = b.graph.nodes.get(i), b.graph.edges.get(i)
         if n is None and edge is None:
             return False
-        if n is not None and n.kind == APP:
+        self.field = self.pane.sources.writes(n) if n is not None else ""
+        if n is not None and n.kind == APP and not self.field:
             return self.pane.sources.open_node(n)
-        if n is not None and n.kind not in (NOTE, TEXT, HEADING, FRAME):
+        if n is not None and n.kind not in (NOTE, TEXT, HEADING, FRAME, APP):
             self.pane.notes.say("This was made by another program. It can be moved here, but not changed.")
             return False
-        source = None
-        if n is not None and n.kind in (NOTE, TEXT):
+        source, text = None, ""
+        if self.field:
+            text = n.of.get(self.field) or ""
+            source = len(text)
+        elif n is not None and n.kind in (NOTE, TEXT):
             text = n.text
             if n.kind == NOTE:
                 note = b.contents.note(n.text)
@@ -142,13 +148,16 @@ class Writer:
         b, c, s = self.board, self.board.c, self.pane.s
         n, edge = b.graph.nodes.get(self.id), b.graph.edges.get(self.id)
         x0, y0, x1, y1 = b.camera.view
-        if n is not None and n.kind in (NOTE, TEXT) and not self.naming:
+        if n is not None and (n.kind in (NOTE, TEXT) or self.field) and not self.naming:
             u = self._unit(n)
             if self.editor.type.zoom != u:
                 self.editor.resize(u)
             left, top, right, bottom = b.camera.box(n.box)
             if n.kind == NOTE:
                 top += min(HEAD * b.camera.k * n.scale, bottom - top - 1)
+            if self.field:                              # under what it's an answer to, or as near that as there's room for
+                top, bottom = min(bottom, y1 - LEAST_ROOM[1] * s - 4), bottom
+                bottom = top + LEAST_ROOM[1] * s
             wide = max(right - left, LEAST_ROOM[0] * s)
             high = max(bottom - top, LEAST_ROOM[1] * s if n.kind == NOTE else 0, self._needs(u) if n.kind == TEXT else 0)
             left, top = min(max(left, x0 + 4), x1 - 80), min(max(top, y0 + 4), y1 - 60)
@@ -213,6 +222,11 @@ class Writer:
         if not self.dirty:
             return True
         text = self.editor.text
+        if self.field:
+            self.dirty = False
+            self.pane.change([replace(n, of={**n.of, self.field: text.strip()[:MOST_LETTERS]})], name=f"answer {n.id}",
+                             joined=True)
+            return True
         if n.kind == TEXT:
             self.dirty = False
             self.pane.change([replace(n, text=text)], name=f"write {n.id}", joined=True)
@@ -246,10 +260,13 @@ class Writer:
         i, window, self._window = self.id, self._window, None
         b = self.board
         n, edge, words = b.graph.nodes.get(i), b.graph.edges.get(i), self.box.get().strip()
-        boxed, naming, self.id, self.naming = self._boxed(), self.naming, "", False
+        boxed, naming, field, self.id, self.naming, self.field = self._boxed(), self.naming, self.field, "", False, ""
         b.c.delete(window)
         self.pane.show_writing_bar(False)
         if n is None and edge is None:
+            return True
+        if field:
+            self.pane.sources.written(n)
             return True
         if naming and n.kind == WEB:
             named = "" if words == self.board.contents.name(replace(n, title="")) else words

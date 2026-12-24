@@ -102,6 +102,21 @@ def show(app, path: str):
 
 # ---------------------------------------------------------------- what a word can be sent as
 
+def of_headword(app, word: str) -> list[tuple[str, dict]]:
+    """What there is of a headword among others: its principal parts, its family, who uses it, and words of like meaning."""
+    from scriptorium.lang.languages import lang_of
+    from scriptorium.notebook.nodes import KINDS, Things
+    from scriptorium.texts.families import families
+    if word[:1].isupper():
+        return []
+    out, parts = [], KINDS["parts"].shown(Things(app), KINDS["parts"].of(word))
+    if parts is not None:
+        out.append(("Its principal parts", KINDS["parts"].of(word)))
+    if families(lang_of(word)).of(word):
+        out.append(("Its family", KINDS["family"].of(word)))
+    return [*out, ("Its profile", KINDS["profile"].of(word))]
+
+
 def of_word(app, info: dict, urn: str) -> list[tuple[str, dict]]:
     """What there is to send of a word (TextWords.token_info() says what's known of it) of a text: [(what the menu calls
     it, what a node of it is of)]. With no text, only what's of the word itself."""
@@ -121,6 +136,7 @@ def of_word(app, info: dict, urn: str) -> list[tuple[str, dict]]:
             out.append(("Its meaning", KINDS["meaning"].of(lemma)))
         if info.get("kind") == "word" and app.forms.available(lang) and app.forms.letters(lang, lemma):
             out.append(("Its forms", KINDS["forms"].of(lang, lemma, info["pos"], form)))
+        out += of_headword(app, lemma)
         if lemma[:1].isupper():
             out.append(("Who or what it is", KINDS["name"].of(lemma, form, urn)))
     ids = app.vocab.cards.get(info.get("unit"), []) if info.get("unit") else []

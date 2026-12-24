@@ -24,6 +24,11 @@ def _in_collection(entry: Listed) -> str:
     return f"{group}/{work}/{entry.file}.xml"
 
 
+def folder_of(data_dir: str) -> str:
+    """Where the editions that were downloaded are kept."""
+    return os.path.join(data_dir, FOLDER)
+
+
 def page(entry: Listed) -> str:
     """The web page of its file, in its collection."""
     owner = "OpenGreekAndLatin" if entry.source == "first1k" else "PerseusDL"

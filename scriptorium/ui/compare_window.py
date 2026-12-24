@@ -16,12 +16,14 @@ from tkinter import filedialog, messagebox, ttk
 from scriptorium.importing import other_edition
 from scriptorium.importing.plain import read_plain
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
+from scriptorium.notebook.nodes.texts import between
 from scriptorium.texts.collate import CITE, DIFFERS, GONE, LACKS, MARKS, Collation, Difference, Row, with_speakers
 from scriptorium.texts.editions import collection, printed
 from scriptorium.texts.library import work_names
 from scriptorium.texts.other_editions import Listed, Pasted, PastedEditions, listed
 from scriptorium.texts.passages import is_verse, paginate
 from scriptorium.ui.dialogs import bring_forward, place_center, read_text_file, style_window, within_screen
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, GOLD, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip,
@@ -49,6 +51,29 @@ def called(work: dict) -> str:
     if book is None:
         return "Your text" if work.get("source") == "own" else collection(work.get("edition") or "")
     return ", ".join(x for x in (" and ".join(book.editors) or book.title, book.year) if x)
+
+
+def editions_of(app, urn: str) -> list[Listed | Pasted]:
+    """The editions there are to compare a text with: the collections', and those you've pasted."""
+    work = app.library.work(urn) or {}
+    return [*listed(urn, work.get("edition") or ""), *PastedEditions(app.store).of(urn)]
+
+
+def edition_name(e: Listed | Pasted, folder: str) -> str:
+    """An edition, as the list calls it."""
+    if isinstance(e, Pasted):
+        return f"{e.name} (pasted)"
+    whose = other_edition.whose(e, folder)
+    its = f"{collection(e.file)}, {e.file.split('.')[-1]}"
+    if not whose and other_edition.kept(e, folder):
+        whose = "Editor not named"
+    return f"{whose} ({its})" if whose else its
+
+
+def beside(e: Listed | Pasted, folder: str, mine: list, lang: str, verse: bool) -> Collation:
+    """Your text beside another edition, which is downloaded if it isn't here. For the background."""
+    return Collation(mine, _plain(e.text, lang, verse, mine) if isinstance(e, Pasted) else other_edition.get(e, folder,
+                                                                                                             lang), lang)
 
 
 def _plain(text: str, lang: str, verse: bool, mine: list) -> list[tuple[str, str, str]]:
@@ -184,6 +209,7 @@ class CompareWindow:
         self.which.grid(row=0, column=1, sticky="ew", padx=int(12 * s))
         go = tk.Frame(foot, bg=SURFACE)
         go.grid(row=0, column=2, sticky="e")
+        send_button(go, self.app, self._to_send, font=F_SMALL, pady=5).pack(side="left")
         FlatButton(go, "Previous difference", lambda: self.step(-1), kind="ghost", font=F_SMALL, pady=5).pack(side="left")
         FlatButton(go, "Next difference", lambda: self.step(1), font=F_SMALL, pady=5).pack(side="left", padx=(int(6 * s), 0))
         for key in ("<Control-equal>", "<Control-plus>"):
@@ -273,23 +299,17 @@ class CompareWindow:
     @property
     def folder(self) -> str:
         """Where editions from the collections are kept."""
-        return os.path.join(self.app.dir, other_edition.FOLDER)
+        return other_edition.folder_of(self.app.dir)
 
     def _entries(self):
-        self.entries = [*listed(self.urn, self.work.get("edition") or ""), *PastedEditions(self.app.store).of(self.urn)]
+        self.entries = editions_of(self.app, self.urn)
         self.pick.config(values=[self.name(e) for e in self.entries])
         if not self.entries:
             self.pick.set("")
 
     def name(self, e: Listed | Pasted) -> str:
         """An edition, as the list calls it."""
-        if isinstance(e, Pasted):
-            return f"{e.name} (pasted)"
-        whose = other_edition.whose(e, self.folder)
-        its = f"{collection(e.file)}, {e.file.split('.')[-1]}"
-        if not whose and other_edition.kept(e, self.folder):
-            whose = "Editor not named"
-        return f"{whose} ({its})" if whose else its
+        return edition_name(e, self.folder)
 
     def _pick(self):
         """One was chosen from the list: compare with it, and next time too."""
@@ -327,8 +347,7 @@ class CompareWindow:
     def _get(self, asked: int, e: Listed | Pasted, folder: str, mine: list, lang: str, verse: bool):
         """In the background: get it, and match the two."""
         try:
-            other = _plain(e.text, lang, verse, mine) if isinstance(e, Pasted) else other_edition.get(e, folder, lang)
-            self._results.put((asked, Collation(mine, other, lang), ""))
+            self._results.put((asked, beside(e, folder, mine, lang, verse), ""))
         except Exception as err:  # noqa: BLE001  (no network, or a file that can't be read: it's said in the window)
             why = err.reason if isinstance(err, urllib.error.URLError) and not isinstance(err, urllib.error.HTTPError) else err
             self._results.put((asked, None, f"Couldn't get the other edition: {why}"))
@@ -387,6 +406,15 @@ class CompareWindow:
 
     def _cite(self, p: int) -> str:
         return next((x[1] for x in self.passages[p:] if x[1]), "")
+
+    def _to_send(self) -> dict | None:
+        """What a graph's node is of that shows where the two differ on this page."""
+        if self.its is None:
+            return None
+        a, b = self.pages[self.page]
+        its = [p for p in self.passages[a:b] if p[2] in ("l", "p")]
+        return {**between(self.urn, (its[0][0], 0), (its[-1][0], 10 ** 6), its[0][3]), "kind": "editions",
+                "other": self.entry.key} if its else None
 
     def paste(self):
         """Paste another edition to compare with."""
@@ -688,7 +716,8 @@ class PasteDialog:
         top.rowconfigure(4, weight=1)
         tk.Label(top, text="Paste another edition", bg=BG, fg=TEXT, font=ui_semibold(14), anchor="w").grid(
             row=0, column=0, sticky="ew")
-        wrapped(top, fg=MUTED, font=F_UI, text="All of the text, or only a part. It's matched by its words, so it doesn't matter "
+        wrapped(top, fg=MUTED, font=F_UI,
+                text="All of the text, or only a part. It's matched by its words, so it doesn't matter "
                 "whether it has numbers. It's kept with your cards, not put in the library.").grid(
             row=1, column=0, sticky="ew", pady=(2, int(12 * s)))
         bar = tk.Frame(top, bg=BG)
@@ -699,7 +728,8 @@ class PasteDialog:
         self.name.configure(font=ui_font(11))
         self.name.grid(row=1, column=0, sticky="ew", pady=(4, int(12 * s)), ipady=5, ipadx=6)
         FlatButton(bar, "Open a file…", self.open_file, font=F_SMALL, pady=4).grid(row=1, column=1, sticky="e",
-                                                                                   padx=(int(10 * s), 0), pady=(4, int(12 * s)))
+                                                                                   padx=(int(10 * s), 0),
+                                                                                   pady=(4, int(12 * s)))
         wrap = tk.Frame(top, bg=BG)
         wrap.grid(row=4, column=0, sticky="nsew")
         wrap.rowconfigure(0, weight=1)

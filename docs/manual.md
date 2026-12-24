@@ -1341,6 +1341,8 @@ the plan of an essay. You can have as many as you like. They're in the folders a
 - **A picture** (**+ Picture…**): from a file, or one you've copied, with `Ctrl+V`. A copy of it goes in the folder
   *Pictures* among your notes. Its corners make it larger or smaller, and a double-click opens it. (Dragging a picture in
   from a folder's window doesn't work. Copy the file there instead, and paste it here.)
+- **A question and its answer** (right-click where there's nothing). What's under the line across, `---`, is hidden until you
+  click it. Any text can be made one, from its own menu.
 - **Something from Scriptorium** (**+ From Scriptorium…**): a passage, a dictionary entry, a card, a statistic and more. See
   [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph).
 - **A web link** (**+ Web link…**, or paste an address): a name and an address. Click the address to open it in your
@@ -1381,16 +1383,39 @@ press `Enter` to put it on the graph. The window stays open for the next.
 | Grammar section, Term in plain English | From Smyth, Allen & Greenough and the list of terms |
 | Production sentence, Your translation | What you've written, and what the checker said of it |
 | Statistics | Words learned, reading, reviews, cards due, your cards by level, or how much of a text you know |
+| Sentence taken apart | Each clause under what it belongs to, with its verb marked. It needs OdyCy or LatinCy the first time |
+| Scanned lines | The longs, shorts, feet and caesura over lines of verse |
+| Two passages side by side | With the words they share in the same colour in both |
+| Two editions | Only where they differ, for the lines you name |
+| Search results | A search of your texts, done again when they change |
+| All highlights of a colour | Or all of them in one text |
+| Rare words | Of a text, or of one book of it |
+| Principal parts, Word family, Word profile | As in the dictionary, the word's panel and its profile |
+| Words you mix up | Two cards that look alike, with the letters that differ marked |
+| Words of like meaning | ἔρως, φιλία, ἀγάπη, one under another |
+| Examples from your texts | Places in your own texts that show a rule of the grammar |
+| Letter | How it's written and was said |
+| Your manuscript reading, Whole manuscript page | What you typed for a page beside the printed text, and the page itself |
+| Your week, Goal, What to read next | Goal is something to have read by a day: type *Iliad 1 by 1 March* |
+| Writing exercise | Double-click it to write your answer; what's different from the one given is marked |
 
-**Send to graph** puts things there from where you are: right-click a word or a selection in the reader, a quote, a highlight,
-a cutout, a text, a card or a deck. Dictionaries, Grammars, Statistics, the grammar terms and your translations have a button
-for it, and so has each saved sentence in Production. It goes to the graph you used last, or another that you choose in the
-menu.
+**Send to graph** puts things there from where you are: right-click a word or a selection in the reader, a quote, a
+highlight, a cutout, a text, a card or a deck. Dictionaries, Grammars, Statistics, Letters, Recommended, the grammar
+terms, exercises and your translations have a button for it, and so have the windows for a sentence, a search, rare
+words, a word's profile, two editions and manuscripts. Each saved sentence in Production has one too. It goes to the
+graph you used last, or another that you choose in the menu.
+
+Some of these take a moment, and say so while they work. **Words of like meaning** goes by what the dictionaries'
+English has in common, so it's a start and no more: right-click it to leave out what doesn't belong, or to put in
+others.
+
+A manuscript's page, or an edition you don't have yet, is fetched from the web when you put it on a graph. Nothing is fetched
+by opening a graph, so one that somebody gives you asks first, with **Get it**.
 
 **Right-click** one for what can be changed about it: more lines of a passage, its English, which sense of an entry,
-which tables of a verb. The first line of the menu goes to where it is in Scriptorium, and so does a double-click
-(except on a card). A passage that you pull higher shows as many more lines as there's room for. **Make it a text of its
-own** turns what it shows into a quick text you can write in.
+which tables of a verb. On a word in a list there's a line to leave that word out. The first line of the menu goes to
+where it is in Scriptorium, and so does a double-click (except on a card). A passage that you pull higher shows as many
+more lines as there's room for. **Make it a text of its own** turns what it shows into a quick text you can write in.
 
 Click a word of a passage for its panel, as in the reader. What these show is as it is now: a card's level is today's.
 Each also keeps a copy. So if you delete a quote or remove a text, its box still shows what it did, with a dashed edge,

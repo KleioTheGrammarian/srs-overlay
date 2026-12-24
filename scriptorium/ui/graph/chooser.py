@@ -7,7 +7,7 @@ from collections.abc import Callable
 from tkinter import ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.notebook.nodes import GROUPS, KINDS, Offer
+from scriptorium.notebook.nodes import GROUPS, KINDS, Failed, NotYet, Offer
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window, within_screen
 from scriptorium.ui.theme import (BG, F_SMALL, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, ui_font,
                                   ui_semibold)
@@ -27,6 +27,7 @@ class Chooser:
     def __init__(self, pane: GraphPane, on_chosen: Callable[[dict], None], once: bool = False):
         self.pane, self.on_chosen, self.once = pane, on_chosen, once
         self.offers: list[Offer] = []
+        self.waiting = False                            # what there is to offer is still being worked out
         self._job = None
         s = pane.s
         top = self.top = tk.Toplevel(pane.mgr.top, bg=BG, padx=int(18 * s), pady=int(14 * s))
@@ -136,9 +137,14 @@ class Chooser:
 
     def look(self):
         """Offer what there is, by what's typed."""
-        self._job = None
+        self._job, self.waiting, failed = None, False, ""
         source = KINDS[self.kind]
-        self.offers = source.offers(self.pane.sources.things, self.box.get(), MOST)
+        try:
+            self.offers = source.offers(self.pane.sources.things, self.box.get(), MOST)
+        except NotYet:
+            self.offers, self.waiting = [], True
+        except Failed as e:
+            self.offers, failed = [], f"That couldn’t be looked up just now: {e}"
         t = self.list
         t.config(state="normal")
         t.delete("1.0", "end")
@@ -148,16 +154,9 @@ class Chooser:
         t.config(state="disabled")
         t.yview_moveto(0)
         typed = self.box.get().strip()
-        self.said.config(text="" if self.offers else "Nothing goes with that." if typed else self._nothing(source.kind))
+        self.said.config(text="" if self.offers else "Looking…" if self.waiting else failed or (
+            "Nothing goes with that." if typed else source.nothing))
         self.choose(0)
-
-    @staticmethod
-    def _nothing(kind: str) -> str:
-        """What to say when there's nothing to offer, and nothing has been typed."""
-        return {"quote": "You haven’t saved any quotes yet.", "highlight": "You haven’t highlighted anything yet.",
-                "cutout": "You haven’t cut anything out yet.", "written": "You haven’t saved any sentences yet.",
-                "translation": "You haven’t translated any sentences yet.", "text": "There are no texts in your library yet.",
-                "words": "There are no decks yet."}.get(kind, "Type something to look for.")
 
     def choose(self, n: int):
         """Choose what's offered, by its number."""
@@ -194,5 +193,6 @@ class Chooser:
         if self._job is not None:
             self.top.after_cancel(self._job)
             self._job = None
+        self.waiting = False
         self.top.destroy()
         self.pane.board.c.focus_set()

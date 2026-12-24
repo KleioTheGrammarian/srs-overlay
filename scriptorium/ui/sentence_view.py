@@ -9,23 +9,23 @@ import time
 import tkinter as tk
 from tkinter import font as tkfont, ttk
 
-from scriptorium.core.look import pick
+from scriptorium.core.vocab import CLAUSE_VERB
 from scriptorium.jobs.models import nlp_python
 from scriptorium.lang.languages import LANG_NAMES, LANGUAGES
 from scriptorium.lang.parses import describe_morph
+from scriptorium.notebook.nodes.reading import sentence_of
 from scriptorium.production.reading import as_read
 from scriptorium.texts import clauses
 from scriptorium.texts.library import work_names
 from scriptorium.texts.search import Text
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.model_readers import reader_for
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, MUTED, ON_ACCENT, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, greek_family, ui_font, ui_semibold)
 
-VERB = pick("#FFB86B", "#A14A00")               # a clause's verb
-MAIN = "main clause"
 LONG = 90                                       # words: more than the model can be trusted with
 CAVEAT = ("{model}'s reading, checked against the words' forms. About one sentence in eight still has something wrong in it, "
           "and more in verse.")
@@ -52,6 +52,7 @@ class SentenceView:
         self.sentences: list[tuple[int, int, int]] = []
         self.at = 0
         self.layout: clauses.Layout | None = None
+        self.tokens: list = []                          # what the model made of it
         self.links: dict[int, clauses.Link] = {}
         self.sel: int | None = None
         self.asked: int | None = None
@@ -78,7 +79,8 @@ class SentenceView:
         box.grid(row=2, column=0, sticky="nsew")
         box.columnconfigure(0, weight=1)
         box.rowconfigure(0, weight=1)
-        t = self.t = tk.Text(box, bg=SURFACE, fg=TEXT, font=(self.family, 15), wrap="word", relief="flat", bd=0, cursor="arrow",
+        t = self.t = tk.Text(box, bg=SURFACE, fg=TEXT, font=(self.family, 15), wrap="word", relief="flat", bd=0,
+                             cursor="arrow",
                              padx=int(18 * s), pady=int(14 * s), highlightthickness=0, height=8, width=30, state="disabled",
                              exportselection=False, selectbackground=SURFACE, selectforeground=TEXT)
         t.grid(row=0, column=0, sticky="nsew")
@@ -92,6 +94,7 @@ class SentenceView:
         foot = tk.Frame(top, bg=BG)
         foot.grid(row=5, column=0, sticky="ew", pady=(int(12 * s), 0))
         FlatButton(foot, "Close", self.close, font=F_SMALL, pady=4).pack(side="right", anchor="s")
+        send_button(foot, app, self._to_send, font=F_SMALL, pady=4).pack(side="right", anchor="s")
         self.install_btn = FlatButton(foot, "Install", self.install, kind="primary", font=F_SMALL, pady=4)
         self.caveat = wrapped(foot, "", fg=MUTED, font=F_SMALL)
         self.caveat.pack(side="left", fill="x", expand=True, padx=(0, int(12 * s)))
@@ -110,8 +113,8 @@ class SentenceView:
         bold = tkfont.Font(root=t, font=(self.family, 15, "bold"))
         t.tag_configure("label", font=F_SMALL, foreground=MUTED, spacing1=int(10 * s))
         t.tag_configure("opens", foreground=ACCENT_HI)
-        t.tag_configure("verb", font=bold, foreground=VERB)
-        t.tag_configure("main", font=bold, foreground=VERB, underline=True)
+        t.tag_configure("verb", font=bold, foreground=CLAUSE_VERB)
+        t.tag_configure("main", font=bold, foreground=CLAUSE_VERB, underline=True)
         t.tag_configure("note", font=F_UI, foreground=TEXT_DIM)
         t.tag_configure("with", background=SURFACE_HI)
         t.tag_configure("chosen", background=ACCENT, foreground=ON_ACCENT)
@@ -176,6 +179,13 @@ class SentenceView:
         from scriptorium.ui.setup_window import SetupWindow
         SetupWindow(self.app, [MODEL_STEPS[self.lang]])
 
+    def _to_send(self) -> dict | None:
+        """What a graph's node is of that shows this sentence; it needn't be read again."""
+        if self.text is None or not self.sentence.words:
+            return None
+        read = {"tokens": [list(t[:5]) for t in self.tokens]} if self.layout is not None else {}
+        return {**sentence_of(self.text, self.sentence.words), **read}
+
     def _poll(self):
         self._job = None
         got = None
@@ -216,7 +226,7 @@ class SentenceView:
                 if before is not None:
                     out.append(("\n", ()))
                 if k not in begun:
-                    out.append((self._label(k) + "\n", ("label", depth)))
+                    out.append((lay.label(k) + "\n", ("label", depth)))
                 before = k
                 begun.add(k)
             tags = [depth, f"w{i}"]
@@ -225,22 +235,9 @@ class SentenceView:
             elif i == c.opens:
                 tags.append("opens")
             out += [(w.form, tuple(tags)), (w.after, (depth,))]
+        self.tokens = tokens
         self._write(out)
         self.word.config(text=self.summary())
-
-    def _label(self, k: int) -> str:
-        """What's over a clause: what its opener means, or that it's a main clause."""
-        lay = self.layout
-        c = lay.clauses[k]
-        if c.aside:
-            return "aside"
-        if c.beside is not None:
-            return "and with the same opening word"
-        if c.opens is None:
-            return MAIN if c.verb is not None else "main clause, with its verb left out"
-        opens = lay.words[c.opens]
-        kind = {"relative": "a relative clause", "question": "what's asked"}.get(opens.opens.kind)
-        return f"{opens.form}: {kind or opens.opens.means}"
 
     def summary(self) -> str:
         """The main verb or verbs, in a line."""

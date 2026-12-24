@@ -283,7 +283,8 @@ def _run(out, report, check):
         nodes = list(desk.graph.graph.nodes)
         drawn = len(desk.graph.board.c.find_withtag("node"))
         desk.graph.connect(nodes[3], nodes[-1])
-        for kind, typed in (("highlight", ""), ("card", ""), ("stats", "due"), ("term", "aorist")):
+        for kind, typed in (("highlight", ""), ("card", ""), ("stats", "due"), ("term", "aorist"), ("letter", "alpha"),
+                            ("week", ""), ("exercise", ""), ("parts", "λύω")):
             offers = NODES[kind].offers(desk.graph.sources.things, typed)      # and some of the app's own things
             if offers:
                 desk.graph.sources.put(offers[0].of)
@@ -304,7 +305,7 @@ def _run(out, report, check):
               f"the graph shows its example, and a line drawn on it is saved ({drawn} things drawn)")
         written = desk.book.read_ink(desk.graph.path) if desk.graph.path else None
         check(written is not None and written.text.count('"p":') == 1, "what's written on the graph by hand is saved")
-        check(len(shows) == 4 and all(shows) and file.count('"of":') == len(shows),
+        check(len(shows) >= 7 and all(shows) and file.count('"of":') == len(shows),
               f"the app's own things can be put on the graph ({', '.join(n.of['kind'] for n in its)})")
         check(said == ("ἄειδε", "sing!"), f"the Highlights tab lists a note ({' '.join(said)})")
         a.reading.add(work["urn"], "Homer, Iliad", "1.1", 90, 5, now)

@@ -18,11 +18,13 @@ from tkinter import ttk
 
 from scriptorium.core.vocab import parse_unit
 from scriptorium.grammar import links as grammar_links
-from scriptorium.lang.languages import LANGUAGES
+from scriptorium.lang.languages import LANGUAGES, lang_of
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import concordance, search
 from scriptorium.texts.library import work_names
-from scriptorium.texts.search import Query, in_scope
+from scriptorium.texts.search import Part, Query, in_scope
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, TEXT, TEXT_DIM,
                                   FlatButton, greek_family, menu, ui_font, ui_semibold)
@@ -54,6 +56,10 @@ class CardWord:
         self.note = f"just this form of {self.lemma}" if self.form else "every form of the word"
         self.none = f"{self.heading} isn't in any of your texts."
 
+    def of(self) -> dict | None:
+        """What a graph's node is of that shows the same; None if there's none."""
+        return NODES["search"].of(Query(lang_of(self.lemma), (Part(self.form or self.lemma, bool(self.form)),)))
+
     def job(self, urns, limit, stop):
         """What to call in the background to find the word. Everything it needs from the app is read now, as
         databases can't be shared between threads."""
@@ -78,6 +84,10 @@ class TopicWords:
             self.note += "  ·  without words that could also be another form"
         self.none = "None of your texts has any."
 
+    def of(self) -> dict | None:
+        """See CardWord.of()."""
+        return NODES["examples"].of(self.search)
+
     def job(self, urns, limit, stop):
         """What to call in the background to find the words; see CardWord.job()."""
         lib = self.app.library
@@ -100,6 +110,10 @@ class QuotedPlaces:
         self.note = ""
         self.none = "The passages quoted weren't found in your texts."
 
+    def of(self) -> dict | None:
+        """See CardWord.of()."""
+        return None
+
     def job(self, urns, limit, stop):
         """What to call in the background to find the passages; see CardWord.job()."""
         path, lang = self.app.library.path, grammar_links.grammar_rules.LANG[self.book]
@@ -116,6 +130,10 @@ class SearchResults:
         self.title = f"{self.heading}: your texts"
         self.note = f"in {where}" if query.scope[0] else ""
         self.nothing = self.none = "None of the texts searched has that."
+
+    def of(self) -> dict | None:
+        """See CardWord.of()."""
+        return NODES["search"].of(self.query)
 
     def job(self, urns, limit, stop):
         """What to call in the background for the search; see CardWord.job()."""
@@ -238,6 +256,8 @@ class PlacesWindow:
         FlatButton(bar, "Copy", self.copy, font=F_SMALL, pady=4).pack(side="left", padx=(8, 0))
         if isinstance(source, CardWord):
             FlatButton(bar, "Word profile", self.word_profile, font=F_SMALL, pady=4).pack(side="left", padx=(8, 0))
+        if source.of() is not None:
+            send_button(bar, app, source.of, font=F_SMALL, pady=4).pack(side="left", padx=(8, 0))
         self.note = tk.Label(bar, text=HINT, bg=BG, fg=MUTED, font=F_SMALL)
         self.note.pack(side="right")
 

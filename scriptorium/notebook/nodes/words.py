@@ -115,6 +115,12 @@ class Entry(Source):
                 out.append(Option(name, self.of(other), d == of["dict"], "Dictionary"))
         return out
 
+    def options_at(self, things: Things, of: dict, block: Block) -> list[Option]:
+        """See Source."""
+        return [Option(f"Only this sense, {block.sense}",
+                       {**of, "sense": block.sense})] if block.sense and not of.get("sense") \
+            else []
+
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""
         lex, out = things.app.lexicon, []
@@ -210,6 +216,7 @@ class WordList(Source):
     kind, name = "words", "Word list"
     about = "A deck, or words you pick, with their meanings"
     what = "Which deck? Or some words, with commas between them"
+    nothing = "There are no decks yet."
     size = (340.0, 260.0)
 
     def shown(self, things: Things, of: dict) -> Shown | None:

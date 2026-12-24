@@ -16,7 +16,7 @@ from scriptorium.notebook.graph import (APP, FILE, FRAME, HEADING, NOTE, PAD, TE
                                         new_id, pasted, read)
 from scriptorium.notebook.ink import NotInk, Stroke
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
-from scriptorium.notebook.markdown import Link, tick
+from scriptorium.notebook.markdown import Link, parse, tick
 from scriptorium.paths import RESOURCES
 from scriptorium.ui.dialogs import ask_text
 from scriptorium.ui.graph.board import Board
@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from scriptorium.ui.notes_page import NotesPage
 
 NOTE_SIZE, TEXT_SIZE, FRAME_SIZE = (400, 320), (260, 60), (520, 360)           # units, of what's new
+QUESTION = "Question\n\n---\n\nAnswer"                 # what a question and its answer are at first
 PAD_SIZE, PICTURE_SIZE, WEB_SIZE = (440, 320), (420, 420), (280, 76)
 MARGIN = 24                                             # units a frame leaves round what it's put around
 MOST_VIEWS = 60                                         # graphs whose view is remembered
@@ -290,6 +291,7 @@ class GraphPane:
         self.words.close_word()
         self.board.ink.forget()
         self.contents.pictures.forget()
+        self.sources.taken(graph)
         self.graph = self.board.graph = graph
         self.board.chosen = set()
         self.board.moving = {}
@@ -457,6 +459,12 @@ class GraphPane:
         if self._save_job is not None:
             self.frame.after_cancel(self._save_job)
         self._save_job = self.frame.after(SAVE_AFTER, self._save_now)
+
+    def settle(self, *its: Node):
+        """What these nodes show has been worked out since they were put down: have it be so, which is no step to undo."""
+        for n in its:
+            self.graph.settle(n)
+        self._show_changed({n.id for n in its})
 
     def _changed(self):
         """Show what depends on what's on the graph."""
@@ -698,6 +706,26 @@ class GraphPane:
         """Put a quick text on the graph, and write in it."""
         if self.ready():
             self.writer.open(self._put(TEXT, TEXT_SIZE, "", at, connect), new=True)
+
+    def new_question(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Put a question on the graph whose answer is hidden until it's clicked, and write in it."""
+        if self.ready():
+            i = self._put(TEXT, TEXT_SIZE, QUESTION, at, connect)
+            self.change([replace(self.graph.nodes[i], cover=True)], name=f"write {i}", joined=True)
+            if self.writer.open(i):
+                t = self.writer.editor.t
+                t.mark_set("insert", "1.end")
+                t.tag_add("sel", "1.0", "1.end")
+
+    def set_cover(self, i: str, on: bool):
+        """Have a quick text's answer hidden until it's clicked, or not. If it has no answer yet, it's written next."""
+        n = self.graph.nodes[i]
+        there = any(b.kind == "rule" and k for k, b in enumerate(parse(n.text)))
+        text = n.text if there or not on else n.text.rstrip() + QUESTION[QUESTION.index("\n"):]
+        self.change([replace(n, cover=on, text=text)], name=f"write {i}")
+        if on and not there and self.writer.open(i):
+            t = self.writer.editor.t
+            t.tag_add("sel", "end-1c linestart", "end-1c")
 
     def new_heading(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Put a heading on the graph, and write it."""
@@ -1031,8 +1059,7 @@ class GraphPane:
             elif path != at:
                 self.offered(path) if path.lower().endswith(".md") else self.notes.open(path)
         elif link.kind == "get":
-            self.sources.get(link.target)
-            self.things_changed()
+            self.sources.get_for(n)
         elif link.kind == "tag":
             self.notes.search_for(f"#{link.target}")
         elif link.kind != "foot":

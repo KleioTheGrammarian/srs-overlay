@@ -7,8 +7,10 @@ import tkinter as tk
 from tkinter import ttk
 
 from scriptorium.core.mixups import mixups
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.gaps import Gap, gap_for
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM,
                                   FlatButton, Flow, text_box, ui_font, ui_semibold)
@@ -196,6 +198,9 @@ class StuckCard:
             box.pack(fill="x", pady=(0, int(4 * self.s)))
             tk.Label(box, text="looks like it" if m.looks else "means nearly the same", bg=SURFACE, fg=ACCENT_HI,
                      font=F_SMALL).pack(side="right", anchor="n", padx=(int(8 * self.s), 0))
+            other = self.app.store.get(m.card_id)
+            send_button(box, self.app, lambda other=other: NODES["mixup"].of(self.card, other), font=F_SMALL,
+                        padx=int(4 * self.s), pady=0).pack(side="right", anchor="s")
             self._label(box, F_UI, TEXT, " ".join(m.front.split()))
             self._label(box, F_SMALL, TEXT_DIM, " ".join(m.back.split()))
 

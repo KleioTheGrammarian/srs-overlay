@@ -23,17 +23,21 @@ from tkinter import ttk
 from scriptorium.core.look import pick
 from scriptorium.core.vocab import (KNOWN_FROM, LEVEL_HINTS, LEVEL_NAMES, ToLearn, case_colors, level_colors,
                                     pos_colors)
+from scriptorium.importing.other_edition import folder_of
 from scriptorium.jobs.models import can_read_again, check_model
 from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, match_key
 from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, describe_morph, word_classes
 from scriptorium.manuscripts import catalogue as manuscripts
+from scriptorium.notebook.nodes import Things
+from scriptorium.notebook.nodes.reading import sentences_at
 from scriptorium.notebook.nodes.texts import between
 from scriptorium.texts import old_copies, translations
 from scriptorium.texts.moves import moves, page_now
 from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
 from scriptorium.texts.quotes import Excerpt, Quote, excerpt, locate, whole_words
 from scriptorium.texts.scansion import text_metres
+from scriptorium.ui.compare_window import edition_name, editions_of
 from scriptorium.ui.dialogs import ask_text, bring_forward, style_window, within_screen
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
@@ -942,6 +946,18 @@ class Reader(TextWords):
             if i <= k <= j and a < b:
                 t.tag_add("sel", f"1.0+{at + a - letter}c", f"1.0+{at + b - letter}c")
 
+    def _to_send(self, part: Excerpt) -> list:
+        """What there is to send to a graph of the selected text."""
+        of = between(self.urn, part.start, part.end, part.opening)
+        out = [("The passage", of)]
+        if self.verse:
+            out.append(("The lines, scanned", {**of, "kind": "scan"}))
+        out.append(("The sentence, taken apart", lambda: next(iter(sentences_at(Things(self.app), self.urn, *part.start)),
+                                                              None)))
+        out += [(f"Beside {name}", {**of, "kind": "editions", "other": key}) for key, name in
+                ((e.key, edition_name(e, folder_of(self.app.dir))) for e in editions_of(self.app, self.urn)[:4])]
+        return out
+
     def _quote_menu(self, m, part: Excerpt):
         """What can be done with the selected text."""
         quotes = self.app.quotes
@@ -954,7 +970,7 @@ class Reader(TextWords):
             sub.add_separator()
         sub.add_command(label="New category…", command=self._save_quote_to_new)
         m.add_cascade(label="Save quote to", menu=sub)
-        add_send(m, self.app, between(self.urn, part.start, part.end, part.opening), self.top)
+        add_send(m, self.app, self._to_send(part), self.top)
         m.add_command(label="Copy selection", command=lambda: self.copy(part.text))
 
     # ------------------------------------------------------------ the right-click menu

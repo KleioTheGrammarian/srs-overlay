@@ -328,6 +328,12 @@ class NotesTab:
         where = f" {note.quote.cite}" + ("  (not found)" if note.lost else "")
         return {"text": where, "values": (note.quote.line[:LINE_MAX], " ".join(note.text.split())[:LINE_MAX], made_on(note))}
 
+    def narrow_to(self, color: str = "", urn: str = ""):
+        """List only the highlights of this colour, or in this text, or both."""
+        self.color_box.current(["", *COLORS].index(color) if color in COLORS else 0)
+        self.urn = urn
+        self.refresh()
+
     def show_note(self, its_id: int):
         """Choose a note, and have it in view."""
         if self.tree.exists(str(its_id)):
@@ -367,7 +373,10 @@ class NotesTab:
                                 command=lambda c=color: self.recolor(c))
             m.add_cascade(label="Colour", menu=sub)
             m.add_command(label="Copy", command=self.copy)
-            add_send(m, self.app, NODES["highlight"].of(note), self.tree)
+            add_send(m, self.app, [
+                ("This highlight", NODES["highlight"].of(note)),
+                (f"All your {COLORS[note.color].lower()} highlights", NODES["highlights"].of(note.color)),
+                ("All your highlights in this text", NODES["highlights"].of(urn=note.urn))], self.tree)
             m.add_separator()
             m.add_command(label="Remove…" if note.text else "Remove", command=self.remove)
         m.tk_popup(e.x_root, e.y_root)

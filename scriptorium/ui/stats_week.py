@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.look_back import DAYS, finished_between, look_back, week
 from scriptorium.core.reading import duration
+from scriptorium.notebook.nodes import KINDS as NODES
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.stats_parts import Panel, Tiles
 from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, GOOD, MUTED, OFF_FG, SURFACE, TEXT, FlatButton
 
@@ -48,6 +50,8 @@ class WeekStats:
         self.later.pack(side="left", padx=(int(6 * s), int(12 * s)))
         self.name = tk.Label(bar, bg=BG, fg=TEXT, font=F_LABEL)
         self.name.pack(side="left")
+        send_button(bar, self.app, lambda: NODES["week"].of(week(time.time(), self.back)[0] if self.back else None),
+                    font=F_SMALL).pack(side="right")
         self.tiles = Tiles(f, s, ("learned", "slipped", "words", "time"))
         self.tiles.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, int(12 * s)))
         card = (("front", "Card", 120, True, False), ("back", "Meaning", 130, True, False))

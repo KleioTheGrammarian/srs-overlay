@@ -54,6 +54,7 @@ class Node:
     more: dict = field(default_factory=dict)            # what else the file says of it
     title: str = ""
     of: dict = field(default_factory=dict)
+    cover: bool = False                                 # a quick text whose answer, under a line across, is hidden at first
 
     @property
     def picture(self) -> bool:
@@ -163,6 +164,14 @@ class Graph:
                 self.strokes[i] = x
             else:
                 self.edges[i] = x
+
+    def settle(self, node: Node):
+        """Put a node in place of the one with its id, though nothing was done: what it shows has been worked out since. It's
+        part of the step that put it there."""
+        self.nodes[node.id] = node
+        step = next((s for s in reversed(self._done) if node.id in s.after), None)
+        if step is not None:
+            step.after[node.id] = node
 
     def _order(self, order: tuple[str, ...]):
         there = [i for i in order if i in self.nodes]
@@ -292,6 +301,8 @@ def _node_out(n: Node) -> dict:
     elif n.kind == APP:
         out["text"] = _headed(n.title, n.text)
         ours["of"] = n.of
+    if n.kind == TEXT and n.cover:
+        ours["cover"] = True
     if n.kind in (HEADING, PAD, APP):
         ours["kind"] = n.kind
     if n.title:
@@ -433,10 +444,11 @@ def _node_in(raw) -> Node | None:
         text = _text(more.pop("url", ""))
     elif raw["type"] == "group":
         text = _text(more.pop("label", ""))
+    cover = kind == TEXT and ours.get("cover") is True and ours.pop("cover")
     name = ours.pop("title") if isinstance(ours.get("title"), str) else ""
     if ours:                                            # (a later version's)
         more[OURS] = ours
-    return Node(raw["id"], kind, *place, text, _text(raw.get("color")), scale, more, name, of)
+    return Node(raw["id"], kind, *place, text, _text(raw.get("color")), scale, more, name, of, cover)
 
 
 def _edge_in(raw) -> Edge | None:

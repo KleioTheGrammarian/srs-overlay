@@ -98,6 +98,7 @@ def pos_colors(store) -> dict[str, str]:
     return POS_COLORS | my_pos_colors(store)
 
 
+CLAUSE_VERB = pick("#FFB86B", "#A14A00")      # a clause's verb, where a sentence is taken apart
 KNOWN_FROM = 2      # levels counted as "known" in the library percentages
 TARGETS = (90, 95, 98)      # how much of a text the pre-read window offers to have in your cards, in %
 

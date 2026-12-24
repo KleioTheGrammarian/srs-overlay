@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from scriptorium.notebook.files import parent, title
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Node
 from scriptorium.notebook.markdown import Link
-from scriptorium.notebook.nodes import KINDS
+from scriptorium.notebook.nodes import options
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
 from scriptorium.ui.graph.painter import COLOR_NAMES, COLORS, color_of
@@ -79,6 +79,7 @@ class Menus:
         pane = self.pane
         m.add_command(label="New note", command=lambda: pane.new_note(at, connect))
         m.add_command(label="New text", command=lambda: pane.new_text(at, connect))
+        m.add_command(label="New question and answer", command=lambda: pane.new_question(at, connect))
         m.add_command(label="New heading", command=lambda: pane.new_heading(at, connect))
         if connect is None:
             m.add_command(label="New frame", command=lambda: pane.new_frame(at))
@@ -131,6 +132,8 @@ class Menus:
                 m.add_command(label="Rub it all out", command=lambda: pane.change(gone=[s.id for s in b.graph.on_pad(i)],
                                                                                   name="rub"))
             if n.kind == TEXT:
+                m.add_command(label="Show the answer at once" if n.cover else "Hide its answer until it’s clicked",
+                              command=lambda: pane.set_cover(i, not n.cover))
                 m.add_command(label="Make it a note of its own", command=lambda: pane.text_to_note(i))
         if any(k.kind not in (FRAME, HEADING, PAD) and not k.picture for k in its):
             m.add_command(label="Fit to what's in it" if len(its) == 1 else "Fit to what's in them",
@@ -165,21 +168,15 @@ class Menus:
         its = pane.contents.shown(n)
         if its is not None and its.opens and its.opens[0] in WAYS:
             m.add_command(label=WAYS[its.opens[0]], command=lambda: pane.sources.open_node(n))
-        source = KINDS.get(n.of.get("kind")) if its is not None else None
         subs: dict[str, tk.Menu] = {}
-        for o in source.options(pane.sources.things, n.of) if source is not None else ():
+        live = its is not None and not its.waiting
+        for o in options(pane.sources.things, n.of, its.blocks, piece.block if piece is not None else None) if live else ():
             if o.under and o.under not in subs:
                 subs[o.under] = self._menu()
                 m.add_cascade(label=o.under, menu=subs[o.under])
             where = subs[o.under] if o.under else m
             where.add_command(label=_ticked(o.name, o.on) if o.under or o.on else o.name,
                               command=lambda of=o.of: pane.sources.set_of(n, of))
-        if n.of.get("kind") == "entry" and piece is not None and not n.of.get("sense"):
-            blocks = its.blocks if its is not None else []
-            label = blocks[piece.block].sense if piece.block < len(blocks) else ""
-            if label:
-                m.add_command(label=f"Only this sense, {label}", command=lambda: pane.sources.set_of(n,
-                                                                                                     {**n.of, "sense": label}))
         m.add_command(label="Make it a text of its own", command=lambda: pane.sources.to_text(n))
 
     def _edge(self, m, i: str):

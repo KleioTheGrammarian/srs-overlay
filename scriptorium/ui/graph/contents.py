@@ -9,7 +9,8 @@ from scriptorium.notebook.files import NameProblem, Page as Read, title
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Node
 from scriptorium.notebook.layout import Measure, Page, lay_out
 from scriptorium.notebook.markdown import Link, parse, written
-from scriptorium.notebook.nodes import Shown, Things, shown
+from scriptorium.notebook.nodes import KINDS, Shown, Things, shown
+from scriptorium.notebook.nodes.base import para, run
 from scriptorium.ui.graph.pictures import GraphPictures
 from scriptorium.ui.notes_desk import PICTURE_FILES, Desk
 
@@ -25,7 +26,7 @@ class Contents:
         # {a node's id: (what it's of, what that is now, a number)}
         self._shown: dict[str, tuple[dict, Shown | None, int]] = {}
         self._looks = 0                                 # how often something was looked at: that number
-        self.turned: set[str] = set()                   # cards that show their backs
+        self.turned: set[str] = set()                   # cards that show their backs, and questions with their answers
         self.at = ""
         self._notes: dict[str, Read | None] = {}        # {a note's path: the note, or None if it isn't there}
         self._pages: dict[str, tuple[tuple, Page]] = {}
@@ -93,10 +94,23 @@ class Contents:
         """Something in the app is different: look at it all again when it's wanted."""
         self._shown.clear()
 
+    def worked_out(self):
+        """Something has been worked out in the background: look again at the kinds of node that wait for that."""
+        for i in [i for i, (of, its, _) in self._shown.items() if its is not None and its.waiting or
+                  isinstance(of.get("kind"), str) and of["kind"] in KINDS and KINDS[of["kind"]].waits]:
+            del self._shown[i]
+
+    def waiting(self, n: Node) -> bool:
+        """Whether what a node shows is still being worked out."""
+        its = self.shown(n)
+        return its is not None and its.waiting
+
     def copy_of(self, n: Node) -> tuple[str, str]:
         """(what a node of the app's things is called, a copy of what it shows to keep). The one it has, if it's gone."""
         its = self.shown(n)
-        return (its.title, written(its.blocks)) if its is not None else (n.title, n.text)
+        if its is None or its.waiting and (n.title or n.text):
+            return n.title, n.text
+        return its.title, written(its.blocks) if not its.waiting else ""
 
     def there(self, n: Node) -> bool:
         """Whether the note that a node shows is there, or the thing of the app's that it's of."""
@@ -129,7 +143,7 @@ class Contents:
         """What's at the top of a node: a note's name, or what a web address or something of the app's is called."""
         if n.kind == APP:
             got = self._shown.get(n.id)
-            if got is None:
+            if got is None or got[1] is not None and got[1].waiting and n.title:
                 return n.title
             return got[1].title if got[1] is not None else f"{n.title} · {GONE}" if n.title else GONE[:1].upper() + GONE[1:]
         return title(n.text) if n.kind == NOTE else (n.title or called(n.text)) if n.kind == WEB else ""
@@ -161,8 +175,19 @@ class Contents:
         if n.kind == APP:
             got = self._shown.get(n.id)
             got = got if got is not None and got[0] == self._of(n) else None
-            return (round(n.w / n.scale, 3), got[2] if got[1] is not None else n.text) if got is not None else None
-        return round(n.w / n.scale, 3), self.text(n)
+            if got is None:
+                return None
+            return round(n.w / n.scale, 3), got[2] if self._live(got[1], n) else n.text
+        return round(n.w / n.scale, 3), self.text(n), self.covered(n)
+
+    def covered(self, n: Node) -> bool:
+        """Whether a quick text's answer is hidden just now."""
+        return n.kind == TEXT and n.cover and n.id not in self.turned
+
+    @staticmethod
+    def _live(its: Shown | None, n: Node) -> bool:
+        """Whether what a node shows is there to be shown, and not the copy: that's shown till it has been worked out again."""
+        return its is not None and not (its.waiting and n.text)
 
     def ready(self, n: Node) -> Page | None:
         """What's in a node, set in its width, if that has been done."""
@@ -175,13 +200,18 @@ class Contents:
         got = self.ready(n)
         if got is None:
             key = self._key(n)
-            if its is not None:
+            if self._live(its, n):
                 got = lay_out(its.blocks, key[0] - 2 * PADDING, measure, lambda link: True, self.desk.is_latin,
                               lambda link: self._picture_size(n, link))
                 self._pages[n.id] = key, got
                 return got
             find = self.desk.find if n.kind in (NOTE, TEXT) else None
-            got = lay_out(parse(key[1], find), key[0] - 2 * PADDING, measure, self.leads(n), self.desk.is_latin,
+            blocks = parse(key[1], find)
+            if self.covered(n):
+                cut = next((k for k, b in enumerate(blocks) if b.kind == "rule" and k), None)
+                if cut is not None:
+                    blocks = [*blocks[:cut], para(run("Click to see the answer", look="muted"))]
+            got = lay_out(blocks, key[0] - 2 * PADDING, measure, self.leads(n), self.desk.is_latin,
                           lambda link: self._picture_size(n, link))
             self._pages[n.id] = key, got
         return got

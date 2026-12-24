@@ -104,3 +104,57 @@ def _before(preverb: str, word: str) -> str:
     if preverb == "συν" and word[0] in "σζ":
         return "συσ" if word[0] == "σ" and word[1] in "αειουηω" else "συ"
     return preverb
+
+
+# ---------------------------------------------------------------- which part is which
+
+NAMES = ("Present", "Future", "Aorist", "Perfect", "Perfect middle", "Aorist passive")
+SAID = {"fut": "Future", "1 aor": "First aorist", "2 aor": "Second aorist", "mid": "Aorist middle",
+        "impf": "Imperfect", "infin": "Infinitive"}
+
+
+def _can_be(form: str) -> dict[int, float]:
+    """Which parts a form can be, by its ending, and how unlikely each is. (The list leaves out those a verb hasn't got.)"""
+    its = bare(re.split(r" or |[ (,]", form)[0].strip("-"))
+    if its.endswith("μαι"):
+        again = its[1:2] == "ε" and its[0] == its[2:3] and its[-5] not in "σξψ"       # (λέλουμαι, δέδομαι; not μέμψομαι)
+        return {1: 0} if its.endswith(("ομαι", "ουμαι")) and not again else {4: 0}
+    if its.endswith(("ω", "ει", "ται")):                # (the last two of a verb that has no "I": δεήσει)
+        return {1: 0}
+    if its.endswith("θην"):
+        return {5: 0, 2: 2}
+    if its.endswith("ην") and not its.endswith("μην"):
+        return {5: 0, 2: .5}
+    if its.endswith("α"):
+        aorist = its.endswith(("σα", "ξα", "ψα"))
+        again = len(its) > 3 and its[1] == "ε" and its[0] in its[2:4] + {"φ": "π", "χ": "κ", "θ": "τ"}.get(its[2], "") or \
+            its[0] == its[2:3] or its.endswith("κα")
+        return {2: 0, 3: 2} if aorist else {3: 0, 2: 1} if again else {2: 0, 3: .5}
+    return {2: 0}
+
+
+def named_parts(verb: str) -> list[tuple[str, str]]:
+    """A verb's principal parts, each with what it is: [("Present", "φοβέομαι"), ("Future", "φοβήσομαι"), ("Perfect middle",
+    "πεφόβημαι"), …]. Empty if they aren't known."""
+    its = principal_parts(verb).split(", ")
+    if len(its) < 2:
+        return []
+    said = [re.match(r"(fut|1 aor|2 aor|mid|impf|infin)\. ", form) for form in its]
+    known = {k: (SAID[m[1]], form[m.end():]) for k, (m, form) in enumerate(zip(said, its)) if m}
+    forms, its = its, [form for k, form in enumerate(its) if k not in known]
+    best: tuple[float, tuple[int, ...]] = (1e9, ())
+
+    def go(k: int, taken: tuple[int, ...], cost: float):
+        nonlocal best
+        if cost >= best[0]:
+            return
+        if k == len(its):
+            best = cost, taken
+            return
+        for part, dear in _can_be(its[k]).items():
+            if part > taken[-1]:
+                go(k + 1, (*taken, part), cost + dear)
+    go(1, (0,), 0.0)
+    names = [NAMES[p] for p in best[1]] or [""] * len(its)
+    rest = iter(zip(names, its))
+    return [known[k] if k in known else next(rest) for k in range(len(forms))]

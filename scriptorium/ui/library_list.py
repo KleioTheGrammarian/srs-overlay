@@ -1,6 +1,7 @@
 """The Library page's list of texts, in the categories and the order you put them."""
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 from scriptorium.core.vocab import KNOWN_FROM
@@ -90,9 +91,10 @@ class TextList(ShelfList):
         m.add_command(label="Read", command=self.page.read)
         m.add_command(label="Pre-read deck…", command=self.page.preread)
         m.add_command(label="What you've finished…", command=self.page.mark_finished)
-        add_send(m, self.page.app, [("The text", {"kind": "text", "urn": item}), ("How much of it you know",
-                                                                                  NODES["stats"].of("known", item))],
-                 self.tree)
+        its = [("The text", {"kind": "text", "urn": item}), ("How much of it you know", NODES["stats"].of("known", item)),
+               ("Its rare words", NODES["rare"].of(item)),
+               ("A goal: to have read it in a month", NODES["goal"].of(item, by=date.today() + timedelta(30)))]
+        add_send(m, self.page.app, its, self.tree)
 
     def add_to_menu_end(self, m, item: str):
         """Remove from library…, at the bottom of a text's menu."""

@@ -66,7 +66,7 @@ class RecommendedTest(unittest.TestCase):
         self.did = []
         self.page = NS(app=a, s=1.0, mgr=NS(app=a, s=1.0, top=self.root), preread=lambda *x: self.did.append(("learn", *x)),
                        open_import=lambda **k: self.did.append(("get", k["urns"], k["at_once"])))
-        for p in (mock.patch.object(profiles, "FOLDER", folder), mock.patch.object(library_recommended, "START", 30),
+        for p in (mock.patch.object(profiles, "FOLDER", folder), mock.patch.object(recommend, "START", 30),
                   mock.patch.object(library_recommended.reading_sets, "sets_in", lambda lang: [TRIAL] if lang == "grc" else []),
                   mock.patch.object(library_recommended, "shared", lambda: NS(texts=lambda: {EASY}))):
             p.start()
@@ -192,7 +192,7 @@ class RecommendedTest(unittest.TestCase):
         self.look()
         self.assertIn(NEAR, self.urns("now"))
 
-    @mock.patch.object(library_recommended, "START", 1)
+    @mock.patch.object(recommend, "START", 1)
     def test_the_other_language(self):
         self.look()
         self.tab.choose_lang("la")

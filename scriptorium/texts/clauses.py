@@ -17,6 +17,7 @@ from scriptorium.lang.openers import IMPERSONAL, SAYS, Opener, opener
 
 FINITE = ("Ind", "Sub", "Opt", "Imp")
 MOODS = {"i": "Ind", "s": "Sub", "o": "Opt", "m": "Imp"}         # in the tables' tags: v3spia---
+MAIN = "main clause"
 STRONG = ("·", ";", ":", ".", "?", "!")
 
 
@@ -69,6 +70,19 @@ class Layout:
             c = self.clauses[c].parent
             n += 1
         return n
+
+    def label(self, k: int) -> str:
+        """What's over a clause: what its opener means, or that it's a main clause."""
+        c = self.clauses[k]
+        if c.aside:
+            return "aside"
+        if c.beside is not None:
+            return "and with the same opening word"
+        if c.opens is None:
+            return MAIN if c.verb is not None else "main clause, with its verb left out"
+        opens = self.words[c.opens]
+        kind = {"relative": "a relative clause", "question": "what's asked"}.get(opens.opens.kind)
+        return f"{opens.form}: {kind or opens.opens.means}"
 
 
 def words_of(lang: str, words: list[Word]) -> list[Word]:
@@ -160,7 +174,8 @@ def _pairs(words: list[Word], openers: list[int], verbs: list[int], above: list)
                 c += 1.6 * len(skipped)
                 # commas between an opener and its verb, that aren't round a clause inside it
                 inside = [(a, b) for a, b in taken.items() if b is not None and o < a and b < v]
-                commas = [i for i in range(o, v) if words[i].stop.startswith(",") and not any(a - 1 <= i <= b for a, b in inside)]
+                commas = [i for i in range(o, v) if words[i].stop.startswith(",") and not any(a - 1 <= i <= b for a,
+                                                                                              b in inside)]
                 c += 0.7 * len(commas)
             if verbs and claimed >= set(verbs):         # nothing left for the main clause
                 c += 2.5
@@ -184,7 +199,8 @@ def lay_out(lang: str, words: list[Word]) -> Layout:
     verbs = [i for i, w in enumerate(words) if w.finite and i not in asides]
     above = [climb(words, i) for i in range(len(words))]
     openers = [i for i, w in enumerate(words) if w.opens and (w.opens.kind != "question" or _asks_inside(words, i, verbs))]
-    openers = [i for i in openers if not (words[i].opens.kind == "conjunction" and (_if_not(words, i) or _no_clause(words, i)))]
+    openers = [i for i in openers if not (words[i].opens.kind == "conjunction" and (_if_not(words, i) or _no_clause(words,
+                                                                                                                    i)))]
     openers = [i for i in openers if i - 1 not in openers or words[i].opens.kind != "question"]
     pairs = _pairs(words, openers[-9:], verbs, above)
     clauses = [Clause(o, v, sure=above[o] == v) for o, v in sorted(pairs.items()) if v is not None]
@@ -365,7 +381,8 @@ def links(lang: str, lay: Layout) -> dict[int, Link]:
     # ταῦτα ἔδοξε: a neuter that could be either, where nothing else is the subject
     for i, k in list(out.items()):
         if k.what == "object" and words[k.to].finite and words[k.to].d.get("Person", "3") == "3" and \
-                words[k.to].d.get("Number") == "Sing" and {"Nom", "Acc"} <= {_CASES[t[7]] for t in words[i].can if t[7:8] in _CASES} \
+                words[k.to].d.get("Number") == "Sing" and {"Nom",
+                                                           "Acc"} <= {_CASES[t[7]] for t in words[i].can if t[7:8] in _CASES} \
                 and not any(x.what == "subject" and x.to == k.to for x in out.values()):
             del out[i]
     return out
@@ -387,7 +404,8 @@ def _after(words: list[Word], i: int, cases: set[str]) -> Link | None:
             if any(b.pos in ("DET", "ADJ") and b.d.get("Case") != "Gen" and not _agree(b, w) for b in between) or \
                     between and between[0].pos == "DET" and not _agree(between[0], w):
                 return None                             # περὶ τῆς ἄλλης αὐτοῦ βιοτῆς
-            if x.head == i or all(b.pos in ("DET", "ADJ", "PART", "ADV", "NUM", "CCONJ") or b.d.get("Case") == "Gen" for b in between) \
+            if x.head == i or all(b.pos in ("DET", "ADJ", "PART", "ADV", "NUM",
+                                            "CCONJ") or b.d.get("Case") == "Gen" for b in between) \
                     and not any(b.head == i and b.pos == "ADP" for b in between) and x.head in (None, *range(k + 1, i + 1)):
                 return Link(k, "after") if x.head == i else None
             return None
@@ -411,7 +429,8 @@ def _with_noun(lay: Layout, i: int) -> Link | None:
         if near:
             return Link(min(near, key=lambda k: (k < i, abs(k - i))), "agrees")
         return None
-    if w.dep.split(":")[0] in ("nmod", "det") and "Gen" in {c for c, _, _ in _shapes(w)} and x.pos in ("NOUN", "PROPN", "ADJ", "PRON") \
+    if w.dep.split(":")[0] in ("nmod", "det") and "Gen" in {c for c, _, _ in _shapes(w)} and x.pos in ("NOUN", "PROPN",
+                                                                                                       "ADJ", "PRON") \
             and w.pos in NOUNS and not any(words[k].stop for k in range(min(i, h), max(i, h))):
         return Link(h, "of")
     return None

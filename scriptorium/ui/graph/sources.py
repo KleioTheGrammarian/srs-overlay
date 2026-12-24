@@ -6,33 +6,45 @@ import os
 import queue
 import re
 import threading
+import time
 import urllib.error
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from scriptorium.importing import translation_tei
-from scriptorium.notebook.graph import APP, TEXT, Node, new_id
+from scriptorium.notebook.graph import APP, TEXT, Graph, Node, new_id
 from scriptorium.notebook.layout import line_height
 from scriptorium.notebook.nodes import KINDS, Things
 from scriptorium.notebook.nodes.base import NOT_HERE
-from scriptorium.texts import translations
+from scriptorium.texts import search, translations
 from scriptorium.texts.cutouts import picture_kind
+from scriptorium.ui.compare_window import CompareWindow
 from scriptorium.ui.graph.chooser import Chooser
+from scriptorium.ui.graph.helpers import Background
+from scriptorium.ui.manuscript_window import ManuscriptWindow
 from scriptorium.ui.note_parts import PAINT, STRONG
 from scriptorium.ui.notes_desk import PICTURES
+from scriptorium.ui.places_window import PlacesWindow, SearchResults
+from scriptorium.ui.rare_words import RareWordsWindow
+from scriptorium.ui.sentence_view import SentenceView
 from scriptorium.ui.terms_window import TermsWindow
 from scriptorium.ui.translation_window import FOLDER, picked
+from scriptorium.ui.word_profile import WordProfile
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.pane import GraphPane
 
+AT_ONCE = .05                                           # seconds that finding out how high nodes must be takes at a time
 MOST_HIGH = 520.0                                       # units: a node is no higher than this at first
 # what the menu calls the way to where something is
 WAYS = {"text": "Open it in the reader", "entry": "Open it in Dictionaries", "section": "Open it in Grammars",
         "card": "Edit the card…",
         "quote": "Show it in Saved Quotes", "highlight": "Show it in Highlights", "cutout": "Show it in Cutouts",
         "deck": "Show the deck", "term": "Open the list of terms", "written": "Open it in Production",
-        "translation": "Open it in Sentences", "stats": "Open Statistics"}
+        "translation": "Open it in Sentences", "stats": "Open Statistics", "clauses": "Open it in its own window",
+        "editions": "Open the two side by side", "search": "Show every place", "highlights": "Show them in Highlights",
+        "rare": "Open the whole list", "page": "Open it in the manuscript window", "profile": "Open its profile",
+        "letter": "Open it in Letters", "recommended": "Open it in Recommended"}
 
 
 class Sources:
@@ -40,11 +52,15 @@ class Sources:
 
     def __init__(self, pane: GraphPane):
         self.pane, self.app, self.mgr = pane, pane.app, pane.mgr
-        self.things = Things(self.app, PAINT, STRONG, self.translation, pane.desk.find)
+        self.helpers = Background(pane, self._come)
+        self.things = Things(self.app, PAINT, STRONG, self.translation, pane.desk.find, self.helpers)
         # {a text: (the library's stamp, its translation lined up, or what's wrong)}
         self._lined: dict[str, tuple[float, object]] = {}
         self._asked: set[str] = set()
-        self._waiting: set[str] = set()                 # nodes that are to be as high as they must once their English has come
+        # nodes that are to be as high as they must once what they show has been worked out, or their English has come
+        self._waiting: set[str] = set()
+        self.chooser: Chooser | None = None
+        self._room_job = None
         self._results: queue.Queue = queue.Queue()
         self._job = None
 
@@ -109,20 +125,63 @@ class Sources:
             self._job = self.pane.frame.after(60, self._poll)
 
     def _make_room(self):
-        """The English of these has come: have them be as high as they must be for it."""
-        g, its = self.pane.graph, []
+        """What these show has come: have them be as high as they must be for it."""
+        g, contents, its, until = self.pane.graph, self.pane.contents, [], time.perf_counter() + AT_ONCE
+        if self._room_job is not None:
+            self.pane.frame.after_cancel(self._room_job)
+            self._room_job = None
         for i in list(self._waiting):
+            if time.perf_counter() > until:             # (a great many came at once: the window mustn't wait for them)
+                self._room_job = self.pane.frame.after(5, self._make_room)
+                break
             n = g.nodes.get(i)
-            if n is None or n.of.get("urn") not in self._asked:
+            if n is None or n.kind != APP:
                 self._waiting.discard(i)
-                high = self.pane.board.full_height(n) if n is not None else 0
-                if n is not None and high > n.h:
-                    its.append(replace(n, h=min(MOST_HIGH * n.scale, high)))
+            elif n.of.get("urn") not in self._asked and not contents.waiting(n):
+                self._waiting.discard(i)
+                n = self._as_shown(n)
+                high = min(KINDS[n.of["kind"]].highest * n.scale, self.pane.board.full_height(n))
+                its.append(replace(n, h=max(high, 44 * n.scale)))
         if its:
-            self.pane.change(its, name="of", joined=True)
+            self.pane.settle(*its)
+
+    def _as_shown(self, n: Node) -> Node:
+        """A node with a copy of what it shows now, and with what was found out for it."""
+        its = self.pane.contents.shown(n)
+        if its is None or its.waiting:
+            return n
+        title, text = self.pane.contents.copy_of(n)
+        return replace(n, title=title, text=text, of={**n.of, **its.keep} if its.keep else n.of)
+
+    def _come(self):
+        """Something has been worked out in the background: show it."""
+        self.pane.contents.worked_out()
+        self._make_room()
+        if self.pane.path:
+            self.pane.board.draw_soon()
+        if self.chooser is not None and self.chooser.waiting:
+            self.chooser.look()
+
+    def taken(self, graph: Graph):
+        """Another graph is open. What was sent to it while it wasn't, and hadn't been worked out, has no copy yet."""
+        self.helpers.forget()
+        self._waiting = {i for i, n in graph.nodes.items() if n.kind == APP and not n.text and n.of.get("kind") in KINDS}
+
+    def get_for(self, n: Node):
+        """What a node needs from the web was asked for."""
+        if n.of.get("kind") == "passage":
+            self.get(n.of["urn"])
+        else:
+            self.helpers.allow(n.of)
+            self._waiting.add(n.id)
+        self.pane.things_changed()
 
     def close(self):
         """The app is ending."""
+        self.helpers.close()
+        if self._room_job is not None:
+            self.pane.frame.after_cancel(self._room_job)
+            self._room_job = None
         if self._job is not None:
             self.pane.frame.after_cancel(self._job)
             self._job = None
@@ -132,14 +191,18 @@ class Sources:
         """A node of something, as large as it needs; where it goes is for others to say."""
         of = self.ready(of)
         source, contents, board = KINDS[of["kind"]], self.pane.contents, self.pane.board
+        self.helpers.allow(of)                          # (choosing a page or an edition is asking for it)
         n = Node(new_id(), APP, 0.0, 0.0, source.size[0] * scale, source.size[1] * scale, scale=scale, of=of)
-        title, text = contents.copy_of(n)
-        n = replace(n, title=title, text=text)
+        its = contents.shown(n)
+        if its is not None and its.waiting:
+            self._waiting.add(n.id)
+            return replace(n, title=its.title)          # (about as high as such a one usually is)
+        n = self._as_shown(n)
         its = contents.shown(n)
         if its is not None and its.blocks and all(b.kind == "table" for b in its.blocks[1:]) and len(its.blocks) > 1:
             wide = max((len(b.rows[0]) for b in its.blocks if b.kind == "table"), default=2)
             n = replace(n, w=max(source.size[0], 110.0 * wide) * scale)
-        return replace(n, h=min(MOST_HIGH * scale, max(board.full_height(n), 44 * scale)))
+        return replace(n, h=min(source.highest * scale, max(board.full_height(n), 44 * scale)))
 
     def put(self, of: dict, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None) -> str:
         """Put something of the app's on the graph that's open: its id."""
@@ -151,9 +214,20 @@ class Sources:
     def choose(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Open the window to choose something in."""
         if self.pane.ready():
-            Chooser(self.pane, lambda of: self.put(of, at, connect), once=at is not None or connect is not None)
+            self.chooser = Chooser(self.pane, lambda of: self.put(of, at, connect), once=at is not None or connect is not None)
 
     # ------------------------------------------------------------ what's done with one
+    def writes(self, n: Node) -> str:
+        """Which part of what a node is of is what's written in it by you: "" for most, which can't be written in."""
+        its = self.pane.contents.shown(n) if n.kind == APP else None
+        return KINDS[n.of["kind"]].writes if its is not None else ""
+
+    def written(self, n: Node):
+        """You've finished writing in a node: it shows what there is to say of that, and is as high as it needs to be."""
+        new = self._as_shown(n)
+        self.pane.change([replace(new, h=max(n.h, min(MOST_HIGH * n.scale, self.pane.board.full_height(new))))],
+                         name=f"answer {n.id}", joined=True)
+
     def open_node(self, n: Node) -> bool:
         """Go to where what a node is of is in the app; a card is turned over. False, as nothing's written in it."""
         its = self.pane.contents.shown(n)
@@ -164,14 +238,14 @@ class Sources:
         return False
 
     def turn(self, n: Node):
-        """Turn a card over."""
+        """Turn a card over, or show a question's answer or hide it again."""
         contents, board = self.pane.contents, self.pane.board
-        if contents.shown(n) is None:
+        if n.kind == APP and contents.shown(n) is None:
             return
         contents.turn(n)
         high = board.full_height(n)
         if n.id in contents.turned and high > n.h:      # (there's more on its back: room for it, as part of putting it there)
-            self.pane.change([replace(n, h=min(high, MOST_HIGH * n.scale))], name="size")
+            self.pane.settle(replace(n, h=min(high, MOST_HIGH * n.scale)))
         else:
             board.redraw([n.id])
 
@@ -182,15 +256,19 @@ class Sources:
         board, contents = self.pane.board, self.pane.contents
         fitted = abs(board.full_height(n) - n.h) < 14 * n.scale
         new = replace(n, of=of)
+        self.helpers.allow(of)
         if of.get("english") == "beside" and n.of.get("english") != "beside" and n.w < 640 * n.scale:
             new = replace(new, w=min(1.9 * n.w, 920 * n.scale))
         elif n.of.get("english") == "beside" and of.get("english") != "beside":
             new = replace(new, w=max(n.w / 1.9, KINDS["passage"].size[0] * .8 * n.scale))
-        title, text = contents.copy_of(new)
-        new = replace(new, title=title, text=text)
+        if contents.waiting(new):
+            self.pane.change([new], name="of")          # (what it showed stays till there's something new)
+            self._waiting.add(n.id)
+            return
+        new = self._as_shown(new)
         high = board.full_height(new)
         if fitted or high < n.h:
-            new = replace(new, h=min(MOST_HIGH * n.scale, max(high, 44 * n.scale)))
+            new = replace(new, h=min(KINDS[of["kind"]].highest * n.scale, max(high, 44 * n.scale)))
         self.pane.change([new], name="of")
         if of.get("english") and of["urn"] in self._asked and fitted:
             self._waiting.add(n.id)
@@ -231,9 +309,9 @@ class Sources:
         g, contents = self.pane.graph, self.pane.contents
         for i, n in g.nodes.items():
             if n.kind == APP and contents.looked_at(n) and i not in contents.turned:
-                title, text = contents.copy_of(n)
-                if (title, text) != (n.title, n.text):
-                    g.nodes[i] = replace(n, title=title, text=text)
+                new = self._as_shown(n)
+                if new != n:
+                    g.nodes[i] = new
 
     def ready(self, of: dict) -> dict:
         """What a node is of, once what it needs is among the notes: a cutout's picture, as a file."""
@@ -243,7 +321,11 @@ class Sources:
         data = self.app.cutouts.picture(c.id) if c is not None else None
         if data is None:
             return of
-        name = re.sub(r'[\\/:*?"<>|\[\]#^]+', " ", f"{c.source} {c.id}").strip(" .")[:80]
+        return {**of, "file": self.keep_picture(f"{c.source} {c.id}", data)}
+
+    def keep_picture(self, name: str, data: bytes) -> str:
+        """Put a picture among the notes' own, if it isn't there already: what its file is called."""
+        name = re.sub(r'[\\/:*?"<>|\[\]#^]+', " ", name).strip(" .")[:80]
         book, file = self.pane.desk.book, f"{name}.{picture_kind(data)}"
         path = f"{PICTURES}/{file}"
         try:
@@ -254,7 +336,7 @@ class Sources:
         if not same:
             file = book.add_file(PICTURES, file, data).rpartition("/")[2]
             self.pane.desk.pictures_changed()
-        return {**of, "file": file}
+        return file
 
     # ------------------------------------------------------------ going to one
     def open(self, opens: tuple) -> bool:
@@ -321,3 +403,41 @@ class Sources:
     def _open_stats(self, tab: str):
         self.mgr.show_page("stats")
         self.mgr.pages["stats"].show_tab(tab)
+
+    def _open_clauses(self, urn: str, seq: int, letter: int):
+        rows = self.app.library.passages(urn)
+        k = next((k for k, r in enumerate(rows) if r[0] == seq), None)
+        if k is not None:
+            SentenceView.show(self.app, urn, k, letter, self.mgr.top)
+
+    def _open_editions(self, urn: str):
+        CompareWindow.show(self.app, urn, self.mgr.top)
+
+    def _open_search(self, query: str):
+        q = search.from_text(query)
+        if q is not None:
+            PlacesWindow.show(self.app, SearchResults(self.app, q, "your texts"), self.mgr.top)
+
+    def _open_highlights(self, color: str, urn: str):
+        self._library("notes").narrow_to(color, urn)
+
+    def _open_rare(self, urn: str):
+        RareWordsWindow(self.app, urn, self.mgr.top)
+
+    def _open_page(self, urn: str, manifest: str, canvas: str):
+        if self.app.library.work(urn) is None:
+            self.pane.notes.say("The text it's a manuscript of isn't in your library any more.")
+            return
+        ManuscriptWindow.show(self.app, urn, self.mgr.top).go_to_page(manifest, canvas)
+
+    def _open_profile(self, word: str, key: str):
+        WordProfile.show(self.app, word, key, self.mgr.top)
+
+    def _open_letter(self, lang: str, key: str):
+        self.mgr.open_practice("letters").open_letter(lang, key)
+
+    def _open_recommended(self, lang: str):
+        self.mgr.show_page("library")
+        page = self.mgr.pages["library"]
+        page.show_tab("recommended")
+        page.recommended.choose_lang(lang)

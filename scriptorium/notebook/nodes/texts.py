@@ -222,6 +222,7 @@ class SavedQuote(Source):
     """A quote you've saved."""
     kind, name = "quote", "Saved quote"
     about = "One of the quotes you've saved, with where it's from"
+    nothing = "You haven’t saved any quotes yet."
     size = (380.0, 150.0)
 
     @staticmethod
@@ -249,6 +250,7 @@ class Highlight(Source):
     """Something you've highlighted, and what you wrote about it."""
     kind, name = "highlight", "Highlight"
     about = "One of your highlights, and your note on it"
+    nothing = "You haven’t highlighted anything yet."
     size = (360.0, 160.0)
 
     @staticmethod
@@ -352,6 +354,7 @@ class CutoutPicture(Source):
     """A part of a manuscript page you've cut out. Its picture is put among the notes' own, so the graph keeps it."""
     kind, name = "cutout", "Manuscript cutout"
     about = "A cutout, and where it's from"
+    nothing = "You haven’t cut anything out yet."
     size = (320.0, 240.0)
 
     @staticmethod
@@ -389,6 +392,7 @@ class WholeText(Source):
     """A text of the library, and how you're getting on with it."""
     kind, name = "text", "Text"
     about = "A whole work: how far you've read, and how much of it you know"
+    nothing = "There are no texts in your library yet."
     size = (320.0, 150.0)
 
     def shown(self, things: Things, of: dict) -> Shown | None:

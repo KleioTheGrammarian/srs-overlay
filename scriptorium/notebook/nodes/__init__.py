@@ -2,23 +2,75 @@
 (base.py), and KINDS has them all."""
 from __future__ import annotations
 
-from scriptorium.notebook.nodes import learning, texts, words
-from scriptorium.notebook.nodes.base import Chart, Offer, Shown, Source, Things
+from scriptorium.notebook.markdown import Block
+from scriptorium.notebook.nodes import finding, kin, learning, manuscripts, progress, reading, texts, words
+from scriptorium.notebook.nodes.base import Chart, Failed, Helpers, NotYet, Offer, Option, Shown, Source, Things, para, run
 
-GROUPS = {"From your texts": texts.SOURCES, "Words": words.SOURCES, "Grammar": learning.GRAMMAR,
-          "Your own work": learning.SOURCES}
+GROUPS = {"From your texts": [*texts.SOURCES, *reading.SOURCES, *finding.SOURCES], "Words": [*words.SOURCES, *kin.SOURCES],
+          "Grammar": [*learning.GRAMMAR, finding.EXAMPLES, progress.LETTER], "Manuscripts": manuscripts.SOURCES,
+          "Your own work": [*learning.SOURCES, *progress.SOURCES]}
 KINDS: dict[str, Source] = {s.kind: s for its in GROUPS.values() for s in its}
 
-__all__ = ["GROUPS", "KINDS", "Chart", "Offer", "Shown", "Source", "Things", "shown"]
+__all__ = ["GROUPS", "KINDS", "Chart", "Failed", "Helpers", "NotYet", "Offer", "Option", "Shown", "Source", "Things",
+           "options",
+           "shown"]
+WRONG = (KeyError, ValueError, TypeError, IndexError, AttributeError, OverflowError)     # what a stranger's `of` can lead to
 
 
 def shown(things: Things, of: dict) -> Shown | None:
     """What a node shows, by what it says it's of; or None if that isn't there any more, or it says something that can't be so
-    (a graph can come from anybody): its copy is shown then."""
+    (a graph can come from anybody): its copy is shown then. While it's still being worked out, it's `waiting`."""
     source = KINDS.get(of.get("kind")) if isinstance(of.get("kind"), str) else None
     if source is None:
         return None
     try:
         return source.shown(things, of)
-    except (KeyError, ValueError, TypeError, IndexError, AttributeError, OverflowError):
+    except NotYet:
+        return Shown(source.name, [para(run(source.waits or "Looking…", look="muted"))], waiting=True)
+    except Failed as e:
+        return Shown(source.name, [para(run(f"This couldn’t be worked out just now: {e}", look="muted"))], waiting=True)
+    except WRONG:
         return None
+
+
+def options(things: Things, of: dict, blocks: list[Block] | None = None, clicked: int | None = None) -> list[Option]:
+    """What can be changed about a node, for its menu: first about the paragraph that was clicked, by its number among those
+    of its `blocks`. Nothing, while it's being worked out."""
+    source, out = KINDS[of["kind"]], []
+    try:
+        block = paragraph(blocks or [], clicked) if clicked is not None else None
+        out += source.options_at(things, of, block) if block is not None else []
+        return out + source.options(things, of)
+    except (NotYet, Failed, *WRONG):
+        return out
+
+
+def paragraph(blocks: list[Block], n: int) -> Block | None:
+    """The nth paragraph of some blocks, as a page has them set (layout.py: Page.texts). A cell of a table of words is that
+    word's."""
+    for b in blocks:
+        if b.kind == "rule":
+            continue
+        if b.kind == "table":
+            cells = [(row, cell) for row in b.rows for cell in row]
+            if n < len(cells):
+                row = cells[n][0]
+                word = "".join(r.text for r in row[1]) if b.sense == "words" and row is not b.rows[0] and len(row) > 1 else ""
+                return Block("para", 0, cells[n][1], sense=word)
+            n -= len(cells)
+        elif b.kind == "beside":
+            for column in b.columns:
+                its = paragraph(column, n)
+                if its is not None:
+                    return its
+                n -= _count(column)
+        elif n == 0:
+            return b
+        else:
+            n -= 1
+    return None
+
+
+def _count(blocks: list[Block]) -> int:
+    return sum(0 if b.kind == "rule" else sum(map(len, b.rows)) if b.kind == "table" else
+               sum(map(_count, b.columns)) if b.kind == "beside" else 1 for b in blocks)

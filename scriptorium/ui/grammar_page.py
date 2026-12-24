@@ -381,8 +381,16 @@ class GrammarPage:
         self._nav_state()
 
     def _to_send(self) -> list:
-        """What there is to send to a graph: the sections on the page."""
-        return [(f"§ {n}", NODES["section"].of(self.book, n)) for n in self.numbers[:30]]
+        """What there is to send to a graph: the sections on the page, and examples of what they're about."""
+        out, seen, book = [(f"§ {n}", NODES["section"].of(self.book, n)) for n in self.numbers[:30]], set(), \
+            grammar_links.opened(self.app.dir, self.book)
+        for n in self.numbers[:30] if book is not None and self.app.library.available else ():
+            ord_ = book.resolve(n)
+            for it in book.searches(ord_) if ord_ is not None else ():
+                if it.key() not in seen and len(seen) < 8:
+                    seen.add(it.key())
+                    out.append((f"Examples: {it.title}", NODES["examples"].of(it)))
+        return out
 
     def _render(self, page: int):
         self.page_no = page
