@@ -128,8 +128,9 @@ class PageTest(unittest.TestCase):
         self.root.update()
         x, y, w, h = t.bbox(at)
         x, y = x + w // 2, y + h // 2
-        for what in ["Motion", *[f"ButtonPress-{button}", f"ButtonRelease-{button}"] * (1 + double)]:
-            t.event_generate(f"<{what}>", x=x, y=y)
+        self.clock = getattr(self, "clock", 0) + 5000   # (each click is a while after the last)
+        for n, what in enumerate(["Motion", *[f"ButtonPress-{button}", f"ButtonRelease-{button}"] * (1 + double)]):
+            t.event_generate(f"<{what}>", x=x, y=y, time=self.clock + (n > 2) * 700)
         self.root.update()
 
     def type(self, text: str):

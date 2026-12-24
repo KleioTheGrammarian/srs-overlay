@@ -71,14 +71,19 @@ class GraphTest(PageTest):
             return
         x, y = self.spot(*args)
         for what in ("<Motion>", "<ButtonPress-1>"):
-            self.c.event_generate(what, x=x, y=y, **more)
+            self.c.event_generate(what, x=x, y=y, time=self.later(), **more)
         self.root.update()
+
+    def later(self, by: int = 5000) -> int:
+        """The time of an event: a while after the last."""
+        self.clock = getattr(self, "clock", 0) + by
+        return self.clock
 
     def drag(self, x: float, y: float, x2: float, y2: float, hold: bool = False, **more):
         """Drag from one place of the plane to another."""
         a, z = self.spot(x, y), self.spot(x2, y2)
         self.c.event_generate("<Motion>", x=a[0], y=a[1])
-        self.c.event_generate("<ButtonPress-1>", x=a[0], y=a[1], **more)
+        self.c.event_generate("<ButtonPress-1>", x=a[0], y=a[1], time=self.later(), **more)
         for t in (.2, .6, 1):
             self.c.event_generate("<B1-Motion>", x=round(a[0] + (z[0] - a[0]) * t), y=round(a[1] + (z[1] - a[1]) * t),
                                   state=0x100 | more.get("state", 0))
@@ -87,14 +92,25 @@ class GraphTest(PageTest):
             self.c.event_generate("<ButtonRelease-1>", x=z[0], y=z[1], **more)
             self.root.update()
 
-    def tap(self, x: float, y: float, times: int = 1, **more):
-        """Click at a place of the plane."""
+    def tap(self, x: float, y: float, times: int = 1, gap: int = 700, off: int = 7, **more):
+        """Click at a place of the plane, or twice: so many thousandths of a second after each other, and this many pixels off.
+        Each goes to what's there on the screen by then."""
         a = self.spot(x, y)
         self.c.event_generate("<Motion>", x=a[0], y=a[1])
-        for _ in range(times):
-            self.c.event_generate("<ButtonPress-1>", x=a[0], y=a[1], **more)
-            self.c.event_generate("<ButtonRelease-1>", x=a[0], y=a[1], **more)
+        at, when = (self.c.winfo_rootx() + a[0], self.c.winfo_rooty() + a[1]), self.later()
         self.root.update()
+        for n in range(times):
+            w = self.on_screen(*at) if n else self.c
+            x, y = at[0] - w.winfo_rootx(), at[1] - w.winfo_rooty()
+            for seq in ("<ButtonPress-1>", "<ButtonRelease-1>"):
+                w.event_generate(seq, x=x, y=y, rootx=at[0], rooty=at[1], time=when + n * gap, **more)
+            self.root.update()
+            at = at[0] + off, at[1]
+
+    def on_screen(self, x: int, y: int):
+        """The widget of the page that's at a place of the screen: the canvas, or the word's panel under it."""
+        area = self.g.words.area
+        return area if area.winfo_ismapped() and y >= area.winfo_rooty() else self.c
 
     def right(self, x: float, y: float):
         """Right-click there: the menu that opens."""
@@ -342,6 +358,24 @@ class WritingTest(GraphTest):
         self.tap(200, 200, times=2)
         self.press(g.writer.editor.t, "<Escape>")       # with nothing written, nothing's left
         self.assertEqual((len(g.graph.nodes), g.graph.can_undo), (1, False))
+
+    def test_double_clicks(self):
+        """They needn't be quick, or in quite the same place, and a word that opens in between doesn't get in the way."""
+        g = self.draw(("a", TEXT, (0, 0, 300, 100), "some English words"), ("b", TEXT, (0, 230, 300, 100), "then μῆνιν and more"))
+        for gap, off, does in ((150, 0, True), (850, 11, True), (1200, 0, False), (300, 40, False)):
+            with self.subTest(gap=gap, off=off):
+                self.tap(-150, 40, times=2, gap=gap, off=off)
+                self.assertEqual(bool(g.writer.id), does)
+                self.assertTrue(g.writer.finish())
+        self.tap(-150, 40, times=3, gap=200)            # a third doesn't end what the second began
+        self.assertTrue(g.writer.id)
+        g.writer.finish()
+        self.tap(*self.word_spot("b", "μῆνιν"))
+        self.assertTrue(g.words.area.winfo_ismapped())
+        g.words.close_word()
+        self.look_at(200, 150)
+        self.tap(*self.word_spot("b", "μῆνιν"), times=2)
+        self.assertEqual((g.writer.id, bool(g.words.word), g.writer.editor.cursor() in range(4, 8)), ("b", False, True))
 
     def test_clicking_in(self):
         """The first click chooses, the next writes, with the cursor there."""

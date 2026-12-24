@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook.arrange import OUT, around, curve, fine, on_side, resized, snapped, touches, within
 from scriptorium.notebook.graph import FRAME, HEADING, Edge, new_id
+from scriptorium.ui.clicks import WITHIN, TwoClicks
 from scriptorium.ui.graph.writer import LARGE, NEAR
 from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held
 from scriptorium.ui.theme import ACCENT_HI
@@ -37,10 +38,13 @@ class Mouse:
         self.hand = self.space = False
         self._doing: dict | None = None
         self._pull_job = None
+        self._clicks = TwoClicks(self.board.s)
+        self._first: tuple[str, str, tuple[float, float]] | None = None    # what the last click was on, and where on the plane
+        self._written = 0                               # when a double click last began something
         self._right: dict | None = None
         c = self.c = self.board.c
         for seq, do in (("<ButtonPress-1>", self.press), ("<B1-Motion>", self.motion), ("<ButtonRelease-1>", self.release),
-                        ("<Double-Button-1>", self.double), ("<Motion>", self.point), ("<Leave>", lambda e: self._hover("")),
+                        ("<Motion>", self.point), ("<Leave>", lambda e: self._hover("")),
                         ("<MouseWheel>", self.wheel), ("<Shift-MouseWheel>", lambda e: self.wheel(e, across=True)),
                         ("<Control-MouseWheel>", self.wheel), ("<KeyPress>", self.key), ("<KeyRelease-space>",
                                                                                          self._space_up)):
@@ -54,6 +58,8 @@ class Mouse:
             c.bind("<ButtonPress-2>", self._middle_press)
             c.bind("<B2-Motion>", self.motion)
             c.bind("<ButtonRelease-2>", self.release)
+        # a word that's clicked opens under the graph, and that can be where the second click goes
+        pane.mgr.top.bind("<ButtonPress-1>", self._beside, add="+")
         for keys, do in (("a", pane.choose_all), ("c", pane.copy), ("x", pane.cut), ("v", pane.paste), ("d", pane.duplicate),
                          ("z", pane.undo), ("y", pane.redo), ("g", pane.frame_chosen), ("0", lambda: pane.zoom_to(1.0)),
                          ("s", pane.save), ("Shift-Z", pane.redo)):
@@ -68,6 +74,12 @@ class Mouse:
     # ------------------------------------------------------------ the left button
     def press(self, e):
         """The button went down: on what, and so what a drag from here would do."""
+        first, self._first = self._first, None
+        if self._clicks.second(e) and first is not None:
+            self.double(*first, e.time)
+            return "break"
+        if 0 <= e.time - self._written < WITHIN and self.pane.writer.id:
+            return "break"                              # (a third click: it shouldn't end what the second began)
         self.c.focus_set()
         if not self.pane.writer.finish():
             return "break"
@@ -237,7 +249,11 @@ class Mouse:
             if not d["more"]:
                 self.board.choose(())
                 self.pane.words.close_word()
+                self._first = "", "", self.board.camera.into(*self._place(e))
+        elif d["kind"] == "edge" and not d["more"]:
+            self._first = "edge", d["id"], self.board.camera.into(*self._place(e))
         elif d["kind"] in ("move", "size") and not d["more"]:
+            self._first = "node", d["id"], self.board.camera.into(*self._place(e))
             self.click(d["id"], e, d["was"])
         self.pane.chosen_changed()
         self.point(e)
@@ -285,12 +301,14 @@ class Mouse:
             return
         if n.kind not in (FRAME, HEADING):
             if b.item_at(x, y, "more"):
+                self._first = None
                 self.pane.grow([i])
                 return
             got = b.piece_at(x, y)
             if got is not None and got[0] == i:
                 _, piece, letter = got
                 if piece.link is not None:
+                    self._first = None                  # (clicking it again follows it again)
                     self.pane.follow(n, piece.link)
                     return
                 if self.pane.words.is_word(piece, letter):
@@ -299,20 +317,27 @@ class Mouse:
         if was_chosen and NEAR <= b.camera.zoom * n.scale <= LARGE:         # (from afar only a double click goes there)
             self.pane.write(i, (x, y))
 
-    def double(self, e):
-        """A double click writes in what's there, or begins something new where there's nothing."""
-        self._doing = None
+    def double(self, what: str, i: str, at: tuple[float, float], when: int = 0):
+        """A double click on this, at this place of the plane, writes in it, or begins something new where there's nothing. (It
+        goes by where the first click was: the view may have shifted since, to show a word.)"""
+        self._doing, self._written = None, when
+        self.pane.words.close_word()
         if not self.pane.writer.finish():
-            return "break"
-        x, y = self._place(e)
-        what, i = self.board.at(x, y)
-        if what in ("node", "edge"):
+            return
+        if what:
             self.board.choose({i})
             self.pane.chosen_changed()
-            self.pane.write(i, (x, y))
-        elif not what:
-            self.pane.new_text(self.board.camera.into(x, y))
-        return "break"
+            self.pane.write(i, self.board.camera.out(at))
+        else:
+            self.pane.new_text(at)
+
+    def _beside(self, e):
+        """A press somewhere else in the window: it's the second click on a word, if that has just opened there."""
+        if self._first is None or e.widget is self.c or not str(e.widget).startswith(str(self.pane.words.area)):
+            return
+        first, self._first = self._first, None
+        if self._clicks.second(e):
+            self.double(*first, e.time)
 
     # ------------------------------------------------------------ the other buttons
     def _middle_press(self, e):

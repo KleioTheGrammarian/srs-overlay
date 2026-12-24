@@ -492,7 +492,7 @@ class GraphPane:
             x, y = {"right": (0, -h / 2), "left": (-w, -h / 2), "top": (-w / 2, -h), "bottom": (-w / 2, 0)}[side]
             x, y = at[0] + x, at[1] + y
         elif at is not None:
-            x, y = at[0] - (0 if kind in (TEXT, HEADING) else w / 2), at[1] - (h / 2 if kind in (TEXT, HEADING) else 20 * k)
+            x, y = at[0] - (14 * k if kind in (TEXT, HEADING) else w / 2), at[1] - (h / 2 if kind in (TEXT, HEADING) else 20 * k)
         else:
             mx, my = self._middle()
             x, y = mx - w / 2, my - h / 2

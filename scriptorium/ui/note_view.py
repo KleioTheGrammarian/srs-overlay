@@ -16,6 +16,7 @@ from scriptorium.notebook.layout import LIST_IN, QUOTE_IN, SMALL, lines_of
 from scriptorium.notebook.markdown import BOLD, CODE, DONE, ITALIC, MARKED, STRUCK, TODO, Block, Link, Run, parse
 from scriptorium.notebook.words import by_script
 from scriptorium.ui.bookview import GREEK_WORD, HIT_BG, LinkText
+from scriptorium.ui.clicks import TwoClicks
 from scriptorium.ui.note_fonts import NoteFonts
 from scriptorium.ui.pictures import photo
 from scriptorium.ui.theme import (ACCENT_HI, F_SMALL_BOLD, GOLD, GOOD, LINE, MUTED, SELECT_BG, SURFACE, SURFACE_HI, TEXT,
@@ -69,7 +70,8 @@ class NoteView(LinkText):
                                   "spacing3": int(4 * s)})):
             t.tag_configure(tag, **kw)
         t.tag_raise("sel")
-        t.bind("<Double-Button-1>", lambda e: self._double(e, on_edit))
+        self._clicks = TwoClicks(s)
+        t.bind("<ButtonPress-1>", lambda e: self._double(e, on_edit) if self._clicks.second(e) else None, add="+")
         self.frame.bind("<Configure>", self._resized)
 
     # ------------------------------------------------------------ writing it
