@@ -38,6 +38,7 @@ from scriptorium.texts.quotes import Quotes
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import setup_window as firstrun
 from scriptorium.ui.dialogs import CardDialog, bring_forward
+from scriptorium.ui.in_step import Keeper
 from scriptorium.ui.manager import Manager
 from scriptorium.ui.overlay import Overlay
 from scriptorium.ui.platform import RELEASE_FILE, system, write_icon
@@ -148,6 +149,7 @@ class App:
         # the daily copy of the cards (core/backups.py): when it last looked whether one's wanted, and failed
         self._backup_looked = self._backup_failed = 0.0
         self._backing_up = False
+        self.keeper = Keeper(self)      # keeps in step with another computer, if that's turned on
 
         self.overlay = Overlay(self)
         self.changed()
@@ -157,6 +159,7 @@ class App:
         self.root.after(50, self._pump)
         self.root.after(1000, self._tick)
         self.root.after(30_000, self._slow_tick)
+        self.root.after(8000, self.keeper.tick)     # (what the other computer did since, before you start on your cards)
         if review_now:
             self.root.after(300, self.review_now)
         elif add_card:                      # (--add: a Linux desktop's own shortcut, on Wayland)
@@ -204,6 +207,8 @@ class App:
             self._update_heard(ev[1], ev[2])
         elif kind == "backup":                  # the daily copy is made, or wasn't, from the thread making it
             self._backed_up(ev[1], ev[3])
+        elif kind == "in step":                 # part of a round is done, in its thread
+            ev[1]()
         elif kind == "menu":
             cmd = ev[1]
             if cmd == MENU_REVIEW:
@@ -268,6 +273,7 @@ class App:
                 self.manager.refresh_pause()
             self._maybe_check_update()
             self._maybe_back_up()
+            self.keeper.tick()
         finally:
             self.root.after(30_000, self._slow_tick)
 
@@ -598,6 +604,9 @@ class App:
         for r in self.sentence_readers.values():
             r.close()
         self.sentences.close()
+        if self.manager is not None:
+            self.manager.top.withdraw()
+        self.keeper.last()                  # (what you've done goes to the folder: a moment, and never long)
         self.shell.stop()
         self.shell.join(2)
         self.root.destroy()

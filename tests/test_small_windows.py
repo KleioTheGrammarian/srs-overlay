@@ -3,6 +3,7 @@ there isn't room to say is said shorter instead of being cut off.
 
 Run with:  python -m unittest tests.test_small_windows -v
 """
+import dataclasses
 import os
 import sys
 import tempfile
@@ -14,13 +15,15 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from scriptorium.core import look
+from scriptorium.core import look, pack
 from scriptorium.importing import other_edition
 from scriptorium.texts.cutouts import Cutouts
 from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.quotes import Quote, Quotes
+from scriptorium.texts.reading_sets import MySets, ReadingSet, SetText
 from scriptorium.texts.sentences import Sentences
-from scriptorium.ui import compare_window, dialogs, manager, reader, reading_panel, stuck_card
+from scriptorium.ui import (compare_window, dialogs, manager, pack_windows, reader, reading_panel, reading_set_dialog,
+                            stuck_card)
 from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
 from tests.test_cutouts import VENETUS, png
@@ -78,6 +81,8 @@ class SmallWindowsTest(unittest.TestCase):
         self.root = tk.Tk()
         self.root.withdraw()
         self.addCleanup(self.root.destroy)
+        was = self.root.tk.call("tk", "scaling")            # (one for the whole process: later tests want it as it was)
+        self.addCleanup(self.root.tk.call, "tk", "scaling", was)
         self.root.tk.call("tk", "scaling", 96 / 72 * scale)
         self.errors = []
         self.root.report_callback_exception = lambda *e: self.errors.append(e)
@@ -232,6 +237,47 @@ class SmallWindowsTest(unittest.TestCase):
                 self.assertGreater(w.panel.text.winfo_height(), 60 * scale, "it can be read")
                 self.assertGreater(w.pic.winfo_height(), 60 * scale)
                 w.close()
+                self.assertEqual(self.errors, [])
+
+    def test_class_packs_and_reading_sets(self):
+        for scale in SCALES:
+            with self.subTest(scale=scale):
+                self.open(scale)
+                a = self.app
+                self.root.attributes("-alpha", 0.02)
+                self.root.deiconify()                       # (a window that belongs to a hidden one is hidden too)
+                mine = MySets(a.store).save(ReadingSet("", "grc", "A set with a name that takes up a good deal of room", "", (
+                    SetText(ILIAD, "", "a reason that is long enough"),) * 6))
+                a.cutouts, a.cutouts_changed = Cutouts(a.store), lambda: None
+                faint = lambda top: top.attributes("-alpha", 0.02)                                        # noqa: E731
+                with mock.patch.multiple(pack_windows, style_window=faint, bring_forward=lambda *w: None), \
+                        mock.patch.multiple(reading_set_dialog, style_window=faint, bring_forward=lambda *w: None):
+                    w = pack_windows.MakePack(a, self.root)
+                    w.fields["name"].insert(0, "Greek 101")
+                    w.tree._toggle("deck:Greek::Chapter 1")
+                    w.tree._toggle(f"set:{mine.id}")
+                    w.top.geometry("%dx%d" % w.top.minsize())
+                    self.settle()
+                    self.assertEqual(cut_off(w.top), [])
+                    self.assertTrue(inside(w.said))
+                    self.assertGreater(w.tree.winfo_height(), 90 * scale, "some of it can be seen")
+                    its = pack.gather(a.store, a.library, w.chosen())
+                    w.close()
+                    its.cards = [dataclasses.replace(c, front=c.front + "!") for c in its.cards]
+                    w = pack_windows.OpenPack(a, self.root, its, "greek.scriptorium", lambda urns: None)
+                    self.settle()
+                    self.assertTrue(w.top.winfo_viewable())
+                    self.assertEqual(cut_off(w.top), [])
+                    w.add()
+                    self.settle()
+                    self.assertEqual(cut_off(w.top), [], "once it's added")
+                    self.assertTrue(inside(w.said), w.said.cget("text"))
+                    w.top.destroy()
+                    w = reading_set_dialog.ReadingSetDialog(a, self.root, "grc", lambda: None, mine)
+                    w.top.geometry("%dx%d" % w.top.minsize())
+                    self.settle()
+                    self.assertEqual(cut_off(w.top), [])
+                    w.top.destroy()
                 self.assertEqual(self.errors, [])
 
     def test_a_card_that_wont_stick(self):

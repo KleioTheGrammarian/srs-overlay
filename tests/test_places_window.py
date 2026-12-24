@@ -24,6 +24,7 @@ from scriptorium.texts.library import Library
 from scriptorium.texts.notes import Notes
 from scriptorium.ui import cards_page, manager, places_window, reader
 from scriptorium.ui.places_window import PlacesWindow
+from tests.computers import alone
 from tests.test_concordance import make_library
 
 URN = "urn:cts:greekLit:tlg0059.tlg030"
@@ -49,6 +50,7 @@ class App:
         self.forms = Forms(self.lexicon)
         self.vocab = Vocab(self.store, self.library, self.lexicon)
         self.readers = {}
+        self.keeper = alone()
         self.manuscript_window = None
         self.model_ok = {"grc": False, "la": False}
         self.opened = []

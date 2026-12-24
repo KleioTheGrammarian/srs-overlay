@@ -287,6 +287,8 @@ class CompareWindow:
             return f"{e.name} (pasted)"
         whose = other_edition.whose(e, self.folder)
         its = f"{collection(e.file)}, {e.file.split('.')[-1]}"
+        if not whose and other_edition.kept(e, self.folder):
+            whose = "Editor not named"
         return f"{whose} ({its})" if whose else its
 
     def _pick(self):

@@ -48,11 +48,12 @@ def due(now: float, started: float, looked: float, failed: float) -> bool:
 
 
 def contents(db: sqlite3.Connection) -> str:
-    """A fingerprint of everything in the file but the settings, which the app changes by itself all the time."""
+    """A fingerprint of everything in the file but the settings, which the app changes by itself all the time, and what's
+    kept of the rest to stay in step with another computer (core/sync.py)."""
     h = hashlib.sha1()
     tables = [t for t, in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")]
     for table in tables:
-        if table == "settings" or table.startswith("sqlite_"):
+        if table in ("settings", "sync_state") or table.startswith("sqlite_"):
             continue
         name = table.replace('"', '""')
         h.update(table.encode())

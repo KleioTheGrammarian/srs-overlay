@@ -14,6 +14,7 @@ from scriptorium.core.scheduler import format_gap
 from scriptorium.core.store import deck_order, pretty_deck, short_deck
 from scriptorium.lang.first_forms import GRAMMAR
 from scriptorium.texts.cutouts import picture_kind
+from scriptorium.ui import pack_windows
 from scriptorium.ui.cards_page import CardsPage
 from scriptorium.ui.catch_up_dialog import CatchUpButton
 from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, style_window, within_screen
@@ -361,8 +362,13 @@ class Manager:
         m.add_command(label="A whole folder…", command=self.import_folder)
         m.add_separator()
         m.add_command(label="From Anki (.apkg, .txt)…", command=self.import_anki)
+        m.add_command(label="A class pack…", command=self.open_pack)
         x, y = self.top.winfo_pointerxy()
         m.tk_popup(x, y)
+
+    def open_pack(self):
+        """Choose a class pack, and show what's in it before anything's added."""
+        pack_windows.open_pack(self.app, self.top, lambda urns: self.pages["library"].open_import(urns=urns))
 
     def import_anki(self):
         """Choose Anki files, read them, and show what's in them before importing. One that can't be read
@@ -493,6 +499,19 @@ class Manager:
         page = self.pages[self.page]
         if self.page in ("library", "stats") and page is not by:
             page.reading_changed()
+
+    def settings_changed(self, languages: bool, colors: bool):
+        """Settings came from another computer (ui/in_step.py): the Settings page shows them, and if the languages you
+        study or your colours are among them, the other pages follow."""
+        old = self.pages["settings"]
+        new = self.pages["settings"] = SettingsPage(self, self.main)
+        new.frame.grid(row=0, column=0, sticky="nsew")
+        old.frame.destroy()
+        self.pages[self.page].frame.tkraise()
+        for key in ("library", "dicts", "grammars", "practice") if languages else ():
+            self.pages[key].languages_changed()
+        if colors:
+            self.pages["library"].colors_changed()
 
     def refresh(self):
         """Bring everything in the window up to date: the buttons, the decks and the page that's showing."""

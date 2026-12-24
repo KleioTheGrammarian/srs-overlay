@@ -1,8 +1,8 @@
 """One edition of a text beside another: which words go together, and where the two differ.
 
 They're matched by their words alone, not by their numbers, as editions don't all number alike, and one you paste may have
-no numbers at all. Accents, long marks, capitals, a ν that may be there or not and a vowel left out (δ’) don't make another
-word of it; those that differ in only that are marked apart.
+no numbers at all. Accents, long marks, capitals, a ν that may be there or not, a vowel left out (δ’) and an editor's way of
+spelling (quom for cum) don't make another word of it; those that differ in only that are marked apart.
 
 Passages here are (cite, kind, text), as importing/tei.py gives them."""
 from __future__ import annotations
@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import NamedTuple
 
+from scriptorium.lang import latin_spelling
 from scriptorium.lang.languages import bare, match_key, word_re
 from scriptorium.lang.same_word import APOSTROPHES, alike, letters_key
 
@@ -183,6 +184,7 @@ class Collation:
         self.mine, self.other = mine, other
         self.a, self.b = _words(mine, lang), _words(other, lang)
         self.matches = align([letters_key(w.text) for w in self.a], [letters_key(w.text) for w in self.b])
+        self._old = [latin_spelling.is_old({bare(w.text) for w in its}) for its in (self.a, self.b)]
         self.rows: list[Row] = []
         self.differences: list[Difference] = []
         self.words = self.same = self.more = 0
@@ -227,17 +229,22 @@ class Collation:
         self.tag_a[i] = self.tag_b[j] = MARKS
         self.gaps.append((i, i + 1, j, j + 1))
 
+    def _alike(self, mine: str, other: str) -> bool:
+        """Whether two words that stand in the same place are the same one."""
+        (a, b), (old_a, old_b) = (bare(mine), bare(other)), self._old
+        return alike(mine, other) or old_a and latin_spelling.old_nominative(a, b) or \
+            old_b and latin_spelling.old_nominative(b, a)
+
     def _gap(self, i1: int, i2: int, j1: int, j2: int):
         """Words that differ, or that only one of them has."""
         a, b = self.a, self.b
-        if i2 - i1 == j2 - j1 and all(alike(a[i1 + k].text, b[j1 + k].text) for k in range(i2 - i1)):     # ἀλλ’ and ἀλλὰ
+        if i2 - i1 == j2 - j1 and all(self._alike(a[i1 + k].text, b[j1 + k].text) for k in range(i2 - i1)):    # ἀλλ’ and ἀλλὰ
             for k in range(i2 - i1):
                 self.home[j1 + k] = a[i1 + k].p
                 self._marks(i1 + k, j1 + k)
             self.same += i2 - i1
             return
-        if i2 > i1 and j2 > j1 and \
-                "".join(letters_key(w.text) for w in a[i1:i2]) == "".join(letters_key(w.text) for w in b[j1:j2]):
+        if i2 > i1 and j2 > j1 and _joined(a[i1:i2]) & _joined(b[j1:j2]):
             for i in range(i1, i2):             # quo minus and quominus
                 self.tag_a[i] = MARKS
             for j in range(j1, j2):
@@ -380,6 +387,11 @@ class Collation:
                 out += [(" ", ""), ("  ", LACKS)]
         cell.pieces = _tidy(out)
         return cell
+
+
+def _joined(words: list[Word]) -> set[str]:
+    """What some words are when they're written as one."""
+    return {"".join(letters_key(w.text) for w in words), letters_key("".join(w.text for w in words))}
 
 
 def _opening(text: str, end: int, start: int) -> int:

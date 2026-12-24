@@ -87,7 +87,13 @@ texts, call `app.changed()`, which redraws what's showing.
 - **Forms**: `forms_page.py`, with a class for each kind of question in `form_questions.py`. `core/form_drill.py` makes the
   questions, marks the answers and keeps what you missed. A form's card is made in `form_card.py`, wherever you ask for one.
 - **Recommended**: `library_recommended.py`. `texts/recommend.py` weighs the texts, in a thread: yours by their own words, and
-  the catalog's by the lists in `resources/profiles` (`texts/profiles.py`). `texts/reading_sets.py` has the ready-made sets.
+  the catalog's by the lists in `resources/profiles` (`texts/profiles.py`). `texts/reading_sets.py` has the ready-made sets
+  and yours, which `reading_set_dialog.py` makes.
+- **Class packs**: `pack_windows.py` makes and opens them, with `tick_tree.py` for the list. What goes in the file, and
+  what of it is added, is in `core/pack.py`. It takes a file for what a stranger may have made: everything is checked
+  before it's used.
+- **Two computers**: `two_computers.py` is the part of Settings and its windows, and `in_step.py` does a round when it's a good
+  moment. See [Two computers in step](#two-computers-in-step) below.
 - **Sentences**: `sentences_page.py`, with `sentence_answers.py` (what yours is compared with). `texts/sentences.py` cuts
   the texts into sentences, keeps them in `sentences.db` with a thread of its own, and finds those you can read;
   `texts/my_translations.py` keeps yours. `texts/in_translation.py` finds the sentence in the published translation's
@@ -177,6 +183,25 @@ same on every computer, unlike its `id`. Columns are only ever added to `cards.d
 The first two hold what can't be made again, so be careful with them. The rest can be deleted and built
 again at any time.
 
+### Two computers in step
+
+`core/sync.py` keeps `cards.db`, and what's yours in `library.db`, the same on several computers through a folder they
+can all see. Each writes only in its own folder there, so nothing can be saved over by two at once.
+
+- `core/sync_state.py` has the rules, without files or windows. Everything of yours is a record whose fields each have a
+  stamp: when it was last changed, and where. Joining two computers' records takes the later of each field; what's
+  deleted leaves a stamp behind. Answers are never changed, so all of them are kept, and a card's schedule is worked out
+  again from them where both computers gave some. Joining gives the same in any order, and twice is the same as once.
+- `core/sync_tables.py` turns the tables into records and back. Nothing stamps a change as it's made: what's in the file
+  is compared with what there was the last time (`sync_state` in `cards.db`). So the rest of the app needs to know
+  nothing of it, and changes an older version made are found too.
+- `ui/in_step.py` does the rounds: reading and joining in a thread, on copies in memory, and changing the real files in the
+  main thread, only if nothing in them has changed meanwhile.
+
+**A new table in `cards.db`, or a new setting**, goes in `sync_tables.py` if it's to be shared; a setting that isn't
+goes in the list in `tests/test_sync.py`, which fails until it's in one of them. `tests/test_sync_days.py` has two and
+three made-up computers do things at random for days on end, and checks that they end up the same with nothing lost.
+
 **Changing `library.db`.** Its tables are defined once, in `texts/schema.py`, and the file carries a number
 (`PRAGMA user_version`). To change one: change `TABLES` for new files, add one to `VERSION`, and add a
 function to `UPGRADES` that brings a file of the number before up to it. `tests/test_schema.py` checks that
@@ -238,10 +263,14 @@ rest.
 | what a sentence's clauses are called, and which links are believed | `texts/clauses.py`; the words that open one, `lang/openers.py` |
 | the writing exercises | `resources/exercises/`: plain files, with a README |
 | what counts as a difference between two editions | `texts/collate.py`, and `lang/same_word.py` |
+| which spellings of a Latin word are the same (quom, cum) | `lang/latin_spelling.py`, and `test_the_same_word` in `tests/test_compare.py` |
 | what scribes wrote short, and which spellings they mixed up | `lang/scribes.py` |
 | how a Greek letter is pronounced | `speech/sounds.py`; what the Letters tab says of it, `speech/letters.py` |
 | which texts are recommended, and in what order | `texts/recommend.py`: `choose` and `_merit` |
-| the reading sets | `resources/reading_sets.json` |
+| the reading sets | `resources/reading_sets.json`; your own, `texts/reading_sets.py: MySets` |
+| what goes in a class pack | `core/pack.py: gather`, and what's taken from one, `read` and `bring_in` |
+| what's kept in step on two computers | `core/sync_tables.py`; which of two changes counts, `core/sync_state.py: join` |
+| when they're put together | `ui/in_step.py`; what's said about it, `ui/two_computers.py` |
 | the steps of the first weeks | `core/first_weeks.py`, and the tab, `ui/first_weeks.py` |
 | whether an α, ι or υ is long | `speech/known_lengths.py`, the words and endings by heart |
 | which grammar section a word leads to | the tables in `grammar/rules.py` |

@@ -18,6 +18,14 @@ def is_own(urn: str | None) -> bool:
     return f":{SOURCE}." in (urn or "")
 
 
+def new_urn(lang: str, taken=()) -> str:
+    """A name for a new text, by the time, and none of those taken."""
+    n = int(time.time() * 1000)
+    while (urn := f"urn:cts:{LANGUAGES[lang].namespace}:{SOURCE}.t{n:x}") in taken:
+        n += 1
+    return urn
+
+
 @dataclass(frozen=True)
 class OwnText:
     """A text of yours."""
@@ -47,6 +55,10 @@ class OwnTexts:
         """Every text of yours, the oldest first."""
         return self._rows()
 
+    def changed(self) -> dict[str, float]:
+        """When each of them was last changed: {urn: when}."""
+        return dict(self.db.execute("SELECT urn, changed FROM own_texts"))
+
     def get(self, urn: str) -> OwnText | None:
         """One by its urn, or None if there's no such one."""
         return next(iter(self._rows("WHERE urn=?", (urn,))), None)
@@ -57,7 +69,7 @@ class OwnTexts:
         if urn is None or lang_of_urn(urn) != lang:
             if urn:
                 self.remove(urn)
-            urn = f"urn:cts:{LANGUAGES[lang].namespace}:{SOURCE}.t{int(now * 1000):x}"
+            urn = new_urn(lang, self.changed())
         own = OwnText(urn, author.strip(), title.strip(), text, verse)
         with self.db:
             self.db.execute("""INSERT INTO own_texts (urn, author, title, text, verse, created, changed)

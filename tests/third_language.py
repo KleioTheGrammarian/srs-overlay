@@ -210,6 +210,7 @@ from scriptorium.texts.notes import Notes                                       
 from scriptorium.texts.quotes import Quotes                                                               # noqa: E402
 from scriptorium.ui import (grammar_page, library_page, places_window, production_page, reader,            # noqa: E402
                             settings_page, setup_window)
+from tests.computers import alone                                                                         # noqa: E402
 from tests.test_languages import TablesTest                                                               # noqa: E402, F401
 
 TEXT = ("ᚠᚢᚦ ᚨᚱᚲ " * 90 + STOP + " ") * 2 + "\n\n" + "ᚨᚱᚲ ᚠᚢᚦ" + STOP
@@ -371,7 +372,7 @@ class AppTest(unittest.TestCase):
         root.geometry("1100x700")
         errors = []
         root.report_callback_exception = lambda *e: errors.append("".join(traceback.format_exception(*e)))
-        app = NS(root=root, scale=1.0, sizes=[100], size=100, dir=self.tmp.name, store=self.store,
+        app = NS(root=root, keeper=alone(), scale=1.0, sizes=[100], size=100, dir=self.tmp.name, store=self.store,
                  library=self.lib, lexicon=self.lex,
                  vocab=self.vocab, quotes=Quotes(self.store), cutouts=Cutouts(self.store), readers={}, setup=None,
                  notes=Notes(self.store), finished=Finished(self.store), reading=ReadingLog(self.store),

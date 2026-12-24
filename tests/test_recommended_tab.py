@@ -15,7 +15,7 @@ from unittest import mock
 
 from scriptorium.texts import profiles, recommend
 from scriptorium.texts.profiles import Listed
-from scriptorium.texts.reading_sets import ReadingSet, SetText
+from scriptorium.texts.reading_sets import MySets, ReadingSet, SetText
 from scriptorium.ui import import_dialog, library_recommended
 from scriptorium.ui.library_recommended import RecommendedTab, how_much, what_else
 from tests.test_places_window import App
@@ -117,6 +117,24 @@ class RecommendedTest(unittest.TestCase):
         self.assertIn("You know 95% of it", self.said(MINE))
         self.assertIn("By the 40 Greek words you know.", self.tab.note.cget("text"))
         self.assertEqual(self.urns("nearest"), [HARD], "as there are so few others")
+
+    def test_sets_of_your_own(self):
+        """They come first, with their texts' names, and can be changed or removed."""
+        mine = MySets(self.app.store).save(ReadingSet("", "grc", "Term one", "", (
+            SetText(MINE, "", "Read this."), SetText(LONG, "2", ""), SetText(NEAR, "", ""))))
+        self.look()
+        self.assertEqual(list(self.tab.set_rows), [mine.id, TRIAL.id])
+        row = self.tab.set_rows[mine.id]
+        for text in ("Term one", "Plato, Mine: Read this.", "Homer, Long 2", "Lysias, Near", "Change…", "Remove", "Add the other one"):
+            self.assertIn(text, text_of(row))
+        self.assertNotIn("Change…", text_of(self.tab.set_rows[TRIAL.id]))
+        with mock.patch.object(library_recommended, "ReadingSetDialog") as dialog:
+            self.tab.make_set(mine)
+        self.assertEqual(dialog.call_args.args[2:], ("grc", self.tab.refresh, mine))
+        with mock.patch.object(library_recommended.messagebox, "askyesno", return_value=True):
+            self.tab.remove_set(mine)
+        self.look()
+        self.assertEqual(list(self.tab.set_rows), [TRIAL.id])
 
     def test_with_hardly_any_words(self):
         """The commonest words come first: with none, a few pages of geometry would be the nearest there is."""

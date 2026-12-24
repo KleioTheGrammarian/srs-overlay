@@ -25,6 +25,9 @@ which words your cards already cover.
 - **Scansion** and **writing**: scan lines from your texts, and change, join or translate sentences, on the **Practice** page.
 - **MnemoType**: a typing test on passages from your texts, on the **Practice** page.
 
+- **Two computers in step**, through a folder of yours such as one in OneDrive: cards, answers, notes and all. No account, no server.
+- **Class packs**: decks, texts, notes and reading sets in one file for your students.
+
 For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux
 desktop yet: see [docs/mac.md](docs/mac.md) and [docs/linux.md](docs/linux.md).) Free software under the GNU GPL, version 3 or later (see [License](#license)).
 

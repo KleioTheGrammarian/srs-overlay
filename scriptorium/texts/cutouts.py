@@ -126,6 +126,10 @@ class Cutouts(Shelf):
         self.db: sqlite3.Connection | None = store.db
         self._all: list[Cutout] | None = None
 
+    def read_again(self):
+        """They were changed somewhere else (core/sync.py)."""
+        self._all = None
+
     def all(self) -> list[Cutout]:
         """Every cutout, the latest first (without their pictures)."""
         if self._all is None:

@@ -16,11 +16,13 @@ from scriptorium.core.vocab import (CASE_COLORS, LEVEL_HINTS, LEVEL_NAMES, POS_C
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES
 from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, word_classes
 from scriptorium.startup import another_copy, set_start_at_sign_in, starts_at_sign_in
+from scriptorium.ui import pack_windows
 from scriptorium.ui.dialogs import CreditsWindow
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.own_schedule import OwnSchedule
 from scriptorium.ui.platform import CTRL, notches, system
 from scriptorium.ui.theme import BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, FlatButton
+from scriptorium.ui.two_computers import TwoComputers
 from scriptorium.version import VERSION
 
 if TYPE_CHECKING:
@@ -293,6 +295,23 @@ class SettingsPage:
                    ).pack(side="left", padx=(8, 0))
         self.row += 1
         self.show_manuscript_cache()
+
+        self._section(body, "Two computers")
+        self.in_step = TwoComputers(body, self.app, s, lambda urns: self.mgr.pages["library"].open_import(urns=urns))
+        self.in_step.grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        self.in_step.show()
+
+        self._section(body, "Class packs")
+        tk.Label(body, text="If you teach, you can put decks, texts, notes and reading sets in one file for your students. "
+                            "Your answers and progress are never in it.", bg=BG, fg=MUTED, font=F_SMALL, justify="left",
+                 wraplength=int(560 * s)).grid(row=self.row, column=0, columnspan=2, sticky="w")
+        self.row += 1
+        packs = tk.Frame(body, bg=BG)
+        packs.grid(row=self.row, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        FlatButton(packs, "Make a class pack…", lambda: pack_windows.MakePack(self.app, self.mgr.top)).pack(side="left")
+        FlatButton(packs, "Open one…", lambda: self.mgr.open_pack()).pack(side="left", padx=(8, 0))
+        self.row += 1
 
         self._section(body, "Updates")
         self.updates = tk.BooleanVar(value=self.app.store.setting("check_updates") == "1")
@@ -785,5 +804,6 @@ class SettingsPage:
                               f"{CTRL}+Z undoes the last answer · Esc closes")
         self.show_manuscript_cache()
         self.show_backup()
+        self.in_step.show()
         self.updates.set(self.app.store.setting("check_updates") == "1")    # (the welcome window may have changed it)
         self.show_update()

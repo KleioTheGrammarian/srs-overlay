@@ -1,9 +1,10 @@
-"""Whether two spellings are of the same word: ἀλλ’ and ἀλλά, ἐστί and ἐστίν, amīcus and amicus. For an answer beside the
+"""Whether two spellings are of the same word: ἀλλ’ and ἀλλά, ἐστί and ἐστίν, amīcus and amicus, quom and cum. For an answer beside the
 one that was expected (production/exercises.py), and one edition of a text beside another (texts/collate.py)."""
 from __future__ import annotations
 
 import unicodedata
 
+from scriptorium.lang import latin_spelling
 from scriptorium.lang.languages import bare, match_key
 
 APOSTROPHES = "’'᾽ʼ"
@@ -16,8 +17,10 @@ def without_nu(key: str) -> str:
 
 
 def letters_key(word: str) -> str:
-    """What a word is compared by: its letters, without its marks, or a ν that may be there or not."""
-    return without_nu(bare(word).strip(APOSTROPHES))
+    """What a word is compared by: its letters, without its marks, or a ν that may be there or not, and in the one spelling
+    that lang/latin_spelling.py has for a Latin word."""
+    letters = bare(word).strip(APOSTROPHES)
+    return latin_spelling.plain(letters) if letters.isascii() else without_nu(letters)
 
 
 def cut_short(word: str) -> bool:

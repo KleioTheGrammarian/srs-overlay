@@ -17,6 +17,7 @@ from scriptorium.core.first_weeks import FirstWeeks
 from scriptorium.core.store import DEFAULT_SETTINGS, Store
 from scriptorium.lang.languages import lang_of_card
 from scriptorium.ui import settings_page
+from tests.computers import alone
 
 
 class TempTest(unittest.TestCase):
@@ -210,7 +211,7 @@ class SettingsTest(TempTest):
         self.root.attributes("-alpha", 0.02)
         self.store = self.open()
         self.changes = []
-        app = NS(store=self.store, root=self.root, dir=os.path.dirname(self.path), scale=1.0, sizes=[100],
+        app = NS(store=self.store, keeper=alone(), root=self.root, dir=os.path.dirname(self.path), scale=1.0, sizes=[100],
                  size=100, cutouts=None, vocab=NS(levels={}, refresh=lambda: None),
                  changed=lambda: self.changes.append(1), hotkey=lambda hk: "Ctrl+Alt+N", newer=None, update_said="",
                  shell=NS(has_icon=True), model_ok={}, import_job=None, setup=None)

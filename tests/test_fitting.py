@@ -29,6 +29,7 @@ from scriptorium.jobs import tools
 from scriptorium.lang.languages import LANGUAGES
 from scriptorium.toolrun import tool_command
 from scriptorium.ui import overlay, own_schedule, settings_page
+from tests.computers import alone
 
 START = 1_760_000_000.0
 FORGETFUL = tuple(x * k for x, k in zip(W, (0.35, 0.35, 0.35, 0.35))) + (W[4] + 0.9, W[5], W[6], W[7], W[8] - 0.5) + W[9:]
@@ -293,7 +294,7 @@ class SettingsTest(TempTest):
         self.root.attributes("-alpha", 0.02)
         self.addCleanup(self.close)
         self.log, self.jobs, self.changes = [], [], []
-        self.app = NS(store=self.store, root=self.root, dir=self.dir, scale=1.0, sizes=[100], size=100,
+        self.app = NS(store=self.store, keeper=alone(), root=self.root, dir=self.dir, scale=1.0, sizes=[100], size=100,
                       cutouts=None, newer=None, update_said="",
                       changed=lambda: self.changes.append(1), hotkey=lambda hk: "Ctrl+Alt+N", shell=NS(has_icon=True),
                       model_ok=dict.fromkeys(LANGUAGES, False), import_job=None, setup=None, log_text=self.log.append,

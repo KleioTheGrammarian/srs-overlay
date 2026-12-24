@@ -213,7 +213,7 @@ def due_after(now: float, days: int) -> float:
     return max(day_start_after(now, days), now + MIN_GAP_HOURS * 3600)
 
 
-def fuzz_draw(key: int, review: int) -> float:
+def fuzz_draw(key: int | str, review: int) -> float:
     """Where in its spread a card's gap falls, from 0 to 1: fixed by the card
     (`key`, its id) and which answer this is (`review`: 1 for the first). So the
     gap shown when you hover a chip is the gap you get when you click it, replay()
@@ -240,7 +240,7 @@ def schedule(c: CardState, rating: int, now: float,
              rng: random.Random | None = None,
              retention: float = DEFAULT_RETENTION,
              retry_minutes: float = RETRY_MINUTES,
-             key: int | None = None, memory: Memory = STANDARD) -> CardState:
+             key: int | str | None = None, memory: Memory = STANDARD) -> CardState:
     """Return the card's new state after it is answered with `rating` (1-10).
 
     Gaps of 3 days or more are spread a little, so cards added together don't
@@ -264,7 +264,7 @@ def schedule(c: CardState, rating: int, now: float,
                    reps=c.reps + 1, due=due_after(now, days), last_review=now)
 
 
-def regap(c: CardState, retention: float, key: int | None = None, memory: Memory = STANDARD) -> CardState:
+def regap(c: CardState, retention: float, key: int | str | None = None, memory: Memory = STANDARD) -> CardState:
     """A review card's gap worked out again for a new retention aim, counted
     from its last review (Settings: Aim to remember)."""
     if c.state != "review" or c.stability <= 0 or c.last_review is None:
@@ -276,7 +276,7 @@ def regap(c: CardState, retention: float, key: int | None = None, memory: Memory
 
 
 def replay(answers, retention: float = DEFAULT_RETENTION, retry_minutes: float = RETRY_MINUTES,
-           key: int | None = None, memory: Memory = STANDARD) -> tuple[CardState, list[tuple[str, CardState]]]:
+           key: int | str | None = None, memory: Memory = STANDARD) -> tuple[CardState, list[tuple[str, CardState]]]:
     """Answer a new card again with [(time, rating)], oldest first. Returns its
     final state and, for each answer, (state before it, state after it)."""
     c, trail = CardState(), []
@@ -313,7 +313,7 @@ def format_gap(seconds: float) -> str:
 
 
 def preview(c: CardState, now: float, retention: float = DEFAULT_RETENTION,
-            retry_minutes: float = RETRY_MINUTES, key: int | None = None,
+            retry_minutes: float = RETRY_MINUTES, key: int | str | None = None,
             memory: Memory = STANDARD) -> dict[int, str]:
     """Label for when the card would come back, for every rating. With the card's
     id as `key`, the labels match what answering will give."""

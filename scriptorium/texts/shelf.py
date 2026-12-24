@@ -134,8 +134,9 @@ class Shelf:
         parent = self.category_parent(cid)
         before = self.layout()
         with self.db:
-            self._empty_into(cid, parent)
+            # (first the category itself: with Homer in Homer, the inner one takes its place, and doesn't go into it)
             self.q(f"DELETE FROM {self.CATEGORIES} WHERE id=?", (cid,))
+            self._empty_into(cid, parent)
             self.q(f"DELETE FROM {self.ORDER} WHERE item=?", (f"cat:{cid}",))
         after = self.layout()
         where = self.container(parent)

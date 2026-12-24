@@ -63,11 +63,30 @@ class AlignTest(unittest.TestCase):
 
     def test_the_same_word(self):
         for a, b, same in (("ἀλλ’", "ἀλλὰ", True), ("ἀφ’", "ἀπὸ", True), ("ἐστί", "ἐστὶν", True), ("Amīcus", "amicus", True),
+                           ("quom", "cum", True), ("quoiusque", "cuiusque", True), ("adpetens", "appetens", True),
+                           ("inmūtāta", "immutata", True), ("Volgus", "vulgus", True), ("expecto", "exspectō", True),
+                           ("suom", "suum", True), ("optinendas", "obtinendas", True), ("numquam", "nunquam", True),
+                           ("maxumus", "maximus", True), ("sequuntur", "secuntur", True), ("contemptus", "contemtus", True),
+                           ("contemptus", "contentus", False), ("excidit", "exscidit", False), ("exstinctus", "extinctus", True),
+                           ("externa", "exsterna", False), ("quod", "quot", False),
+                           ("omnis", "omnes", False), ("uti", "ut", False), ("vivos", "vivus", False), ("illum", "illim", False),
+                           ("tundit", "tendit", False), ("adeo", "ideo", False),
                            ("δ’", "δὲ", True), ("δ’", "διὰ", False), ("uir", "vir", True), ("ὁ", "ὃς", False), ("’", "ἡ", False)):
             self.assertEqual(alike(a, b), same, (a, b))
 
 
 class CollationTest(unittest.TestCase):
+    def test_how_latin_is_spelled(self):
+        """Two editions of Sallust: what's only their spelling is marked apart from what they read."""
+        mine = [("1", "p", "Sed quom novom quoiusque ingenium per iram qua re sic vivos suom volgus adcedebat, aequom arduos.")]
+        other = [("1", "p", "Sed cum novum cuiusque ingenium ad iram quare sic vivus suum vulgus accedebat, aequum arduos.")]
+        c = Collation(mine, other, "la")
+        self.assertEqual([(d.mine, d.other) for d in c.differences if not d.only_marks], [("per", "ad")])
+        self.assertEqual(marked(c.rows[0].mine), "Sed ~quom~ ~novom~ ~quoiusque~ ingenium {per} iram ~qua~ ~re~ sic ~vivos~ ~suom~ "
+                                                 "~volgus~ ~adcedebat~, ~aequom~ arduos.")
+        c = Collation([("1", "p", "Is vivos vidit.")], [("1", "p", "Is vivus vidit.")], "la")         # an edition that has -um
+        self.assertEqual([(d.mine, d.other, d.only_marks) for d in c.differences], [("vivos", "vivus", False)])
+
     def test_side_by_side(self):
         c = Collation(ILIAD, OTHER, "grc")
         self.assertEqual([(marked(r.mine), marked(r.other)) for r in c.rows], [
@@ -371,6 +390,13 @@ class WindowTest(unittest.TestCase):
         self.assertEqual((w.page, r.page), (1, 2), "but not the other way")
         r.close()
         self.assertFalse(w.top.winfo_exists())
+
+    def test_one_whose_file_names_no_editor(self):
+        """As with Perseus's second Catiline."""
+        w = self.open()
+        with mock.patch.object(other_edition, "kept", return_value=True):
+            self.assertEqual(w.name(w.entries[0]), "Editor not named (First Thousand Years of Greek, 1st1K-grc1)")
+        self.assertEqual(w.name(w.entries[0]), "First Thousand Years of Greek, 1st1K-grc1")
 
     def test_removing_one(self):
         w = self.open()

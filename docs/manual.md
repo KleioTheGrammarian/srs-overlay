@@ -60,6 +60,8 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Production [EXPERIMENTAL]](#production-experimental)
   - [Writing exercises](#writing-exercises)
 - [Your reading log, and your week](#your-reading-log-and-your-week)
+- [Two computers in step](#two-computers-in-step)
+- [Class packs](#class-packs)
 - [Where data lives](#where-data-lives)
   - [Backups](#backups)
 
@@ -352,7 +354,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
   [How many new cards a day](#how-many-new-cards-a-day)), the reader's colours (by level, by case and by part of
   speech), start with Windows, your data (open folder, back
   up, **Back up my cards once a day** (see [Backups](#backups)), export all cards, export for Anki, manuscript pages
-  kept for reading offline), updates (whether to be told of a
+  kept for reading offline), **Two computers** (see [Two computers in step](#two-computers-in-step)), **Class packs** (see
+  [Class packs](#class-packs)), updates (whether to be told of a
   new version, and **Check now**), and **Credits and licenses** (who made the
   dictionaries, texts and tools it uses, and their licenses). **Aim to remember** (70–97%, 90% by default)
   sets how likely you should be to remember a card when it comes back: higher means
@@ -408,6 +411,7 @@ by (a horse for ἵππος).
 
 Cards already in your collection are skipped, so importing twice is safe. Tick
 *Also add reversed cards* to also get back → front cards (e.g. English → Greek).
+**+ Import → A class pack…** opens a file a teacher made for you: see [Class packs](#class-packs).
 
 ### Anki decks
 
@@ -882,7 +886,7 @@ Editors don't always print the same words. Right-click in the reader and choose 
   matched by its words, so it doesn't need line numbers.
 - **What's marked.** Words that differ are in gold. A gold block stands where one of the two has nothing. **Accents and
   spelling too** also underlines words that differ in only that: an accent, δ’ for δὲ, *petierunt que* for
-  *petieruntque*.
+  *petieruntque*, or an editor's way of spelling Latin (*quom* for *cum*, *adpeto* for *appeto*, *volgus* for *vulgus*).
 - **Next difference** goes from one to the next. **Every difference** lists them all; click one to go to it.
 - The window turns its pages with the reader. Double-click a line to go to it there.
 
@@ -1260,6 +1264,10 @@ Below 100 words it doesn't recommend texts yet: the commonest words will help yo
 **Reading sets**, below the lists, are short lists on a theme, such as the trial of Socrates or Caesar in Gaul: 21 in all. **Add this set** downloads
 the texts you don't have, and puts the set in a category of its own in your Library. The percentage is how much of each you know now.
 
+**Make a set of your own…** lists texts from your Library, or single books of them, in the order you choose, with a line
+on why each is there. Yours come before the ready-made ones, with **Change…** and **Remove**, and can go in a [class
+pack](#class-packs).
+
 ## The first weeks
 
 **Practice → First weeks** is for somebody new to a language: five steps, one after another. It opens at the one you're at.
@@ -1558,6 +1566,75 @@ each next to the week before. ◀ goes further back.
 
 It all stays on your computer, in `cards.db`.
 
+## Two computers in step
+
+If you use Scriptorium on two computers, **Settings → Two computers** keeps them in step. It's off until you turn it on.
+They meet in a folder that both can see: one that OneDrive or Dropbox keeps the same on both, one on your network, or
+one on a USB stick. Nothing goes anywhere else.
+
+**To turn it on**, choose the folder on the first computer (**Choose the folder…**, then **Start**). When the folder has
+arrived on the other computer, choose the same one there. Before anything is done you see what's on each and what they'd
+come to together. If some cards say something else on the two, you choose which counts. **Put them together** copies
+your cards into the `backups` folder first.
+
+**What's kept in step**: cards with their pictures, every answer you've given, notes and highlights, saved quotes,
+cutouts, what you've finished, the reading log, your translations, what you wrote in Production, what you've read in
+manuscripts, your own texts and editions you pasted, reading sets of your own, saved searches, your Library's
+categories, headwords and parses you've put right, where you are in each text, and the settings that are about how you
+learn (the languages, how much you aim to remember, new cards a day, the reader's colours).
+
+**What isn't**: texts from the collections, dictionaries and grammars, which each computer downloads for itself, and
+settings that are about the computer, such as light or dark, the size of the text and when pop-ups come. If the other
+computer has texts that this one hasn't, Settings says so, with **Get them…**.
+
+**How it goes together**
+
+- Answers from both count. If you answered cards on both, when each comes back is worked out from all your answers.
+- What you change, add or delete on one is changed, added or deleted on the other. If you changed the same thing on both
+  before they'd met, the later change counts. When that was something you wrote (a card, a hint, a note, a translation),
+  the other version is kept: **Look…** in Settings shows it, to copy what you want from it.
+- It looks in the folder shortly after Scriptorium starts and every 30 seconds after that, and writes there at most
+  every five minutes and as you quit. It waits while a card is up or something's being imported. **Do it now** does it
+  at once, or as soon as the card is answered.
+- If the folder isn't there (the stick is out, say), go on as usual. It's all put together when the folder is back, even
+  a month later.
+- Before it deletes many cards at once, it copies your cards into `backups`.
+
+Give OneDrive a moment to finish before you shut a computer down: what hasn't been sent can't arrive on the other one.
+If only part has arrived, Scriptorium waits for the rest. The clocks of both computers should be about right, as the
+later change is the one that counts. Use the same version of Scriptorium on both: what a newer one wrote is left alone
+until you update the other.
+
+**After putting a backup back** (see [Backups](#backups)), Settings asks which you want: **Bring it up to date**, so
+that what you did since comes back from the folder, or **Go back everywhere**, on the other computer too.
+
+**Stop** turns it off for this computer. Nothing is deleted anywhere. The folder (*Scriptorium in step*) isn't a backup:
+its files only make sense to Scriptorium.
+
+## Class packs
+
+If you teach, you can give your students one file with your decks, texts, notes and reading sets: a class pack.
+
+**To make one**, choose **Settings → Class packs → Make a class pack…**. Give it a name, say who made it and what it's
+for, and tick what goes in. Ticking a deck or a heading ticks everything in it. The line at the bottom says what it
+comes to. **Save the pack…** writes a file ending in `.scriptorium`, to send by email or put wherever your students get
+their files. What you ticked is remembered for the next time.
+
+- **Decks** go with their pictures and their gaps. Your answers, when your cards come back, your own hints and which
+  cards you've turned off don't.
+- **Texts** from the collections go in as a list: each student's Scriptorium downloads them. Texts of your own go in
+  whole, so make sure that you may pass them on.
+- **Notes and highlights** go in text by text, with the texts they're about.
+- **Reading sets** are the ones you made (see [What to read next](#what-to-read-next)). Their texts go with them too.
+
+What you've read, your statistics and your settings are never in a pack.
+
+**To open one**, choose **+ Import → A class pack…** above the decks, or **Settings → Class packs → Open one…**. You see
+what's in it, and how much of it you have already, before anything is added. **Add it** only adds: cards come in as new,
+cards you have already are left as they are, and nothing of yours is changed or deleted. If the pack names texts that
+you don't have, **Import them…** gets them, and the notes in them find their places as they arrive. Opening the same
+pack twice adds nothing twice, so a teacher can send a longer one later in the term.
+
 ## Where data lives
 
 The installed program keeps everything in **`%APPDATA%\Scriptorium`**, which updating or uninstalling it never touches.
@@ -1589,7 +1666,8 @@ To go back to a copy:
 1. Quit Scriptorium (right-click the tray icon → **Quit**; closing the window isn't enough).
 2. In the data folder, rename `cards.db` to something else, so you still have it.
 3. Copy the backup you want out of `backups` into the data folder, and name the copy `cards.db`.
-4. Start Scriptorium.
+4. Start Scriptorium. If this computer is kept [in step with another](#two-computers-in-step), Settings then asks which of
+   the two should count.
 
 The texts from the catalog aren't in these copies, as they can be downloaded again. The ones you added yourself are: if
 `library.db` is ever lost, they're still listed in **Import texts…**, to tick and import again. When a new version has to change something in

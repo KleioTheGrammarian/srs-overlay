@@ -9,6 +9,7 @@ import queue
 import threading
 import time
 import tkinter as tk
+from tkinter import messagebox
 from typing import TYPE_CHECKING
 
 from scriptorium.core.vocab import KNOWN_FROM
@@ -16,9 +17,11 @@ from scriptorium.lang import grade
 from scriptorium.lang.languages import LANG_NAMES, lang_of, lang_of_urn
 from scriptorium.texts import reading_sets, recommend, sentences
 from scriptorium.texts.finished import percent
-from scriptorium.texts.reading_sets import ReadingSet
+from scriptorium.texts.library import work_names
+from scriptorium.texts.reading_sets import MySets, ReadingSet
 from scriptorium.texts.recommend import Lists, Text
 from scriptorium.texts.translations import shared
+from scriptorium.ui.reading_set_dialog import ReadingSetDialog
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
                                   FlatButton, Flow, ui_semibold)
@@ -147,7 +150,7 @@ class RecommendedTab:
         """What it all depends on: when this changes, it's looked at again."""
         db = self.app.store.db
         marks = db.execute("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM finished WHERE lost = 0").fetchone()
-        return self.lang, self.app.store.version, self.app.library.stamp, *marks
+        return self.lang, self.app.store.version, self.app.library.stamp, *marks, self.app.store.setting(MySets.KEY)
 
     def _watch(self):
         """Look at the texts if there's something new to go by, and show what came of it. It comes back until there's
@@ -169,16 +172,15 @@ class RecommendedTab:
             sizes = {w["urn"]: len(lib.sizes(w["urn"])) for w in works if w["urn"] in done.texts()}
             finished = {u: done.spans(u, sizes.get(u, 1)) for u in done.texts()}
             args = (self._looking, now, sentences.snapshot(self.app.vocab), works, finished,
-                    done.texts() | self.app.reading.texts())
+                    done.texts() | self.app.reading.texts(), {u for x in self.sets_in(now[0]) for u in x.urns()})
             threading.Thread(target=self._look, args=args, daemon=True, name="recommend texts").start()
         self._show()
         if self._looking:
             self._job = self.app.root.after(100, self._watch)
 
-    def _look(self, asked: int, looked: tuple, vocab, works, finished, read):
+    def _look(self, asked: int, looked: tuple, vocab, works, finished, read, sets):
         """In the background: what there is to choose from."""
         try:
-            sets = {u for x in reading_sets.sets_in(looked[0]) for u in x.urns()}
             texts = recommend.look(looked[0], vocab, self.mine, works, finished, read, shared().texts(), sets)
         except Exception:  # noqa: BLE001  (the library is busy with an import: the next time will do)
             import traceback
@@ -208,7 +210,7 @@ class RecommendedTab:
             note = (f"By the {n:,} {name} words you know. Names don't count. For texts you don't have yet it's an estimate, "
                     "usually within two or three points.")
         self.note.config(text=note)
-        sets = [] if waiting else reading_sets.sets_in(self.lang)
+        sets = [] if waiting else self.sets_in(self.lang)
         have = {w["urn"] for w in self.app.library.works()}
         by_urn = {(t.urn, t.part): t for t in self.texts}
         drawn = (self.lang, waiting, self.lists, [(x, tuple(u in have for u in x.urns())) for x in sets])
@@ -228,17 +230,22 @@ class RecommendedTab:
                 self._heading(body, title, about)
                 for t in its:
                     self.rows[t.urn] = self._row(body, t)
-        if sets:
-            self._heading(body, "Reading sets", "A few texts on a theme. Adding a set downloads what you don't have, and puts it "
-                                                "in a category of its own.")
+        if not waiting:
+            head = self._heading(body, "Reading sets", "A few texts on a theme. Adding a set downloads what you don't have, "
+                                                       "and puts it in a category of its own.")
+            FlatButton(head, "Make a set of your own…", self.make_set, kind="ghost", font=F_SMALL, pady=int(3 * self.s)
+                       ).pack(side="right")
             for x in sets:
                 self.set_rows[x.id] = self._set_row(body, x, have, by_urn)
 
     # ------------------------------------------------------------ drawing it
-    def _heading(self, body: tk.Frame, title: str, about: str):
+    def _heading(self, body: tk.Frame, title: str, about: str) -> tk.Frame:
         s = self.s
-        tk.Label(body, text=title, bg=BG, fg=TEXT, font=ui_semibold(13), anchor="w").pack(fill="x", pady=(int(12 * s), 0))
+        head = tk.Frame(body, bg=BG)
+        head.pack(fill="x", pady=(int(12 * s), 0), padx=(0, int(8 * s)))
+        tk.Label(head, text=title, bg=BG, fg=TEXT, font=ui_semibold(13), anchor="w").pack(side="left")
         wrapped(body, about, fg=MUTED, font=F_SMALL).pack(fill="x", pady=(0, int(6 * s)))
+        return head
 
     def _box(self, body: tk.Frame) -> tuple[tk.Frame, tk.Frame]:
         """A row's own frame, and the part of it that's written in; the buttons go in the frame's second column."""
@@ -278,10 +285,12 @@ class RecommendedTab:
         """A reading set, with its texts under it."""
         s = self.s
         box, left = self._box(body)
+        mine = x.id.startswith("my-")
         box.columnconfigure(1, minsize=int(140 * s))        # as wide as the widest button, so that the numbers line up
         missing = [u for u in x.urns() if u not in have]
         wrapped(left, x.name, fg=TEXT, font=F_LABEL).pack(fill="x")
-        wrapped(left, x.about, fg=TEXT_DIM, font=F_UI).pack(fill="x", pady=(2, int(4 * s)))
+        if x.about:
+            wrapped(left, x.about, fg=TEXT_DIM, font=F_UI).pack(fill="x", pady=(2, int(4 * s)))
         for t in x.texts:
             row = tk.Frame(left, bg=SURFACE)
             row.pack(fill="x")
@@ -291,7 +300,7 @@ class RecommendedTab:
             mark.pack(side="left", anchor="n")
             if its is not None:
                 tk.Label(row, text=f"{int(its.known.pct)}%", bg=SURFACE, fg=MUTED, font=F_SMALL).pack(side="right", anchor="n")
-            why = wrapped(row, t.why, fg=TEXT_DIM, font=F_SMALL)
+            why = wrapped(row, ": ".join(filter(None, (self._name(t), t.why))) if mine else t.why, fg=TEXT_DIM, font=F_SMALL)
             why.pack(side="left", fill="x", expand=True)
             if t.urn in have:
                 why.config(cursor="hand2")
@@ -306,9 +315,37 @@ class RecommendedTab:
             said = tk.Label(box, text="In your library", bg=SURFACE, fg=GOOD, font=F_SMALL)
             said.grid(row=0, column=1, sticky="ne", padx=(int(12 * s), 0))
             box.buttons = []
+        if mine:                                            # (one you made, or from a class pack)
+            bar = tk.Frame(left, bg=SURFACE)
+            bar.pack(anchor="w", pady=(int(4 * s), 0))
+            for text, command in (("Change…", lambda: self.make_set(x)), ("Remove", lambda: self.remove_set(x))):
+                FlatButton(bar, text, command, kind="ghost", font=F_SMALL, padx=int(6 * s), pady=2).pack(side="left")
         return box
 
+    def _name(self, t: reading_sets.SetText) -> str:
+        """What a text is called, with the part of it that's meant."""
+        its = next((x for x in self.texts if x.urn == t.urn), None)
+        work = self.app.library.work(t.urn)
+        name = (", ".join(filter(None, (its.author, its.title))) if its else ", ".join(filter(None, work_names(work))) if work
+                else t.urn)
+        return f"{name} {t.part}".strip()
+
     # ------------------------------------------------------------ doing it
+    def sets_in(self, lang: str) -> list[ReadingSet]:
+        """The reading sets in a language: yours first, then the ready-made ones."""
+        return MySets(self.app.store).sets_in(lang) + reading_sets.sets_in(lang)
+
+    def make_set(self, its: ReadingSet | None = None):
+        """Make a reading set, or change one of yours."""
+        ReadingSetDialog(self.app, self.page.mgr.top, self.lang, self.refresh, its)
+
+    def remove_set(self, x: ReadingSet):
+        """Take one of your reading sets away, after asking."""
+        if messagebox.askyesno("Reading set", f"Remove the reading set “{x.name}”? Its texts stay in your library.",
+                               parent=self.page.mgr.top):
+            MySets(self.app.store).remove(x.id)
+            self.refresh()
+
     def read(self, urn: str, part: str = ""):
         """Open a text in the reader, at a part of it if there's one."""
         reader = self.app.open_reader(urn)

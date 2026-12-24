@@ -182,6 +182,12 @@ CREATE TABLE IF NOT EXISTS pasted_editions (
 CREATE TABLE IF NOT EXISTS page_readings (
     urn TEXT NOT NULL, manifest TEXT NOT NULL, canvas TEXT NOT NULL, text TEXT NOT NULL, changed REAL NOT NULL,
     PRIMARY KEY (urn, manifest, canvas));
+-- two computers in step (core/sync.py), when that's on: everything of yours as it was the last time, in pieces, to tell
+-- what you've changed since; and, where you'd changed the same thing on both, the one that wasn't kept
+CREATE TABLE IF NOT EXISTS sync_state (bucket TEXT PRIMARY KEY, sum TEXT NOT NULL, data BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS sync_kept (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, field TEXT NOT NULL, text TEXT NOT NULL,
+    computer TEXT NOT NULL, at REAL NOT NULL);
 """
 
 DEFAULT_SETTINGS = {
@@ -283,6 +289,17 @@ DEFAULT_SETTINGS = {
     "retention": "90",          # % chance of recall a card's next gap is aimed at
     "scheduler": "",            # scheduler.VERSION the cards were last worked out with
     "own_schedule": "",         # the schedule fitted to your answers (fitting.to_text; "" = the standard one)
+    "my_reading_sets": "{}",    # those you've made, or got in a class pack (texts/reading_sets.py: MySets)
+    "pack_last": "",            # what you put in a class pack the last time: JSON (ui/pack_windows.py)
+    "sync_on": "0",             # 1 = keep in step with another computer (core/sync.py), by this folder
+    "sync_folder": "",
+    "sync_mine": "0",           # 1 = the first time, what cards say here counts, and not what they say there
+    "sync_me": "",              # which computer this is: JSON, its id, its name and where these files are on it
+    "sync_serial": "0",         # how many times it's written down what it has
+    "sync_seen": "{}",          # when each of the others last had, of what's been brought in: JSON, {id: unix time}
+    "sync_texts": "{}",         # the texts there were in the library then (sync_tables.Files.texts)
+    "sync_library": "",         # and which library.db that was
+    "sync_last": "0",           # when it was last done
 }
 
 STATE_FIELDS = [f.name for f in fields(CardState)]
@@ -479,6 +496,10 @@ class Store:
                     self.q(f"UPDATE cards SET {sets} WHERE id=?",
                            [getattr(final, k) for k in STATE_FIELDS] + [cid])
 
+    def save(self) -> None:
+        """Save what was changed with q()."""
+        self._commit()
+
     def _commit(self) -> None:
         self.version += 1
         self.db.commit()
@@ -625,17 +646,17 @@ class Store:
 
     # cards --------------------------------------------------------------
     def add(self, front: str, back: str, deck: str = "Default", now: float | None = None,
-            commit: bool = True, word: str | None = None, kind: str = "word") -> int:
+            commit: bool = True, word: str | None = None, kind: str = "word", uid: str = "") -> int:
         """Add a card, due at once, and return its id. With commit=False, saving is up to the caller, which is
         much faster for many cards. `word` is the word it teaches, if that's known already (see vocab.py), and
-        `kind` what it asks for, one of KINDS."""
+        `kind` what it asks for, one of KINDS. `uid`: its id for good, if it's to have a certain one."""
         if kind not in KINDS:
             raise ValueError(f"no kind of card called {kind!r}")
         now = time.time() if now is None else now
         cur = self.q("INSERT INTO cards (deck, front, back, created, due, word, lang, kind, uid) "
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      (clean_deck(deck), front.strip(), back.strip(), now, now, word if kind == "word" else "",
-                      lang_of_card(front, back), kind, secrets.token_hex(10)))
+                      lang_of_card(front, back), kind, uid or secrets.token_hex(10)))
         if commit:
             self._commit()
         return cur.lastrowid

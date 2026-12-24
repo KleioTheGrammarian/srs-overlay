@@ -384,6 +384,55 @@ def _run(out, report, check):
     except Exception:  # noqa: BLE001
         check(False, f"the Library's Search tab searches: {traceback.format_exc()}")
 
+    try:                                 # a class pack: made, saved, and opened again
+        from scriptorium.core import pack
+        from scriptorium.ui.pack_windows import MakePack, OpenPack
+        win = MakePack(a, m.top)
+        win.fields["name"].insert(0, "A trial")
+        win.tree._toggle("deck:")
+        pump(0.3)
+        _capture(win.top, os.path.join(out, "pack.png"), pump)
+        path = os.path.join(out, "trial" + pack.ENDING)
+        pack.save(pack.gather(a.store, a.library, win.chosen()), path)
+        said = win.said.cget("text")
+        win.close()
+        its = OpenPack(a, m.top, pack.read(path), "trial", lambda urns: None)
+        pump(0.3)
+        check(its.pack.cards and "everything in it already" in its.said.cget("text"),
+              f"a class pack can be made and opened ({said})")
+        its.top.destroy()
+    except Exception:  # noqa: BLE001
+        check(False, f"a class pack can be made and opened: {traceback.format_exc()}")
+
+    try:                                 # two computers in step, through a folder of the test's own
+        from scriptorium.core import sync
+        folder = os.path.join(out, "in step")
+        os.makedirs(folder, exist_ok=True)
+        found: list = []
+
+        def wait(done):
+            end = time.time() + 30
+            while not done() and time.time() < end:
+                pump(0.1)
+        a.paused_until = time.time() + 60       # (no cards now: a round waits till they're answered)
+        if a.overlay.visible:
+            a.overlay.close()
+        a.keeper.look(folder, lambda its, wrong: found.extend((its, wrong)))
+        wait(lambda: found)
+        a.keeper.step.turn_on(folder)
+        a.keeper.now()
+        wait(lambda: not a.keeper.doing)
+        its, = sync.computers(a.keeper.step.folder)
+        check(found[0] is not None and its.counts["cards"] == len(a.store.db.execute("SELECT id FROM cards").fetchall())
+              and not a.keeper.said, f"this computer's cards go to a folder to be kept in step ({its.counts['cards']} cards)")
+        a.keeper.step.turn_off()
+        a.paused_until = 0.0
+        m.show_page("settings")
+        pump(0.3)
+        check("OneDrive" in m.pages["settings"].in_step.said.cget("text"), "Settings offers to keep two computers in step")
+    except Exception:  # noqa: BLE001
+        check(False, f"this computer's cards go to a folder to be kept in step: {traceback.format_exc()}")
+
     try:                                 # MnemoType's Keyboard cheatsheet, from its button
         from scriptorium.ui.keyboard_sheet import KeyboardSheet
         m.open_practice("typing").open_keyboards()
