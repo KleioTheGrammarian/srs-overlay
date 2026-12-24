@@ -1,5 +1,6 @@
 """Your notes as files: Markdown (.md) in ordinary folders, so any other program can open them too, and among them your
-graphs (.canvas, notebook/graph.py), which are looked after in the same way.
+graphs (.canvas, notebook/graph.py), which are looked after in the same way. A graph's handwriting is in a file beside it
+(Map.ink by Map.canvas), which goes wherever the graph does.
 
 A Notebook looks after one folder and everything in it. A note is called by its path from there, with / between the
 folders ("Homer/Iliad 1.md"); "" is the folder itself. Names that begin with a dot are left alone and never listed:
@@ -21,7 +22,7 @@ from dataclasses import dataclass
 from scriptorium.lang.greek import nfc
 from scriptorium.texts.shelf import natural_key
 
-NOTE, GRAPH = ".md", ".canvas"
+NOTE, GRAPH, INK = ".md", ".canvas", ".ink"
 TRASH = ".trash"
 MOST_NAME = 120                                         # letters in a name
 MOST_READ = 8 * 1024 * 1024                             # a file larger than this isn't a note anyone wrote
@@ -90,6 +91,11 @@ def ending(path: str) -> str:
 def is_graph(path: str) -> bool:
     """Whether a path is a graph's."""
     return path.lower().endswith(GRAPH)
+
+
+def ink_of(path: str) -> str:
+    """Where a graph's handwriting is: beside it."""
+    return path[:-len(GRAPH)] + INK
 
 
 def title(path: str) -> str:
@@ -262,11 +268,48 @@ class Notebook:
                 except OSError:
                     continue
 
+    def read_ink(self, path: str) -> Page | None:
+        """A graph's handwriting, or None if it has none. OSError if it can't be read."""
+        try:
+            return self.read(ink_of(path))
+        except FileNotFoundError:
+            return None
+
+    def save_graph(self, path: str, text: str, had: Page | None, ink: str, had_ink: Page | None) -> tuple[Saved, Page | None]:
+        """Write a graph, and its handwriting if that's different, the handwriting first, so that being stopped between
+        the two can't lose any. (What came of it, the handwriting as it is now.) If somebody else changed either, what
+        they wrote is kept beside it, both files."""
+        its, now = ink_of(path), self.stamp(ink_of(path))
+        other = ""
+        if self.stamp(path) not in (None, had.stamp if had is not None else ()) or now != (had_ink.stamp if had_ink else None):
+            there, there_ink = (self.read(path) if self.exists(path) else None), self.read_ink(path)
+            same = there is None or (had is not None and there.text == had.text) or there.text == text
+            old_ink, new_ink = had_ink.text if had_ink else "", there_ink.text if there_ink else ""
+            if not (same and new_ink in (old_ink, ink)) and there is not None:
+                other = self._set_aside(path)
+            had = there                                 # (it's kept: ours goes in its place)
+            had_ink = there_ink
+        if ink and (had_ink is None or had_ink.text != ink):
+            had_ink = self.save(its, ink, had_ink).page
+        saved = self.save(path, text, had)
+        if not ink and had_ink is not None:             # it has all been rubbed out
+            _patiently(os.remove, self.full(its))
+            had_ink = None
+        return Saved(saved.page, other or saved.other), had_ink
+
     def _set_aside(self, path: str) -> str:
-        """Copy the file that's there to a name of its own. Its path."""
+        """Copy the file that's there to a name of its own, and with a graph its handwriting. Its path."""
         to = self.free(parent(path), f"{title(path)} (changed elsewhere {time.strftime('%Y-%m-%d %H.%M')}){ending(path)}")
         shutil.copy2(self.full(path), self.full(to))
+        if is_graph(path) and self.exists(ink_of(path)):
+            shutil.copy2(self.full(ink_of(path)), self.full(ink_of(to)))
         return to
+
+    def _move(self, path: str, to: str):
+        """Move a file or a folder, and with a graph its handwriting."""
+        _patiently(os.rename, self.full(path), self.full(to))
+        if is_graph(path) and self.exists(ink_of(path)):
+            _patiently(os.rename, self.full(ink_of(path)), self.full(ink_of(to)))
 
     # ------------------------------------------------------------ making, renaming, moving
     def _names(self, folder: str) -> list[str]:
@@ -286,7 +329,7 @@ class Notebook:
         ext = ending(name)
         stem = name[:len(name) - len(ext)]
         n, got = 1, name
-        while nfc(got).casefold() in there:
+        while nfc(got).casefold() in there or is_graph(got) and nfc(ink_of(got)).casefold() in there:
             n += 1
             got = f"{stem} {n}{ext}"
         return join(folder, got)
@@ -316,7 +359,7 @@ class Notebook:
             return path
         if self.taken(to) and not same_name(path, to):      # (Iliad to iliad is the same file)
             raise NameProblem(f"There's already something called {title(to)} there.")
-        _patiently(os.rename, self.full(path), self.full(to))
+        self._move(path, to)
         return to
 
     def move(self, path: str, folder: str) -> str:
@@ -327,7 +370,7 @@ class Notebook:
             raise NameProblem("A folder can't go inside itself.")
         to = self.free(folder, path.rpartition("/")[2])
         os.makedirs(self.full(folder), exist_ok=True)
-        _patiently(os.rename, self.full(path), self.full(to))
+        self._move(path, to)
         return to
 
     def add_file(self, folder: str, name: str, data: bytes) -> str:
@@ -354,9 +397,11 @@ class Notebook:
             n += 1
             bin_id = f"{stamp}-{n}.{depth}"
         to = os.path.join(self.folder, TRASH, bin_id, *path.split("/"))
-        source = self.full(path)
+        source, its = self.full(path), self.full(ink_of(path)) if is_graph(path) else ""
         os.makedirs(os.path.dirname(to))
         _patiently(os.rename, source, to)
+        if its and os.path.isfile(its):
+            _patiently(os.rename, its, ink_of(to))
         return bin_id
 
     def trashed(self) -> list[Binned]:
@@ -379,6 +424,8 @@ class Notebook:
             path, full = "", os.path.join(bin_, name)
             for _ in range(int(m[2])):
                 its = os.listdir(full) if os.path.isdir(full) else []
+                if len(its) == 2:                       # a graph and its handwriting
+                    its = [n for n in its if is_graph(n) and ink_of(n) in its]
                 if len(its) != 1:
                     path = ""
                     break
@@ -406,6 +453,8 @@ class Notebook:
         to = self.free(folder, its.path.rpartition("/")[2])
         os.makedirs(self.full(folder), exist_ok=True)
         _patiently(os.rename, source, self.full(to))
+        if is_graph(its.path) and os.path.isfile(ink_of(source)):
+            _patiently(os.rename, ink_of(source), self.full(ink_of(to)))
         if source != whole:
             shutil.rmtree(whole, ignore_errors=True)    # (only empty folders are left in it)
         return to

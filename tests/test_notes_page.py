@@ -437,7 +437,7 @@ class LinksTest(PageTest):
         p.desk._pictures = None
         p.note.follow(Link("image", "run.exe"))
         self.assertEqual((len(self.opened), p.said.cget("text")), (1, "run.exe isn't a picture."))
-        with mock.patch.object(notes_desk, "clipboard_image", lambda: png(8, 8)):
+        with mock.patch.object(notes_desk, "clipboard_image", lambda most: png(8, 8)):
             p.note.set_mode("edit")
             self.assertTrue(p.note._put_picture(False))
         [name] = os.listdir(self.book.full("Pictures"))

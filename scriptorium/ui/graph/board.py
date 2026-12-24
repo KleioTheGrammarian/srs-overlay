@@ -16,6 +16,7 @@ from scriptorium.notebook.graph import FRAME, HEADING, Edge, Graph, Node
 from scriptorium.notebook.layout import Page
 from scriptorium.ui.graph.camera import Camera
 from scriptorium.ui.graph.contents import Contents
+from scriptorium.ui.graph.ink import InkLayer
 from scriptorium.ui.graph.painter import BOARD, GRID, HEAD, PADDING, Painter
 from scriptorium.ui.theme import ACCENT, ACCENT_HI, SELECT_BG
 
@@ -37,6 +38,8 @@ class Board:
         c = self.c = tk.Canvas(parent, bg=BOARD, highlightthickness=0, takefocus=1, width=200, height=120, confine=False,
                                xscrollincrement=1, yscrollincrement=1)
         self.painter = Painter(self, family)
+        self.ink = InkLayer(self)
+        self.held: Callable[[], bool] = lambda: False   # whether to wait with drawing it all again: the pen is down
         self._tags: dict[str, str] = {}
         self._ids: dict[str, str] = {}
         self._shown: set[str] = set()                   # the ids of what's drawn
@@ -76,21 +79,44 @@ class Board:
 
     def extent(self) -> Box | None:
         """The box round everything, or None if there's nothing."""
-        return around(n.box for n in self.graph.nodes.values()) if self.graph.nodes else None
+        its = [n.box for n in self.graph.nodes.values()] + [self.ink.box(s) for s in self.graph.strokes.values() if not s.pad]
+        return around(its) if its else None
 
     def inside(self, frame: Node) -> list[str]:
         """What's in a frame, other frames too."""
         return [n.id for n in self.graph.nodes.values() if n.id != frame.id and within(n.box, frame.box)]
 
     def carried(self, ids: Iterable[str]) -> set[str]:
-        """The nodes that move when these do: they themselves, and what's in the frames among them."""
+        """The nodes that move when these do: they themselves, and what's in the frames among them. (carried_ink() has the
+        strokes.)"""
         out = {i for i in ids if i in self.graph.nodes}
         for i in list(out):
             if self.graph.nodes[i].kind == FRAME:
                 out |= set(self.inside(self.graph.nodes[i]))
         return out
 
+    def carried_ink(self, ids: Iterable[str]) -> set[str]:
+        """The strokes on the surface that move when these do."""
+        ids, strokes = set(ids), self.graph.strokes
+        out = {i for i in ids if i in strokes and not strokes[i].pad}
+        frames = [n.box for i in ids if (n := self.graph.nodes.get(i)) is not None and n.kind == FRAME]
+        if frames:
+            out |= {i for i, s in strokes.items() if not s.pad and any(within(self.ink.box(s), f) for f in frames)}
+        return out
+
     # ------------------------------------------------------------ drawing
+    def may_read(self, n: Node, path: str) -> bool:
+        """Whether a picture can be shown now: it has been read, or there's time to. Otherwise that's done shortly."""
+        if self.contents.pictures.ready(path) or self._budget > 0:
+            began = time.perf_counter()
+            self.contents.pictures.size(path)
+            self._budget -= .008 + time.perf_counter() - began
+            return True
+        self._to_set.add(n.id)
+        if self._job is None:
+            self._job = self.c.after(1, self._catch_up)
+        return False
+
     def page_of(self, n: Node) -> Page | None:
         """What's in a node, set in its width: at once if there's time, or else None, and it's done shortly."""
         got = self.contents.ready(n)
@@ -118,9 +144,16 @@ class Board:
             self._job = self.c.after(1, self._catch_up)
 
     def draw_soon(self):
-        """Draw everything again when there's a moment: once, however often this is called."""
+        """Draw everything again when there's a moment, and nothing's being written by hand: once, however often this is
+        called."""
         if self._draw_job is None:
-            self._draw_job = self.c.after_idle(self.draw)
+            self._draw_job = self.c.after_idle(self._draw_now)
+
+    def _draw_now(self):
+        if self.held():
+            self._draw_job = self.c.after(80, self._draw_now)
+        else:
+            self.draw()
 
     def draw(self):
         """Draw everything that's in view."""
@@ -138,8 +171,13 @@ class Board:
         self._budget = A_FRAME
         self._grid()
         self._add(self._in_view())
+        self.ink.draw()
         self.show_chosen()
         self.on_seen()
+
+    def shown(self) -> set[str]:
+        """The ids of the nodes and lines that are drawn."""
+        return self._shown
 
     def _in_view(self) -> set[str]:
         """The ids of the nodes and lines that can be seen."""
@@ -232,11 +270,13 @@ class Board:
             if c.find_withtag("frame"):
                 c.tag_raise("edge", "frame")
         c.tag_lower("grid")
+        c.tag_raise("ink")
         c.tag_raise("over")
 
     def redraw(self, ids: Iterable[str], keep_budget: bool = False):
-        """Draw these nodes and lines again, with the lines of the nodes."""
+        """Draw these nodes and lines again, with the lines of the nodes; and these strokes, with the pads they're on."""
         ids = set(ids)
+        ids |= self.ink.changed(i for i in ids if i not in self.graph.nodes and i not in self.graph.edges)
         ids |= {e.id for e in self.graph.edges_of(ids)}
         for i in ids:
             self.c.delete(self.tag(i))
@@ -298,6 +338,7 @@ class Board:
         self._drop_pieces()
         self._grid()
         self._add(now - self._shown)
+        self.ink.shifted()
         self.show_chosen()
         self.on_seen()
 
@@ -332,8 +373,9 @@ class Board:
 
     # ------------------------------------------------------------ what's chosen, and other things over it
     def choose(self, ids: Iterable[str]):
-        """Choose these nodes and lines, and nothing else."""
-        ids = {i for i in ids if i in self.graph.nodes or i in self.graph.edges}
+        """Choose these nodes, lines and strokes, and nothing else."""
+        g = self.graph                                  # (what's written on a pad goes with it, and isn't chosen by itself)
+        ids = {i for i in ids if i in g.nodes or i in g.edges or i in g.strokes and not g.strokes[i].pad}
         if ids != self.chosen:
             changed, self.chosen = ids ^ self.chosen, ids
             its = changed & self._shown
@@ -354,6 +396,12 @@ class Board:
                           tags=("over", "drawn"))
         for _, (x, y) in self.ends():
             c.create_oval(x - r, y - r, x + r, y + r, fill=ACCENT, outline=BOARD, tags=("over", "drawn"))
+        strokes = self.graph.strokes
+        ink = [self.ink.box(strokes[i]) for i in self.chosen if i in strokes and i not in self.ink.lifted]
+        if ink:
+            b, near = self.camera.box(around(ink)), 5 * self.s
+            c.create_rectangle(b[0] - near, b[1] - near, b[2] + near, b[3] + near, outline=ACCENT_HI, dash=(4, 3),
+                               tags=("over", "drawn"))
         for p, q in self.guides:
             c.create_line(*self.camera.out(p), *self.camera.out(q), fill=ACCENT_HI, dash=(3, 3), tags=("over", "drawn"))
 
@@ -380,7 +428,7 @@ class Board:
 
     # ------------------------------------------------------------ what's under the pointer
     def at(self, x: float, y: float) -> tuple[str, str]:
-        """What's at a pixel: ("dot", side), ("end", "a" or "b"), ("node", id), ("edge", id), or ("", "")."""
+        """What's at a pixel: ("dot", side), ("end", "a" or "b"), ("ink", id), ("node", id), ("edge", id), or ("", "")."""
         near = (DOT + 4) * self.s
         for _, side, p in self.dots():
             if abs(p[0] - x) <= near and abs(p[1] - y) <= near:
@@ -388,6 +436,9 @@ class Board:
         for end, p in self.ends():
             if abs(p[0] - x) <= near and abs(p[1] - y) <= near:
                 return "end", end
+        stroke = self.ink.at(x, y, 4 * self.s)
+        if stroke:
+            return "ink", stroke
         for item in reversed(self.c.find_overlapping(x - 3, y - 3, x + 3, y + 3)):
             tags = self.c.gettags(item)
             i = next((self._ids[t] for t in tags if t in self._ids), "")
@@ -439,6 +490,8 @@ class Board:
             if got is None:
                 continue
             i, piece, its_font = got
+            if piece.look == "picture":
+                return i, piece, 0
             left = self.c.coords(item)[0]
             lo, hi = 0, len(piece.text)
             while lo < hi:                              # the first letter that ends past it

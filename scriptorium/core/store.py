@@ -233,6 +233,7 @@ DEFAULT_SETTINGS = {
     "graph_views": "{}",            # which part of each was seen: JSON, {its path: [across, down, zoom]}, and
     "graph_list": "1",              # 1 = the folders show beside it,
     "graph_map": "1",               # and the little map in its corner
+    "graph_pen": "",                # the pen's colour and width, and the eraser: JSON (ui/graph/pen.py)
     "graph_kinds": "",              # your kinds of line on graphs: JSON (ui/graph/kinds.py; "" = the usual ones)
     "notes_greek": "0",             # 1 = what's typed in a note is turned into Greek letters as you type
     "search_query": "",             # the last search of its Search tab (texts/search.py: Query.text())

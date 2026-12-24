@@ -2,12 +2,14 @@
 pulling lines from one to another."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from scriptorium.notebook.arrange import OUT, around, curve, fine, on_side, resized, snapped, touches, within
 from scriptorium.notebook.graph import FRAME, HEADING, Edge, new_id
 from scriptorium.ui.clicks import WITHIN, TwoClicks
+from scriptorium.ui.graph.pen import ERASER, PEN
 from scriptorium.ui.graph.writer import LARGE, NEAR
 from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held
 from scriptorium.ui.theme import ACCENT_HI
@@ -28,6 +30,8 @@ elif not WINDOWS:
     CURSORS |= {"nw": "top_left_corner", "se": "bottom_right_corner", "ne": "top_right_corner", "sw": "bottom_left_corner"}
 BESIDE, PULL = 26, 14                                   # pixels: near a side of the canvas a drag moves the view, by so much
 SHIFT, BUTTON = 0x1, 0x100                              # Tk's state bits: the Shift key, the left button
+PEN_KEYS = {"b": PEN, "B": PEN, "Greek_beta": PEN, "Greek_BETA": PEN, "e": ERASER, "E": ERASER, "Greek_epsilon": ERASER,
+            "Greek_EPSILON": ERASER}                    # (the same keys, with a Greek keyboard)
 
 
 class Mouse:
@@ -64,7 +68,7 @@ class Mouse:
                          ("z", pane.undo), ("y", pane.redo), ("g", pane.frame_chosen), ("0", lambda: pane.zoom_to(1.0)),
                          ("s", pane.save), ("Shift-Z", pane.redo)):
             for seq in {f"<Control-{keys}>", f"<Control-{keys.upper()}>" if len(keys) == 1 else f"<Control-{keys}>"}:
-                bind_shortcut(c, seq, lambda e, do=do: (do(), "break")[1])
+                bind_shortcut(c, seq, lambda e, do=do: self._unless_writing(do))
 
     def _place(self, e) -> tuple[int, int]:
         """Where the pointer is on the canvas."""
@@ -84,6 +88,10 @@ class Mouse:
         if not self.pane.writer.finish():
             return "break"
         b, (x, y) = self.board, self._place(e)
+        if self.pane.pen.tool and not (self.hand or self.space):
+            self._doing = {"kind": "pen"}
+            self.pane.pen.press(e, x, y)
+            return "break"
         more = bool(e.state & SHIFT) or shortcut_held(e)
         d = self._doing = {"x": e.x, "y": e.y, "at": (e.x, e.y), "on": False, "kind": "box", "id": "", "more": more,
                            "was": False}
@@ -99,6 +107,12 @@ class Mouse:
         elif what == "edge":
             d.update(kind="edge", id=i)
             b.choose({i} if not more else b.chosen ^ {i})
+        elif what == "ink":
+            d.update(kind="ink", id=i)
+            if more:
+                b.choose(b.chosen ^ {i})
+            elif i not in b.chosen:
+                b.choose({i})
         elif what == "node":
             d["was"] = b.chosen == {i}
             handle = self._handle(i, x, y)
@@ -113,15 +127,18 @@ class Mouse:
 
     def _handle(self, i: str, x: int, y: int) -> str:
         """The corner or side of a node that's there to be pulled."""
-        handle = self.board.handle_at(i, x, y)
-        if self.board.node(i).kind == HEADING and handle in ("n", "s"):
-            return ""
+        handle, n = self.board.handle_at(i, x, y), self.board.node(i)
+        if n.kind == HEADING and handle in ("n", "s") or n.picture and len(handle) == 1:
+            return ""                                   # (a picture keeps its proportions)
         return handle
 
     def motion(self, e):
         """The pointer moved with the button down."""
         d = self._doing
         if d is None or not d["kind"]:
+            return "break"
+        if d["kind"] == "pen":
+            self.pane.pen.motion(e, *self._place(e))
             return "break"
         if not d["on"]:
             if abs(e.x - d["x"]) < STILL and abs(e.y - d["y"]) < STILL:
@@ -157,9 +174,13 @@ class Mouse:
         """A drag begins."""
         b = self.board
         b.hovered = ""
-        if d["kind"] in ("move", "edge"):
+        if d["kind"] in ("move", "edge", "ink"):
             d["kind"] = "move"
             ids = b.carried(b.chosen)
+            d["strokes"] = [b.graph.strokes[i] for i in b.carried_ink(b.chosen)]
+            if d["strokes"]:
+                b.ink.lift(s.id for s in d["strokes"])
+                b.ink.show_lifted(d["strokes"])
             d["nodes"] = [b.graph.nodes[i] for i in b.graph.nodes if i in ids]
             others = [b.graph.nodes[i] for i in b._shown if i not in ids and i in b.graph.nodes]
             d["others"] = [n.box for n in others if n.kind != FRAME]
@@ -181,29 +202,33 @@ class Mouse:
         self.c.create_rectangle(d["x"] + ox, d["y"] + oy, e.x + ox, e.y + oy, outline=ACCENT_HI, dash=(4, 3), tags="box")
 
     def _move(self, d: dict, e):
-        if not d["nodes"]:
+        its = d["nodes"] or d["strokes"]
+        if not its:
             return
         b, k, (dx, dy) = self.board, self.board.camera.k, self._far(d, e)
-        zoom, first = b.camera.zoom, d["nodes"][0]
+        zoom, first = b.camera.zoom, its[0]
         dx, dy = fine(first.x + dx, zoom) - first.x, fine(first.y + dy, zoom) - first.y
         b.guides = []
-        if not alt_held(e):
+        if not alt_held(e) and d["nodes"]:
             whole = around(n.box for n in d["nodes"])
             ax, ay, b.guides = snapped((whole[0] + dx, whole[1] + dy, whole[2] + dx, whole[3] + dy), d["others"],
                                        SNAP * b.s / k)
             dx, dy = dx + ax, dy + ay
         was, d["shift"] = d["shift"], (dx, dy)
-        b.show_moving([replace(n, x=n.x + dx, y=n.y + dy) for n in d["nodes"]], ((dx - was[0]) * k, (dy - was[1]) * k))
+        by = (dx - was[0]) * k, (dy - was[1]) * k
+        self.c.move("lifted", *by)
+        b.show_moving([replace(n, x=n.x + dx, y=n.y + dy) for n in d["nodes"]], by)
 
     def _size(self, d: dict, e):
         b, n, (dx, dy) = self.board, d["node"], self._far(d, e)
         least = tuple(v * n.scale for v in LEAST_SIZE.get(n.kind, LEAST))
-        whole = len(d["handle"]) == 2 and (n.kind == HEADING or bool(e.state & SHIFT) and n.kind != FRAME)
+        corner = len(d["handle"]) == 2
+        whole = corner and (n.kind == HEADING or bool(n.picture) or bool(e.state & SHIFT) and n.kind != FRAME)
         box = resized(n.box, d["handle"], dx, dy, least if not whole else (12 / b.camera.k, 8 / b.camera.k), whole)
         if not whole:
             zoom = b.camera.zoom
             box = tuple(old if old == new else fine(new, zoom) for old, new in zip(n.box, box))
-        d["now"] = b.scaled(n, box, (box[2] - box[0]) / n.w if whole else None)
+        d["now"] = b.scaled(n, box, (box[2] - box[0]) / n.w if whole and not n.picture else None)
         b.show_moving([d["now"]])
 
     def _line(self, start: tuple[float, float], side: str, x: float, y: float, but: str) -> str:
@@ -243,6 +268,9 @@ class Mouse:
         self._pull()
         if d is None or not d["kind"]:
             return "break"
+        if d["kind"] == "pen":
+            self.pane.pen.release()
+            return "break"
         if d["on"]:
             getattr(self, f"_end_{d['kind']}", lambda d, e: None)(d, e)
         elif d["kind"] == "box":
@@ -250,6 +278,9 @@ class Mouse:
                 self.board.choose(())
                 self.pane.words.close_word()
                 self._first = "", "", self.board.camera.into(*self._place(e))
+        elif d["kind"] == "ink":
+            if not d["more"]:
+                self.board.choose({d["id"]})
         elif d["kind"] == "edge" and not d["more"]:
             self._first = "edge", d["id"], self.board.camera.into(*self._place(e))
         elif d["kind"] in ("move", "size") and not d["more"]:
@@ -266,13 +297,16 @@ class Mouse:
         box = min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1])
         # (a frame must be wholly inside: it's easily touched)
         ids = {n.id for n in b.graph.nodes.values() if (within(n.box, box) if n.kind == FRAME else touches(n.box, box))}
+        ids |= {s.id for s in b.graph.strokes.values() if not s.pad and within(b.ink.box(s), box)}
         b.choose(ids | (b.chosen if d["more"] else set()))
 
     def _end_move(self, d: dict, e):
-        its = list(self.board.moving.values())
-        self.board.moving, self.board.guides = {}, []
+        b, its, (dx, dy) = self.board, list(self.board.moving.values()), d["shift"]
+        its += [replace(s, x=s.x + dx, y=s.y + dy) for s in d["strokes"]]
+        b.moving, b.guides, b.ink.lifted = {}, [], set()
+        self.c.delete("lifted")
         if not self.pane.change(its, name="move"):
-            self.board.redraw(n.id for n in its)
+            b.redraw(x.id for x in its)
 
     def _end_size(self, d: dict, e):
         self.board.moving = {}
@@ -369,6 +403,8 @@ class Mouse:
 
     def wheel(self, e, across: bool = False):
         """The wheel zooms, where the pointer is; with Shift it goes left and right, and with Alt up and down."""
+        if self.pane.pen.busy:
+            return "break"
         turned = notches(e)
         if across or alt_held(e):
             far = round(turned * 90 * self.board.s)
@@ -387,12 +423,16 @@ class Mouse:
         if self.hand or self.space:
             self.c.config(cursor="fleur")
             return
+        if self.pane.pen.tool:
+            self.c.config(cursor="pencil" if self.pane.pen.tool == PEN else "dotbox")
+            self.pane.pen.show_rubber(x, y)
+            return
         what, i = b.at(x, y)
         cursor = "arrow"
         if what in ("dot", "end"):
             self.c.config(cursor="crosshair")
             return
-        if what == "edge":
+        if what in ("edge", "ink"):
             cursor = "hand2"
         elif what == "node":
             handle = self._handle(i, x, y)
@@ -411,6 +451,7 @@ class Mouse:
         self._hover(i if what == "node" else "")
 
     def _hover(self, i: str):
+        self.c.delete("rubber")
         if self.board.hovered != i:
             self.board.hovered = i
             self.board.show_chosen()
@@ -420,16 +461,35 @@ class Mouse:
         self.space = False
         self.c.config(cursor="arrow")
 
+    def pen_key(self, e):
+        """A key was pressed in the list of folders: B and E are for the pen there too, while a graph is open beside it."""
+        if e.keysym in PEN_KEYS and not shortcut_held(e) and self.pane.path and self.c.winfo_viewable():
+            self.pane.pen.turn(PEN_KEYS[e.keysym])
+            return "break"
+        return None
+
+    def _unless_writing(self, do: Callable):
+        """What a shortcut does, but not while a line's being written."""
+        if not self.pane.pen.busy:
+            do()
+        return "break"
+
     def key(self, e):
         """A key: those that go with what's chosen."""
         p, b, key = self.pane, self.board, e.keysym
+        if p.pen.busy:
+            return "break"
         if key == "space":
             self.space = True
             self.c.config(cursor="fleur")
         elif key in ("Delete", "BackSpace"):
             p.delete()
+        elif key in PEN_KEYS and not shortcut_held(e):
+            p.pen.turn(PEN_KEYS[key])
         elif key == "Escape":
-            if p.words.word is not None:
+            if p.pen.tool:
+                p.pen.turn(p.pen.tool)
+            elif p.words.word is not None:
                 p.words.close_word()
             elif p.finder.is_open:
                 p.finder.close()
@@ -454,7 +514,7 @@ class Mouse:
     def _arrow(self, way: str, far: bool):
         """An arrow key moves what's chosen a little, or if nothing is, the view."""
         b, (dx, dy) = self.board, OUT[way]
-        its = [b.graph.nodes[i] for i in b.carried(b.chosen)]
+        its = [b.graph.nodes[i] for i in b.carried(b.chosen)] + [b.graph.strokes[i] for i in b.carried_ink(b.chosen)]
         if not its:
             b.pan(-dx * 80 * b.s, -dy * 80 * b.s)
             return

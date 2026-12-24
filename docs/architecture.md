@@ -123,6 +123,12 @@ texts, call `app.changed()`, which redraws what's showing.
   screen. `notebook/layout.py` sets a note's text in its width, once, in units, and `contents.py` keeps that. `mouse.py` is the
   mouse and the keys, `writer.py` the editor over a node, and the sums are in `notebook/arrange.py`. A tag of `drawn` is on all
   that's drawn, `node`, `edge` and `frame` say what an item is of, and `Board.tag(id)` which one's.
+- **Handwriting and pictures on the graph**: a `notebook/ink.py: Stroke` is a row of points with how wide the line is at each,
+  and is made from the mouse's by `written()`. They're in `Graph.strokes`, change by `GraphPane.change()` like everything else,
+  and are saved in a file of their own (`Notebook.save_graph`). `ui/graph/pen.py` is the pen and the eraser. `ui/graph/ink.py`
+  draws what's on the surface on see-through tiles above everything else, and what's on a pad in the pad's picture. It does so
+  a few at a time, and after a change only what's different. (Tk is very slow with pictures that have wholly see-through
+  parts, so theirs are always 1/255 there.) `ui/graph/pictures.py` reads pictures and makes them as large as they're shown.
 - **What you've read**: `reader_progress.py` counts the time on a page and has the buttons at its end; `core/reading.py` is the
   log, and `texts/finished.py` what's marked as finished, with `finished_dialog.py` to mark whole books.
 - **Statistics**: `stats_page.py` (the page, and your cards), `stats_reading.py` and `stats_week.py`, made of the pieces in
@@ -257,6 +263,8 @@ rest.
 | the daily copy of your cards and notes | `core/backups.py`, and when it's made, `app.py: App._maybe_back_up` |
 | what Markdown a note can have | `notebook/markdown.py`; how it looks, `ui/note_view.py` and `ui/note_editor.py: colours` |
 | what's on a graph and how its file is written | `notebook/graph.py`, by jsoncanvas.org; what's ours is in the field `scriptorium` |
+| how wide the pen's lines are, and how far the eraser reaches | `ui/graph/pen.py: SIZES` and `RUB`; how a line is smoothed, `notebook/ink.py` |
+| the papers a handwriting pad can have | `notebook/graph.py: PAPERS`, `ui/graph/ink.py: ruling` and `ui/graph/menus.py: PAPER_NAMES` |
 | how near something must be for its words to be drawn | `ui/graph/painter.py: EVERY_WORD` and `EVERY_LINE` |
 | which abbreviations in a note are links | the tables at the top of `notebook/references.py` |
 | typing Greek with English letters | `lang/type_greek.py` |

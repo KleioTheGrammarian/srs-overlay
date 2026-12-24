@@ -140,6 +140,7 @@ class SmallWindowsTest(unittest.TestCase):
                             if tab == "graph":
                                 m.pages["notes"].show_tab(tab)
                                 m.pages["notes"].graph.make_example()
+                                m.pages["notes"].graph.pen.turn("pen")
                             else:
                                 m.pages["notes"].note.set_mode(tab)
                             if tab == "read":

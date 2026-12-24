@@ -33,7 +33,8 @@ class Piece:
     level: int = 0
     style: str = ""
     greek: bool = False
-    look: str = ""                                      # what its colour says: dim, muted, link, nowhere, tag, program, call
+    look: str = ""                                      # what its colour says: dim, muted, link, nowhere, tag, program, call;
+                                                        # or that it's a picture, as wide as `w` and as high as its line
     link: Link | None = None
     latin: bool = False
     at: int = 0                                         # where it is in the source
@@ -75,16 +76,18 @@ def line_height(level: int) -> float:
 
 
 def lay_out(blocks: Iterable[Block], width: float, measure: Measure, leads: Callable[[Link], bool] = lambda link: True,
-            latin: Callable[[str, bool], bool] = lambda text, alone: False) -> Page:
-    """Set a note's blocks in this width. `leads` says whether a link leads somewhere, `latin` whether a line is Latin."""
-    return _Setter(max(40.0, width), measure, leads, latin).set(blocks)
+            latin: Callable[[str, bool], bool] = lambda text, alone: False,
+            picture: Callable[[Link], tuple[float, float] | None] = lambda link: None) -> Page:
+    """Set a note's blocks in this width. `leads` says whether a link leads somewhere, `latin` whether a line is Latin, and
+    `picture` how large a picture is, or None if it can't be shown."""
+    return _Setter(max(40.0, width), measure, leads, latin, picture).set(blocks)
 
 
 class _Setter:
     """Setting one note."""
 
-    def __init__(self, width: float, measure: Measure, leads, latin):
-        self.width, self.measure, self.leads, self.latin = width, measure, leads, latin
+    def __init__(self, width: float, measure: Measure, leads, latin, picture):
+        self.width, self.measure, self.leads, self.latin, self.picture = width, measure, leads, latin, picture
         self.page = Page()
         self.y = 0.0
         self.band: tuple[str, float] = ("", 0.0)        # what's shaded just now, and where that began
@@ -164,6 +167,10 @@ class _Setter:
         high = line_height(level)
         lines, x = [Line(0, high)], left
         for atom in self._atoms(runs, level, look, la, at, skip):
+            size = self.picture(atom[0].link) if atom[0].link is not None and atom[0].link.kind == "image" else None
+            if size is not None:                        # on a line of its own
+                lines, x = self._pictured(lines, atom[0], size, left, right, high)
+                continue
             wide = sum(p.w for p in atom)
             tail = atom[-1]
             bare = wide - tail.w + self._wide(tail, tail.text.rstrip())     # (spaces may hang over the side)
@@ -187,7 +194,25 @@ class _Setter:
                     last.w += p.w
                 else:
                     row.append(p)
+        if len(lines) > 1 and not lines[-1].pieces:     # (after a picture there was nothing more)
+            del lines[-1]
         return lines
+
+    @staticmethod
+    def _pictured(lines: list[Line], p: Piece, size: tuple[float, float], left: float, right: float, high: float
+                  ) -> tuple[list[Line], float]:
+        """The lines with a picture after them, as large as it is or as there's room for, or as wide as its link says.
+        (Its name can be several words: the others are left out.)"""
+        last = next((line.pieces[-1] for line in reversed(lines) if line.pieces), None)
+        if last is not None and last.link is p.link and last.look == "picture":
+            return lines, left
+        said = p.link.part.split("x")[0]
+        wide = min(right - left, float(said) if said.isdigit() and int(said) else size[0])
+        p.x, p.w, p.look = left, max(8.0, wide), "picture"
+        if lines[-1].pieces:
+            lines.append(Line(0, high))
+        lines[-1].h, lines[-1].pieces = p.w * size[1] / size[0] + 8, [p]
+        return [*lines, Line(0, high)], left
 
     def _wide(self, p: Piece, text: str) -> float:
         return self.measure(text, p.level, p.style, p.greek) if text else 0.0

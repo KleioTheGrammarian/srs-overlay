@@ -9,7 +9,8 @@ from tkinter import colorchooser
 from typing import TYPE_CHECKING
 
 from scriptorium.notebook.files import parent, title
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, TEXT
+from scriptorium.notebook.graph import FRAME, HEADING, NOTE, PAD, TEXT, WEB
+from scriptorium.notebook.markdown import Link
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
 from scriptorium.ui.graph.painter import COLOR_NAMES, COLORS, color_of
@@ -22,6 +23,9 @@ if TYPE_CHECKING:
 
 ALIGN = (("left", "Left sides"), ("center", "Middles, one under another"), ("right", "Right sides"), ("top", "Tops"),
          ("middle", "Middles, side by side"), ("bottom", "Bottoms"))
+
+
+PAPER_NAMES = {"": "Plain", "ruled": "Ruled", "letters": "For practising letters"}
 
 
 class Menus:
@@ -42,7 +46,7 @@ class Menus:
         x, y = e.x + ox, e.y + oy
         what, i = b.at(x, y)
         m = self._menu()
-        if what in ("node", "edge"):
+        if what in ("node", "edge", "ink"):
             if i not in b.chosen:
                 b.choose({i})
                 pane.chosen_changed()
@@ -74,6 +78,9 @@ class Menus:
         m.add_command(label="New heading", command=lambda: pane.new_heading(at, connect))
         if connect is None:
             m.add_command(label="New frame", command=lambda: pane.new_frame(at))
+        m.add_command(label="New pad to write on by hand", command=lambda: pane.new_pad(at, connect))
+        m.add_command(label="A picture…", command=lambda: pane.new_picture(at, connect))
+        m.add_command(label="A web link…", command=lambda: pane.new_web(at, connect))
         m.add_command(label="A note you have…", command=lambda: NoteChooser(pane, lambda path: pane.add_note(path, at,
                                                                                                              connect)))
 
@@ -81,7 +88,8 @@ class Menus:
         """What can be done with the nodes that are chosen, one of which is under the pointer."""
         pane, b = self.pane, self.board
         n, its = b.graph.nodes.get(i), [b.graph.nodes[k] for k in b.graph.nodes if k in b.chosen]
-        one = n if len(its) == 1 and n is not None else None
+        strokes = [b.graph.strokes[k] for k in b.graph.strokes if k in b.chosen]
+        one = n if len(its) == 1 and n is not None and not strokes else None
         got = b.piece_at(x, y) if one is not None and n.kind in (NOTE, TEXT) else None
         if got is not None and got[0] == i and got[1].link is None and pane.words.is_word(*got[1:], any_letters=True):
             if pane.words.add_piece(m, i, got[1], got[2], b.contents.place(n)):
@@ -96,13 +104,28 @@ class Menus:
             if n.kind in (HEADING, FRAME):
                 m.add_command(label="Change its words" if n.kind == HEADING else "Change its title",
                               command=lambda: pane.write(i))
+            if n.kind == WEB:
+                m.add_command(label="Open it in your browser", command=lambda: pane.desk.follow(Link("web", n.text), ""))
+                m.add_command(label="Change its name", command=lambda: pane.writer.open_name(i))
+                m.add_command(label="Change its address…", command=lambda: pane.change_address(i))
+            if n.picture:
+                m.add_command(label="Open the picture", command=lambda: pane.open_picture(n))
+            if n.kind == PAD:
+                sub = self._menu()
+                for paper, name in PAPER_NAMES.items():
+                    sub.add_command(label=_ticked(name, n.text == paper),
+                                    command=lambda paper=paper: pane.change([replace(n, text=paper)], name="paper"))
+                m.add_cascade(label="Paper", menu=sub)
+                m.add_command(label="Rub it all out", command=lambda: pane.change(gone=[s.id for s in b.graph.on_pad(i)],
+                                                                                  name="rub"))
             if n.kind == TEXT:
                 m.add_command(label="Make it a note of its own", command=lambda: pane.text_to_note(i))
-        if any(k.kind not in (FRAME, HEADING) for k in its):
+        if any(k.kind not in (FRAME, HEADING, PAD) and not k.picture for k in its):
             m.add_command(label="Fit to what's in it" if len(its) == 1 else "Fit to what's in them",
                           command=lambda: pane.grow([k.id for k in its], smaller=True))
-        self._colors(m, [k.color for k in its], lambda color: pane.change([replace(k, color=color) for k in its],
-                                                                          name="color"))
+        all_ = [*its, *strokes]
+        self._colors(m, [k.color for k in all_], lambda color: pane.change([replace(k, color=color) for k in all_],
+                                                                           name="color"))
         if len(its) > 1:
             sub = self._menu()
             for how, name in ALIGN:
@@ -114,10 +137,11 @@ class Menus:
             m.add_cascade(label="Line up", menu=sub)
             m.add_command(label="Connect in order", command=pane.connect_chosen)
         if one is None or n.kind != FRAME:
-            m.add_command(label="Put a frame around it" if len(its) == 1 else "Put a frame around them",
+            m.add_command(label="Put a frame around it" if len(all_) == 1 else "Put a frame around them",
                           command=pane.frame_chosen)
-        m.add_command(label="Bring to the front", command=lambda: pane.reorder(True))
-        m.add_command(label="Send to the back", command=lambda: pane.reorder(False))
+        if its:
+            m.add_command(label="Bring to the front", command=lambda: pane.reorder(True))
+            m.add_command(label="Send to the back", command=lambda: pane.reorder(False))
         m.add_separator()
         m.add_command(label="Copy", command=pane.copy)
         m.add_command(label="Duplicate", command=pane.duplicate)

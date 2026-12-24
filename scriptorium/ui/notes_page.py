@@ -62,6 +62,7 @@ class NotesPage:
         self._build_left(f)
         self._build_bottom(f)
         self.note, self.graph = NotePane(self, f), GraphPane(self, f)
+        self.tree.tree.bind("<KeyPress>", self.graph.mouse.pen_key, add="+")
         self.panes = {"notes": self.note, "graph": self.graph}
         self.tab = store.setting("notes_tab") if store.setting("notes_tab") in TABS else "notes"
         self._show_tab()

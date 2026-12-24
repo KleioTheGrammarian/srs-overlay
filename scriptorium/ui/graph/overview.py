@@ -72,6 +72,12 @@ class Overview:
             box = left, top, max(left + n.w * k, left + 1.5), max(top + n.h * k, top + 1.5)
             c.create_rectangle(*box, outline=its if n.kind == FRAME else "", fill="" if n.kind == FRAME else
                                its if n.kind == HEADING else mix(BOARD, its, .6))
+        for s in self.board.graph.strokes.values():
+            if not s.pad:
+                row = [v for n in range(0, len(s.points), 12) for v in ((s.x + s.points[n] - x0) * k,
+                                                                        (s.y + s.points[n + 1] - y0) * k)]
+                if len(row) >= 4:
+                    c.create_line(*row, fill=color_of(s.color, MUTED))
         self.view()
 
     def view_soon(self):

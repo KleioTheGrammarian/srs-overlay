@@ -20,7 +20,7 @@ from scriptorium.notebook.markdown import Link
 from scriptorium.notebook.references import References
 from scriptorium.notebook.words import is_latin
 from scriptorium.texts.citations import LANG, Cite
-from scriptorium.ui.pictures import IMAGE_TYPES, clipboard_image, image_file
+from scriptorium.ui.pictures import IMAGE_TYPES, MAX_NOTES_IMAGE, clipboard_image, image_file
 from scriptorium.ui.platform import system
 from scriptorium.ui.theme import greek_family
 
@@ -81,6 +81,8 @@ class Desk:
             self.frame.after(40, self._looking)
             return
         self.thread = None
+        if self._index is None:                         # (the page has been closed meanwhile)
+            return
         if self._changed:
             self._pictures = None
         self.looked(self._changed)
@@ -223,10 +225,10 @@ class Desk:
                 path = filedialog.askopenfilename(parent=self.mgr.top, title="Put in a picture", filetypes=IMAGE_TYPES)
                 if not path:
                     return ""
-                data = image_file(path)
+                data = image_file(path, MAX_NOTES_IMAGE)
                 name = re.sub(r'[\\/:*?"<>|\[\]#^]', " ", os.path.splitext(os.path.basename(path))[0]).strip(" .")[:80] or name
             else:
-                data = clipboard_image()
+                data = clipboard_image(MAX_NOTES_IMAGE)
                 if data is None:
                     return ""
             path = self.book.add_file(PICTURES, name + (".png" if data.startswith(b"\x89PNG") else ".jpg"), data)

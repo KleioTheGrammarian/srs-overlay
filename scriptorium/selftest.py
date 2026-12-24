@@ -213,7 +213,8 @@ def _run(out, report, check):
             if page.recommended.note.cget("text"):
                 break
         _capture(m.top, os.path.join(out, "recommended.png"), pump)
-        check(page.recommended.note.cget("text"), f"the Recommended tab says how it stands ({page.recommended.note.cget('text')})")
+        check(page.recommended.note.cget("text"),
+              f"the Recommended tab says how it stands ({page.recommended.note.cget('text')})")
         page.show_tab("texts")
     except Exception:  # noqa: BLE001
         check(False, f"the letters, the first weeks and the recommended texts: {traceback.format_exc()}")
@@ -281,10 +282,19 @@ def _run(out, report, check):
         nodes = list(desk.graph.graph.nodes)
         drawn = len(desk.graph.board.c.find_withtag("node"))
         desk.graph.connect(nodes[3], nodes[-1])
+        c = desk.graph.board.c              # written on by hand too
+        desk.graph.pen.turn("pen")
+        for n, seq in enumerate(["<ButtonPress-1>", *["<B1-Motion>"] * 30, "<ButtonRelease-1>"]):
+            c.event_generate(seq, x=60 + n * 6, y=c.winfo_height() // 2 + n % 9, state=256 * (0 < n), time=n * 9 + 1)
+        pump(0.3)
+        _capture(m.top, os.path.join(out, "notes_ink.png"), pump)
+        desk.graph.pen.turn("pen")
         m.show_page("library")
         file = desk.book.read(desk.graph.path).text if desk.graph.path else ""
         check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 4,
               f"the graph shows its example, and a line drawn on it is saved ({drawn} things drawn)")
+        written = desk.book.read_ink(desk.graph.path) if desk.graph.path else None
+        check(written is not None and written.text.count('"p":') == 1, "what's written on the graph by hand is saved")
         check(said == ("ἄειδε", "sing!"), f"the Highlights tab lists a note ({' '.join(said)})")
         a.reading.add(work["urn"], "Homer, Iliad", "1.1", 90, 5, now)
         m.show_page("stats")
@@ -504,7 +514,8 @@ def _run(out, report, check):
 
     try:                                 # a newer version on GitHub (made up): offered in the sidebar, then skipped
         from scriptorium.jobs import updates
-        made_up = updates.Release((99, 0, 0), updates.PAGES + "tag/v99.0.0", ("Scriptorium-Setup-99.0.0.exe", "Scriptorium-99.0.0-mac.dmg",
+        made_up = updates.Release((99, 0, 0), updates.PAGES + "tag/v99.0.0", ("Scriptorium-Setup-99.0.0.exe",
+                                                                              "Scriptorium-99.0.0-mac.dmg",
                                                      "Scriptorium-99.0.0-linux-x86_64.tar.gz",
                                                      "Scriptorium-99.0.0-linux-aarch64.tar.gz"))
         m.show_page("settings")

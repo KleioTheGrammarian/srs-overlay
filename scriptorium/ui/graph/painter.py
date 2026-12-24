@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.look import pick
 from scriptorium.notebook.arrange import Box, nearest_sides, on_curve, seen_part
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, Edge, Node
+from scriptorium.notebook.graph import FRAME, HEADING, NOTE, PAD, Edge, Node
 from scriptorium.notebook.layout import BIG, SIZES, UNIT, Page, Piece
 from scriptorium.notebook.markdown import CODE, MARKED, STRUCK
 from scriptorium.ui.bookview import HIT_BG
@@ -104,6 +104,10 @@ class Painter:
             self._frame(n, box, u, tag, chosen)
         elif n.kind == HEADING:
             self._heading(n, box, u, tag, chosen)
+        elif n.kind == PAD:
+            self._pad(n, box, u, tag, chosen)
+        elif n.picture:
+            self._picture(n, box, tag, chosen)
         else:
             self._card(n, box, u, tag, chosen)
 
@@ -137,6 +141,48 @@ class Painter:
                            font=_pixels(ui_semibold(SIZES[BIG]), px),
                            fill=color_of(n.color, TEXT if n.text else MUTED), width=(box[2] - box[0]) if px == natural else 0,
                            tags=(tag, "node", "drawn"))
+
+    def _pad(self, n: Node, box: Box, u: float, tag: str, chosen: bool):
+        """A handwriting pad: its paper, with what's written on it."""
+        from scriptorium.ui.graph import ink            # (which takes its colours from here)
+        its, layer = self._cut(box), self.board.ink
+        made = layer.pad(n, box, u)
+        if made is not None:
+            self.c.create_image(made[1], made[2], image=made[0], anchor="nw", tags=(tag, "node", "drawn"))
+        else:
+            self.c.create_rectangle(*its, fill=ink.paper_of(n), outline="", tags=(tag, "node", "drawn"))
+            view = self.board.camera.view
+            for y, strong in ink.ruling(n, u, max(0.0, view[1] - box[1]), view[3] - box[1]):
+                self.c.create_line(its[0], box[1] + y, its[2], box[1] + y, fill=ink.line_of(n, strong), tags=(tag, "node",
+                                                                                                              "drawn"))
+            layer.plain_pad(n, box, u, tag)
+        self.c.create_rectangle(*its, fill="", outline=ACCENT_HI if chosen else mix(LINE, color_of(n.color, LINE), .7),
+                                width=2 if chosen else 1, tags=(tag, "node", "drawn"))
+
+    def _picture(self, n: Node, box: Box, tag: str, chosen: bool):
+        """A picture, or its name if it isn't there or hasn't been read yet."""
+        path, pictures = self.board.contents.picture_file(n), self.board.contents.pictures
+        made = None
+        if path and pictures is not None and self.board.may_read(n, path):
+            made = pictures.shown(path, self._as_wide(box, pictures.size(path)), self.board.camera.view)
+        if made is not None:
+            self.c.create_image(made[1], made[2], image=made[0], anchor="nw", tags=(tag, "node", "drawn"))
+            if chosen:
+                self.c.create_rectangle(*self._cut(box), fill="", outline=ACCENT_HI, width=2, tags=(tag, "node", "drawn"))
+            return
+        self.c.create_rectangle(*self._cut(box), fill=CARD, outline=ACCENT_HI if chosen else LINE, width=2 if chosen else 1,
+                                dash=(5, 4), tags=(tag, "node", "drawn"))
+        self._from_afar(n, n.text.rpartition("/")[2], box, tag)
+
+    @staticmethod
+    def _as_wide(box: Box, size: tuple[int, int] | None) -> Box:
+        """The largest part of a box that has a picture's proportions: another program can have given it any."""
+        if size is None or min(size) < 1:
+            return box
+        w, h = box[2] - box[0], box[3] - box[1]
+        k = min(w / size[0], h / size[1])
+        dx, dy = (w - size[0] * k) / 2, (h - size[1] * k) / 2
+        return (box[0] + dx, box[1] + dy, box[2] - dx, box[3] - dy) if max(dx, dy) > 1 else box
 
     def _card(self, n: Node, box: Box, u: float, tag: str, chosen: bool):
         its = color_of(n.color, "")
@@ -217,6 +263,9 @@ class Painter:
                 break
             if y + high < above - 100 or y > below + 100 or not line.pieces:
                 continue
+            if line.pieces[0].look == "picture":
+                self._in_text(node, line.pieces[0], left, y, u, tags)
+                continue
             base = y + high * .7
             if near:
                 self._line(node, line.pieces, left, y, base, high, u, tags, dim)
@@ -232,6 +281,21 @@ class Painter:
                     if p is not None:
                         row.append(p)
                         end = p.x + p.w
+
+    def _in_text(self, node: str, p: Piece, left: float, y: float, u: float, tags: tuple):
+        """A picture in a note."""
+        n, contents = self.board.node(node), self.board.contents
+        path = contents.picture_file(n, p.link) if n is not None else None
+        size = contents.pictures.size(path) if path else None
+        if size is None:
+            return
+        box = left + p.x * u, y + 4 * u, left + (p.x + p.w) * u, y + (4 + p.w * size[1] / size[0]) * u
+        made = contents.pictures.shown(path, box, self.board.camera.view) if self.board.may_read(n, path) else None
+        if made is not None:
+            item = self.c.create_image(made[1], made[2], image=made[0], anchor="nw", tags=tags)
+        else:
+            item = self.c.create_rectangle(*self._cut(box), fill=SHADE, outline="", tags=tags)
+        self.pieces[item] = node, p, ()
 
     def _line(self, node: str, pieces: list[Piece], left: float, y: float, base: float, high: float, u: float,
               tags: tuple, dim: bool):

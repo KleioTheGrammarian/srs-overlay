@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook.arrange import on_curve
 from scriptorium.notebook.files import NameProblem, title
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, TEXT, Node
+from scriptorium.notebook.graph import FRAME, HEADING, NOTE, TEXT, WEB, Node
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
 from scriptorium.ui.graph.painter import BOARD, CARD, HEAD, TITLE
 from scriptorium.ui.note_editor import NoteEditor
@@ -117,7 +117,7 @@ class Writer:
         if not NEAR <= self.board.camera.zoom * n.scale <= LARGE:
             self.board.show_node(n)
         self.id, self.new, self.naming, self.dirty = i, new, True, False
-        self._open_box(title(n.text))
+        self._open_box(title(n.text) if n.kind == NOTE else self.board.contents.name(n))
 
     def _open_box(self, text: str):
         """Lay the box for one line over what's being written, with this in it."""
@@ -248,6 +248,10 @@ class Writer:
         b.c.delete(window)
         self.pane.show_writing_bar(False)
         if n is None and edge is None:
+            return True
+        if naming and n.kind == WEB:
+            named = "" if words == self.board.contents.name(replace(n, title="")) else words
+            self.pane.change([replace(n, title=named)], name=f"write {i}", joined=True)
             return True
         if naming:
             if words and words != title(n.text):

@@ -1,5 +1,6 @@
 """A graph: notes, texts, headings and frames laid out on a plane, and the lines that connect them. It's kept in a .canvas
-file, in the open format of jsoncanvas.org (1.0), so that other programs such as Obsidian can open it too.
+file, in the open format of jsoncanvas.org (1.0), so that other programs such as Obsidian can open it too. Handwriting is in a
+file beside it (ink.py).
 
 What that format has no place for goes in a field of its own, "scriptorium", which other programs leave alone: places finer
 than whole numbers, how large something's writing is, what a heading is, how a line is drawn. What another program put in a
@@ -15,9 +16,14 @@ import secrets
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 
+from scriptorium.notebook import ink
+from scriptorium.notebook.ink import Stroke
 from scriptorium.notebook.markdown import mentions
 
 NOTE, TEXT, HEADING, FRAME, WEB, FILE = "note", "text", "heading", "frame", "web", "file"     # the kinds of node
+PAD = "pad"                                             # and one to write on by hand
+PAPERS = ("", "ruled", "letters")                       # what a pad has on it: nothing, lines, or lines to practise letters on
+PICTURES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff")
 SIDES = ("top", "right", "bottom", "left")
 OURS = "scriptorium"                                    # the name of the field that's our own
 MOST_STEPS = 500                                        # that can be undone
@@ -31,9 +37,9 @@ class NotAGraph(ValueError):
 
 @dataclass(frozen=True)
 class Node:
-    """Something on a graph. `text` is a quick text's Markdown, a heading's words, a frame's title, a note's path, or a
-    web address. `scale` is how large what's in it is: 1 as usual, 0.01 for something put down while zoomed in a hundred
-    times."""
+    """Something on a graph. `text` is a quick text's Markdown, a heading's words, a frame's title, the path of a note or
+    another file, a web address, or a pad's paper; `title` what a web address is called. `scale` is how large what's in it
+    is: 1 as usual, 0.01 for something put down while zoomed in a hundred times."""
     id: str
     kind: str
     x: float
@@ -44,6 +50,12 @@ class Node:
     color: str = ""                                     # "" or "1" to "6", or "#RRGGBB"
     scale: float = 1.0
     more: dict = field(default_factory=dict)            # what else the file says of it
+    title: str = ""
+
+    @property
+    def picture(self) -> bool:
+        """Whether it's a picture."""
+        return self.kind == FILE and self.text.lower().endswith(PICTURES)
 
     @property
     def box(self) -> tuple[float, float, float, float]:
@@ -69,12 +81,13 @@ class Edge:
 
 @dataclass(frozen=True)
 class Step:
-    """Something that was done to a graph: what was there before and after, by id (None: nothing), and the order of the nodes,
-    if that changed."""
-    before: dict[str, Node | Edge | None]
-    after: dict[str, Node | Edge | None]
+    """Something that was done to a graph: what was there before and after, by id (None: nothing); the order of the nodes, if
+    that changed; and if strokes were taken off, the order they were in."""
+    before: dict[str, Node | Edge | Stroke | None]
+    after: dict[str, Node | Edge | Stroke | None]
     order: tuple[tuple[str, ...], tuple[str, ...]] | None = None
     name: str = ""
+    ink_order: tuple[str, ...] | None = None
 
 
 def new_id() -> str:
@@ -83,54 +96,65 @@ def new_id() -> str:
 
 
 class Graph:
-    """The nodes and edges of a graph, by id, the nodes in the order they lie on each other, and the steps that can be
+    """The nodes, edges and strokes of a graph, by id, the nodes in the order they lie on each other, and the steps that can be
     undone."""
 
     def __init__(self):
         self.nodes: dict[str, Node] = {}
         self.edges: dict[str, Edge] = {}
+        self.strokes: dict[str, Stroke] = {}
+        self.ink_changes = 0                            # how often a stroke was put in, changed or taken out
+        self.loose_ink: list = []                       # strokes that can't be shown, kept as they are
         self.more: dict = {}                            # what else the file has at its top
         self.rest: tuple[list, list] = ([], [])         # nodes and edges that can't be shown, kept as they are
         self._done: list[Step] = []
         self._undone: list[Step] = []
 
     # ------------------------------------------------------------ changing
-    def change(self, put: Iterable[Node | Edge] = (), gone: Iterable[str] = (), order: Iterable[str] | None = None,
+    def change(self, put: Iterable[Node | Edge | Stroke] = (), gone: Iterable[str] = (), order: Iterable[str] | None = None,
                name: str = "", joined: bool = False) -> set[str]:
         """Put these in, in place of what has their ids, and take those out, with the edges of a node that goes; and put
         the nodes in this order, if one's given. It's one step to undo: or with `joined`, part of the last one, if that
         has the same name. The ids of all that changed; of every node, if only the order did."""
         gone = set(gone)
         gone |= {e.id for e in self.edges.values() if e.a in gone or e.b in gone}
-        after: dict[str, Node | Edge | None] = {x.id: x for x in put} | dict.fromkeys(gone)
-        before = {i: self.nodes.get(i) or self.edges.get(i) for i in after}
+        if any(i in self.nodes for i in gone):          # (what's written on a pad goes with it)
+            gone |= {s.id for s in self.strokes.values() if s.pad and s.pad in gone}
+        after: dict[str, Node | Edge | Stroke | None] = {x.id: x for x in put} | dict.fromkeys(gone)
+        before = {i: self.nodes.get(i) or self.edges.get(i) or self.strokes.get(i) for i in after}
         after = {i: x for i, x in after.items() if x != before[i]}
         was = tuple(self.nodes)
+        lost = any(x is None and isinstance(before[i], Stroke) for i, x in after.items())
+        ink_order = tuple(self.strokes) if lost else None
         self._put(after)
         if order is not None:
             self._order(tuple(order))
         now = tuple(self.nodes)
         if not after and now == was:
             return set()
-        step = Step({i: before[i] for i in after}, after, (was, now) if now != was else None, name)
+        step = Step({i: before[i] for i in after}, after, (was, now) if now != was else None, name, ink_order)
         last = self._done[-1] if self._done else None
         if joined and last is not None and last.name == name and not self._undone:
             first, then = last.order or step.order, step.order or last.order
             self._done[-1] = Step(step.before | last.before, last.after | step.after, (first[0], then[1]) if first else None,
-                                  name)
+                                  name, last.ink_order or ink_order)
         else:
             self._done.append(step)
             del self._done[:-MOST_STEPS]
         self._undone.clear()
         return set(after) or set(now)
 
-    def _put(self, its: dict[str, Node | Edge | None]):
+    def _put(self, its: dict[str, Node | Edge | Stroke | None]):
         for i, x in its.items():
+            self.ink_changes += isinstance(x, Stroke) or i in self.strokes
             if x is None:
                 self.nodes.pop(i, None)
                 self.edges.pop(i, None)
+                self.strokes.pop(i, None)
             elif isinstance(x, Node):
                 self.nodes[i] = x
+            elif isinstance(x, Stroke):
+                self.strokes[i] = x
             else:
                 self.edges[i] = x
 
@@ -148,6 +172,9 @@ class Graph:
         self._put(step.before)
         if step.order:
             self._order(step.order[0])
+        if step.ink_order:                              # (what was taken off lies again where it did)
+            there = {i: self.strokes[i] for i in step.ink_order if i in self.strokes}
+            self.strokes = there | self.strokes
         return set(step.before) or set(self.nodes)
 
     def redo(self) -> set[str] | None:
@@ -194,12 +221,28 @@ class Graph:
         self._done.clear()
         self._undone.clear()
 
+    def on_pad(self, pad: str) -> list[Stroke]:
+        """What's written on a pad."""
+        return [s for s in self.strokes.values() if s.pad == pad]
+
     def edges_of(self, ids: Iterable[str]) -> list[Edge]:
         """The lines to or from any of these nodes."""
         ids = set(ids)
         return [e for e in self.edges.values() if e.a in ids or e.b in ids]
 
-    # ------------------------------------------------------------ the file
+    # ------------------------------------------------------------ the files
+    def dump_ink(self) -> str:
+        """The handwriting, as its own file has it; "" if there's none."""
+        return ink.dump(self.strokes.values(), self.loose_ink) if self.strokes or self.loose_ink else ""
+
+    def read_ink(self, text: str) -> None:
+        """Take in the handwriting from its file. What's for a pad that isn't there is kept, but not shown. ink.NotInk if it
+        can't be read."""
+        its, self.loose_ink = ink.read(text)
+        pads = {n.id for n in self.nodes.values() if n.kind == PAD}
+        self.strokes = {i: s for i, s in its.items() if not s.pad or s.pad in pads}
+        self.loose_ink += [json.loads(ink.dump([s]))["strokes"][0] for s in its.values() if s.id not in self.strokes]
+
     def dump(self, sides: Callable[[Edge], tuple[str, str]] | None = None) -> str:
         """The graph as a .canvas file. `sides` says where the ends of a line are that goes from the nearest sides, for
         programs that must be told."""
@@ -225,7 +268,8 @@ def _number(x: float) -> int | float:
 def _node_out(n: Node) -> dict:
     """A node as the file has it."""
     ours: dict = {}
-    kind = {TEXT: "text", HEADING: "text", FRAME: "group", WEB: "link", NOTE: "file", FILE: "file"}.get(n.kind, n.kind)
+    kind = {TEXT: "text", HEADING: "text", PAD: "text", FRAME: "group", WEB: "link", NOTE: "file",
+            FILE: "file"}.get(n.kind, n.kind)
     out = {"id": n.id, "type": kind}
     if n.kind in (TEXT, HEADING):
         out["text"] = f"# {n.text}" if n.kind == HEADING else n.text
@@ -235,8 +279,14 @@ def _node_out(n: Node) -> dict:
         out["url"] = n.text
     elif n.kind == FRAME and n.text:
         out["label"] = n.text
-    if n.kind == HEADING:
-        ours["kind"] = HEADING
+    elif n.kind == PAD:                                 # (what another program shows in its place)
+        out["text"] = "*Handwriting*"
+        if n.text:
+            ours["paper"] = n.text
+    if n.kind in (HEADING, PAD):
+        ours["kind"] = n.kind
+    if n.title:
+        ours["title"] = n.title
     whole = (round(n.x), round(n.y), max(1, round(n.w)), max(1, round(n.h)))
     out |= dict(zip(("x", "y", "width", "height"), whole))
     if whole != (n.x, n.y, n.w, n.h):
@@ -349,8 +399,12 @@ def _node_in(raw) -> Node | None:
     kind, text = STANDARD.get(raw["type"], raw["type"]), ""
     if raw["type"] == "text":
         text = _text(more.pop("text", ""))
-        if ours.pop("kind", "") == HEADING:
+        said = ours.pop("kind", "") if ours.get("kind") in (HEADING, PAD) else ""
+        if said == HEADING:
             kind, text = HEADING, text.removeprefix("# ")
+        elif said == PAD:
+            paper = ours.pop("paper", "")
+            kind, text = PAD, paper if paper in PAPERS else ""
     elif raw["type"] == "file":
         text = _text(more.pop("file", ""))
         kind = NOTE if text.lower().endswith(".md") else FILE
@@ -358,9 +412,10 @@ def _node_in(raw) -> Node | None:
         text = _text(more.pop("url", ""))
     elif raw["type"] == "group":
         text = _text(more.pop("label", ""))
+    name = ours.pop("title") if isinstance(ours.get("title"), str) else ""
     if ours:                                            # (a later version's)
         more[OURS] = ours
-    return Node(raw["id"], kind, *place, text, _text(raw.get("color")), scale, more)
+    return Node(raw["id"], kind, *place, text, _text(raw.get("color")), scale, more, name)
 
 
 def _edge_in(raw) -> Edge | None:
@@ -383,32 +438,44 @@ def _edge_in(raw) -> Edge | None:
 # ---------------------------------------------------------------- copying from one graph to another
 
 def copied(graph: Graph, ids: Iterable[str]) -> str:
-    """Some of a graph's nodes, with the lines between them, as text for the clipboard."""
+    """Some of a graph's nodes and strokes, with the lines between the nodes and what's on the pads, as text for the
+    clipboard."""
     ids = set(ids)
     part = Graph()
+    strokes = [s for i, s in graph.strokes.items() if i in ids or s.pad in ids]
+    if strokes:
+        part.more = {OURS: {"ink": json.loads(ink.dump(strokes))}}
     part.nodes = {i: n for i, n in graph.nodes.items() if i in ids}
     part.edges = {e.id: e for e in graph.edges.values() if e.a in ids and e.b in ids}
     return part.dump()
 
 
-def pasted(text: str, middle: tuple[float, float], scale: float = 1.0) -> list[Node | Edge] | None:
-    """What copied() made, with ids of its own and its middle here; None if the text isn't that. If it's plain text, it can
-    be made a quick text of. (`scale` isn't used for what has a size already.)"""
+def pasted(text: str, middle: tuple[float, float]) -> list[Node | Edge | Stroke] | None:
+    """What copied() made, with ids of its own and its middle here; None if the text isn't that."""
     if not text.lstrip().startswith("{"):
         return None
     try:
         graph = read(text)
     except NotAGraph:
         return None
-    if not graph.nodes:
+    ours = graph.more.get(OURS)
+    if isinstance(ours, dict) and isinstance(ours.get("ink"), dict):
+        try:
+            graph.read_ink(json.dumps(ours["ink"]))
+        except ink.NotInk:
+            pass
+    free = [s for s in graph.strokes.values() if not s.pad]
+    if not graph.nodes and not free:
         return None
-    left, top, right, bottom = bounds(n.box for n in graph.nodes.values())
+    left, top, right, bottom = bounds([n.box for n in graph.nodes.values()] + [s.box for s in free])
     dx, dy = middle[0] - (left + right) / 2, middle[1] - (top + bottom) / 2
     if all(n.scale == 1 for n in graph.nodes.values()):
         dx, dy = round(dx), round(dy)
     ids = {i: new_id() for i in graph.nodes}
+    strokes = [replace(s, id=ink.new_id(), pad=ids[s.pad]) if s.pad else replace(s, id=ink.new_id(), x=s.x + dx, y=s.y + dy)
+               for s in graph.strokes.values()]
     return [replace(n, id=ids[n.id], x=n.x + dx, y=n.y + dy) for n in graph.nodes.values()] + \
-        [replace(e, id=new_id(), a=ids[e.a], b=ids[e.b]) for e in graph.edges.values()]
+        [replace(e, id=new_id(), a=ids[e.a], b=ids[e.b]) for e in graph.edges.values()] + strokes
 
 
 def bounds(boxes: Iterable[tuple[float, float, float, float]]) -> tuple[float, float, float, float]:
@@ -428,9 +495,8 @@ def about(text: str) -> tuple[str, list[tuple[str, int]]]:
     except NotAGraph:
         return "", []
     nodes = graph.nodes.values()
-    words = [n.text for n in nodes if n.kind in (TEXT, HEADING, FRAME,
-                                                 WEB) and n.text] + [e.label for e in graph.edges.values()
-                                                                                          if e.label]
+    words = [t for n in nodes if n.kind in (TEXT, HEADING, FRAME, WEB) for t in (n.title, n.text) if t]
+    words += [e.label for e in graph.edges.values() if e.label]
     links = [(n.text, 2) for n in nodes if n.kind in (NOTE, FILE)]
     return "\n".join(words), links + [(m.target, int(m.wiki)) for n in nodes if n.kind == TEXT for m in mentions(n.text)]
 

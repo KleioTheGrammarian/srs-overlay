@@ -21,17 +21,18 @@ except ImportError:             # run from the sources without Pillow
     Image = ImageOps = ImageTk = None
 
 KEPT = 300                      # pictures kept made, the longest unused going first
-MAX_IMAGE = 1600                # an image of your own is kept at most this many pixels a side
+MAX_IMAGE = 1600                # an image of your own on a card is kept at most this many pixels a side
+MAX_NOTES_IMAGE = 4096          # and one among your notes, where you can come nearer to it
 MAX_BYTES = 30 * 1024 * 1024    # a picture file larger than this isn't read
 IMAGE_TYPES = (("Pictures", "*.png *.jpg *.jpeg *.gif *.bmp *.webp *.tif *.tiff"), ("All files", "*.*"))
 
 
-def prepare_image(data: bytes) -> bytes:
-    """An image of your own made ready to keep on a card: turned the way the camera meant, at most MAX_IMAGE pixels
+def prepare_image(data: bytes, most: int = MAX_IMAGE) -> bytes:
+    """An image of your own made ready to keep: turned the way the camera meant, at most so many pixels
     a side, as a PNG if it has see-through parts and a JPEG if not. ValueError, saying why, if it can't be."""
     if Image is None:
         if data[:8] != b"\x89PNG\r\n\x1a\n":
-            raise ValueError("Without Pillow, only PNG pictures can be put on cards.")
+            raise ValueError("Without Pillow, only PNG pictures can be put in.")
         return data
     try:
         im = Image.open(io.BytesIO(data))
@@ -41,8 +42,8 @@ def prepare_image(data: bytes) -> bytes:
         raise ValueError("That isn't a picture that can be read.") from e
     see_through = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
     im = im.convert("RGBA" if see_through else "RGB")
-    if max(im.size) > MAX_IMAGE:
-        k = MAX_IMAGE / max(im.size)
+    if max(im.size) > most:
+        k = most / max(im.size)
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     if see_through:
@@ -52,21 +53,21 @@ def prepare_image(data: bytes) -> bytes:
     return buf.getvalue()
 
 
-def image_file(path: str) -> bytes:
-    """A picture file made ready to keep on a card (prepare_image()). ValueError, saying why, if it can't be."""
+def image_file(path: str, most: int = MAX_IMAGE) -> bytes:
+    """A picture file made ready to keep (prepare_image()). ValueError, saying why, if it can't be."""
     try:
         if os.path.getsize(path) > MAX_BYTES:
-            raise ValueError("That file is too large to be a picture for a card.")
+            raise ValueError(f"That file is too large: a picture can have {MAX_BYTES // 1024 ** 2} MB at most.")
         with open(path, "rb") as f:
             data = f.read()
     except OSError as e:
         raise ValueError(f"It couldn't be read: {e.strerror or e}.") from e
-    return prepare_image(data)
+    return prepare_image(data, most)
 
 
-def clipboard_image() -> bytes | None:
-    """The image that's been copied (from a browser, say, or a picture file copied in Explorer), made ready to keep
-    on a card; None if there's none, or no Pillow to read it with. ValueError if what's copied can't be read."""
+def clipboard_image(most: int = MAX_IMAGE) -> bytes | None:
+    """The image that's been copied (from a browser, say, or a picture file copied in Explorer), made ready to keep;
+    None if there's none, or no Pillow to read it with. ValueError if what's copied can't be read."""
     if Image is None:
         return None
     try:
@@ -78,7 +79,7 @@ def clipboard_image() -> bytes | None:
         for path in got:
             if isinstance(path, str) and os.path.isfile(path):
                 try:
-                    return image_file(path)
+                    return image_file(path, most)
                 except ValueError:
                     continue
         return None
@@ -86,7 +87,7 @@ def clipboard_image() -> bytes | None:
         return None
     buf = io.BytesIO()
     got.save(buf, "PNG")
-    return prepare_image(buf.getvalue())
+    return prepare_image(buf.getvalue(), most)
 
 
 def fitted(size: tuple[int, int], room: tuple[int, int], most: float = 1.0) -> tuple[int, int]:

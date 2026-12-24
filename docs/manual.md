@@ -53,6 +53,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Notes](#notes)
   - [The Notes graph](#the-notes-graph)
   - [Lines, and what they mean](#lines-and-what-they-mean)
+  - [Writing and drawing by hand](#writing-and-drawing-by-hand)
   - [Moving about on a graph](#moving-about-on-a-graph)
   - [Writing a note](#writing-a-note)
   - [Links and tags](#links-and-tags)
@@ -1331,10 +1332,16 @@ the plan of an essay. You can have as many as you like. They're in the folders a
   the graph and choose **A note you have…**.
 - **A quick text** (**+ Text**, or a double-click where there's nothing): a few words that are only on this graph. They
   can have everything a note can. If it grows, right-click → **Make it a note of its own**.
-  (A picture in either shows as its name for now.)
 - **A heading** (**+ Heading**): large words, which you can still read from far away.
 - **A frame** (**+ Frame**): a box with a title, to put things in. Moving it moves what's inside. With something chosen
   first, the frame goes around that.
+- **A pad** (**+ Pad**): paper to write on by hand. See
+  [Writing and drawing by hand](#writing-and-drawing-by-hand).
+- **A picture** (**+ Picture…**): from a file, or one you've copied, with `Ctrl+V`. A copy of it goes in the folder
+  *Pictures* among your notes. Its corners make it larger or smaller, and a double-click opens it. (Dragging a picture in
+  from a folder's window doesn't work. Copy the file there instead, and paste it here.)
+- **A web link** (**+ Web link…**, or paste an address): a name and an address. Click the address to open it in your
+  browser, and double-click the name to change it.
 
 **Click** something to choose it. **Click it again**, or double-click it, to write in it: you see its Markdown, and when you
 click elsewhere (or press `Escape`) you see it formatted. In what you're not writing in, links, tick boxes and Greek and
@@ -1348,7 +1355,7 @@ the rest.
 
 `Ctrl+Z` undoes anything you did on the graph, back to when you opened it, and `Ctrl+Y` does it again. `Ctrl+C`, `Ctrl+X`
 and `Ctrl+V` work between graphs too, and any text you've copied elsewhere can be pasted as a quick text. `Delete` takes
-what's chosen off the graph; a note that you take off is still in its folder.
+what's chosen off the graph; a note that you take off is still in its folder, and a picture's file in *Pictures*.
 
 ### Lines, and what they mean
 
@@ -1359,6 +1366,28 @@ end.
 Double-click a line to write on it. Right-click it for its colour, its arrows, and its **Kind**: *alludes to*, *contrasts
 with*, and others. A kind is what the line says, with a colour and a way it's drawn, so that the same thing looks the same
 everywhere. **Kinds of line…** is where you make your own.
+
+### Writing and drawing by hand
+
+`B` turns the pen on, and `B` again turns it off. `E` does the same for the eraser. (So do **Pen** and **Eraser** above the
+graph, and `Escape` puts down whichever is on.) What there is to choose about them is at the top left of the graph while
+they're on, and is remembered:
+
+- **The pen** has seven colours, and is **Fine**, **Medium** or **Thick**. That's how wide the line is on the screen when
+  you write it, so zoom in to write small.
+- **The eraser** takes **Whole lines** that it touches, or **Only what it's on**. One sweep is one step for `Ctrl+Z`.
+
+Anywhere on the graph can be written on, notes and pictures too. With the pen put down you can click a line you've written
+to choose it, and move it, copy it, delete it, or give it another colour. To take several, drag a box round them. A frame
+takes along what's written in it, but a note doesn't take what's written across it.
+
+**A pad** does: whatever you write on it is part of it, and goes with it when you move it. Double-click a pad to turn the
+pen on. Pull its sides to have more paper, or a corner with `Shift` to make the writing larger as well. Right-click it for
+its **Paper**: plain, ruled, or **For practising letters**, which has a stronger line for letters to stand on, with others for
+how high small and tall ones go and how low the tails do. **Rub it all out** is there too.
+
+The wheel, the right button and the space bar move you about while the pen is on, as they always do. A drawing tablet
+works as a mouse does: how hard you press isn't seen, so the line is a little thinner where your hand is quick instead.
 
 ### Moving about on a graph
 
@@ -1380,7 +1409,9 @@ other is kept beside it with *(changed elsewhere …)* after its name.
 
 Graphs are `.canvas` files in the same folder, in the [open format](https://jsoncanvas.org) that Obsidian uses for its
 canvases, so they should open there too, though that hasn't been tried. How a line is drawn and things put down while zoomed
-far in are kept in a field that other programs don't know.
+far in are kept in a field that other programs don't know. What you write by hand is in a file beside the graph, *Map.ink*
+for *Map.canvas*. Other programs can't show it, and can't lose it either. If you move a graph by hand in a folder's window,
+move both.
 
 Your notes and graphs are in the [daily backup](#backups). They aren't kept in step between
 [two computers](#two-computers-in-step) yet, and class packs don't have them.

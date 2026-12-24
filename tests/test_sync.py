@@ -20,7 +20,7 @@ from tests.computers import ILIAD, MANUSCRIPT, MEDEA, START, TEXTS, WAR, Clock, 
 DAY = 86400.0
 # The settings that belong to a computer and stay there. A new one goes here, or in sync_tables.py if it's about you
 STAY = """auto_backup batch_size check_updates compare_font compare_marks compare_picked compare_window cutout_deck
-    cutout_reverse cutouts_loose_folded exercise_kinds exercise_level find_forms first_weeks_lang graph_kinds graph_last graph_list graph_map graph_views forms_deck forms_drill
+    cutout_reverse cutouts_loose_folded exercise_kinds exercise_level find_forms first_weeks_lang graph_kinds graph_last graph_list graph_map graph_pen graph_views forms_deck forms_drill
     forms_lang forms_reverse forms_topics letters_lang library_lang library_tab manuscript_window mnemotype_custom
     mnemotype_keyboard mnemotype_lang mnemotype_seconds note_color notes_greek notes_last notes_open notes_tab pack_last popup_minutes practice_popups practice_tab
     production_lang production_mode quotes_loose_folded reader_alone reader_colors reader_font reader_scansion reading_deck
