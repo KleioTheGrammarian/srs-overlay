@@ -164,7 +164,6 @@ class GraphPane:
             self.board.choose(())
             self.mouse.hand = False
             self.hand_chip.set(False)
-            self._lay_palette()
             for key, dot in self.color_dots.items():
                 dot.config(text="◉" if key == pen.color else "●")
             for key, chip in self.pen_opts.items():
@@ -173,6 +172,7 @@ class GraphPane:
                 chip.set(key == pen.nib)
             for part, chip in self.rub_opts.items():
                 chip.set(part == pen.part)
+            self._lay_palette()
             p.place(x=int(10 * self.s), y=int(10 * self.s))
             self.board.hovered = ""
             self.board.show_chosen()
@@ -191,7 +191,6 @@ class GraphPane:
             return
         its = [*self.color_dots.values(), *self.pen_opts.values(), *self.nib_opts.values()] if self.pen.tool == PEN else \
             list(self.rub_opts.values())
-        self.palette.update_idletasks()                 # (until then they don't know how wide they are)
         room, n, used = self.board.c.winfo_width() - int(40 * self.s), 0, 0
         for w in its:                                   # (a dot stands a little lower than the words beside it)
             wide = w.winfo_reqwidth()
