@@ -33,9 +33,11 @@ REST = "rest"                                           # a bar's colour: of wha
 
 class Chart(NamedTuple):
     """Numbers to draw under a node's words. `bars` has for each (what's under it, how high it is, its colour or "", what it
-    says in words). With `share`, they're parts of one bar that lies on its side."""
+    says in words). With `share`, they're parts of one bar that lies on its side; with `rows`, each lies on a line of its own,
+    with its name before it and its number after it."""
     bars: tuple[tuple[str, float, str, str], ...]
     share: bool = False
+    rows: bool = False
 
 
 @dataclass
@@ -78,6 +80,18 @@ class Option(NamedTuple):
     under: str = ""                                     # the submenu it's in
 
 
+@dataclass
+class Gives:
+    """What there is in a node for a working node that's connected to it: parts of texts, with their words as they stand there;
+    headwords; the numbers of cards; quotes and texts, to be cited, and sections of a grammar, each (the book, its number)."""
+    parts: list[Part] = field(default_factory=list)
+    words: list[str] = field(default_factory=list)
+    cards: list[int] = field(default_factory=list)
+    quotes: list[Quote] = field(default_factory=list)
+    urns: list[str] = field(default_factory=list)
+    sections: list[tuple[str, str]] = field(default_factory=list)
+
+
 class NotYet(Exception):
     """What a node shows is being worked out in the background. It's asked for again when that's done."""
 
@@ -96,7 +110,8 @@ class Source:
     what = "Search"
     nothing = "Type something to look for."
     size = (320.0, 160.0)
-    highest = 520.0                                     # how high one is at most when it's put down
+    highest = 520.0                                     # how high one is at most when it's put down, and at least
+    lowest = 44.0
     waits = ""
     writes = ""
 
@@ -115,6 +130,10 @@ class Source:
     def options_at(self, things: Things, of: dict, block: Block) -> list[Option]:
         """What can be changed about the paragraph of it that was clicked."""
         return []
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """What there is in it for a working node (working.py)."""
+        return Gives()
 
 
 class Word(NamedTuple):
@@ -191,8 +210,8 @@ class Things:
 
     def __init__(self, app, paint: dict[str, str] | None = None, strong: dict[str, str] | None = None,
                  translation: Callable[[str], object] = lambda urn: "", find: Callable[[str], list] = lambda text: [],
-                 helpers: Helpers | None = None):
-        self.app, self.paint, self.strong = app, paint or {}, strong or {}
+                 helpers: Helpers | None = None, is_latin: Callable[[str, bool], bool] = lambda text, alone: False):
+        self.app, self.paint, self.strong, self.is_latin = app, paint or {}, strong or {}, is_latin
         self.translation, self.find = translation, find
         self.helpers = helpers or Helpers()
         self._numbers: dict[str, tuple[float, Numbering]] = {}
@@ -368,6 +387,12 @@ def short(text: str, most: int) -> str:
     """A text on one line, cut after a word if it's longer than this."""
     text = " ".join(text.split())
     return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(",;:·") + "…"
+
+
+def of_quote(things: Things, q: Quote) -> Gives:
+    """What there is in a quote: the part of the text that it's from, if that's in the library, and itself."""
+    part = things.part(q.urn, q.start, q.end, q.opening)
+    return Gives(parts=[part] if part is not None else [], quotes=[q])
 
 
 def number(of: dict, name: str, low: int = 0, high: int = 10 ** 9) -> int:

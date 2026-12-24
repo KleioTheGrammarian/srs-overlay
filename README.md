@@ -18,7 +18,8 @@ which words your cards already cover.
 - **Notes** of your own in folders, as Markdown files, with every Greek and Latin word in them to click, and links to each other,
   to passages (Il. 1.1) and to the grammars (Smyth 1882). Lay them out on a **graph** without edges, connect them, and
   write between them by hand. Passages, scanned lines, sentences taken apart, dictionary entries, cards, searches, manuscript
-  pages, grammar and statistics go on it too, and a line can join one word to another.
+  pages, grammar and statistics go on it too, and a line can join one word to another. Some nodes work with
+  what's connected to them: they count its cases, quiz you on it, or make cards or an outline of it.
 - **Search** all your texts for words near each other, by word, form or parse: *ut* with a subjunctive within ten words. See who
   uses a word, in which forms and with which others, and export a text with every word's headword and parse.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin

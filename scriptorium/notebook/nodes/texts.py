@@ -9,8 +9,8 @@ from scriptorium.lang.languages import bare, lang_of_urn, match_key
 from scriptorium.lang.parses import describe_morph
 from scriptorium.notebook import references
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Link, Run
-from scriptorium.notebook.nodes.base import (NOT_HERE, PLAIN, Chart, Offer, Option, Part, Shown, Source, Things, bold, head,
-                                             number, para, place, run, short, text)
+from scriptorium.notebook.nodes.base import (NOT_HERE, PLAIN, Chart, Gives, Offer, Option, Part, Shown, Source, Things, bold,
+                                             head, number, of_quote, para, place, run, short, text)
 from scriptorium.texts import notes as highlights
 from scriptorium.texts import quotes as saved
 from scriptorium.texts.finished import percent
@@ -164,6 +164,11 @@ class Passage(Source):
         out += [Option("More lines", more)] if more else []
         return out + ([Option("Fewer lines", fewer)] if fewer else [])
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        part = self._part(things, of)
+        return Gives(parts=[part], quotes=[part.quote]) if part is not None else Gives()
+
     def longer(self, things: Things, of: dict, by: int) -> dict | None:
         """The same, with so many places (lines, or sections) more at its end, or fewer. None if there are no more, or it would
         be nothing."""
@@ -230,12 +235,23 @@ class SavedQuote(Source):
         """What a node says that is of this one."""
         return {"kind": "quote", "id": q.id, "urn": q.urn, "cite": q.cite, "words": q.text[:60]}
 
-    def shown(self, things: Things, of: dict) -> Shown | None:
-        """See Source. (Its number can be another's in another copy of your cards: its words tell.)"""
+    @staticmethod
+    def get(things: Things, of: dict) -> Quote | None:
+        """The quote it's of. (Its number can be another's in another copy of your cards: its words tell.)"""
         words, urn, its = text(of, "words"), text(of, "urn"), things.app.quotes
         q = its.get(f"quote:{number(of, 'id')}")
         if q is None or q.urn != urn or not q.text.startswith(words):
             q = next((x for x in its.all() if x.urn == urn and x.text.startswith(words)), None)
+        return q
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        q = self.get(things, of)
+        return of_quote(things, q) if q is not None else Gives()
+
+    def shown(self, things: Things, of: dict) -> Shown | None:
+        """See Source."""
+        q = self.get(things, of)
         if q is None:
             return None
         return Shown(f"{q.source} {q.cite}".strip(), quote_blocks(q), q, opens=("quote", q.item))
@@ -258,10 +274,20 @@ class Highlight(Source):
         """What a node says that is of this one."""
         return {"kind": "highlight", "uid": note.uid}
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        n = self.get(things, of)
+        return of_quote(things, n.quote) if n is not None else Gives()
+
+    @staticmethod
+    def get(things: Things, of: dict) -> highlights.Note | None:
+        """The highlight it's of."""
+        uid = text(of, "uid")
+        return next((n for n in things.app.notes.all() if n.uid == uid), None)
+
     def shown(self, things: Things, of: dict) -> Shown | None:
         """See Source."""
-        uid = text(of, "uid")
-        n = next((n for n in things.app.notes.all() if n.uid == uid), None)
+        n = self.get(things, of)
         if n is None:
             return None
         blocks = quote_blocks(n.quote, things.paint.get(n.color, ""))
@@ -322,6 +348,15 @@ class WordInPlace(Source):
             lines = [self._round(lines[-1], w.at)]
         q = part.quote
         return Shown(f"{q.source} {q.cite}".strip(), about + lines, q, opens=("text", urn, seq, w.start))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        its = self.shown(things, of)
+        if its is None:
+            return Gives()
+        word = next((w for w in things.part(its.opens[1], (its.opens[2], 0), (its.opens[2], 10 ** 6)).words
+                     if w.start == its.opens[3]), None)
+        return Gives(words=[word.read.lemma] if word is not None and word.level is not None else [], quotes=[its.quote])
 
     @staticmethod
     def _round(b: Block, at: int) -> Block:
@@ -412,6 +447,10 @@ class WholeText(Source):
             said.append(f"Last read {time.strftime('%d %B %Y', time.localtime(last)).lstrip('0')}")
         blocks = [para(run(line, look="" if n == 0 else "dim"), gap=n == 0) for n, line in enumerate(x for x in said if x)]
         return Shown(things.called(work), blocks, chart=Chart(parts, True) if parts else None, opens=("text", urn))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(urns=[of["urn"]] if things.work(text(of, "urn")) is not None else [])
 
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""

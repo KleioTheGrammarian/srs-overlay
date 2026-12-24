@@ -11,9 +11,8 @@ from scriptorium.core.vocab import LEVEL_NAMES, card_level
 from scriptorium.grammar import links
 from scriptorium.lang.terms import SUBJECTS
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Link, Run
-from scriptorium.notebook.nodes.base import (Chart, Offer, Option, Shown, Source, Things, head, number, para, run, short,
-                                             table,
-                                             text)
+from scriptorium.notebook.nodes.base import (Chart, Gives, Offer, Option, Shown, Source, Things, head, number, of_quote, para,
+                                             run, short, table, text)
 from scriptorium.notebook.nodes.texts import matching, quote_blocks
 from scriptorium.texts import quotes as saved
 
@@ -68,6 +67,10 @@ class Section(Source):
         if headings:
             out.append(para(run(" › ".join(headings[-2:]), look="muted")))
         return Shown(f"{name} {book.number_label(of['n'])}", out, opens=("section", lang, of["n"]))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(sections=[(of["book"], of["n"])] if self._blocks(things, of) is not None else [])
 
     @staticmethod
     def _run(r: list, book: str) -> Run:
@@ -210,6 +213,11 @@ class Translated(Source):
         blocks = quote_blocks(m.quote) + [para(line, gap=not k) for k, line in enumerate(m.mine.strip().split("\n"))]
         q = m.quote
         return Shown(f"{q.source} {q.cite}".strip(), blocks, q, opens=("translation", m.id))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        its = self.shown(things, of)
+        return of_quote(things, its.quote) if its is not None else Gives()
 
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""

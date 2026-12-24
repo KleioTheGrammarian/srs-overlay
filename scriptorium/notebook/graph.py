@@ -110,6 +110,7 @@ class Graph:
         self.nodes: dict[str, Node] = {}
         self.edges: dict[str, Edge] = {}
         self.strokes: dict[str, Stroke] = {}
+        self.version = 0                                # goes up whenever a node or a line is changed
         self.ink_changes = 0                            # how often a stroke was put in, changed or taken out
         self.loose_ink: list = []                       # strokes that can't be shown, kept as they are
         self.more: dict = {}                            # what else the file has at its top
@@ -152,6 +153,7 @@ class Graph:
         return set(after) or set(now)
 
     def _put(self, its: dict[str, Node | Edge | Stroke | None]):
+        self.version += 1
         for i, x in its.items():
             self.ink_changes += isinstance(x, Stroke) or i in self.strokes
             if x is None:
@@ -169,11 +171,13 @@ class Graph:
         """Put a node in place of the one with its id, though nothing was done: what it shows has been worked out since. It's
         part of the step that put it there."""
         self.nodes[node.id] = node
+        self.version += 1
         step = next((s for s in reversed(self._done) if node.id in s.after), None)
         if step is not None:
             step.after[node.id] = node
 
     def _order(self, order: tuple[str, ...]):
+        self.version += 1
         there = [i for i in order if i in self.nodes]
         seen = set(there)
         self.nodes = {i: self.nodes[i] for i in there + [i for i in self.nodes if i not in seen]}

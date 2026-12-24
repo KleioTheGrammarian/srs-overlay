@@ -135,8 +135,12 @@ texts, call `app.changed()`, which redraws what's showing.
   it's working. `ui/graph/helpers.py` is the graph's, and also has what comes from the web, which is only fetched once
   you've asked for it (`allow()`). A node that finds out something worth keeping (a sentence's parse, a page's picture)
   says so in `Shown.keep`. `ui/graph/chooser.py` is the window to choose one in, and `ui/graph/send.py` puts **Send to
-  graph** in the other windows' menus. A run's `at` is a letter of the node's `quote`, so a word that's clicked has the
-  parse it has in its text.
+  graph** in the other windows' menus. **Working nodes** (`nodes/working.py`) use what's connected to them. What that
+  is, `connected()` makes of the graph whenever it's asked, and puts in `of` as `with`; it's never in the file. Each
+  `Source` says what it has for them in `gives()`: parts of texts, headwords, cards, quotes. What's to be clicked in one
+  is a link of the kind `do`, and `do()` says what comes of it: another state, or something for `ui/graph/doing.py`.
+  `Sources.follow()` finds those that show something else after a change. `nodes/growing.py` has what Grow brings. A
+  run's `at` is a letter of the node's `quote`, so a word that's clicked has the parse it has in its text.
 - **Handwriting and pictures on the graph**: a `notebook/ink.py: Stroke` is a row of points with how wide the line is at each,
   and is made from the mouse's by `written()`. They're in `Graph.strokes`, change by `GraphPane.change()` like everything else,
   and are saved in a file of their own (`Notebook.save_graph`). `ui/graph/pen.py` is the pen and the eraser. `ui/graph/ink.py`
@@ -278,6 +282,8 @@ rest.
 | what Markdown a note can have | `notebook/markdown.py`; how it looks, `ui/note_view.py` and `ui/note_editor.py: colours` |
 | what's on a graph and how its file is written | `notebook/graph.py`, by jsoncanvas.org; what's ours is in the field `scriptorium` |
 | what a graph can show of the app's | a `Source` in `notebook/nodes/` |
+| what Grow brings for a kind of node | `notebook/nodes/growing.py` |
+| what a working node has the window do | `ui/graph/doing.py` |
 | which words count as having a like meaning | `texts/meanings.py` |
 | how a line goes round what it connects | `notebook/arrange.py: routed()` |
 | how wide the pen's lines are, and how far the eraser reaches | `ui/graph/pen.py: SIZES` and `RUB`; how a line is smoothed, `notebook/ink.py` |

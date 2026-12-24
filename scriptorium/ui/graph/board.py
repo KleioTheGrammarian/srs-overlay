@@ -15,10 +15,11 @@ from dataclasses import replace
 from scriptorium.notebook.arrange import Box, around, curve, nearest_sides, on_side, routed, within
 from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, Graph, Node
 from scriptorium.notebook.layout import Page
+from scriptorium.notebook.nodes import Shown
 from scriptorium.ui.graph.camera import Camera
 from scriptorium.ui.graph.contents import Contents
 from scriptorium.ui.graph.ink import InkLayer
-from scriptorium.ui.graph.painter import BOARD, GRID, HEAD, PADDING, Painter
+from scriptorium.ui.graph.painter import BOARD, GRID, HEAD, PADDING, ROW_HIGH, Painter
 from scriptorium.ui.theme import ACCENT, ACCENT_HI, SELECT_BG
 
 CHART_HIGH, SHARE_HIGH, LEGEND_HIGH = 118, 34, 40       # units: room for a chart; for one that lies on its side, and its names
@@ -618,9 +619,13 @@ class Board:
     def full_height(self, n: Node) -> float:
         """How high a node must be for all that's in it."""
         page = self.contents.page(n, self.painter.measure)
-        its = self.contents.shown(n) if n.kind == APP else None
+        return self.height_for(n, page, self.contents.shown(n) if n.kind == APP else None)
+
+    def height_for(self, n: Node, page: Page, its: Shown | None) -> float:
+        """How high a node must be for this."""
         chart = its.chart if its is not None else None
-        more = 0 if chart is None else SHARE_HIGH + LEGEND_HIGH * bool(chart.bars[0][0]) if chart.share else CHART_HIGH
+        more = 0 if chart is None else SHARE_HIGH + LEGEND_HIGH * bool(chart.bars[0][0]) if chart.share else \
+            8 + ROW_HIGH * len(chart.bars) if chart.rows else CHART_HIGH
         over = HEAD + PADDING * .7 if self.contents.name(n) else PADDING * .8
         return (page.height + over + PADDING * .9 + more) * n.scale
 

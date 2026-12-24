@@ -53,6 +53,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
 - [Notes](#notes)
   - [The Notes graph](#the-notes-graph)
   - [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph)
+  - [Nodes that use what's connected to them](#nodes-that-use-whats-connected-to-them)
   - [Lines, and what they mean](#lines-and-what-they-mean)
   - [Writing and drawing by hand](#writing-and-drawing-by-hand)
   - [Moving about on a graph](#moving-about-on-a-graph)
@@ -1417,9 +1418,38 @@ which tables of a verb. On a word in a list there's a line to leave that word ou
 where it is in Scriptorium, and so does a double-click (except on a card). A passage that you pull higher shows as many
 more lines as there's room for. **Make it a text of its own** turns what it shows into a quick text you can write in.
 
+**Grow**, in the same menu, brings in what's related, beside it and with a line to each. A word brings its entry, its
+card, its forms, its relatives as branches, or every place in your texts. A passage brings its scansion, its sentences
+taken apart, the words you have no card for, or the lines after it. A note brings the notes it links to, those that link
+to it, and the passages it names. What's on the graph already only gets a line.
+
 Click a word of a passage for its panel, as in the reader. What these show is as it is now: a card's level is today's.
 Each also keeps a copy. So if you delete a quote or remove a text, its box still shows what it did, with a dashed edge,
 and says that it isn't in Scriptorium any more.
+
+### Nodes that use what's connected to them
+
+These are at the end of the list in **+ From Scriptorium…**. Put one on the graph and pull lines between it and other
+things. Or choose the things first, right-click them, and use **Use them in**. They keep up: connect another passage, or
+change a text, and they change too.
+
+| Kind | Connect | What you get |
+|---|---|---|
+| Words in this | Passages, notes, lists | Every word with how often it comes, or only verbs, or only those you don't know |
+| Count | Passages | A chart of the cases, tenses, moods or parts of speech. With two or more, a table of them side by side |
+| Compare | Two or more passages | The words they share, and those that only one has |
+| Cards from this | Passages, notes, lists | The words that aren't in your cards, ready to be made into cards |
+| Review these | Cards, words, passages | A review of only those cards. Practising one that isn't due doesn't change when it comes up |
+| Quiz | Words, cards, passages, questions with answers | It asks what each means, one after another. It doesn't count for your cards |
+| Outline | Notes, texts, quotes, frames | All of it as one document, to save for Word or as Markdown, or to make a note of |
+| References | Quotes, passages, sections of a grammar | A list of works cited, with the editions |
+| Reading sheet | Passages | A page to print, with room between the lines and the words' meanings |
+
+- **A frame** that's connected counts with all that's in it. In an outline it's a chapter, with its title.
+- **An outline goes in the order things lie** on the graph, from the top left. Double-click it to give it a title.
+- **They can use each other**: connect a passage to **Words in this**, have that show only verbs, and connect it to a **Quiz**.
+- **Everything on this graph**, in their menu, uses it all without any lines.
+- The words are counted as the reader counts them, with your corrections, and names aren't among them.
 
 ### Lines, and what they mean
 

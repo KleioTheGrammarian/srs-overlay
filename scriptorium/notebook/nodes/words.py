@@ -10,7 +10,9 @@ from scriptorium.forms.words import same_word
 from scriptorium.lang.greek import beta_to_unicode
 from scriptorium.lang.languages import LANGUAGES, lang_of, match_key
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Run
-from scriptorium.notebook.nodes.base import Offer, Option, Shown, Source, Things, head, number, para, run, short, table, text
+from scriptorium.notebook.nodes.base import (Gives, Offer, Option, Shown, Source, Things, head, number, para, run, short,
+                                             table,
+                                             text)
 from scriptorium.notebook.words import headwords
 from scriptorium.texts.names import who
 
@@ -115,6 +117,10 @@ class Entry(Source):
                 out.append(Option(name, self.of(other), d == of["dict"], "Dictionary"))
         return out
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[text(of, "head")])
+
     def options_at(self, things: Things, of: dict, block: Block) -> list[Option]:
         """See Source."""
         return [Option(f"Only this sense, {block.sense}",
@@ -151,6 +157,10 @@ class Meaning(Source):
             return None
         return Shown("", [head(word), para(gloss), para(things.level_run(things.level(word)), gap=False)],
                      opens=("entry", word, None))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[text(of, "head")])
 
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""
@@ -205,6 +215,11 @@ class CardNode(Source):
         blocks.append(para(level, run(f"  ·  {when_due(card, time.time())}", look="muted")))
         return Shown("", blocks, opens=("card", card.id))
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        card = self.get(things, of)
+        return Gives(cards=[card.id] if card is not None else [])
+
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""
         its = things.app.store.search(text.strip())[:most]
@@ -244,6 +259,12 @@ class WordList(Source):
         more = [para(run(f"… and more: only the first {MOST_WORDS} are shown.", ITALIC,
                          "muted"))] if len(rows) > MOST_WORDS else []
         return Shown(title, [its, *more], opens=opens)
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        if "deck" in of:
+            return Gives(cards=things.app.store.card_ids(text(of, "deck"))[:MOST_WORDS] if of["deck"] else [])
+        return Gives(words=[w for w in of["words"] if isinstance(w, str)][:MOST_WORDS])
 
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""
@@ -309,6 +330,10 @@ class FormsTable(Source):
         blocks.insert(0, para(run(f"{p.kind[:1].upper()}{p.kind[1:]}", look="dim"),
                               run(f"  {short(gloss, 60)}" if gloss else "")))
         return Shown(p.lemma, blocks, opens=("entry", p.lemma, None))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[text(of, "lemma")])
 
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""

@@ -8,7 +8,8 @@ from scriptorium.core.vocab import CLAUSE_VERB
 from scriptorium.lang.languages import lang_of_urn, match_key
 from scriptorium.lang.meter import MARK, Scansion
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Link, Run
-from scriptorium.notebook.nodes.base import (MANY, PLAIN, Offer, Option, Part, Shown, Source, Things, bold, para, place, run,
+from scriptorium.notebook.nodes.base import (MANY, PLAIN, Gives, Offer, Option, Part, Shown, Source, Things, bold, para,
+                                             place, run,
                                              short, table, text)
 from scriptorium.notebook.nodes.texts import Passage
 from scriptorium.texts import clauses
@@ -98,6 +99,10 @@ class Sentence(Source):
         lay = clauses.lay_out(lang, clauses.gather(line, spans, [w.read for w in part.words], cans, tokens))
         its.blocks, its.keep = self._blocks(lay, part), keep
         return its
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Passage().gives(things, of)
 
     @staticmethod
     def _blocks(lay: clauses.Layout, part: Part) -> list[Block]:
@@ -207,6 +212,10 @@ class Scanned(Source):
             blocks.append(para(run(said, look="muted")))
         return Shown(f"{q.source} {q.cite}".strip(), blocks, q, opens=("text", urn, *q.start))
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Passage().gives(things, of)
+
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""
         its, out = Passage(), []
@@ -264,6 +273,11 @@ class Pair(Source):
             blocks.append(para(run("They share no words but the commonest.", ITALIC, "muted")))
         return Shown("Side by side", blocks, parts[0].quote, opens=("text", parts[0].urn, *parts[0].quote.start),
                      others=(parts[1].quote,))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        parts = [p for k in ("a", "b") if (p := part_of(things, of[k])) is not None]
+        return Gives(parts=parts, quotes=[p.quote for p in parts])
 
     @staticmethod
     def _says_something(w) -> bool:
@@ -334,6 +348,10 @@ class Editions(Source):
             return Shown(title, [para(run(f"{theirs} hasn’t got these lines.", ITALIC, "muted"))], opens=opens)
         blocks = [table(out)] if found else [para("Here the two have the same words.")]
         return Shown(title, [para(run(many if found else f"Yours beside {theirs}", look="muted")), *blocks], opens=opens)
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Passage().gives(things, of)
 
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""

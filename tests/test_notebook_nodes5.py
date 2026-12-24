@@ -23,6 +23,7 @@ from scriptorium.notebook.nodes import KINDS, Failed, Helpers, NotYet, shown
 from scriptorium.notebook.nodes.base import MANY
 from scriptorium.notebook.nodes.progress import by_when
 from scriptorium.notebook.nodes.reading import marks_over, sentences_at
+from scriptorium.notebook.nodes.working import WORKING
 from scriptorium.production import exercises
 from scriptorium.speech.letters import ALPHABETS
 from scriptorium.texts import principal_parts
@@ -425,7 +426,8 @@ class WaitingTest(More):
                 KINDS["like"].of(["λόγος", "λέγω"]), KINDS["letter"].of("grc", "alpha"), KINDS["week"].of(1e9),
                 KINDS["goal"].of(HOMER, by=date.today()), KINDS["next"].of("la"), KINDS["exercise"].of("grc", "c1"),
                 KINDS["page"].of(HOMER, "m", "c", (0, 3)), KINDS["read"].of((HOMER, "m", "c"))]
-        self.assertEqual({of["kind"] for of in good} | {"mixup", "examples"} | set(FIRST), set(KINDS), "no kind is left out")
+        self.assertEqual({of["kind"] for of in good} | {"mixup", "examples"} | set(FIRST) | WORKING, set(KINDS),
+                         "no kind is left out")
         junk = (None, True, -1, 10 ** 20, 1.5, "", "ζ", [], [1], [[1, 2, 3]], {}, {"a": 1}, "x" * 3000, [None, None],
                 ["λόγος"] * 60, "\x00")
         for _ in range(1500):

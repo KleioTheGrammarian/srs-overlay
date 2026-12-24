@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from dataclasses import replace
 
 from scriptorium.notebook.files import NameProblem, Page as Read, title
-from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Node
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Graph, Node
 from scriptorium.notebook.layout import Measure, Page, lay_out
 from scriptorium.notebook.markdown import Link, parse, written
 from scriptorium.notebook.nodes import KINDS, Shown, Things, shown
 from scriptorium.notebook.nodes.base import para, run
+from scriptorium.notebook.nodes.working import connected, works
 from scriptorium.ui.graph.pictures import GraphPictures
 from scriptorium.ui.notes_desk import PICTURE_FILES, Desk
 
@@ -27,6 +29,10 @@ class Contents:
         self._shown: dict[str, tuple[dict, Shown | None, int]] = {}
         self._looks = 0                                 # how often something was looked at: that number
         self.turned: set[str] = set()                   # cards that show their backs, and questions with their answers
+        self.state: dict[str, dict] = {}                # how far on a quiz is, which isn't kept
+        self.graph: Graph | None = None                 # what's open, for the nodes that use what's connected to them
+        self._with: dict[str, tuple[tuple, list]] = {}  # {one of those: (when it was looked at, what's connected)}
+        self._reads = 0                                 # goes up when a note is another
         self.at = ""
         self._notes: dict[str, Read | None] = {}        # {a note's path: the note, or None if it isn't there}
         self._pages: dict[str, tuple[tuple, Page]] = {}
@@ -36,6 +42,8 @@ class Contents:
         """Another graph is open."""
         self._shown.clear()
         self.turned.clear()
+        self.state.clear()
+        self._with.clear()
         self._notes.clear()
         self._there.clear()
         self._pages.clear()
@@ -52,6 +60,7 @@ class Contents:
     def put(self, path: str, note: Read):
         """A note was saved here."""
         self._notes[path], self._there[path] = note, True
+        self._reads += 1
 
     def look(self) -> set[str]:
         """Forget the notes whose files have changed since they were read, or have come or gone: their paths."""
@@ -66,6 +75,7 @@ class Contents:
             if stamp != (note.stamp if note is not None else None):
                 del self._notes[path]
                 out.add(path)
+        self._reads += bool(out)
         return out
 
     # ------------------------------------------------------------ the app's own things
@@ -78,8 +88,40 @@ class Contents:
             got = self._shown[n.id] = of, its, self._looks
         return got[1]
 
+    def of(self, n: Node) -> dict:
+        """What a node is of, with what's connected to it, and how far on it is, if it uses that."""
+        return self._of(n)
+
     def _of(self, n: Node) -> dict:
+        if works(n):
+            now = {"now": self.state[n.id]} if n.id in self.state else {}
+            return {**n.of, "with": self.connected(n), **now}
         return {**n.of, "turned": True} if n.id in self.turned else n.of
+
+    def connected(self, n: Node) -> list[dict]:
+        """What's connected to a node that uses that (notebook/nodes/working.py)."""
+        if self.graph is None:
+            return []
+        when, got = (self.graph.version, self._reads, n.of.get("all") is True), self._with.get(n.id)
+        if got is None or got[0] != when:
+            its = connected(self.graph, n.id, self.said, when[2])
+            got = self._with[n.id] = when, got[1] if got is not None and got[1] == its else its
+        return got[1]
+
+    def unbegun(self, n: Node) -> Node:
+        """A node with a copy of what it would show if nothing had been clicked in it yet."""
+        its = shown(self.things, {**n.of, "with": self.connected(n)})
+        return replace(n, title=its.title, text=written(its.blocks)) if its is not None and not its.waiting else n
+
+    def stale(self, n: Node) -> bool:
+        """Whether something else is connected to a node than when what it shows was found out."""
+        got = self._shown.get(n.id)
+        return got is not None and got[0] != self._of(n)
+
+    def last(self, n: Node) -> tuple[Page, Shown | None] | None:
+        """What a node showed when it was drawn last, if it has been."""
+        page, its = self._pages.get(n.id), self._shown.get(n.id)
+        return (page[1], its[1]) if page is not None and its is not None else None
 
     def turn(self, n: Node):
         """Turn a card over."""
@@ -88,7 +130,7 @@ class Contents:
     def looked_at(self, n: Node) -> bool:
         """Whether what a node of the app's things shows has been found out already."""
         got = self._shown.get(n.id)
-        return got is not None and got[0] == n.of
+        return got is not None and n.id not in self.turned and n.id not in self.state and got[0] == self._of(n)
 
     def things_changed(self):
         """Something in the app is different: look at it all again when it's wanted."""
@@ -97,7 +139,7 @@ class Contents:
     def worked_out(self):
         """Something has been worked out in the background: look again at the kinds of node that wait for that."""
         for i in [i for i, (of, its, _) in self._shown.items() if its is not None and its.waiting or
-                  isinstance(of.get("kind"), str) and of["kind"] in KINDS and KINDS[of["kind"]].waits]:
+                  isinstance(of.get("kind"), str) and of["kind"] in KINDS and (KINDS[of["kind"]].waits or "with" in of)]:
             del self._shown[i]
 
     def waiting(self, n: Node) -> bool:
@@ -138,6 +180,10 @@ class Contents:
             return f"[{re.sub(r'([^A-Za-z0-9 ])', _slashed, shown)}](<{n.text}>)"
         return {TEXT: n.text}.get(n.kind, "" if n.kind in (HEADING, FRAME, PAD) or n.picture else n.text or
                                   "Another program put this here. It's kept as it is.")
+
+    def said(self, n: Node) -> str:
+        """What there is in a node for others to use: its Markdown, a heading's or a frame's words, a file's name."""
+        return self.text(n) if n.kind in (NOTE, TEXT) else "" if n.kind == PAD else n.text
 
     def name(self, n: Node) -> str:
         """What's at the top of a node: a note's name, or what a web address or something of the app's is called."""

@@ -289,7 +289,10 @@ def _run(out, report, check):
             if offers:
                 desk.graph.sources.put(offers[0].of)
         pump(0.5)
+        desk.graph.board.choose(n.id for n in desk.graph.graph.nodes.values() if n.of.get("kind") == "card")
+        desk.graph.sources.use("review")                # and one that works with what's connected to it
         its = [n for n in desk.graph.graph.nodes.values() if n.kind == "app"]
+        reviews = its[-1].title == "Review these" and "1 card" in its[-1].text
         shows = [desk.graph.contents.shown(n) is not None for n in its]
         _capture(m.top, os.path.join(out, "notes_things.png"), pump)
         c = desk.graph.board.c              # written on by hand too
@@ -301,10 +304,11 @@ def _run(out, report, check):
         desk.graph.pen.turn("pen")
         m.show_page("library")
         file = desk.book.read(desk.graph.path).text if desk.graph.path else ""
-        check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 4,
+        check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 5,
               f"the graph shows its example, and a line drawn on it is saved ({drawn} things drawn)")
         written = desk.book.read_ink(desk.graph.path) if desk.graph.path else None
         check(written is not None and written.text.count('"p":') == 1, "what's written on the graph by hand is saved")
+        check(reviews, "a node on the graph uses the card that's connected to it")
         check(len(shows) >= 7 and all(shows) and file.count('"of":') == len(shows),
               f"the app's own things can be put on the graph ({', '.join(n.of['kind'] for n in its)})")
         check(said == ("ἄειδε", "sing!"), f"the Highlights tab lists a note ({' '.join(said)})")

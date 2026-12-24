@@ -292,7 +292,7 @@ class Writer:
             if high > n.h:                              # so that all that was written can be seen
                 self.pane.change([replace(n, h=high)], name=f"write {i}", joined=True)
                 return True
-        b.redraw([m.id for m in b.graph.nodes.values() if m.kind == n.kind and m.text == n.text])
+        b.redraw({m.id for m in b.graph.nodes.values() if m.kind == n.kind and m.text == n.text} | self.pane.sources.follow())
         return True
 
     def _put_picture(self, choose: bool) -> bool:

@@ -14,6 +14,7 @@ from scriptorium.texts.passages import cite_at
 from scriptorium.texts.reading_sheet import SPACES, Row, Sheet, as_html
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.platform import CTRL, system
+from scriptorium.ui.text_words import TextWords
 from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, MUTED, TEXT_DIM, FlatButton
 
 if TYPE_CHECKING:
@@ -98,6 +99,54 @@ class Words:
             said = r.about_name(info)
             return (info["lemma"] or info["form"], said) if said else None
         return r.vocab.card_text(info["unit"], info["lemma"], info["pos"], info["form"], info["feats"])
+
+
+def sheet_of(app, parts: list, which: str) -> Sheet:
+    """A sheet of some parts of texts (notebook/nodes/base.py: Part), with the words that are asked for (WHICH), and the rest
+    as it was chosen last. A word that comes in several of them is listed once."""
+    app.vocab.refresh()
+    store, rows, words, sources = app.store, [], [], []
+    texts: dict[str, TextWords] = {}
+    numbers: dict[tuple[str, str], int] = {}
+    for part in parts:
+        its = texts.get(part.urn) or texts.setdefault(part.urn, TextWords(app, part.urn))
+        place = {p[0]: k for k, p in enumerate(its.passages)}
+        spans = []
+        for k in range(part.first[0], part.last[0] + 1):
+            i = place.get(part.passages[k][0])
+            if i is not None:
+                spans.append((i, part.first[1] if k == part.first[0] else 0,
+                              part.last[1] if k == part.last[0] else len(its.passages[i][3])))
+        mine, listed = Words(its, spans).rows(which, store.setting("sheet_names") == "1")
+        number, new = {0: 0}, {}
+        for n, word in enumerate(listed, 1):
+            if word not in numbers:                     # (it wasn't in a part before this one)
+                words.append(word)
+                new.setdefault(word, len(words))
+            number[n] = numbers.get(word) or len(words)
+        numbers |= new
+        if len(parts) > 1:
+            rows.append(Row("h", "", [(f"{part.quote.source} {part.quote.cite}", 0)]))
+        rows += [Row(r.kind, r.place, [(text, number[n]) for text, n in r.parts]) for r in mine]
+        edition = its.work.get("edition") or ""
+        if edition:
+            sources.append(quote_export.described(quote_export.source(part.urn, its.work, edition)))
+    first = parts[0].quote
+    return Sheet(texts[parts[0].urn].lang, first.source if len(parts) == 1 else "Reading sheet",
+                 first.cite if len(parts) == 1 else "",
+                 rows, words, " ".join(dict.fromkeys(sources)), store.setting("sheet_space"),
+                 store.setting("sheet_at_end") == "1")
+
+
+def open_sheet(sheet: Sheet):
+    """Open a sheet in the browser. OSError if its file can't be written."""
+    name = re.sub(r"[^\w .,–-]", "", f"{sheet.title} {sheet.place}").strip() or "Reading sheet"
+    folder = os.path.join(tempfile.gettempdir(), "Scriptorium sheets")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, f"{name[:100]}.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(as_html(sheet))
+    system.open_path(path)
 
 
 class SheetDialog:
@@ -192,15 +241,8 @@ class SheetDialog:
         for key, var in (("sheet_words", self.which), ("sheet_names", self.names), ("sheet_space", self.space),
                          ("sheet_at_end", self.at_end)):
             self.app.store.set_setting(key, str(var.get()))
-        sheet = self.sheet()
-        name = re.sub(r"[^\w .,–-]", "", f"{sheet.title} {sheet.place}").strip() or "Reading sheet"
-        folder = os.path.join(tempfile.gettempdir(), "Scriptorium sheets")
         try:
-            os.makedirs(folder, exist_ok=True)
-            path = os.path.join(folder, f"{name[:100]}.html")
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(as_html(sheet))
-            system.open_path(path)
+            open_sheet(self.sheet())
         except OSError as e:
             messagebox.showerror("Reading sheet", f"The sheet couldn't be opened.\n\n{e}", parent=self.top)
             return

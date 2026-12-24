@@ -12,15 +12,21 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from scriptorium.importing import translation_tei
-from scriptorium.notebook.graph import APP, TEXT, Graph, Node, new_id
+from scriptorium.notebook.arrange import around, fine, free_place, within
+from scriptorium.notebook.graph import APP, FRAME, NOTE, TEXT, Graph, Node, new_id
 from scriptorium.notebook.layout import line_height
-from scriptorium.notebook.nodes import KINDS, Things
+from scriptorium.notebook.markdown import parse
+from scriptorium.notebook.nodes import KINDS, Things, did_of
 from scriptorium.notebook.nodes.base import NOT_HERE
+from scriptorium.notebook.nodes.growing import Growth, growths
+from scriptorium.notebook.nodes.working import works
 from scriptorium.texts import search, translations
 from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui.compare_window import CompareWindow
 from scriptorium.ui.graph.chooser import Chooser
+from scriptorium.ui.graph.doing import Doing
 from scriptorium.ui.graph.helpers import Background
+from scriptorium.ui.graph.mouse import new_edge
 from scriptorium.ui.manuscript_window import ManuscriptWindow
 from scriptorium.ui.note_parts import PAINT, STRONG
 from scriptorium.ui.notes_desk import PICTURES
@@ -53,7 +59,8 @@ class Sources:
     def __init__(self, pane: GraphPane):
         self.pane, self.app, self.mgr = pane, pane.app, pane.mgr
         self.helpers = Background(pane, self._come)
-        self.things = Things(self.app, PAINT, STRONG, self.translation, pane.desk.find, self.helpers)
+        self.things = Things(self.app, PAINT, STRONG, self.translation, pane.desk.find, self.helpers, pane.desk.is_latin)
+        self.doing = Doing(self)
         # {a text: (the library's stamp, its translation lined up, or what's wrong)}
         self._lined: dict[str, tuple[float, object]] = {}
         self._asked: set[str] = set()
@@ -141,7 +148,7 @@ class Sources:
                 self._waiting.discard(i)
                 n = self._as_shown(n)
                 high = min(KINDS[n.of["kind"]].highest * n.scale, self.pane.board.full_height(n))
-                its.append(replace(n, h=max(high, 44 * n.scale)))
+                its.append(replace(n, h=max(high, KINDS[n.of["kind"]].lowest * n.scale)))
         if its:
             self.pane.settle(*its)
 
@@ -153,8 +160,138 @@ class Sources:
         title, text = self.pane.contents.copy_of(n)
         return replace(n, title=title, text=text, of={**n.of, **its.keep} if its.keep else n.of)
 
+    # ------------------------------------------------------------ the nodes that use what's connected to them
+    def follow(self, every: bool = False) -> set[str]:
+        """What's connected has changed, or with `every`, what's known of it may have: the working nodes that show
+        something else now. One that was just as high as it had to be will be so again."""
+        contents, out = self.pane.contents, set()
+        for i, n in self.pane.graph.nodes.items():
+            if not works(n) or not (every or contents.stale(n)):
+                continue
+            last = contents.last(n)
+            if last is not None:
+                out.add(i)
+                high = self.pane.board.height_for(n, *last)
+                if abs(high - n.h) < 14 * n.scale or high < n.h <= KINDS[n.of["kind"]].lowest * n.scale + 1:
+                    self._waiting.add(i)
+        if self._waiting and self._room_job is None:
+            self._room_job = self.pane.frame.after_idle(self._make_room)
+        return out
+
+    def do(self, n: Node, what: str):
+        """Something in a working node was clicked."""
+        contents = self.pane.contents
+        did = did_of(self.things, contents.of(n), what)
+        if did is None:
+            return
+        if did.now is not None:
+            contents.state[n.id] = did.now
+            high = min(MOST_HIGH * n.scale, self.pane.board.full_height(n))
+            if high > n.h:
+                self.pane.settle(replace(n, h=high))
+            else:
+                self.pane.board.redraw([n.id])
+        if did.act:
+            self.doing.do(*did.act)
+
+    def use(self, kind: str, of: dict | None = None):
+        """Put a working node beside what's chosen, with a line to it from each."""
+        pane = self.pane
+        chosen = [n for n in pane.graph.nodes.values() if n.id in pane.board.chosen]
+        if not chosen or not pane.ready():
+            return
+        n = self.made(of or KINDS[kind].of(), pane.scale())
+        box = around([c.box for c in chosen])
+        gap = 70 * n.scale
+        spot = free_place((box[2] + gap, (box[1] + box[3] - n.h) / 2, box[2] + gap + n.w, (box[1] + box[3] + n.h) / 2),
+                          [x.box for x in pane.graph.nodes.values() if x.kind != FRAME], 24 * n.scale)
+        n = replace(n, x=spot[0], y=spot[1])
+        self._waiting.add(n.id)
+        pane.change([n, *(new_edge(c.id, n.id) for c in chosen)], name=f"write {n.id}")
+        pane.board.choose({n.id})
+        self._make_room()
+        n = pane.graph.nodes[n.id]
+        if not within(pane.board.camera.box(n.box), pane.board.camera.view):
+            pane.board.show_node(n)
+        pane.chosen_changed()
+
+    # ------------------------------------------------------------ Grow
+    def growths(self, n: Node) -> list[Growth]:
+        """What's related to a node, that can be put beside it."""
+        entry = {"kind": n.kind, "text": self.pane.contents.said(n), "title": n.title, "path": n.text}
+        if n.kind == APP:
+            entry["of"] = n.of
+            if works(n):
+                entry["with"] = self.pane.contents.connected(n)
+        return growths(self.things, entry, self._linked)
+
+    def _linked(self, path: str) -> tuple[list[str], list[str]]:
+        """(the notes that a note links to, the notes that link to it), each by its path."""
+        index, note = self.pane.desk.index, self.pane.contents.note(path)
+        to = [index.resolve(r.link.target, path) for b in parse(note.text) for r in b.runs
+              if r.link is not None and r.link.kind == "note" and r.link.target] if note is not None else []
+        return [p for p in dict.fromkeys(to) if p and p != path and p.lower().endswith(".md")], \
+            [f.path for f in index.backlinks(path) if f.path != path and f.path.lower().endswith(".md")]
+
+    def grow(self, n: Node, what: Growth):
+        """Put these beside a node, each with a line from it; to one that's on the graph already, only the line."""
+        pane, g = self.pane, self.pane.graph
+        if not pane.ready():
+            return
+        there = {(x.kind, x.text) if x.kind == NOTE else (APP, repr(sorted(x.of.items(), key=str))): x.id
+                 for x in g.nodes.values() if x.kind in (NOTE, APP)}
+        tied = {(e.a, e.b) for e in g.edges.values()} | {(e.b, e.a) for e in g.edges.values()}
+        new, lines = [], []
+        for its in what.its:
+            key = (NOTE, its) if isinstance(its, str) else (APP, repr(sorted(its.items(), key=str)))
+            i = there.get(key)
+            if i is None:
+                x = Node(new_id(), NOTE, 0.0, 0.0, 300.0 * n.scale, 200.0 * n.scale, its,
+                         scale=n.scale) if isinstance(its, str) else \
+                    self.made(its, n.scale)
+                new.append(x)
+                there[key] = i = x.id
+            if i != n.id and (n.id, i) not in tied:
+                lines.append(new_edge(n.id, i))
+        new = self._beside(n, new)
+        if not new and not lines:
+            pane.notes.say("That’s on the graph already.")
+            return
+        pane.change([*new, *lines], name="grow")
+        pane.board.choose({x.id for x in new} or {e.b for e in lines})
+        pane.chosen_changed()
+        if new:
+            box = around([n.box, *(x.box for x in new)])
+            if not within(pane.board.camera.box(box), pane.board.camera.view):
+                pane.board.fit(box, max(.3, min(1.0, pane.board.camera.zoom)))
+
+    def _beside(self, n: Node, its: list[Node]) -> list[Node]:
+        """These, one under another to the right of a node, in as many columns as it takes, where there's room."""
+        if not its:
+            return []
+        gap, most = 24 * n.scale, max(n.h, 900 * n.scale)
+        columns: list[list[Node]] = [[]]
+        for x in its:
+            if columns[-1] and sum(y.h + gap for y in columns[-1]) + x.h > most:
+                columns.append([])
+            columns[-1].append(x)
+        wide = sum(max(x.w for x in c) + gap for c in columns) - gap
+        high = max(sum(x.h + gap for x in c) - gap for c in columns)
+        left, top = n.x + n.w + 90 * n.scale, n.y + n.h / 2 - high / 2
+        left, top = free_place((left, top, left + wide, top + high), [x.box for x in self.pane.graph.nodes.values()
+                                                                    if x.kind != FRAME], gap)
+        out, zoom = [], self.pane.board.camera.zoom
+        for c in columns:
+            y = top + (high - sum(x.h + gap for x in c) + gap) / 2
+            for x in c:
+                out.append(replace(x, x=fine(left, zoom), y=fine(y, zoom)))
+                y += x.h + gap
+            left += max(x.w for x in c) + gap
+        return out
+
     def _come(self):
         """Something has been worked out in the background: show it."""
+        self.follow(every=True)
         self.pane.contents.worked_out()
         self._make_room()
         if self.pane.path:
@@ -202,7 +339,7 @@ class Sources:
         if its is not None and its.blocks and all(b.kind == "table" for b in its.blocks[1:]) and len(its.blocks) > 1:
             wide = max((len(b.rows[0]) for b in its.blocks if b.kind == "table"), default=2)
             n = replace(n, w=max(source.size[0], 110.0 * wide) * scale)
-        return replace(n, h=min(source.highest * scale, max(board.full_height(n), 44 * scale)))
+        return replace(n, h=min(source.highest * scale, max(board.full_height(n), source.lowest * scale)))
 
     def put(self, of: dict, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None) -> str:
         """Put something of the app's on the graph that's open: its id."""
@@ -308,8 +445,8 @@ class Sources:
         looked at.)"""
         g, contents = self.pane.graph, self.pane.contents
         for i, n in g.nodes.items():
-            if n.kind == APP and contents.looked_at(n) and i not in contents.turned:
-                new = self._as_shown(n)
+            if n.kind == APP and (contents.looked_at(n) or i in contents.state):
+                new = self._as_shown(n) if i not in contents.state else contents.unbegun(n)
                 if new != n:
                     g.nodes[i] = new
 

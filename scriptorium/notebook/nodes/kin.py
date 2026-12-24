@@ -8,7 +8,7 @@ from scriptorium.core.mixups import ALIKE, alike, mixups
 from scriptorium.core.vocab import card_level, parse_unit
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of, match_key
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Run
-from scriptorium.notebook.nodes.base import Offer, Option, Shown, Source, Things, bold, para, run, short, table, text
+from scriptorium.notebook.nodes.base import Gives, Offer, Option, Shown, Source, Things, bold, para, run, short, table, text
 from scriptorium.notebook.nodes.words import CardNode, Entry, looked_up
 from scriptorium.texts.families import PREFIXES, Family, families
 from scriptorium.texts.meanings import Meanings
@@ -97,6 +97,10 @@ class Parts(Source):
                           para(level, gap=False)],
                      opens=("entry", verb, None))
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[text(of, "head")])
+
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source."""
         out = []
@@ -128,6 +132,10 @@ class FamilyNode(Source):
                ("Made from it", [("", w) for w in found.made]), ("Of the same root", akin + [("", w) for w in found.akin])]
         out += [(f"Others that go back to {top}", [("", w) for w in words]) for top, words in found.others]
         return [(title, words) for title, words in out if words]
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[text(of, "head"), *self.words(of)])
 
     def words(self, of: dict) -> list[str]:
         """The words it shows, for putting them on the graph as branches."""
@@ -232,6 +240,10 @@ class ProfileNode(Source):
             blocks.append(para(run("With which words  ", BOLD, "muted"), run(", ".join(b.lemma for b in its.beside[:14]))))
         return Shown(word, blocks, opens=opens)
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[text(of, "head")])
+
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""
         every, now = {k: v for k, v in of.items() if k != "only"}, of.get("only")
@@ -284,6 +296,11 @@ class Mixups(Source):
         if slips:
             blocks.append(para(run(f"You’ve forgotten one or the other {slips} time{'s' * (slips != 1)}.", look="muted")))
         return Shown("Not to be mixed up", blocks, opens=("card", cards[0].id))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        cards = [CardNode.get(things, of[k]) for k in ("a", "b")]
+        return Gives(cards=[c.id for c in cards if c is not None])
 
     def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
         """See Source. With nothing typed, those among the cards you've forgotten most."""
@@ -347,6 +364,10 @@ class LikeNode(Source):
         words, lex = of["words"], things.app.lexicon
         if not isinstance(words, list) or not words or len(words) > MOST_LIKE or not all(isinstance(w, str) for w in words):
             raise ValueError("words")
+        keep = {}
+        if of.get("fill") is True:                      # (only a word was said, and not which are like it)
+            words = [words[0], *(x.word for x in self._like(things, words[0], 5))]
+            keep = {"words": words, "fill": False}
         its = [(w, lex.gloss(w)) for w in words if w not in left_out(of)]
         if not any(g for _, g in its):
             return None
@@ -360,7 +381,11 @@ class LikeNode(Source):
         t.sense = "words"
         return Shown("", [t, para(run("How many of the catalogue’s texts have each, and in what colour you know it",
                                       look="muted"))],
-                     opens=("entry", words[0], None))
+                     opens=("entry", words[0], None), keep=keep)
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        return Gives(words=[w for w in of["words"] if isinstance(w, str) and w not in left_out(of)][:MOST_LIKE])
 
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""

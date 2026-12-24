@@ -292,7 +292,7 @@ class GraphPane:
         self.board.ink.forget()
         self.contents.pictures.forget()
         self.sources.taken(graph)
-        self.graph = self.board.graph = graph
+        self.graph = self.board.graph = self.contents.graph = graph
         self.board.chosen = set()
         self.board.moving = {}
         self.board.hovered = ""
@@ -452,6 +452,7 @@ class GraphPane:
 
     def _show_changed(self, its: set[str]):
         g = self.graph
+        its = its | self.sources.follow()               # (the nodes that use what's connected to them)
         self.board.chosen &= g.nodes.keys() | g.edges.keys() | g.strokes.keys()
         self.board.redraw(its)
         self._changed()
@@ -601,6 +602,7 @@ class GraphPane:
         if self.writer.id or self.pen.busy:             # (what's being written isn't taken away)
             return
         if self.contents.look() or changed:
+            self.sources.follow()
             self.contents.pictures.forget()
             self.contents.links_changed()
             self.board.draw_soon()
@@ -625,6 +627,8 @@ class GraphPane:
         if self.path != was:
             self.name.show(self.path)
         self.contents.look()
+        self.graph.version += 1
+        self.sources.follow()
         self.contents.links_changed()
         self.board.draw_soon()
 
@@ -638,6 +642,7 @@ class GraphPane:
 
     def things_changed(self):
         """Something of the app's is different: show the nodes that are of it as it is now."""
+        self.sources.follow(every=True)
         self.contents.things_changed()
         if self.path and any(n.kind == APP for n in self.graph.nodes.values()):
             self.board.draw_soon()
@@ -1060,6 +1065,8 @@ class GraphPane:
                 self.offered(path) if path.lower().endswith(".md") else self.notes.open(path)
         elif link.kind == "get":
             self.sources.get_for(n)
+        elif link.kind == "do":
+            self.sources.do(n, link.target)
         elif link.kind == "tag":
             self.notes.search_for(f"#{link.target}")
         elif link.kind != "foot":

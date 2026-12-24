@@ -27,6 +27,7 @@ def within(box: Box, frame: Box) -> bool:
     return frame[0] <= box[0] and frame[1] <= box[1] and box[2] <= frame[2] and box[3] <= frame[3]
 
 
+ACROSS = .25                                            # a line goes across, and not down, from this much as far across
 OPPOSITE = {"top": "bottom", "right": "left", "bottom": "top", "left": "right"}
 
 
@@ -44,7 +45,7 @@ def nearest_sides(a: Box, b: Box) -> tuple[str, str]:
     (ax, ay), (bx, by) = middle(a), middle(b)
     if across < 0 and down < 0:                         # one is on the other
         across, down = abs(bx - ax), abs(by - ay)
-    if across >= down:
+    if across >= down or across > 0 and across >= down * ACROSS:
         return ("right", "left") if bx >= ax else ("left", "right")
     return ("bottom", "top") if by >= ay else ("top", "bottom")
 

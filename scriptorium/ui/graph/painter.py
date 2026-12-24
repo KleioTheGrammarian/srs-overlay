@@ -45,6 +45,7 @@ DASHES = {"dashed": "-", "dotted": "."}
 # Markdown's signs, more or less
 MARKS = re.compile(r"\\(?=[^\w\s])|[*_`#>=~|]+|\[\[|\]\]|(?<=[-*] )\[.\]|^\s*[-*] ", re.MULTILINE)
 FAR = 20_000                                            # pixels past the canvas's sides where a box is cut off
+ROW_HIGH = 21                                           # units: a bar of a chart that has one to a line
 TITLE = 16                                              # units: a frame's title
 
 
@@ -249,6 +250,9 @@ class Painter:
         if y1 - y0 < 10 * u or not chart.bars:
             return
         its_font = font(self.family, SMALL, "", False, u)
+        if chart.rows:
+            self._rows(chart, box, u, tags)
+            return
         if chart.share:
             whole, x, high = sum(b[1] for b in chart.bars) or 1, x0, min(18 * u, y1 - y0)
             for _, n, color, _ in chart.bars:
@@ -284,6 +288,23 @@ class Painter:
         self.c.create_line(x0, base, x1, base, fill=LINE, tags=tags)
         if most:
             self.c.create_text(x0, y0 - 2 * u, text=f"{most:,.0f}", font=its_font, fill=MUTED, anchor="nw", tags=tags)
+
+    def _rows(self, chart: Chart, box: Box, u: float, tags: tuple):
+        """The bars of a chart, one to a line, each after its name and before its number."""
+        x0, y0, x1, y1 = box
+        its_font, high = font(self.family, SMALL, "", False, u), ROW_HIGH * u
+        most, whole = max(b[1] for b in chart.bars) or 1, sum(b[1] for b in chart.bars) or 1
+        said = [f"{b[1]:,.0f}   {100 * b[1] / whole:.0f}%" for b in chart.bars]
+        left = x0 + max(self.width(its_font, b[0]) for b in chart.bars) + 10 * u
+        right = x1 - max(self.width(its_font, t) for t in said) - 8 * u
+        for n, ((label, value, color, _), text) in enumerate(zip(chart.bars, said)):
+            y = y0 + n * high
+            if y + high * .8 > y1 + 8 * u:
+                break
+            self.c.create_text(left - 10 * u, y + high * .4, text=label, font=its_font, fill=TEXT_DIM, anchor="e", tags=tags)
+            end = left + max(1.0, (right - left) * value / most) if right > left else left + 1
+            self.c.create_rectangle(left, y + high * .08, end, y + high * .72, fill=color or ACCENT_HI, outline="", tags=tags)
+            self.c.create_text(end + 6 * u, y + high * .4, text=text, font=its_font, fill=MUTED, anchor="w", tags=tags)
 
     def _from_afar(self, n: Node, name: str, box: Box, tag: str):
         """Only what it's called, or how it begins, as large as can be read, if there's room."""
@@ -371,6 +392,10 @@ class Painter:
             x = x if end is not None and abs(p.x - end) < .01 else left + p.x * u
             end = p.x + p.w
             wide = self.width(its, p.text)
+            does = p.link is not None and p.link.kind == "do"
+            if does and p.text.strip():                 # something to click
+                c.create_rectangle(x - 6 * u, y + high * .02, x + self.width(its, p.text.rstrip()) + 6 * u, y + high * .98,
+                                   fill=SURFACE_HI, outline="", tags=tags)
             if p.over:
                 self._over(p.over, x, wide, y, u, tags)
             if MARKED in p.style or CODE in p.style and p.look != "program":
@@ -381,7 +406,7 @@ class Painter:
                 c.create_rectangle(x, y + high * .06, x + wide, y + high * .96, fill=p.back, outline="", tags=tags)
             up = high * .22 if p.link is not None and p.link.kind == "foot" else 0
             item = c.create_text(x, base - self.ascent(its) - up, text=p.text, font=its, anchor="nw", tags=tags,
-                                 fill=MUTED if dim else CODE_FG if CODE in p.style else self._color(p.look))
+                                 fill=MUTED if dim else CODE_FG if CODE in p.style else TEXT if does else self._color(p.look))
             self.pieces[item] = node, p, its
             x += wide
 

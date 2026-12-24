@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING
 from scriptorium.notebook.files import parent, title
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Node
 from scriptorium.notebook.markdown import Link
-from scriptorium.notebook.nodes import options
+from scriptorium.notebook.nodes import WORKING, options
+from scriptorium.notebook.nodes.working import works
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
 from scriptorium.ui.graph.painter import COLOR_NAMES, COLORS, color_of
@@ -151,6 +152,17 @@ class Menus:
                 sub.add_command(label="Space out down", command=lambda: pane.spread(True))
             m.add_cascade(label="Line up", menu=sub)
             m.add_command(label="Connect in order", command=pane.connect_chosen)
+        if one is not None and n.kind in (APP, NOTE, TEXT):
+            sub = self._menu()
+            for growth in pane.sources.growths(n):
+                sub.add_command(label=growth.name + (f"  ({len(growth.its)})" if len(growth.its) > 1 else ""),
+                                command=lambda growth=growth: pane.sources.grow(n, growth))
+            m.add_cascade(label="Grow", menu=sub)
+        if its and not (one is not None and works(one)):
+            sub = self._menu()
+            for source in WORKING:
+                sub.add_command(label=source.name, command=lambda kind=source.kind: pane.sources.use(kind))
+            m.add_cascade(label="Use it in" if len(its) == 1 else "Use them in", menu=sub)
         if one is None or n.kind != FRAME:
             m.add_command(label="Put a frame around it" if len(all_) == 1 else "Put a frame around them",
                           command=pane.frame_chosen)

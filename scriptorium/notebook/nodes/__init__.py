@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from scriptorium.notebook.markdown import Block
-from scriptorium.notebook.nodes import finding, kin, learning, manuscripts, progress, reading, texts, words
+from scriptorium.notebook.nodes import documents, finding, kin, learning, manuscripts, progress, reading, texts, words, working
 from scriptorium.notebook.nodes.base import Chart, Failed, Helpers, NotYet, Offer, Option, Shown, Source, Things, para, run
 
+WORKING = [*working.SOURCES, *documents.SOURCES]
 GROUPS = {"From your texts": [*texts.SOURCES, *reading.SOURCES, *finding.SOURCES], "Words": [*words.SOURCES, *kin.SOURCES],
           "Grammar": [*learning.GRAMMAR, finding.EXAMPLES, progress.LETTER], "Manuscripts": manuscripts.SOURCES,
-          "Your own work": [*learning.SOURCES, *progress.SOURCES]}
+          "Your own work": [*learning.SOURCES, *progress.SOURCES], "That use what’s connected": WORKING}
 KINDS: dict[str, Source] = {s.kind: s for its in GROUPS.values() for s in its}
 
 __all__ = ["GROUPS", "KINDS", "Chart", "Failed", "Helpers", "NotYet", "Offer", "Option", "Shown", "Source", "Things",
@@ -43,6 +44,15 @@ def options(things: Things, of: dict, blocks: list[Block] | None = None, clicked
         return out + source.options(things, of)
     except (NotYet, Failed, *WRONG):
         return out
+
+
+def did_of(things: Things, of: dict, what: str) -> working.Did | None:
+    """What comes of something that was clicked in a working node; None if nothing does."""
+    source = KINDS.get(of.get("kind")) if isinstance(of.get("kind"), str) else None
+    try:
+        return source.do(things, of, what) if isinstance(source, working.Working) else None
+    except (NotYet, Failed, *WRONG):
+        return None
 
 
 def paragraph(blocks: list[Block], n: int) -> Block | None:

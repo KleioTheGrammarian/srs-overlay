@@ -8,7 +8,8 @@ from scriptorium.core.vocab import parse_unit
 from scriptorium.grammar import links
 from scriptorium.lang.languages import LANG_NAMES, LANGUAGES, lang_of, lang_of_urn
 from scriptorium.notebook.markdown import BOLD, ITALIC, Block, Link
-from scriptorium.notebook.nodes.base import (Offer, Option, Shown, Source, Things, bold, number, para, run, short, table, text)
+from scriptorium.notebook.nodes.base import (Gives, Offer, Option, Shown, Source, Things, bold, number, of_quote, para, run,
+                                             short, table, text)
 from scriptorium.notebook.nodes.kin import all_back, leaving_out, left_out
 from scriptorium.notebook.nodes.learning import BOOKS, Section
 from scriptorium.notebook.nodes.texts import matching
@@ -196,6 +197,11 @@ class Highlights(Source):
                                *([run("  " + short(n.text, 200), look="dim")] if n.text.strip() else [])))
         return Shown(title, blocks, opens=("highlights", color, text(of, "urn", "")))
 
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        its = [of_quote(things, n.quote) for n in self._these(things, of)[:how_many(of, 20, MOST_NOTES)]]
+        return Gives(parts=[p for g in its for p in g.parts], quotes=[q for g in its for q in g.quotes])
+
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""
         every = {**{k: v for k, v in of.items() if k != "color"}}
@@ -277,6 +283,12 @@ class RareWordsNode(Source):
             blocks.append(table(rows, ["left", "left", "left", "right"]))
             blocks[-1].sense = "words"
         return Shown(f"Rare words: {things.called(work)}{f' {part}' if part else ''}", blocks, opens=("rare", urn))
+
+    def gives(self, things: Things, of: dict) -> Gives:
+        """See Source."""
+        its = self.shown(things, of)
+        rows = next((b.rows for b in its.blocks if b.kind == "table"), []) if its is not None else []
+        return Gives(words=["".join(r.text for r in row[1]) for row in rows[1:]])
 
     def options_at(self, things: Things, of: dict, block: Block) -> list[Option]:
         """See Source."""
