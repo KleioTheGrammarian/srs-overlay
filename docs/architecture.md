@@ -116,6 +116,8 @@ texts, call `app.changed()`, which redraws what's showing.
   editor's buttons do, and `index.py` keeps `notes.db`, which can always be made again from the files. **To rename or
   move a note**, ask `Index.leading_to()` first, tell `moved()` after, and save what `relink()` gives, as
   `NotesPage._change_path` does: that's what makes the links follow.
+- **The tutorial**: `resources/tutorial/`, ordinary notes and graphs, made in the app itself. `notebook/tutorial.py` copies them
+  among the notes, which `ui/notes_page.py` asks for the first time the page is shown if there are none.
 - **The notes graph**: `ui/graph/`. A graph is a `notebook/graph.py: Graph` of `Node`s and `Edge`s, which never change: every
   change goes through `GraphPane.change()`, which puts others in their place, so it can be undone, is drawn and is saved.
   `board.py` is the canvas. It draws only what the `Camera` sees; moving about scrolls the canvas and draws what comes into

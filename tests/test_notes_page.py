@@ -59,6 +59,7 @@ class PageTest(unittest.TestCase):
             self.addCleanup(p.stop)
         self.app = test_places_window.App(self.root, self.dir, TEXTS)
         self.app.log_text = self.errors.append
+        self.app.store.set_setting("notes_tutorial", "1")       # (it's there the first time only: test_the_tutorial)
         self.imported = []
         self.mgr = NS(app=self.app, s=1.0, top=self.root, page="notes", open_grammar=lambda *a: self.sections.append(a),
                       pages={"library": NS(open_import=lambda urns: self.imported.append(urns))})
@@ -191,15 +192,42 @@ class WritingTest(PageTest):
         self.assertEqual(self.shown().split("\n")[:3], ["Proem", "•\tone", "•\ttwo\nx".split("\n")[0]])
         self.assertEqual(p.counted.cget("text"), "4 words")
 
-    def test_the_example(self):
+    def test_the_tutorial(self):
+        """It's there the first time, open at its beginning. Once it's deleted it stays away, until you ask for it."""
+        start, graph = "Tutorial/0 Start here.md", "Tutorial/4 A first graph.canvas"
+        self.app.store.set_setting("notes_tutorial", "")
         p = self.show()
-        p.make_example()
-        self.settle()
+        self.assertEqual((p.note.path, p.note.mode, self.rows()[0]), (start, "read", "Tutorial"))
+        self.assertIn(start, self.rows())
+        self.assertNotIn("Tutorial/Homer and Vergil/ira.md", self.rows(), "that folder is closed")
         text = self.shown()
-        for words in ("μῆνιν ἄειδε θεὰ", "Vergil's answer", "☑\tRead the first", "Wrath in Homer"):
-            self.assertIn(words, text)
+        self.assertIn("☐\t1 Writing a note: bold", text)
         for mark in ("**", "==", "[[", "|", "# "):
-            self.assertNotIn(mark, text.replace("after # is", ""))
+            self.assertNotIn(mark, text)
+        p.open_menu(p.frame)
+        self.assertIn("Open the tutorial", self.menus[-1].items)
+        p.show_tab("graph")
+        self.settle()
+        self.assertEqual(p.graph.path, graph)
+        p.delete("Tutorial")
+        self.settle()
+        self.assertEqual((self.rows(), p.graph.path), ([], ""))
+        p.close()
+        self.page = None
+        self.show()
+        self.assertEqual(self.rows(), [])
+        self.page.open_menu(self.page.frame)
+        self.menus[-1].click("Add the tutorial")                        # (on the Graph tab, so it opens there)
+        self.settle()
+        self.assertEqual(self.page.graph.path, graph)
+        self.page.show_tab("notes")
+        self.page.open_tutorial()
+        self.assertEqual((self.page.note.path, [r for r in self.rows() if "/" not in r]), (start, ["Tutorial"]))
+
+    def test_no_tutorial_among_your_notes(self):
+        self.app.store.set_setting("notes_tutorial", "")
+        self.assertEqual((self.show(A="a").note.path, self.rows()), ("", ["A.md"]))
+        self.assertEqual(self.app.store.setting("notes_tutorial"), "1")
 
     def test_saved_when_you_go_elsewhere(self):
         p = self.show(A="a", B="b")

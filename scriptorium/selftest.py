@@ -132,6 +132,7 @@ def _run(out, report, check):
           and all(d.split("::")[0] not in shipped or d in a.store.paused() for d in a.store.decks()),
           f"the shipped decks are in the deck list, turned off ({', '.join(sorted(shipped)) or 'none found'})")
     from scriptorium.manuscripts import catalogue as manuscripts
+    from scriptorium.notebook import tutorial
     from scriptorium.notebook.nodes import KINDS as NODES
     mss = manuscripts.shared()
     check(len(mss) > 0 and not mss.error and mss.marked() > 0,
@@ -267,26 +268,26 @@ def _run(out, report, check):
         pump(0.5)
         _capture(m.top, os.path.join(out, "notes.png"), pump)
         said = page.notes.details.words.get("1.0", "end-1c"), page.notes.details.writing.written
-        m.show_page("notes")                # and the Notes page: the example, a link in it, and what's written there
+        m.show_page("notes")                # and the Notes page: the tutorial, which is there at first, and what's written
         desk, notes = m.pages["notes"], m.pages["notes"].note
         desk.show_tab("notes")
-        desk.make_example()
+        first = f"{tutorial.FOLDER}/{tutorial.FIRST}"
         pump(0.8)
         _capture(m.top, os.path.join(out, "notes_page.png"), pump)
         notes.view.t.see("end")
-        check(notes.path == "An example note.md" and "μῆνιν ἄειδε" in notes.view.t.get("1.0", "end"),
-              f"the Notes page shows its example ({notes.path})")
+        files = [desk.book.exists(f"Tutorial/{p}") for p in tutorial.files()]
+        check(notes.path == first and "Homer and Vergil" in notes.view.t.get("1.0", "end") and len(files) >= 17 and all(files),
+              f"the Notes page begins with the tutorial ({notes.path}, {len(files)} files)")
         notes.set_mode("edit")
         notes.editor.t.insert("end", "\nξένος")
         m.show_page("library")
         desk.desk.look(now=True)
         pump(0.8)
         found = [f.path for f in desk.desk.index.search("ΞΕΝΟΣ")]
-        check(found == ["An example note.md"] and desk.book.read(notes.path).text.endswith("ξένος"),
+        check(found == [first] and desk.book.read(notes.path).text.endswith("ξένος"),
               f"what's written there is saved and found ({', '.join(found)})")
-        m.show_page("notes")                # and the graph: its example, with the note on it, and a line of its own
+        m.show_page("notes")                # and the graph: the tutorial's first, and a line of its own
         desk.show_tab("graph")
-        desk.graph.make_example()
         pump(1.0)
         _capture(m.top, os.path.join(out, "notes_graph.png"), pump)
         nodes = list(desk.graph.graph.nodes)
@@ -353,8 +354,8 @@ def _run(out, report, check):
         pump(0.3)
         m.show_page("library")
         file = desk.book.read(desk.graph.path).text if desk.graph.path else ""
-        check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 5,
-              f"the graph shows its example, and a line drawn on it is saved ({drawn} things drawn)")
+        check(drawn > 20 and file.count('"fromNode"') == len(desk.graph.graph.edges) == 4,
+              f"the graph shows the tutorial's first, and a line drawn on it is saved ({drawn} things drawn)")
         written = desk.book.read_ink(desk.graph.path) if desk.graph.path else None
         check(written is not None and written.text.count('"p":') == 1, "what's written on the graph by hand is saved")
         check(reviews, "a node on the graph uses the card that's connected to it")

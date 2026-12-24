@@ -1330,8 +1330,13 @@ Notes are for what you want to write down about what you read: a page on a book,
 through several authors, questions for class. (What you mark in a text as you read is a
 [highlight](#highlights-and-notes), and is on the Library page.) Your folders and notes are at the left, and the note
 that's open at the right. **New note** makes one in the folder you're in, with its name ready to be typed. **More… → From a
-template…** makes one with something in it already: see [Templates](#templates). If you'd like to see first what a note can
-do, choose **Show me an example**, or later **More… → Make an example note**.
+template…** makes one with something in it already: see [Templates](#templates).
+
+**The tutorial** is there the first time you open the page: a folder called *Tutorial*, open at *0 Start here*. It shows what
+notes and graphs can do by example, with things to try on each, and a small finished project about the beginnings of the
+*Iliad* and the *Aeneid*. They're ordinary notes and graphs, so you can change them as you like. When you don't need them any
+more, right-click the folder and choose **Delete**: it doesn't come back by itself. **More… → Add the tutorial** brings a
+fresh one. If you had notes already when you got this version, it isn't put among them, but you can add it there too.
 
 **Read** shows the note as it reads, and **Edit** as it's written; `Ctrl+E` goes from one to the other, and so do a
 double-click beside a word and `Escape`. There's nothing to save: a note is saved a moment after you stop typing, and
@@ -1424,7 +1429,7 @@ Reading → Say which of your notes and graphs have the word you click** turns i
 
 A graph is a surface without edges to lay things out on: two passages and what they share, a word through four authors,
 the plan of an essay. You can have as many as you like. They're in the folders among your notes, in another colour.
-**New graph** makes one, and **Show me an example** makes one to try things on.
+**New graph** makes one. If you've never used one, begin with *4 A first graph* in [the tutorial](#notes).
 
 **To add something**, press `Ctrl+Space`, or the **+** button. A search opens where the pointer is, and it takes:
 
@@ -1540,7 +1545,8 @@ to it, and the passages it names. What's on the graph already only gets a line.
 
 Click a word of a passage for its panel, as in the reader. What these show is as it is now: a card's level is today's.
 Each also keeps a copy. So if you delete a quote or remove a text, its box still shows what it did, with a dashed edge,
-and says that it isn't in Scriptorium any more.
+and says that it's not in Scriptorium, or not in your library. If its text or its dictionary is only missing, double-click the
+box, and you can get it.
 
 ### Nodes that use what's connected to them
 

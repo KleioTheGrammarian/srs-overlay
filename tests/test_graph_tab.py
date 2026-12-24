@@ -659,12 +659,27 @@ class FilesTest(GraphTest):
         self.page.found.open(0)
         self.assertEqual((self.page.tab, self.b.chosen), ("graph", {"a"}))
 
-    def test_examples(self):
+    def test_the_tutorials_graphs(self):
+        """Each opens, with its notes and graphs there; without the texts and dictionaries too, which there are none of here."""
         g = self.draw()
-        g.make_example()
+        self.page.open_tutorial()
         self.settle()
-        self.assertEqual((g.path, len(g.graph.nodes), self.page.tab), ("An example graph.canvas", 9, "graph"))
-        self.assertTrue(all(g.contents.there(n) for n in g.graph.nodes.values()))
+        self.assertEqual((g.path, self.page.tab), ("Tutorial/4 A first graph.canvas", "graph"))
+        for path in [e.path for e in self.page.book.walk() if e.graph and e.path.startswith("Tutorial/")]:
+            with self.subTest(path):
+                self.page.open(path)
+                self.settle()
+                self.assertGreater(len(g.graph.nodes), 10)
+                self.assertTrue(all(g.contents.there(n) for n in g.graph.nodes.values() if n.kind != "app"))
+                self.assertFalse(self.page.said.cget("text"))
+        self.page.open("Tutorial/Homer and Vergil/The two openings.canvas")
+        self.settle()
+        n = next(n for n in g.graph.nodes.values() if n.of.get("kind") == "passage" and "Aeneid" in n.title)
+        self.assertEqual(g.contents.name(n), f"{n.title} · not in your library")
+        g.sources.open_node(n)
+        self.assertIn("isn't in your library", self.page.said.cget("text"))
+        g.sources.open_node(next(n for n in g.graph.nodes.values() if n.of.get("kind") == "meaning"))
+        self.assertIn("dictionaries", self.page.said.cget("text"))
 
 
 class AnythingTest(GraphTest):

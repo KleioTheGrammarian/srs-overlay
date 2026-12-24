@@ -1,0 +1,27 @@
+{
+	"nodes":[
+		{"id":"4cca3b691e945f42","type":"group","label":"1. The title","x":-36,"y":4,"width":492,"height":203,"color":"3"},
+		{"id":"596581855079948d","type":"group","label":"2. Homer","x":584,"y":4,"width":532,"height":355,"color":"5"},
+		{"id":"b8f2d63b1b79d49f","type":"group","label":"3. Vergil","x":1244,"y":4,"width":532,"height":377,"color":"2"},
+		{"id":"1d3c180f955b8798","type":"group","label":"4. A question for the class","x":1904,"y":4,"width":492,"height":155,"color":"6"},
+		{"id":"360a50f3552f7914","type":"text","text":"# Presenting","x":0,"y":-320,"width":700,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"1d6550538a545a46","type":"text","text":"Press **Present**, at the top right. The whole screen goes from one frame to the next. The right arrow key or a click goes on, the left one goes back, and `Escape` ends it.\n\nThe frames are shown in the order of the lines between them. Without lines it's from left to right, as you'd read.","x":0,"y":-230,"width":900,"height":96},
+		{"id":"580bee7cde67c186","type":"text","text":"# μῆνις and *ira*","x":0,"y":40,"width":420,"height":64},
+		{"id":"4fba9078248f0932","type":"text","text":"Two poems, and what each begins with","x":0,"y":128,"width":420,"height":43},
+		{"id":"6b75c71b91fb8fcc","type":"text","text":"**Homer, Iliad 1.1–7**\n\nμῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος\nοὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,\nπολλὰς δ’ ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν\nἡρώων, αὐτοὺς δὲ ἑλώρια τεῦχε κύνεσσιν\nοἰωνοῖσί τε πᾶσι, Διὸς δ’ ἐτελείετο βουλή,\nἐξ οὗ δὴ τὰ πρῶτα διαστήτην ἐρίσαντε\nἈτρεΐδης τε ἄναξ ἀνδρῶν καὶ δῖος Ἀχιλλεύς.","x":620,"y":40,"width":460,"height":216,"scriptorium":{"of":{"kind":"passage","urn":"urn:cts:greekLit:tlg0012.tlg001","from":[0,0],"to":[6,42],"opening":"μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος","colors":false},"kind":"app","title":"Homer, Iliad 1.1–7"}},
+		{"id":"59698637f635b503","type":"text","text":"The first word is **anger**, and the goddess is to sing it.","x":620,"y":280,"width":460,"height":43},
+		{"id":"2b0d09abbc85d3fa","type":"text","text":"**Vergil, Aeneid 1.1–7**\n\nArma virumque cano, Troiae qui primus ab oris\nItaliam, fato profugus, Laviniaque venit\nlitora, multum ille et terris iactatus et alto\nvi superum saevae memorem Iunonis ob iram;\nmulta quoque et bello passus, dum conderet urbem,\ninferretque deos Latio, genus unde Latinum,\nAlbanique patres, atque altae moenia Romae.","x":1280,"y":40,"width":460,"height":216,"scriptorium":{"of":{"kind":"passage","urn":"urn:cts:latinLit:phi0690.phi003","from":[0,0],"to":[6,43],"opening":"Arma virumque cano, Troiae qui primus ab","colors":false},"kind":"app","title":"Vergil, Aeneid 1.1–7"}},
+		{"id":"2e470449e8f1cba1","type":"text","text":"The first word is **weapons**. The anger comes in line 4, and it's Juno's.","x":1280,"y":280,"width":460,"height":65},
+		{"id":"9480e11ed13c5321","type":"text","text":"### When does Vergil ask the Muse?\n\n---\n\nIn line 8. *Musa, mihi causas memora*: he wants **reasons** from her, not a song.","x":1940,"y":40,"width":420,"height":83,"color":"6","scriptorium":{"cover":true}},
+		{"id":"3ed765e8157f2b8d","type":"text","text":"A question hides its answer in the slides too, until you go on.\n\nTo give somebody a graph as a picture, choose **Save the graph as a picture…** in the menu with the three dots.","x":0,"y":485,"width":420,"height":96},
+		{"id":"852343a417083bb5","type":"text","text":"### Try it\n\n- [ ] Press **Present**, and go through to the end\n- [ ] Draw a line from frame 4 to a frame of your own","x":620,"y":485,"width":420,"height":107,"color":"3"},
+		{"id":"56598dfc5af636c1","type":"text","text":"**That's all of it.** Now look at a finished one, or start your own with **+** beside the search.","x":1280,"y":485,"width":420,"height":65},
+		{"id":"6d4e0d024567bfe7","type":"file","file":"Tutorial/Homer and Vergil/The two openings.canvas","x":1940,"y":455,"width":420,"height":240}
+	],
+	"edges":[
+		{"id":"7bc90d443b833475","fromNode":"56598dfc5af636c1","fromSide":"right","toNode":"6d4e0d024567bfe7","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"c69d0e0968927dbb","fromNode":"4cca3b691e945f42","fromSide":"right","toNode":"596581855079948d","toSide":"left"},
+		{"id":"7db1460ce564a767","fromNode":"596581855079948d","fromSide":"right","toNode":"b8f2d63b1b79d49f","toSide":"left"},
+		{"id":"7d6e62787bb5f5d6","fromNode":"b8f2d63b1b79d49f","fromSide":"right","toNode":"1d3c180f955b8798","toSide":"left"}
+	]
+}

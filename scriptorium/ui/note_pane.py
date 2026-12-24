@@ -82,7 +82,7 @@ class NotePane:
         btns.pack(anchor="w")
         FlatButton(btns, "New note", lambda: notes.new_note(), kind="primary").pack(side="left")
         FlatButton(btns, "From a template…", notes.from_template).pack(side="left", padx=int(8 * s))
-        self.example_btn = FlatButton(btns, "Show me an example", notes.make_example, kind="ghost")
+        self.example_btn = FlatButton(btns, "Open the tutorial", notes.open_tutorial, kind="ghost")
         self.example_btn.pack(side="left")
 
     # ------------------------------------------------------------ opening

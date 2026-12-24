@@ -74,8 +74,11 @@ class Camera:
         self.k = min(MOST, max(LEAST, self.zoom * by)) * self.s
         self.x, self.y = x - (px - self.origin[0]) / self.k, y - (py - self.origin[1]) / self.k
 
-    def fit(self, b: Box, most: float = 1.0, margin: float = 40):
-        """Show all of a box, zoomed in no further than `most`."""
+    def fit(self, b: Box, most: float = 1.0, margin: float = 40, covered: tuple[int, int] = (0, 0)):
+        """Show all of a box, zoomed in no further than `most`. covered: how many pixels at the left and at the bottom have
+        something over them."""
         w, h = max(b[2] - b[0], 1e-12), max(b[3] - b[1], 1e-12)
-        room = max(20, self.size[0] - 2 * margin * self.s), max(20, self.size[1] - 2 * margin * self.s)
+        left, low = covered
+        room = max(20, self.size[0] - left - 2 * margin * self.s), max(20, self.size[1] - low - 2 * margin * self.s)
         self.look_at(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), min(most, room[0] / w / self.s, room[1] / h / self.s))
+        self.x, self.y = self.x - left / 2 / self.k, self.y + low / 2 / self.k

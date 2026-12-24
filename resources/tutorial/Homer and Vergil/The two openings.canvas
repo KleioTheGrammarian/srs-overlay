@@ -1,0 +1,30 @@
+{
+	"nodes":[
+		{"id":"a307f625de7c97e3","type":"text","text":"# Two first words","x":0,"y":-340,"width":800,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"016d5486f8d02f28","type":"text","text":"**Homer, Iliad 1.1–7**\n\nμῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος\nοὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε,\nπολλὰς δ’ ἰφθίμους ψυχὰς Ἄϊδι προΐαψεν\nἡρώων, αὐτοὺς δὲ ἑλώρια τεῦχε κύνεσσιν\nοἰωνοῖσί τε πᾶσι, Διὸς δ’ ἐτελείετο βουλή,\nἐξ οὗ δὴ τὰ πρῶτα διαστήτην ἐρίσαντε\nἈτρεΐδης τε ἄναξ ἀνδρῶν καὶ δῖος Ἀχιλλεύς.","x":0,"y":0,"width":470,"height":216,"scriptorium":{"of":{"kind":"passage","urn":"urn:cts:greekLit:tlg0012.tlg001","from":[0,0],"to":[6,42],"opening":"μῆνιν ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος"},"kind":"app","title":"Homer, Iliad 1.1–7"}},
+		{"id":"15e9ee557c271d51","type":"text","text":"**Vergil, Aeneid 1.1–11**\n\nArma virumque cano, Troiae qui primus ab oris\nItaliam, fato profugus, Laviniaque venit\nlitora, multum ille et terris iactatus et alto\nvi superum saevae memorem Iunonis ob iram;\nmulta quoque et bello passus, dum conderet urbem,\ninferretque deos Latio, genus unde Latinum,\nAlbanique patres, atque altae moenia Romae.\nMusa, mihi causas memora, quo numine laeso,\nquidve dolens, regina deum tot volvere casus\ninsignem pietate virum, tot adire labores\nimpulerit. Tantaene animis caelestibus irae?","x":900,"y":0,"width":470,"height":312,"scriptorium":{"of":{"kind":"passage","urn":"urn:cts:latinLit:phi0690.phi003","from":[0,0],"to":[10,44],"opening":"Arma virumque cano, Troiae qui primus ab"},"kind":"app","title":"Vergil, Aeneid 1.1–11"}},
+		{"id":"c420d19369a3ebc1","type":"text","text":"**μῆνις**\n\nA god's, or Achilles'. It's what the whole poem is about, and it's the first word.","x":0,"y":422,"width":300,"height":96,"color":"1"},
+		{"id":"22d33e863adddcc4","type":"text","text":"**ira**\n\nAnybody's. So Vergil says *whose*: *Iunonis*. And what it's like: *memorem*, it remembers.","x":960,"y":422,"width":300,"height":118,"color":"1"},
+		{"id":"5aadde7f78620000","type":"text","text":"**ἄειδε, θεά**\n\nShe's to sing. He listens.","x":40,"y":-144,"width":250,"height":74,"color":"4"},
+		{"id":"bec7fe25b108d890","type":"text","text":"**cano**\n\n*I* sing.","x":980,"y":-144,"width":220,"height":74,"color":"4"},
+		{"id":"d36a938dfa58bfb4","type":"text","text":"**Musa, … memora**\n\nBut she knows why.","x":560,"y":190,"width":250,"height":74,"color":"4"},
+		{"id":"7748c9c49ba90b4f","type":"text","text":"## μῆνις\n\nwrath, anger\n● Not in your cards","x":20,"y":630,"width":260,"height":111,"scriptorium":{"of":{"kind":"meaning","head":"μῆνις"},"kind":"app"}},
+		{"id":"8c47805f6e079e87","type":"text","text":"**μῆνις and īra**\n\n**μῆνις**\n\nwrath, anger\n● Not in your cards\n\n**īra**\n\nwrath, anger\n● New / learning\n\nThe usual word.","x":380,"y":630,"width":360,"height":158,"scriptorium":{"of":{"kind":"across","greek":"μῆνις","latin":"īra"},"kind":"app","title":"μῆνις and īra"}},
+		{"id":"621e9089f5847c21","type":"text","text":"## χόλος\n\ngall, bile\n● Not in your cards","x":-340,"y":630,"width":260,"height":111,"scriptorium":{"of":{"kind":"meaning","head":"χόλος"},"kind":"app"}},
+		{"id":"7084d19e77ebb201","type":"file","file":"Tutorial/Homer and Vergil/Two first words.md","x":1860,"y":-60,"width":460,"height":420},
+		{"id":"033ec84bb5cfea2b","type":"file","file":"Tutorial/Homer and Vergil/The Muse.md","x":1860,"y":410,"width":400,"height":300},
+		{"id":"241a902c1f4fc097","type":"text","text":"*Tantaene animis caelestibus irae?* What does Vergil think?\n\n---\n\nHe only asks. But he doesn't say no, and the next eleven books are the answer.","x":1440,"y":230,"width":330,"height":96,"color":"6","scriptorium":{"cover":true}}
+	],
+	"edges":[
+		{"id":"94f5ac528056bd20","fromNode":"016d5486f8d02f28","fromSide":"bottom","toNode":"c420d19369a3ebc1","toSide":"top","color":"1","scriptorium":{"nearest":["from","to"],"fromWord":["μῆνιν",0]}},
+		{"id":"e5a308f97707ed14","fromNode":"15e9ee557c271d51","fromSide":"bottom","toNode":"22d33e863adddcc4","toSide":"top","color":"1","scriptorium":{"nearest":["from","to"],"fromWord":["iram",0]}},
+		{"id":"8436de0f5f68d3c2","fromNode":"c420d19369a3ebc1","fromSide":"right","fromEnd":"arrow","toNode":"22d33e863adddcc4","toSide":"left","color":"2","label":"contrasts with","scriptorium":{"nearest":["from","to"],"line":"dashed"}},
+		{"id":"b9f5006053779555","fromNode":"016d5486f8d02f28","fromSide":"top","toNode":"5aadde7f78620000","toSide":"bottom","color":"4","scriptorium":{"nearest":["from","to"],"fromWord":["ἄειδε",0]}},
+		{"id":"378d5958c50c22f8","fromNode":"15e9ee557c271d51","fromSide":"top","toNode":"bec7fe25b108d890","toSide":"bottom","color":"4","scriptorium":{"nearest":["from","to"],"fromWord":["cano",0]}},
+		{"id":"899e3da845e7c1e7","fromNode":"15e9ee557c271d51","fromSide":"bottom","toNode":"d36a938dfa58bfb4","toSide":"right","color":"4","scriptorium":{"nearest":["from","to"],"fromWord":["Musa",0]}},
+		{"id":"53e1a3e61f7989c0","fromNode":"15e9ee557c271d51","fromSide":"bottom","toNode":"241a902c1f4fc097","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"],"fromWord":["irae",0]}},
+		{"id":"8a4e65a7b4933213","fromNode":"c420d19369a3ebc1","fromSide":"bottom","toNode":"7748c9c49ba90b4f","toSide":"top","scriptorium":{"nearest":["from","to"]}},
+		{"id":"f45d225c096daddd","fromNode":"7748c9c49ba90b4f","fromSide":"right","toNode":"8c47805f6e079e87","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"c87e3d7de06ca7f4","fromNode":"c420d19369a3ebc1","fromSide":"left","toNode":"621e9089f5847c21","toSide":"right","label":"isn't the same as","scriptorium":{"nearest":["from","to"],"line":"dotted"}}
+	]
+}

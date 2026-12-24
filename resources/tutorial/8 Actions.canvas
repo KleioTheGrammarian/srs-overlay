@@ -1,0 +1,42 @@
+{
+	"nodes":[
+		{"id":"1b4aa7aa5339574d","type":"group","label":"Homer","x":392,"y":1225,"width":356,"height":184,"color":"5"},
+		{"id":"8ada25d028998812","type":"group","label":"Vergil","x":392,"y":1473,"width":356,"height":184,"color":"2"},
+		{"id":"f1f000f297143610","type":"text","text":"# Actions","x":0,"y":-300,"width":600,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"e15bd7105091c324","type":"text","text":"Some boxes do something with what's connected to them. Connect another thing, and they do it with that as well.\n\nChoose a few boxes first, and then an action from **Use in** on the bar over them, or put an action down and pull lines to it.","x":0,"y":-210,"width":760,"height":118},
+		{"id":"e2fee22f390609c3","type":"text","text":"### Quiz\n\nIt asks what's in the boxes that are connected, one after another. Click in it to begin.","x":0,"y":0,"width":300,"height":127,"color":"6"},
+		{"id":"560b6aa6609bc344","type":"text","text":"μῆνις\n\n---\n\nanger that lasts","x":400,"y":0,"width":220,"height":74,"scriptorium":{"cover":true}},
+		{"id":"89be9a4307431e85","type":"text","text":"χόλος\n\n---\n\nanger, or bile","x":400,"y":90,"width":220,"height":74,"scriptorium":{"cover":true}},
+		{"id":"f7e5c95d0cac5418","type":"text","text":"ira\n\n---\n\nanger","x":400,"y":180,"width":220,"height":74,"scriptorium":{"cover":true}},
+		{"id":"85341da14ec84936","type":"text","text":"arma\n\n---\n\nweapons, arms","x":400,"y":270,"width":220,"height":74,"scriptorium":{"cover":true}},
+		{"id":"0d90ec44c1de7a0b","type":"text","text":"**Quiz**\n\n**4 to ask**\nIt doesn’t change when your cards come up.\n\nBegin","x":860,"y":40,"width":360,"height":210,"scriptorium":{"of":{"kind":"quiz"},"kind":"app","title":"Quiz"}},
+		{"id":"6fca74ade5c3e8df","type":"text","text":"### Count forms, Compare words\n\nThese two read passages. One counts the parts of speech, or the cases, and the other says which words both have.","x":0,"y":454,"width":300,"height":127,"color":"6"},
+		{"id":"f096fcb251c7bc42","type":"text","text":"**Vergil, Aeneid 1.1–4**\n\nArma virumque cano, Troiae qui primus ab oris\nItaliam, fato profugus, Laviniaque venit\nlitora, multum ille et terris iactatus et alto\nvi superum saevae memorem Iunonis ob iram;","x":380,"y":454,"width":400,"height":144,"scriptorium":{"of":{"kind":"passage","urn":"urn:cts:latinLit:phi0690.phi003","from":[0,0],"to":[3,42],"opening":"Arma virumque cano, Troiae qui primus ab","colors":false},"kind":"app","title":"Vergil, Aeneid 1.1–4"}},
+		{"id":"662ba56832b06f62","type":"text","text":"**Vergil, Aeneid 1.8–11**\n\nMusa, mihi causas memora, quo numine laeso,\nquidve dolens, regina deum tot volvere casus\ninsignem pietate virum, tot adire labores\nimpulerit. Tantaene animis caelestibus irae?","x":380,"y":638,"width":400,"height":144,"scriptorium":{"of":{"kind":"passage","urn":"urn:cts:latinLit:phi0690.phi003","from":[7,0],"to":[10,44],"opening":"Musa, mihi causas memora, quo numine lae","colors":false},"kind":"app","title":"Vergil, Aeneid 1.8–11"}},
+		{"id":"df43f4d1ed7a5342","type":"text","text":"**Count forms: part of speech**\n\n57 words\n\n|  | Vergil, Aeneid 1.1–4 | Vergil, Aeneid 1.8–11 |\n| --- | --: | --: |\n| noun | 9  30\\% | 10  37\\% |\n| proper name | 4  13\\% | 1  4\\% |\n| pronoun | 1  3\\% | 3  11\\% |\n| adjective | 6  20\\% | 5  19\\% |\n| verb | 3  10\\% | 6  22\\% |\n| adverb | 1  3\\% | 0  0\\% |\n| preposition | 2  7\\% | 0  0\\% |\n| conjunction | 4  13\\% | 1  4\\% |\n| particle | 0  0\\% | 1  4\\% |","x":980,"y":414,"width":380,"height":354,"scriptorium":{"of":{"kind":"count","by":"pos"},"kind":"app","title":"Count forms: part of speech","at":[980,414,380,354.2]}},
+		{"id":"398f76a2e854f086","type":"text","text":"**Compare words**\n\n**In both: 2**\nvir, īra\n\n**Only in Vergil, Aeneid 1.1–4: 19**\narma, canō, Trōia, prīmus, ōra, Ītalia, fātum, profugus, Lāvīnia, veniō, lītus, terra, iactō, altus, vīs, superus, saevus, memor, Iūnō\n\n**Only in Vergil, Aeneid 1.8–11: 18**\nMūsa, causa, memorō, nūmen, laedō, doleō, Regina, dea, volvō, cāsus, īnsīgnis, pietās, adeō, labor, impellō, tantus, animus, caelestis","x":980,"y":809,"width":380,"height":293,"scriptorium":{"of":{"kind":"compare"},"kind":"app","title":"Compare words","at":[980,809,380,293.2]}},
+		{"id":"0f73b5cba87b247c","type":"text","text":"### Outline\n\nYour notes, in the order they lie in, as one text. Click in it to save that for Word. Each frame is a chapter.","x":0,"y":1233,"width":300,"height":127,"color":"6"},
+		{"id":"e3577043b929b960","type":"text","text":"Homer asks the goddess to sing, in the first line.","x":420,"y":1253,"width":300,"height":65},
+		{"id":"4607bc3bb92aba26","type":"text","text":"Her song is the anger of one man.","x":420,"y":1338,"width":300,"height":43},
+		{"id":"8ab5203466e4cc2e","type":"text","text":"Vergil sings himself: *cano*.","x":420,"y":1501,"width":300,"height":43},
+		{"id":"662cb1f26130173a","type":"text","text":"He only asks the Muse in line 8, for the reasons.","x":420,"y":1564,"width":300,"height":65},
+		{"id":"d7c30901e936e6ce","type":"text","text":"**Two beginnings**\n\n1  **Homer**\n    1\\.1  Homer asks the goddess to sing, in the first line.\n    1\\.2  Her song is the anger of one man.\n2  **Vergil**\n    2\\.1  Vergil sings himself: cano.\n    2\\.2  He only asks the Muse in line 8, for the reasons.\n\nAbout 37 words\n\nSave it…      Make a note of it","x":980,"y":1273,"width":380,"height":297,"scriptorium":{"of":{"kind":"outline","title":"Two beginnings"},"kind":"app","title":"Two beginnings","at":[980,1273,380,297.2]}},
+		{"id":"a4562c2828b72e70","type":"text","text":"There are more: **Make flashcards** from the words you don't know, **Get words**, **Review cards**, **Bibliography**, and **Print sheet**. They're all under **Actions**.","x":1480,"y":0,"width":400,"height":87},
+		{"id":"0ab257d5eb421360","type":"text","text":"### Try it\n\n- [ ] Take the quiz\n- [ ] Double-click where there's nothing, write a word, `---` on a line of its own, and its meaning. Pull a line from it to the quiz\n- [ ] Click both passages with `Shift`, press **Use in**, and choose **Make flashcards**\n- [ ] Move the frame *Vergil* above *Homer*, and look at the outline","x":1480,"y":127,"width":400,"height":243,"color":"3"},
+		{"id":"fa1a909b04329277","type":"text","text":"**Next**","x":1480,"y":410,"width":400,"height":43},
+		{"id":"3a151e9b70b609bf","type":"file","file":"Tutorial/9 Presenting.canvas","x":1480,"y":493,"width":400,"height":220}
+	],
+	"edges":[
+		{"id":"be0e7f75a10c9a1f","fromNode":"fa1a909b04329277","fromSide":"bottom","toNode":"3a151e9b70b609bf","toSide":"top","scriptorium":{"nearest":["from","to"]}},
+		{"id":"6fff37fa61aa467f","fromNode":"560b6aa6609bc344","fromSide":"right","toNode":"0d90ec44c1de7a0b","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"6586d8c905d14e15","fromNode":"89be9a4307431e85","fromSide":"right","toNode":"0d90ec44c1de7a0b","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"93ff5fb568569b7e","fromNode":"f7e5c95d0cac5418","fromSide":"right","toNode":"0d90ec44c1de7a0b","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"82311d88bcff7fe0","fromNode":"85341da14ec84936","fromSide":"right","toNode":"0d90ec44c1de7a0b","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"7a7d29399610730a","fromNode":"f096fcb251c7bc42","fromSide":"right","toNode":"df43f4d1ed7a5342","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"f813c9edafc253af","fromNode":"f096fcb251c7bc42","fromSide":"right","toNode":"398f76a2e854f086","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"637c2f56fe5792fb","fromNode":"662ba56832b06f62","fromSide":"right","toNode":"df43f4d1ed7a5342","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"eb74b5563cb1901b","fromNode":"662ba56832b06f62","fromSide":"right","toNode":"398f76a2e854f086","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"d3c1dde9fc8f880e","fromNode":"1b4aa7aa5339574d","fromSide":"right","toNode":"d7c30901e936e6ce","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}},
+		{"id":"bba4adbae1c16f79","fromNode":"8ada25d028998812","fromSide":"right","toNode":"d7c30901e936e6ce","toSide":"left","color":"6","scriptorium":{"nearest":["from","to"]}}
+	]
+}

@@ -62,6 +62,7 @@ class Toolbar:
         for w in self._made:
             w.destroy()
         self._made, self.menus, self.main, self.views, self._fits, self._dock_for = [], {}, None, None, "", 0
+        self.pane.board.covered = (0, 0)
         self._zoom()
         if self.nodes == MENUS:
             self._category_buttons()
@@ -259,6 +260,8 @@ class Toolbar:
             return
         s, (wide, high) = self.s, self.pane.board.camera.size
         gap, dock = round(EDGE_ROOM * s), 0
+        self.pane.board.covered = (self.main.winfo_reqwidth() if self.where == SIDE else 0,
+                                   self.main.winfo_reqheight() if self.where == BOTTOM else 0)
         if self.where == SIDE:
             self._put(self.main, high >= self.main.winfo_reqheight() + 2 * gap, x=gap, y=gap, anchor="nw")
         elif self.where == BOTTOM:

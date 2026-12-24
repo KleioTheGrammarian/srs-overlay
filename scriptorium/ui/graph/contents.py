@@ -18,7 +18,7 @@ from scriptorium.ui.graph.pictures import GraphPictures
 from scriptorium.ui.notes_desk import PICTURE_FILES, Desk
 
 PADDING = 12                                            # units, at each side of what's in a node
-GONE = "it isn't in Scriptorium any more"               # what's after the name of a node that shows its copy
+GONE, NO_TEXT = "not in Scriptorium", "not in your library"       # what's after the name of a node that shows its copy
 
 
 class Contents:
@@ -181,6 +181,16 @@ class Contents:
             return n.title, n.text
         return its.title, written(its.blocks) if not its.waiting else ""
 
+    def lacks_text(self, n: Node) -> str:
+        """The text that something of the app's is from, by its urn, if that isn't in the library; "" otherwise."""
+        urn = n.of.get("urn") if n.kind == APP else None
+        return urn if isinstance(urn, str) and self.things is not None and self.things.app.library.work(urn) is None else ""
+
+    def lacks_dictionary(self, n: Node) -> bool:
+        """Whether something of the app's is of a word in a language whose dictionaries aren't there."""
+        word = n.of.get("head") if n.kind == APP else None
+        return isinstance(word, str) and self.things is not None and not self.things.app.lexicon.of(word).available
+
     def there(self, n: Node) -> bool:
         """Whether the note that a node shows is there, or the thing of the app's that it's of."""
         if n.kind == APP:
@@ -218,7 +228,10 @@ class Contents:
             got = self._shown.get(n.id)
             if got is None or got[1] is not None and got[1].waiting and n.title:
                 return n.title
-            return got[1].title if got[1] is not None else f"{n.title} · {GONE}" if n.title else GONE[:1].upper() + GONE[1:]
+            if got[1] is not None:
+                return got[1].title
+            why = NO_TEXT if self.lacks_text(n) else GONE
+            return f"{n.title} · {why}" if n.title else ""   # (without a title of its own, its dashed edge says it)
         return title(n.text) if n.kind == NOTE or n.nested else (n.title or called(n.text)) if n.kind == WEB else ""
 
     def picture_file(self, n: Node, link: Link | None = None) -> str | None:

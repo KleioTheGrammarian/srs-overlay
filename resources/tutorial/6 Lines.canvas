@@ -1,0 +1,27 @@
+{
+	"nodes":[
+		{"id":"7f12d53b4c0dd75b","type":"text","text":"# Lines","x":0,"y":-200,"width":500,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"b52c8cada9177564","type":"text","text":"A line says that two things belong together, and if you like, how.","x":0,"y":-110,"width":700,"height":43},
+		{"id":"c80b87f4c30d84c9","type":"text","text":"### Pull a line\n\nPoint at me, and a dot shows at each of my sides. Drag from the right one to the box beside me.","x":0,"y":0,"width":330,"height":127,"color":"4"},
+		{"id":"4e56577e72c03b92","type":"text","text":"Here!","x":560,"y":42,"width":200,"height":43,"color":"4"},
+		{"id":"b49b0f970183cd60","type":"text","text":"### Say what it means\n\nClick a line. **Kind**, on the bar over it, has a few to choose from, each with its own look, and you can make your own. Or double-click the line, and write on it.","x":0,"y":207,"width":330,"height":149,"color":"5"},
+		{"id":"4932063df1eaf4ae","type":"text","text":"Homer's first word is **anger**.","x":420,"y":207,"width":240,"height":43},
+		{"id":"7ed87547a331b441","type":"text","text":"Vergil's is **weapons**.","x":880,"y":207,"width":240,"height":43},
+		{"id":"fd357f77f5255e39","type":"text","text":"*saevae memorem Iunonis ob iram*","x":400,"y":313,"width":280,"height":43},
+		{"id":"4855bbc59147e33c","type":"text","text":"Vergil knows his Homer.","x":880,"y":313,"width":240,"height":43},
+		{"id":"3d16100e4f6f3bcd","type":"text","text":"### From a word to a word\n\nHold `Ctrl` and drag from a word, not from the box. If the word moves, the line goes with it.","x":0,"y":436,"width":330,"height":105,"color":"1"},
+		{"id":"6d045405871a919d","type":"text","text":"> **μῆνιν** ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος\n> οὐλομένην, ἣ μυρί’ Ἀχαιοῖς ἄλγε’ ἔθηκε","x":420,"y":436,"width":440,"height":75},
+		{"id":"e44b5499d2fe9bc4","type":"text","text":"> vi superum saevae memorem Iunonis ob **iram**","x":680,"y":621,"width":440,"height":53},
+		{"id":"bdcf0688c1321c13","type":"text","text":"### Let go where there's nothing\n\nYou're asked what to put there, and it's connected already.","x":0,"y":754,"width":330,"height":105,"color":"4"},
+		{"id":"7b8f89ed3eebf4c3","type":"text","text":"### Another side\n\nA line goes between the nearest sides. If you want it to stay on the ones you chose, hold `Shift` as you let go.","x":420,"y":754,"width":330,"height":127,"color":"4"},
+		{"id":"18fc769ceb3033ef","type":"text","text":"### Try it\n\n- [ ] Connect the two green boxes at the top\n- [ ] Give that line a **Kind**\n- [ ] Pull a line from *memorem* to ἄειδε\n- [ ] Pull one into the empty space, and make a **Text box** there","x":1240,"y":0,"width":360,"height":177,"color":"3"},
+		{"id":"71c6561f0c623a28","type":"text","text":"**Next**","x":1240,"y":217,"width":360,"height":43},
+		{"id":"cd6d5c21da8b35f5","type":"file","file":"Tutorial/7 Pen and paper.canvas","x":1240,"y":300,"width":360,"height":220}
+	],
+	"edges":[
+		{"id":"c41e1ddc6e99311c","fromNode":"71c6561f0c623a28","fromSide":"bottom","toNode":"cd6d5c21da8b35f5","toSide":"top","scriptorium":{"nearest":["from","to"]}},
+		{"id":"ef45c6e7452a4529","fromNode":"4932063df1eaf4ae","fromSide":"right","toNode":"7ed87547a331b441","toSide":"left","color":"2","label":"contrasts with","scriptorium":{"nearest":["from","to"],"line":"dashed"}},
+		{"id":"5f550df8a290af7e","fromNode":"fd357f77f5255e39","fromSide":"right","toNode":"4855bbc59147e33c","toSide":"left","color":"4","label":"supports","scriptorium":{"nearest":["from","to"]}},
+		{"id":"db7ca602f2d39b95","fromNode":"6d045405871a919d","fromSide":"bottom","toNode":"e44b5499d2fe9bc4","toSide":"top","color":"1","label":"both are anger","scriptorium":{"nearest":["from","to"],"fromWord":["μῆνιν",0],"toWord":["iram",0]}}
+	]
+}

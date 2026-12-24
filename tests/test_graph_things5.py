@@ -94,7 +94,7 @@ class BackgroundTest(LaterTest):
             g.open(path)
             self.wait()
         self.assertIn("μῆνιν", self.seen(i))
-        self.assertNotIn("any more", self.seen(i))
+        self.assertNotIn("not in Scriptorium", self.seen(i))
         fresh = None
         with mock.patch.object(search, "find", side_effect=OSError("the disk is busy")):
             fresh = self.put(KINDS["search"].of(Query("grc", (Part("θεὰ", True),))), 600, 0)

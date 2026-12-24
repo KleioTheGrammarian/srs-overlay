@@ -363,11 +363,25 @@ class Sources:
         self.pane.change([replace(new, h=max(n.h, min(MOST_HIGH * n.scale, self.pane.board.full_height(new))))],
                          name=f"answer {n.id}", joined=True)
 
+    def missing(self, n: Node):
+        """Say why there's nothing to open for a node that shows its copy, and offer to get the text or the dictionary that
+        it's from, if that's why."""
+        contents, notes = self.pane.contents, self.pane.notes
+        urn = contents.lacks_text(n)
+        if urn:
+            notes.say("The text this is from isn't in your library, so you see the copy the graph kept.",
+                      ("Get it…", lambda: notes.mgr.pages["library"].open_import(urns=[urn])))
+        elif contents.lacks_dictionary(n):
+            notes.say("The dictionaries this is from aren't here yet, so you see the copy the graph kept.",
+                      ("Get them…", lambda: notes.mgr.show_page("dicts")))
+        else:
+            notes.say("This isn't in Scriptorium, so you see the copy the graph kept.")
+
     def open_node(self, n: Node) -> bool:
         """Go to where what a node is of is in the app; a card is turned over. False, as nothing's written in it."""
         its = self.pane.contents.shown(n)
         if its is None:
-            self.pane.notes.say("This isn't in Scriptorium any more. What you see is the copy the graph kept.")
+            self.missing(n)
         elif not self.open(its.opens):
             self.pane.notes.say("There's nothing to open: this is only on the graph.")
         return False

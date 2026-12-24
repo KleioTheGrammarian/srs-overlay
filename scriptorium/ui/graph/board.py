@@ -62,6 +62,7 @@ class Board:
         self.s, self.contents, self.on_seen = s, contents, on_seen
         self.graph = Graph()
         self.camera = Camera(s)
+        self.covered = (0, 0)                           # pixels at its left and its bottom that the tools are over
         self.chosen: set[str] = set()
         self.moving: dict[str, Node] = {}               # nodes as they'd be if they were let go of now
         c = self.c = tk.Canvas(parent, bg=BOARD, highlightthickness=0, takefocus=1, width=200, height=120, confine=False,
@@ -443,7 +444,7 @@ class Board:
         if box is None:
             self.camera.look_at((0, 0), 1.0)
         else:
-            self.camera.fit(box, most)
+            self.camera.fit(box, most, covered=self.covered)
         self.draw_soon()
 
     def show_node(self, n: Node):

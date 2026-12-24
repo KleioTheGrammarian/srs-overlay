@@ -17,7 +17,6 @@ from scriptorium.notebook.graph import (APP, FILE, FRAME, HEADING, NOTE, PAD, TE
 from scriptorium.notebook.ink import NotInk, Stroke
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
 from scriptorium.notebook.markdown import Link, parse, tick
-from scriptorium.paths import RESOURCES
 from scriptorium.ui import keys
 from scriptorium.ui.dialogs import ask_text
 from scriptorium.ui.graph.adding import Adder
@@ -54,7 +53,6 @@ QUESTION = "Question\n\n---\n\nAnswer"                 # what a question and its
 PAD_SIZE, PICTURE_SIZE, WEB_SIZE = (440, 320), (420, 420), (280, 76)
 MARGIN = 24                                             # units a frame leaves round what it's put around
 MOST_VIEWS = 60                                         # graphs whose view is remembered
-EXAMPLE = os.path.join(RESOURCES, "example_graph.json")
 
 
 def hint() -> str:
@@ -131,7 +129,7 @@ class GraphPane:
         btns.pack(anchor="w")
         FlatButton(btns, "New graph", lambda: notes.new_graph(), kind="primary").pack(side="left")
         FlatButton(btns, "From a template…", notes.from_template).pack(side="left", padx=int(8 * s))
-        FlatButton(btns, "Show me an example", self.make_example, kind="ghost").pack(side="left")
+        FlatButton(btns, "Open the tutorial", notes.open_tutorial, kind="ghost").pack(side="left")
         self.hint = tk.Label(self.board.c, bg=self.board.c.cget("bg"), fg=MUTED, font=ui_font(10), justify="center")
         keys.follow(self.hint, lambda: self.hint.config(text=hint()))
         self.toolbar.lay_out()
@@ -309,20 +307,6 @@ class GraphPane:
             self.pen.turn(self.pen.tool)
         self._take(Graph())
         self.show()
-
-    def make_example(self):
-        """Make a graph that shows what a graph can have on it, and the example note, which is on it too."""
-        try:
-            with open(EXAMPLE, encoding="utf-8") as f:
-                text = f.read()
-        except OSError as e:
-            self.notes.say(f"The example couldn't be read: {e.strerror or e}", wrong=True)
-            return
-        note = "An example note.md"
-        if not self.desk.book.exists(note):
-            note = self.notes.make_example()
-        if note:
-            self.notes.new_graph("", "An example graph", text.replace("An example note.md", note))
 
     # ------------------------------------------------------------ the view
     def views(self) -> dict[str, list[float]]:

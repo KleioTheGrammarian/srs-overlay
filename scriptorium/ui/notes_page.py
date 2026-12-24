@@ -12,12 +12,11 @@ import re
 import tkinter as tk
 from dataclasses import replace
 
-from scriptorium.notebook import graph, templates
+from scriptorium.notebook import graph, templates, tutorial
 from scriptorium.notebook.arrange import free_place
 from scriptorium.notebook.files import (GRAPH, NOTE, Entry, NameProblem, Page, Saved, clean_name, ending, inside,
                                         ink_of, is_graph, join, parent, title)
 from scriptorium.notebook.index import MOST_FOUND, Found, plain
-from scriptorium.paths import RESOURCES
 from scriptorium.ui import keys
 from scriptorium.ui.graph.node_panel import NodePanel
 from scriptorium.ui.graph.pane import GraphPane
@@ -34,7 +33,6 @@ from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD,
 
 SEARCH_AFTER = 180                                      # thousandths of a second after the last key
 SAID_FOR = 9000                                         # how long something said at the bottom stays
-EXAMPLE = os.path.join(RESOURCES, "example_note.txt")
 TABS = {"notes": "Notes", "graph": "Graph", "links": "Link map"}
 
 
@@ -264,11 +262,25 @@ class NotesPage:
         """Called when the page is shown: look for what has changed, and open what was open last."""
         if self._entries is None:
             self.list()
+            self._begin()
             self.pane.refresh()
             self.tree.choose(self.pane.path)
         self.note.words.cards_changed()
         self.graph.cards_changed()
         self.desk.look()
+
+    def _begin(self):
+        """The first time that the page is shown, put the tutorial there to begin with; but not among notes of your own, or
+        once more after you've deleted it."""
+        store = self.app.store
+        if store.setting("notes_tutorial") == "1":
+            return
+        store.set_setting("notes_tutorial", "1")
+        folder = "" if self.has_notes() or self.has_notes(graphs=True) else self._add_tutorial()
+        if folder:
+            store.set_setting("notes_last", join(folder, tutorial.FIRST))
+            store.set_setting("graph_last", join(folder, tutorial.FIRST_GRAPH))
+            self._open_up_to(join(folder, tutorial.FIRST))
 
     def _looked(self, changed: bool):
         """The folder has been looked through."""
@@ -651,15 +663,35 @@ class NotesPage:
         os.makedirs(self.book.folder, exist_ok=True)
         system.open_path(self.book.folder)
 
-    def make_example(self) -> str:
-        """Make a note that shows what a note can have in it. Its path."""
+    # ------------------------------------------------------------ the tutorial
+    def _add_tutorial(self) -> str:
+        """Put the tutorial (notebook/tutorial.py) among the notes. Its folder; "" if it couldn't be."""
         try:
-            with open(EXAMPLE, encoding="utf-8") as f:
-                text = f.read()
-        except OSError as e:
-            self.say(f"The example couldn't be read: {e.strerror or e}", wrong=True)
+            folder = tutorial.add(self.book)
+        except (OSError, NameProblem) as e:
+            self.say(f"The tutorial couldn't be put here: {getattr(e, 'strerror', None) or e}", wrong=True)
             return ""
-        return self.new_note("", "An example note", text)
+        self.list()
+        self.desk.look(now=True)
+        return folder
+
+    def open_tutorial(self):
+        """Open the tutorial at its beginning, or on the Graph tab at its first graph. It's put among the notes if it isn't
+        there."""
+        if not self.pane.leave():
+            return
+        self.list()
+        folder = tutorial.find(self._entries)
+        if folder is None:
+            folder = self._add_tutorial()
+            if not folder:
+                return
+        first = join(folder, tutorial.FIRST_GRAPH if self.tab == "graph" else tutorial.FIRST)
+        first = first if self.book.exists(first) else join(folder, tutorial.FIRST)
+        if typed(self.search):
+            self.clear_search()
+        self._open_up_to(first)
+        self.open(first, "read")
 
     # ------------------------------------------------------------ searching
     def focus_search(self):
@@ -739,7 +771,8 @@ class NotesPage:
         m.add_command(label="From a template…", command=self.from_template)
         m.add_command(label="Trash…", command=self.open_trash)
         m.add_command(label="Open the notes folder", command=self.open_folder)
-        m.add_command(label="Make an example note", command=self.make_example)
+        m.add_command(label="Add the tutorial" if tutorial.find(self._entries or []) is None else "Open the tutorial",
+                      command=self.open_tutorial)
         m.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
 
     def _row_menu(self, e, path: str):

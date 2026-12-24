@@ -1,0 +1,25 @@
+{
+	"nodes":[
+		{"id":"925cbe124534c780","type":"group","label":"Drag me by this title, and what's in me comes along","x":298,"y":397,"width":560,"height":99,"color":"5"},
+		{"id":"78f37708b7965eaf","type":"text","text":"# A first graph","x":0,"y":-150,"width":600,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"27cdb8788bb047c2","type":"text","text":"# Too small to read? Turn the wheel, with the pointer here.","x":0,"y":-78,"width":900,"height":30,"scriptorium":{"kind":"heading","scale":0.5}},
+		{"id":"04c1371accbd4e03","type":"text","text":"### Look around\n\nThe **wheel** goes closer and further away. Hold the **right button** and drag to move about.\n\nLost? Press `Home`, and you see everything.","x":0,"y":0,"width":280,"height":180,"color":"5"},
+		{"id":"84ca5aa51755090b","type":"text","text":"### Move me\n\nHold the button down on me, and drag. I line up with what's near.\n\n`Ctrl+Z` takes back whatever you do.","x":306,"y":0,"width":280,"height":136,"color":"4"},
+		{"id":"1235819ef0d698fd","type":"text","text":"### Write in me\n\nDouble-click me, and change these words. When you're done, click somewhere else.","x":612,"y":0,"width":280,"height":127,"color":"4"},
+		{"id":"c35151e78d8fd562","type":"text","text":"### Make another\n\nDouble-click where there's nothing, and write.","x":0,"y":206,"width":280,"height":105,"color":"4"},
+		{"id":"1cbf717999b3fd5c","type":"text","text":"### Click me once\n\nA small bar opens over me. Its first button gives me a colour. The last ones copy me, and take me off.","x":306,"y":206,"width":280,"height":127,"color":"4"},
+		{"id":"7b7a5209415a484f","type":"text","text":"### What's under the line?\n\n---\n\nIt's a **question**: its answer stays covered until you click it, and you just did. You can make your own.","x":612,"y":206,"width":280,"height":83,"color":"6","scriptorium":{"cover":true}},
+		{"id":"e2a0ff1f2337ad47","type":"text","text":"### There's more in me\n\nPull my lower side down, or click **▾ more**.\n\n> Odi et amo. quare id faciam fortasse requiris\n> nescio, sed fieri sentio et excrucior.\n\n*I hate and I love. Why do I do that, you may ask? I don't know, but I feel it happen, and it's torture.* (Catull. 85.1)","x":0,"y":337,"width":280,"height":150,"color":"4"},
+		{"id":"7b3b517c23581edd","type":"text","text":"I'm in the frame.","x":326,"y":425,"width":240,"height":43},
+		{"id":"f3e40ae15bc0ff4f","type":"text","text":"So am I.","x":590,"y":425,"width":240,"height":43},
+		{"id":"6f284da7dc565626","type":"text","text":"**You found it!**\n\nYou can go closer than this, about a million times. There's always room for one more thing inside another.","x":370,"y":542,"width":16,"height":7,"color":"1","scriptorium":{"at":[370,542,16,6.8],"scale":0.05}},
+		{"id":"678412d574e7dd8e","type":"text","text":"There's a very small box beside this one. Go close enough to read it.","x":0,"y":513,"width":280,"height":65},
+		{"id":"86ccb86989042141","type":"text","text":"### Try it\n\n- [ ] Read the very small box\n- [ ] Move a box, then press `Ctrl+Z`\n- [ ] Make a box of your own\n- [ ] Give it a colour\n- [ ] Drag the frame by its title\n- [ ] Press `Home`","x":948,"y":0,"width":280,"height":203,"color":"3"},
+		{"id":"85b982c1847d4791","type":"text","text":"**Next.** Double-click the small graph to go into it. The arrow before its name, at the top, brings you back here.","x":948,"y":229,"width":280,"height":87},
+		{"id":"196cf6194d866199","type":"file","file":"Tutorial/5 Adding things.canvas","x":948,"y":342,"width":280,"height":190}
+	],
+	"edges":[
+		{"id":"f06fe938e4271df3","fromNode":"678412d574e7dd8e","fromSide":"right","toNode":"6f284da7dc565626","toSide":"left","color":"1","scriptorium":{"nearest":["from","to"]}},
+		{"id":"29adb61e1840ad8d","fromNode":"85b982c1847d4791","fromSide":"bottom","toNode":"196cf6194d866199","toSide":"top","scriptorium":{"nearest":["from","to"]}}
+	]
+}

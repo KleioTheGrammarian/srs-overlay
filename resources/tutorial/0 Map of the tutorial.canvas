@@ -1,0 +1,35 @@
+{
+	"nodes":[
+		{"id":"2d22f292cb835628","type":"group","label":"Notes","x":-36,"y":24,"width":1612,"height":372,"color":"3"},
+		{"id":"6a10d7c89828ee90","type":"group","label":"Graphs","x":-36,"y":514,"width":1572,"height":372,"color":"5"},
+		{"id":"7ba99aa4c0449a00","type":"group","label":"Graphs: writing, actions, presenting","x":-36,"y":1004,"width":1572,"height":372,"color":"6"},
+		{"id":"6391a3538c640601","type":"group","label":"A finished one: Homer and Vergil","x":1744,"y":584,"width":632,"height":792,"color":"4"},
+		{"id":"31eb2dec396328f1","type":"text","text":"# The tutorial, all of it","x":0,"y":-300,"width":1000,"height":60,"scriptorium":{"kind":"heading"}},
+		{"id":"a40d11c8b597ad70","type":"text","text":"A graph can have others inside it, and whole notes. Double-click one to go into it. The arrow before its name, at the top, brings you back.\n\nGo along the lines, or look at whatever you like.","x":0,"y":-210,"width":760,"height":96},
+		{"id":"55439e4c65ab4784","type":"file","file":"Tutorial/0 Start here.md","x":0,"y":60,"width":340,"height":300},
+		{"id":"2369f521e06b9ecf","type":"file","file":"Tutorial/1 Writing a note.md","x":400,"y":60,"width":340,"height":300},
+		{"id":"fb67c891fa38c528","type":"file","file":"Tutorial/2 Links, tags and places.md","x":800,"y":60,"width":340,"height":300},
+		{"id":"21f71a7815d1e0c6","type":"file","file":"Tutorial/3 Finding and keeping notes.md","x":1200,"y":60,"width":340,"height":300},
+		{"id":"612646ecb9210668","type":"file","file":"Tutorial/4 A first graph.canvas","x":0,"y":550,"width":460,"height":300},
+		{"id":"7731b5550ae7d75f","type":"file","file":"Tutorial/5 Adding things.canvas","x":520,"y":550,"width":460,"height":300},
+		{"id":"d368e6cf12e7b4c5","type":"file","file":"Tutorial/6 Lines.canvas","x":1040,"y":550,"width":460,"height":300},
+		{"id":"1fb92aec592caf53","type":"file","file":"Tutorial/7 Pen and paper.canvas","x":0,"y":1040,"width":460,"height":300},
+		{"id":"061cc76a40ba4dcf","type":"file","file":"Tutorial/8 Actions.canvas","x":520,"y":1040,"width":460,"height":300},
+		{"id":"0a65dc24ea23b654","type":"file","file":"Tutorial/9 Presenting.canvas","x":1040,"y":1040,"width":460,"height":300},
+		{"id":"69aa0e670d237f1d","type":"file","file":"Tutorial/Homer and Vergil/The two openings.canvas","x":1780,"y":1020,"width":560,"height":320},
+		{"id":"5327b51f19d58657","type":"file","file":"Tutorial/Homer and Vergil/Two first words.md","x":1780,"y":620,"width":400,"height":320}
+	],
+	"edges":[
+		{"id":"eeeeac8679c611bf","fromNode":"55439e4c65ab4784","fromSide":"right","toNode":"2369f521e06b9ecf","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"d68bdfc2cd608e73","fromNode":"2369f521e06b9ecf","fromSide":"right","toNode":"fb67c891fa38c528","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"b06fafa588309309","fromNode":"fb67c891fa38c528","fromSide":"right","toNode":"21f71a7815d1e0c6","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"a0e192a9cf7afa82","fromNode":"612646ecb9210668","fromSide":"right","toNode":"7731b5550ae7d75f","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"e57d5aed899c915a","fromNode":"7731b5550ae7d75f","fromSide":"right","toNode":"d368e6cf12e7b4c5","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"055a84d322f5648f","fromNode":"1fb92aec592caf53","fromSide":"right","toNode":"061cc76a40ba4dcf","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"baacf80a4260f26b","fromNode":"061cc76a40ba4dcf","fromSide":"right","toNode":"0a65dc24ea23b654","toSide":"left","scriptorium":{"nearest":["from","to"]}},
+		{"id":"f98c01d5918fe47b","fromNode":"5327b51f19d58657","fromSide":"bottom","toNode":"69aa0e670d237f1d","toSide":"top","toEnd":"none","scriptorium":{"nearest":["from","to"]}},
+		{"id":"76eab912309c5554","fromNode":"2d22f292cb835628","fromSide":"bottom","toNode":"6a10d7c89828ee90","toSide":"top"},
+		{"id":"4eb6977db249b82a","fromNode":"6a10d7c89828ee90","fromSide":"bottom","toNode":"7ba99aa4c0449a00","toSide":"top"},
+		{"id":"18032bcb3d3e2792","fromNode":"7ba99aa4c0449a00","fromSide":"right","toNode":"6391a3538c640601","toSide":"left"}
+	]
+}

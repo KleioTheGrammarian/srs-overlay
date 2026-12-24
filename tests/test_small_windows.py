@@ -135,12 +135,11 @@ class SmallWindowsTest(unittest.TestCase):
                                    ("dicts", ""), ("notes", ("read", "edit", "graph"))):
                     m.show_page(page)
                     if page == "notes":
-                        m.pages["notes"].make_example()
+                        m.pages["notes"].open_tutorial()
                     for tab in tabs or ("",):
                         if page == "notes":
                             if tab == "graph":
                                 m.pages["notes"].show_tab(tab)
-                                m.pages["notes"].graph.make_example()
                                 m.pages["notes"].graph.pen.turn("pen")
                                 adder = m.pages["notes"].graph.adder
                                 adder.ask("passage")
@@ -150,7 +149,7 @@ class SmallWindowsTest(unittest.TestCase):
                             else:
                                 m.pages["notes"].note.set_mode(tab)
                             if tab == "read":
-                                m.pages["notes"].say("“An example note” is in the trash.", ("Undo", lambda: None))
+                                m.pages["notes"].say("“0 Start here” is in the trash.", ("Undo", lambda: None))
                         elif tab:
                             m.pages[page].show_tab(tab)
                         if page == "cards":

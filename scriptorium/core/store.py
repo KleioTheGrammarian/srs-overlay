@@ -227,6 +227,7 @@ DEFAULT_SETTINGS = {
     "stats_tab": "cards",           # and the Statistics page: cards, reading or week
     "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes, cutouts or search
     "notes_last": "",               # the note that was open last on the Notes page, by its path (notebook/files.py),
+    "notes_tutorial": "",           # 1 once the page has been opened, so the tutorial isn't put there again,
     "notes_open": "[]",             # the folders there that are open: JSON, their paths, and
     "notes_tab": "notes",           # the page's tab: notes or graph
     "graph_last": "",               # the graph that was open last, by its path,

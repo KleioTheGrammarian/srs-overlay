@@ -39,10 +39,10 @@ modules = [f"{folder}.{os.path.basename(path)[:-3]}".replace(os.sep, ".").remove
 a = Analysis(
     [os.path.join(ROOT, "Scriptorium.pyw")],
     pathex=[ROOT],
-    # what ships with the app: the decks, the lists of manuscripts, their marks and translations, who people are, and the
-    # words of the catalog's texts
+    # what ships with the app: the decks, the lists of manuscripts, their marks and translations, who people are, the
+    # words of the catalog's texts, and the tutorial of the Notes page
     datas=sources + files("resources", ".tsv") + files("resources", ".json") + files("resources", ".txt")
-    + files("resources", ".db"),
+    + files("resources", ".db") + [f for ext in (".md", ".canvas", ".ink") for f in files("resources/tutorial", ext)],
     # (a Mac's menu-bar icon needs PyObjC; Linux's tray icon jeepney; both carry certifi's certificates. On
     # Linux, Pillow finds Tk for its pictures with _tkinter_finder.)
     hiddenimports=modules + ["PIL.ImageTk"] + (["AppKit", "Foundation", "certifi"] if MAC else [])

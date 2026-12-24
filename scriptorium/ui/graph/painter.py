@@ -49,6 +49,12 @@ ROW_HIGH = 21                                           # units: a bar of a char
 TITLE = 16                                              # units: a frame's title
 
 
+def _beginning(text: str) -> str:
+    """What a text is known by from far away: its heading, or what's asked in it; or all of it if it has neither."""
+    text = text.strip()
+    return text.partition("\n")[0] if text.startswith("#") else re.split(r"\n\s*---+\s*\n", text)[0]
+
+
 class Painter:
     """Draws nodes and edges for a Board. `pieces` has what each text item on the canvas is of: {its number: (the node's
     id, the Piece, its font)}."""
@@ -240,7 +246,7 @@ class Painter:
     def _tint(self, n: Node, box: Box, u: float, tag: str, titled: bool, missing: bool) -> float:
         """Give a node's title the colour and the icon of its category, unless Settings has it otherwise, or it's a note with a
         colour of its own. How many pixels of the title the icon takes."""
-        if not self.board.contents.tinted or n.kind not in (NOTE, APP) or n.kind == NOTE and n.color or missing:
+        if not self.board.contents.tinted or n.kind not in (NOTE, APP) or n.kind == NOTE and (n.color or missing):
             return 0
         its = CATEGORY_OF.get(n.of.get("kind"), "") if n.kind == APP else "basics"
         color, cut = CATEGORY_COLORS.get(its, ""), self._cut(box)
@@ -359,7 +365,7 @@ class Painter:
         wide, high, px = box[2] - box[0], box[3] - box[1], 11 * self.board.s
         if wide < 4 * px or high < 1.5 * px:
             return
-        text = name or " ".join(MARKS.sub(" ", n.text[:400]).split())
+        text = name or " ".join(MARKS.sub(" ", _beginning(n.text[:400])).split())
         room = int(wide / (px * .55)) * max(1, min(3, int((high - px * .4) / (px * 1.4))))
         if len(text) > room:
             text = text[:max(1, room - 1)].rstrip() + "…"

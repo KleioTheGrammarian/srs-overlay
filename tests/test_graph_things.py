@@ -101,13 +101,13 @@ class PuttingTest(ThingsTest):
         g.things_changed()
         self.settle()
         self.assertIn("μῆνιν", self.seen(i))
-        self.assertIn("any more", self.seen(i))
+        self.assertIn("not in Scriptorium", self.seen(i))
         boxes = [k for k in self.c.find_withtag(self.b.tag(i)) if self.c.type(k) == "rectangle"]
         self.assertTrue(any(self.c.itemcget(k, "dash") for k in boxes))
         self.drag(20, 40, 60, 80)
         self.assertEqual((self.file().nodes[i].text, self.file().nodes[i].title), (words, "Homer, Iliad 1.1"))
         self.tap(80, 60, times=2)
-        self.assertIn("isn't in Scriptorium any more", g.notes.said.cget("text"))
+        self.assertIn("isn't in Scriptorium", g.notes.said.cget("text"))
 
     def test_it_follows_what_its_of(self):
         """A card's level, and the copy that's kept, are as they are now."""
