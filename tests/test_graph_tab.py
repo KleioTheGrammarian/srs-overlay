@@ -14,6 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from scriptorium.notebook import arrange
 from scriptorium.notebook.graph import FRAME, HEADING, NOTE, TEXT, Edge, Graph, Node, new_id, read
 from scriptorium.ui.graph import kinds, menus
 from scriptorium.ui.graph.pane import GraphPane
@@ -308,6 +309,67 @@ class ConnectingTest(GraphTest):
         self.assertEqual((n.text, round(n.x), round(n.y + 30)), ("two", 250, 130))
         g.undo()
         self.assertEqual((len(g.graph.nodes), g.graph.edges), (1, {}), "one step")
+
+    def test_choosing_sides(self):
+        g = self.draw(("a", TEXT, (300, 100, 120, 60), "One"), ("b", TEXT, (0, 100, 120, 60), "Two"))
+        self.b.choose({"a"})
+        self.drag(433, 130, 60, 130)                    # from the right of one to the other, which is to the left of it
+        e, = g.graph.edges.values()
+        self.assertEqual((e.a_side, e.b_side, self.b.sides(e)), ("", "", ("left", "right")))
+        g.undo()
+        self.press(self.c, "<s>")
+        self.assertTrue(g.sides_on)
+        self.b.choose({"a"})
+        self.drag(433, 130, 118, 135)                   # and with this on, from its right side to the other's
+        e, = g.graph.edges.values()
+        self.assertEqual((e.a_side, e.b_side, self.b.sides(e)), ("right",) * 2 + (("right", "right"),))
+        self.assertEqual([x.b_side for x in self.file().edges.values()], ["right"])
+        g.change([replace(g.graph.nodes["a"], x=300, y=400)])
+        self.assertEqual(self.b.sides(e), ("right", "right"))               # it stays there when they're moved
+        g.undo()
+        self.b.choose({e.id})
+        its = self.b.path(e)
+        self.drag(*its[6:], -8, 131)                    # its end is pulled to another side
+        e, = g.graph.edges.values()
+        self.assertEqual((e.a_side, e.b_side), ("right", "left"))
+        self.b.choose({"a"})
+        self.drag(433, 130, 60, 98)                     # another line, between other sides of the same two
+        self.assertEqual(sorted((x.a_side, x.b_side) for x in g.graph.edges.values()), [("right", "left"), ("right", "top")])
+        self.b.choose({"a"})
+        self.drag(433, 130, 60, 98)
+        self.assertEqual((len(g.graph.edges), g.notes.said.cget("text")), (2, "They're connected already."))
+        g.undo()
+        self.press(self.c, "<s>")
+        self.assertFalse(g.sides_on)
+        m = self.right(*arrange.on_curve(self.b.path(e), .5))
+        m.items["Goes to"].click(next(k for k in m.items["Goes to"].items if "The bottom" in k))
+        self.assertEqual(g.graph.edges[e.id].b_side, "bottom")
+        self.right(*arrange.on_curve(self.b.path(g.graph.edges[e.id]), .5)).click("Go between the nearest sides")
+        e = g.graph.edges[e.id]
+        self.assertEqual((e.a_side, e.b_side, self.b.sides(e)), ("", "", ("left", "right")))
+        self.right(*arrange.on_curve(self.b.path(e), .5)).click("Keep the sides it's on now")
+        self.assertEqual((g.graph.edges[e.id].a_side, g.graph.edges[e.id].b_side), ("left", "right"))
+        g.change(gone=[e.id])
+        self.b.choose({"a"})
+        self.drag(433, 130, 60, 98, state=SHIFT)        # Shift does it for one line
+        e, = g.graph.edges.values()
+        self.assertEqual((e.a_side, e.b_side), ("right", "top"))
+
+    def test_a_line_that_was_there_takes_the_sides(self):
+        g = self.draw(("a", TEXT, (300, 100, 120, 60), "One"), ("b", TEXT, (0, 100, 120, 60), "Two"), edges=[("e", "a", "b")])
+        g.toggle_sides()
+        self.b.choose({"a"})
+        self.drag(433, 130, 60, 172)
+        self.assertEqual([(x.id, x.a_side, x.b_side) for x in g.graph.edges.values()], [("e", "right", "bottom")])
+
+    def test_a_new_thing_at_a_side(self):
+        g = self.draw(("a", TEXT, (100, 100, 120, 60), "One"))
+        g.toggle_sides()
+        self.b.choose({"a"})
+        self.drag(160, 173, 200, 300)
+        next(m for m in reversed(self.menus) if m.shown).click("New heading")
+        e, = g.graph.edges.values()
+        self.assertEqual((e.a_side, e.b_side), ("bottom", "top"))
 
     def test_what_a_line_says(self):
         g = self.draw(A, B, edges=[("e", "a", "b")])

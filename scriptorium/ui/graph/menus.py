@@ -9,7 +9,7 @@ from tkinter import colorchooser
 from typing import TYPE_CHECKING
 
 from scriptorium.notebook.files import parent, title
-from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Node
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Node
 from scriptorium.notebook.markdown import Link
 from scriptorium.notebook.nodes import KINDS
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 
 ALIGN = (("left", "Left sides"), ("center", "Middles, one under another"), ("right", "Right sides"), ("top", "Tops"),
          ("middle", "Middles, side by side"), ("bottom", "Bottoms"))
-
-
+SIDES = {"": "Whichever is nearest", "top": "The top", "right": "The right side", "bottom": "The bottom",
+         "left": "The left side"}
 PAPER_NAMES = {"": "Plain", "ruled": "Ruled", "letters": "For practising letters"}
 
 
@@ -207,6 +207,7 @@ class Menus:
         for line, name in LINES.items():
             sub.add_command(label=_ticked(name, line == e.line), command=lambda line=line: put(line=line))
         m.add_cascade(label="Line", menu=sub)
+        self._sides(m, e, put)
         m.add_command(label="Turn it round", command=lambda: put(a=e.b, b=e.a, a_side=e.b_side, b_side=e.a_side,
                                                                  a_word=e.b_word,
                                                                  b_word=e.a_word))
@@ -214,6 +215,20 @@ class Menus:
             m.add_command(label="Connect the boxes, not the words", command=lambda: put(a_word=(), b_word=()))
         m.add_separator()
         m.add_command(label="Delete", command=pane.delete)
+
+    def _sides(self, m, e: Edge, put: Callable):
+        """Which sides a line goes from and to: these, or the nearest."""
+        now = dict(zip(("a_side", "b_side"), self.board.sides(e)))
+        its = [("a_side", "Goes from", e.a_side)] * (not e.a_word) + [("b_side", "Goes to", e.b_side)] * (not e.b_word)
+        for which, name, side in its:
+            sub = self._menu()
+            for key, said in SIDES.items():
+                sub.add_command(label=_ticked(said, key == side), command=lambda which=which, key=key: put(**{which: key}))
+            m.add_cascade(label=name, menu=sub)
+        if any(side for *_, side in its):
+            m.add_command(label="Go between the nearest sides", command=lambda: put(a_side="", b_side=""))
+        elif its:
+            m.add_command(label="Keep the sides it's on now", command=lambda: put(**{which: now[which] for which, *_ in its}))
 
     def _colors(self, m, now: list[str], put: Callable[[str], None]):
         """A submenu of colours."""

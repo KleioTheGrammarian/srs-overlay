@@ -1402,6 +1402,11 @@ Point at something, and a dot shows at each of its sides. **Pull a line** from o
 where there's nothing, and you choose what to put there. To move an end of a line, click the line and pull the dot at that
 end.
 
+**To choose which sides a line goes from and to**, turn on **Choose sides**, or press `S`. A line then stays on the side
+you pull it from and the side you let go on: the right of one box to the right of another, going round them. The dots on
+the box show which side that is. Hold `Shift` as you let go to do it for one line. The line's menu can change either
+side later, keep the sides it's on now, or let it go between the nearest again, which is how lines are made otherwise.
+
 **A line can start at a single word**, and end at one: μῆνιν in one passage and *iram* in another. Hold `Ctrl` and drag
 from the word, or right-click it and choose **Pull a line from** it. If the word goes from what's in the box, the line
 goes to the box. **Connect the boxes, not the words**, in the line's menu, does the same.

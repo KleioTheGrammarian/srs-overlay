@@ -1,4 +1,5 @@
 """A note set in a box for the graph (notebook/layout.py), and the sums of where things go (notebook/arrange.py)."""
+import itertools
 import os
 import random
 import sys
@@ -95,6 +96,27 @@ class ArrangeTest(unittest.TestCase):
         self.assertEqual((its[:2], its[-2:], arrange.on_curve(its, 0), arrange.on_curve(its, 1)), ((0, 0), (100, 0),
                                                                                                    (0, 0), (100, 0)))
         self.assertEqual(arrange.on_curve(its, .5), (50, 0))
+
+    def test_a_line_round_its_boxes(self):
+        rng = random.Random(4)
+        round_, tried = 0, 0
+        for _ in range(400):
+            a, b = ((x, y, x + rng.uniform(40, 400), y + rng.uniform(30, 300)) for x, y in
+                    ((rng.uniform(-900, 900), rng.uniform(-900, 900)) for _ in range(2)))
+            if arrange.touches(a, b):
+                continue
+            for p, q in itertools.product(arrange.OUT, repeat=2):
+                ends = arrange.on_side(a, p), p, arrange.on_side(b, q), q
+                its = arrange.routed(*ends, a, b)
+                self.assertEqual((its[:2], its[6:]), (ends[0], ends[2]))
+                tried += 1
+                round_ += not arrange._crosses(its, a, b)
+                if not arrange._crosses(arrange.curve(*ends), a, b):
+                    self.assertEqual(its, arrange.curve(*ends))
+        self.assertGreater(round_ / tried, .97)
+        for box, at, side in (((0, 0, 100, 50), (99, 20), "right"), ((0, 0, 100, 50), (40, 1), "top"),
+                              ((0, 0, 100, 50), (50, 90), "bottom"), ((0, 0, 100, 50), (-9, 40), "left")):
+            self.assertEqual(arrange.side_at(box, at), side)
 
     def test_snapping(self):
         dx, dy, lines = arrange.snapped((203, 1, 303, 41), [self.A, (900, 900, 901, 901)], 5)

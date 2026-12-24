@@ -419,7 +419,7 @@ class Painter:
         c, s = self.c, self.board.s
         width = min(5 * s, max(1.0, 1.6 * u)) + chosen
         head = min(16 * s, max(5.0, 9 * u))
-        far = max(abs(its[6] - its[0]), abs(its[7] - its[1]))
+        far = max(max(its[n::2]) - min(its[n::2]) for n in (0, 1))      # (with how far it swings out)
         if u < .1 and far < 12 and not chosen:          # from so far that it would be lost between its two marks
             return
         more = {"dash": DASHES[e.line]} if e.line in DASHES else {}
@@ -431,7 +431,7 @@ class Painter:
         if far < 5 * head:                              # so short that a curve can't be told from a straight line
             c.create_line(its[0], its[1], its[6], its[7], arrow=arrows if far > head else "none", **look)
         elif far < 3000:
-            c.create_line(*its, smooth="raw", splinesteps=max(4, min(20, int(far / 14))), arrow=arrows, **look)
+            c.create_line(*its, smooth="raw", splinesteps=max(4, min(20, int(far / 9))), arrow=arrows, **look)
         else:
             x0, y0, x1, y1 = self.board.camera.view
             for row in seen_part(its, (x0 - 50, y0 - 50, x1 + 50, y1 + 50)):

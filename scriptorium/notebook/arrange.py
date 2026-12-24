@@ -27,6 +27,9 @@ def within(box: Box, frame: Box) -> bool:
     return frame[0] <= box[0] and frame[1] <= box[1] and box[2] <= frame[2] and box[3] <= frame[3]
 
 
+OPPOSITE = {"top": "bottom", "right": "left", "bottom": "top", "left": "right"}
+
+
 def touches(a: Box, b: Box) -> bool:
     """Whether two boxes have any place in common."""
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
@@ -65,6 +68,46 @@ def curve(p: Point, p_side: str, q: Point, q_side: str = "") -> tuple[float, ...
     else:
         end = q
     return *p, p[0] + dx * reach, p[1] + dy * reach, *end, *q
+
+
+def side_at(box: Box, p: Point) -> str:
+    """The side of a box that a place in it or beside it belongs to."""
+    (x, y), wide, high = middle(box), max(box[2] - box[0], 1e-9), max(box[3] - box[1], 1e-9)
+    dx, dy = (p[0] - x) / wide, (p[1] - y) / high
+    if abs(dx) >= abs(dy):
+        return "right" if dx >= 0 else "left"
+    return "bottom" if dy >= 0 else "top"
+
+
+def routed(p: Point, p_side: str, q: Point, q_side: str, a: Box, b: Box) -> tuple[float, ...]:
+    """A line from a side of box `a` to a side of box `b` that were chosen, and needn't face each other: the shortest of some
+    curves that goes round both, and not over what's in them."""
+    its = curve(p, p_side, q, q_side)
+    if touches(a, b) or not _crosses(its, a, b):
+        return its
+    gap = .1 * min(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1])
+    size = max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1])
+    (dx, dy), (ex, ey) = OUT[p_side], OUT[q_side]
+    ways = []
+    for out in (.35, .7, 1.2):                          # how far it goes out from the sides, and to which hand
+        for far in (0, .4, .7, 1.1, 1.6, 2.4):
+            for x, y in ((0, -1), (0, 1), (-1, 0), (1, 0)) if far else ((0, 0),):
+                r, x, y = out * size, x * far * size, y * far * size
+                way = (*p, p[0] + dx * r + x, p[1] + dy * r + y, q[0] + ex * r + x, q[1] + ey * r + y, *q)
+                ways.append((sum(math.hypot(way[n + 2] - way[n], way[n + 3] - way[n + 1]) for n in (0, 2, 4)), way))
+    ways = [way for _, way in sorted(ways) if not _crosses(way, a, b)]
+    return next((way for way in ways if not _crosses(way, a, b, gap)), ways[0] if ways else its)
+
+
+def _crosses(its: tuple[float, ...], a: Box, b: Box, gap: float = 0) -> bool:
+    """Whether a curve goes over the inside of either box; or with a gap, whether it's nearer than that to one of them, except
+    where it begins and ends, which is on their sides."""
+    near, end = gap or -1e-6 * max(1.0, *(abs(v) for v in its)), 3 if gap else 1
+    for n in range(end, 25 - end):
+        x, y = on_curve(its, n / 24)
+        if any(box[0] - near < x < box[2] + near and box[1] - near < y < box[3] + near for box in (a, b)):
+            return True
+    return False
 
 
 def on_curve(its: tuple[float, ...], t: float) -> Point:

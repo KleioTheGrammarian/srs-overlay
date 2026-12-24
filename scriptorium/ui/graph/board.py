@@ -12,7 +12,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 
-from scriptorium.notebook.arrange import Box, around, curve, nearest_sides, on_side, within
+from scriptorium.notebook.arrange import Box, around, curve, nearest_sides, on_side, routed, within
 from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, Graph, Node
 from scriptorium.notebook.layout import Page
 from scriptorium.ui.graph.camera import Camera
@@ -243,7 +243,9 @@ class Board:
                 sides = word_side(words[0], a.box, b.box), sides[1]
             elif words[1] is not None:
                 sides = sides[0], word_side(words[1], b.box, a.box)
-            its = curve(on_side(p, sides[0]), sides[0], on_side(q, sides[1]), sides[1])
+            ends = on_side(p, sides[0]), sides[0], on_side(q, sides[1]), sides[1]
+            chosen = (e.a_side or e.b_side) and not any(words)
+            its = routed(*ends, a.box, b.box) if chosen else curve(*ends)
             got = self._paths[e.id] = ((a, b), e, its, (min(its[0::2]), min(its[1::2]), max(its[0::2]), max(its[1::2])), sides,
                                        pages, [w for w in words if w is not None])
         return got
@@ -496,12 +498,16 @@ class Board:
         n = self.node(i)
         if n is None or self.moving:
             return []
-        b, out = self.camera.box(n.box), DOT_OUT * self.s
+        b = self.camera.box(n.box)
         if b[2] - b[0] < 46 * self.s or b[3] - b[1] < 22 * self.s:
             return []
+        return [(i, side, p) for side, p in self.dots_of(n)]
+
+    def dots_of(self, n: Node) -> list[tuple[str, tuple[float, float]]]:
+        """Where the dots of a node are: (the side, where)."""
+        b, out = self.camera.box(n.box), DOT_OUT * self.s
         x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-        return [(i, "top", (x, b[1] - out)), (i, "right", (b[2] + out, y)), (i, "bottom", (x, b[3] + out)),
-                (i, "left", (b[0] - out, y))]
+        return [("top", (x, b[1] - out)), ("right", (b[2] + out, y)), ("bottom", (x, b[3] + out)), ("left", (b[0] - out, y))]
 
     def ends(self) -> list[tuple[str, tuple[float, float]]]:
         """The two ends of the line that's chosen, which can be pulled elsewhere: ("a" or "b", where)."""

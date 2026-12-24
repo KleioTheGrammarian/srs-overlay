@@ -136,11 +136,13 @@ class GraphPane:
         its += [Chip(bar, "Pen  B", lambda: self.pen.turn(PEN), BG, **small),
                 Chip(bar, "Eraser  E", lambda: self.pen.turn(ERASER), BG, **small)]
         self.pen_chips = {PEN: its[-2], ERASER: its[-1]}
+        self.sides_chip = Chip(bar, "Choose sides  S", self.toggle_sides, BG, **small)
+        self.sides_chip.set(self.sides_on)
         self.hand_chip = Chip(bar, "Move about", self._toggle_hand, BG, **small)
         self.undo_btn = FlatButton(bar, "Undo", self.undo, kind="ghost", **small)
         self.redo_btn = FlatButton(bar, "Redo", self.redo, kind="ghost", **small)
         find = FlatButton(bar, "Find", self.open_find, kind="ghost", **small)
-        bar.show(*its, self.hand_chip, self.undo_btn, self.redo_btn, find)
+        bar.show(*its, self.sides_chip, self.hand_chip, self.undo_btn, self.redo_btn, find)
         p = self.palette = tk.Frame(self.board.c, bg=SURFACE, padx=int(8 * s), pady=int(4 * s), highlightthickness=1,
                                     highlightbackground=LINE)
         self.palette_rows = [tk.Frame(p, bg=SURFACE) for _ in range(4)]
@@ -390,6 +392,20 @@ class GraphPane:
             self.pen.turn(self.pen.tool)
         self.mouse.hand = not self.mouse.hand
         self.hand_chip.set(self.mouse.hand)
+        self.board.c.focus_set()
+
+    @property
+    def sides_on(self) -> bool:
+        """Whether lines keep the sides they're put on, and don't go between the nearest ones."""
+        return self.app.store.setting("graph_sides") == "1"
+
+    def toggle_sides(self):
+        """Have lines keep the sides they're put on, or go between the nearest again."""
+        on = not self.sides_on
+        self.app.store.set_setting("graph_sides", "1" if on else "0")
+        self.sides_chip.set(on)
+        self.notes.say("A new line now stays on the sides you pull it from and to." if on else
+                       "A new line now goes between the nearest sides, whichever those are.")
         self.board.c.focus_set()
 
     def set_full(self, on: bool):
@@ -664,7 +680,9 @@ class GraphPane:
             n = replace(n, x=arrange.fine(x, zoom), y=arrange.fine(y, zoom))
         its: list[Node | Edge] = [n]
         if connect is not None:
-            its.append(replace(new_edge(connect[0], n.id), a_word=connect[2] if len(connect) > 2 else ()))
+            i, side, word, keeps = (*connect, (), False)[:4]
+            its.append(replace(new_edge(i, n.id), a_word=word, a_side=side if keeps else "",
+                               b_side=arrange.OPPOSITE[side] if keeps else ""))
         self.change(its, name=f"write {n.id}")
         self.board.choose({n.id})
         if not arrange.within(self.board.camera.box(n.box), self.board.camera.view):
@@ -819,12 +837,21 @@ class GraphPane:
         self.notes.say(f"“{title(path)}” isn't on this graph." if self.path else f"“{title(path)}” is a note.", *more,
                        ("Open it in Notes", lambda: self.notes.open(path, "read")))
 
-    def connect(self, a: str, b: str, side: str = "", a_word: tuple = (), b_word: tuple = ()):
-        """Draw a line from one node to another, and choose it."""
-        if a == b or any((e.a, e.b, e.a_word, e.b_word) == (a, b, a_word, b_word) for e in self.graph.edges.values()):
-            self.notes.say("They're connected already.") if a != b else None
+    def connect(self, a: str, b: str, side: str = "", a_word: tuple = (), b_word: tuple = (), b_side: str = ""):
+        """Draw a line from one node to another, and choose it: from these sides, or the nearest."""
+        if a == b:
             return
-        e = replace(new_edge(a, b), a_word=a_word, b_word=b_word)
+        sides = ("" if a_word else side), ("" if b_word else b_side)
+        e = replace(new_edge(a, b), a_word=a_word, b_word=b_word, a_side=sides[0], b_side=sides[1])
+        for old in self.graph.edges.values():
+            if (old.a, old.b, old.a_word, old.b_word) != (a, b, a_word, b_word):
+                continue
+            its = old.a_side, old.b_side
+            if its == sides or not any(sides):
+                self.notes.say("They're connected already.")
+                return
+            if not any(its):                            # (the line that's there goes to the sides that were chosen)
+                e = replace(old, a_side=sides[0], b_side=sides[1])
         self.change([e], name="connect")
         self.board.choose({e.id})
         self.chosen_changed()

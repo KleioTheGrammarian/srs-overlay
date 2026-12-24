@@ -6,11 +6,12 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from scriptorium.notebook.arrange import (OUT, Box, around, curve, fine, nearest_sides, on_side, resized, snapped, touches,
-                                          within)
+from scriptorium.notebook.arrange import (OUT, Box, around, curve, fine, nearest_sides, on_side, resized, routed,
+                                          side_at, snapped, touches, within)
 from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, new_id
 from scriptorium.ui.clicks import WITHIN, TwoClicks
-from scriptorium.ui.graph.board import word_side
+from scriptorium.ui.graph.board import DOT, DOT_OUT, word_side
+from scriptorium.ui.graph.painter import BOARD
 from scriptorium.ui.graph.pen import ERASER, PEN
 from scriptorium.ui.graph.writer import LARGE, NEAR
 from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held
@@ -34,6 +35,7 @@ BESIDE, PULL = 26, 14                                   # pixels: near a side of
 SHIFT, BUTTON = 0x1, 0x100                              # Tk's state bits: the Shift key, the left button
 PEN_KEYS = {"b": PEN, "B": PEN, "Greek_beta": PEN, "Greek_BETA": PEN, "e": ERASER, "E": ERASER, "Greek_epsilon": ERASER,
             "Greek_EPSILON": ERASER}                    # (the same keys, with a Greek keyboard)
+SIDES_KEYS = ("s", "S", "Greek_sigma", "Greek_SIGMA")
 
 
 class Mouse:
@@ -242,31 +244,51 @@ class Mouse:
         d["now"] = b.scaled(n, box, (box[2] - box[0]) / n.w if whole and not n.picture else None)
         b.show_moving([d["now"]])
 
+    def _keeps(self, e) -> bool:
+        """Whether a line that's let go of now keeps the sides it's put on: with Choose sides on, or Shift held."""
+        return self.pane.sides_on or bool(e.state & SHIFT)
+
     def _line(self, d: dict, e, stays: Box, side: str, but: str):
         """Show the line that's being pulled, from a side of the box of what it's from, or the nearest; and what it would
-        go to, `d["to"]` and `d["to_word"]`: a node, or a word of it, if it's from a word or Ctrl is held."""
-        b, (x, y) = self.board, self._place(e)
+        go to: `d["to"]`, a node, `d["to_word"]`, a word of it, if it's from a word or Ctrl is held, and `d["to_side"]`, which of
+        its sides, if it's to keep that."""
+        b, (x, y), keeps = self.board, self._place(e), self._keeps(e)
         self.c.delete("pulled")
         word = b.word_at(x, y) if d.get("word") or shortcut_held(e) else None
-        to = word[0] if word is not None else self._node_at(x, y)
+        to = word[0] if word is not None else self._node_at(x, y, (DOT_OUT + 2 * DOT) * b.s if keeps else 0)
         d["to"], d["to_word"] = (to, word[1] if word is not None else ()) if to != but else ("", ())
         px, py = b.camera.into(x, y)
+        n = b.node(d["to"]) if d["to"] else None
+        d["to_side"] = side_at(n.box, (px, py)) if n is not None and keeps and not d["to_word"] else ""
         if d.get("word"):
             side = word_side(stays, b.node(d["id"]).box, (px, py, px, py))
         side = side or nearest_sides(stays, (px, py, px, py))[0]
-        its = curve(b.camera.out(on_side(stays, side)), side, (x, y))
+        start = on_side(stays, side)
+        if d["to_side"]:                                # just as it will be
+            its = routed(start, side, on_side(n.box, d["to_side"]), d["to_side"], stays, n.box)
+            its = tuple(v for k in range(0, 8, 2) for v in b.camera.out(its[k:k + 2]))
+        else:
+            its = curve(b.camera.out(start), side, (x, y))
         self.c.create_line(*its, smooth="raw", fill=ACCENT_HI, width=2 * b.s, arrow="last", tags="pulled")
-        if d["to"]:
-            n = b.node(d["to"])
+        if n is not None:
             box = b.camera.box((b.word_box(n, d["to_word"]) if d["to_word"] else None) or n.box)
             self.c.create_rectangle(*box, outline=ACCENT_HI, width=2 * b.s, tags="pulled")
+            r = DOT * b.s
+            for its_side, (cx, cy) in b.dots_of(n) if d["to_side"] else ():
+                self.c.create_oval(cx - r, cy - r, cx + r, cy + r, outline=ACCENT_HI, width=max(1, 1.5 * b.s), tags="pulled",
+                                   fill=ACCENT_HI if its_side == d["to_side"] else BOARD)
 
-    def _node_at(self, x: float, y: float) -> str:
-        """The node at a place that a line can go to. The inside of a frame counts, if there's nothing on it."""
+    def _node_at(self, x: float, y: float, near: float = 0) -> str:
+        """The node at a place that a line can go to, or one that's so many pixels away. The inside of a frame counts, if
+        there's nothing on it."""
         b, p = self.board, self.board.camera.into(x, y)
-        its = [n for n in b.graph.nodes.values() if n.x <= p[0] <= n.x + n.w and n.y <= p[1] <= n.y + n.h]
-        its.sort(key=lambda n: (n.kind != FRAME, -n.w * n.h if n.kind == FRAME else b.order()[n.id]))
-        return its[-1].id if its else ""
+        for r in (0, near / b.camera.k) if near else (0,):
+            its = [n for n in b.graph.nodes.values() if n.x - r <= p[0] <= n.x + n.w + r and n.y - r <= p[1] <= n.y + n.h + r]
+            its.sort(key=lambda n: (n.kind != FRAME, -n.w * n.h if n.kind == FRAME else b.order()[n.id]))
+            if its and (its[-1].kind != FRAME or r or not near):
+                return its[-1].id
+            frame = its[-1].id if its else ""
+        return frame
 
     def _connect(self, d: dict, e):
         n = self.board.node(d["id"])
@@ -276,8 +298,8 @@ class Mouse:
     def _reconnect(self, d: dict, e):
         edge, b = self.board.graph.edges[d["id"]], self.board
         i, word = (edge.b, edge.b_word) if d["end"] == "a" else (edge.a, edge.a_word)
-        n = b.node(i)
-        self._line(d, e, (b.word_box(n, word) if word else None) or n.box, "", i)
+        n, side = b.node(i), edge.b_side if d["end"] == "a" else edge.a_side
+        self._line(d, e, (b.word_box(n, word) if word else None) or n.box, "" if word else side, i)
 
     def pull_from(self, i: str, word: tuple):
         """Pull a line from a word of a node: it follows the pointer until the next click, which says where to."""
@@ -343,20 +365,22 @@ class Mouse:
     def _end_connect(self, d: dict, e):
         self.c.delete("pulled")
         if d.get("to"):
-            self.pane.connect(d["id"], d["to"], d["side"], d.get("word") or (), d.get("to_word") or ())
+            keeps = self._keeps(e)
+            self.pane.connect(d["id"], d["to"], d["side"] if keeps else "", d.get("word") or (), d.get("to_word") or (),
+                              d["to_side"])
         else:
             n, (x, y) = self.board.node(d["id"]), self.board.camera.into(*self._place(e))
             its = (self.board.word_box(n, d["word"]) if d.get("word") else None) or n.box
             side = d["side"] or nearest_sides(its, (x, y, x, y))[0]
-            self.pane.menus.open_new(e, connect=(d["id"], side, *([d["word"]] if d.get("word") else ())))
+            self.pane.menus.open_new(e, connect=(d["id"], side, d.get("word") or (), self._keeps(e) and not d.get("word")))
 
     def _end_reconnect(self, d: dict, e):
         self.c.delete("pulled")
         edge = self.board.graph.edges[d["id"]]
         if d.get("to"):
             word = d.get("to_word") or ()
-            self.pane.change([replace(edge, a=d["to"], a_side="", a_word=word) if d["end"] == "a" else
-                              replace(edge, b=d["to"], b_side="", b_word=word)], name="connect")
+            self.pane.change([replace(edge, a=d["to"], a_side=d["to_side"], a_word=word) if d["end"] == "a" else
+                              replace(edge, b=d["to"], b_side=d["to_side"], b_word=word)], name="connect")
 
     # ------------------------------------------------------------ clicks
     def click(self, i: str, e, was_chosen: bool):
@@ -535,6 +559,8 @@ class Mouse:
             p.delete()
         elif key in PEN_KEYS and not shortcut_held(e):
             p.pen.turn(PEN_KEYS[key])
+        elif key in SIDES_KEYS and not shortcut_held(e):
+            p.toggle_sides()
         elif key == "Escape":
             if self._pulling is not None:
                 self._let_go()
