@@ -14,6 +14,7 @@ import unittest
 from contextlib import closing
 from dataclasses import replace
 from types import SimpleNamespace as NS
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -24,7 +25,7 @@ from scriptorium.forms.words import Forms
 from scriptorium.notebook import graph as graphs
 from scriptorium.notebook.graph import APP, TEXT, Edge, Graph, Node, about, read, relinked
 from scriptorium.notebook.markdown import parse, written
-from scriptorium.notebook.nodes import KINDS, Things, shown
+from scriptorium.notebook.nodes import KINDS, Things, base, shown
 from scriptorium.notebook.nodes.base import NOT_HERE, NOWHERE
 from scriptorium.notebook.nodes.texts import between, passage_of
 from scriptorium.notebook.references import References
@@ -242,6 +243,13 @@ class PassageTest(NodesTest):
                 if text is not None:
                     self.assertEqual(self.words(its), text)
         self.assertIsNone(self.things.span("urn:cts:greekLit:none", "1.1"))
+
+    def test_a_whole_poem_or_chapter(self):
+        """A number that's short for several places is all of them, and of something long, how it begins."""
+        self.assertEqual(self.show(self.passage(HOMER, "1")).title, "Homer, Iliad 1.1–8")
+        with mock.patch.object(base, "LONG_PLACE", 5), mock.patch.object(base, "BEGINNING", 3):
+            self.assertEqual(self.show(self.passage(HOMER, "1")).title, "Homer, Iliad 1.1–3")
+            self.assertEqual(self.show(self.passage(HOMER, "1.1-1.8")).title, "Homer, Iliad 1.1–8")
 
     def test_verse_has_numbers_and_who_speaks(self):
         its = self.show(self.passage(HOMER, "1.3-1.6"))

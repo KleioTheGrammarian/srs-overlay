@@ -129,6 +129,17 @@ class Finding(unittest.TestCase):
         self.assertEqual(self.found(n, "6a"), ("6", False))
         self.assertIsNone(self.found(n, "13"))
 
+    def test_a_reference_with_nothing_to_go_by(self):
+        """In a note or on a graph nobody's on a page: 85 is poem 85, and not line 85 of the first long poem."""
+        n = Numbering(text(*(f"61.{k}" for k in range(1, 100)), "85.1", "85.2", "101.1"))
+        for typed, places in (("85", ("85.1", "85.2")), ("101", ("101.1", "101.1")), ("61.85", ("61.85", "61.85"))):
+            self.assertEqual(tuple(n.cites[k] for k in n.meant(typed)), places)
+        self.assertEqual(self.found(n, "85", "61.3"), ("61.85", True))  # (in the reader it's still the poem you're in)
+        n = Numbering(text("1.327a", "1.327b", "4.423a", kind="p"))
+        self.assertEqual([n.cites[k] for k in n.meant("423a")], ["4.423a"] * 2)
+        self.assertEqual([n.cites[k] for k in n.meant("327")], ["1.327a"] * 2)          # (a page in some book: where it starts)
+        self.assertIsNone(n.meant("999"))
+
 
 if __name__ == "__main__":
     unittest.main()

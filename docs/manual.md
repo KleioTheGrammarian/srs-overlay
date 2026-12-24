@@ -1438,7 +1438,7 @@ press `Enter` to put it on the graph. The window stays open for the next.
 
 | Kind | What it shows |
 |---|---|
-| Passage | Any lines of a text, with your word colours, highlights and notes, and the English below or beside it |
+| Passage | Any lines of a text (*Il. 1.1-7*), or a whole poem or chapter (*Catullus 85*), with your word colours, highlights and notes, and the English below or beside it |
 | Saved quote, Highlight | The words and where they're from, with your note on a highlight |
 | One word in its place | The word, what it is there, and its line |
 | Manuscript cutout | The picture and where it's from. A copy of it goes in *Pictures* among your notes |

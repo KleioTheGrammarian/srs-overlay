@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+import threading
 import time
 import unicodedata
 import zipfile
@@ -274,6 +275,8 @@ class Morph:
     def __init__(self, db_path: str):
         self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False) \
             if morph_ready(db_path) else None
+        # (the window and the threads that search or count ask at the same time, and on one connection their answers get mixed up)
+        self._one = threading.Lock()
         self._cache: dict[str, list[tuple[str, str]]] = {}
 
     @property
@@ -291,9 +294,10 @@ class Morph:
         ck = (k, loose)
         rows = self._cache.get(ck)
         if rows is None:
-            rows = self.db.execute("SELECT lemma, tag FROM forms WHERE key=?", (k,)).fetchall()
-            if not rows and (loose or not has_accent(k)):
-                rows = self.db.execute("SELECT lemma, tag FROM forms WHERE bare=?", (bare(k),)).fetchall()
+            with self._one:
+                rows = self.db.execute("SELECT lemma, tag FROM forms WHERE key=?", (k,)).fetchall()
+                if not rows and (loose or not has_accent(k)):
+                    rows = self.db.execute("SELECT lemma, tag FROM forms WHERE bare=?", (bare(k),)).fetchall()
             self._cache[ck] = rows
         return rows
 
@@ -306,8 +310,10 @@ class Morph:
         for i in range(0, len(keys), 500):
             chunk = keys[i:i + 500]
             found: dict[str, list] = {}
-            for key, lemma, tag in self.db.execute(
-                    f"SELECT key, lemma, tag FROM forms WHERE key IN ({','.join('?' * len(chunk))})", chunk):
+            with self._one:
+                rows = self.db.execute(f"SELECT key, lemma, tag FROM forms WHERE key IN ({','.join('?' * len(chunk))})",
+                                       chunk).fetchall()
+            for key, lemma, tag in rows:
                 found.setdefault(key, []).append((lemma, tag))
             for k in chunk:
                 if k in found or has_accent(k):     # one written without accents is looked for without them

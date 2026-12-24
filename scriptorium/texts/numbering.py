@@ -69,9 +69,7 @@ class Numbering:
 
         What isn't typed is taken from where you are (`here`, a place): in book 2 of the Iliad 103 is 2.103. A page
         of Plato's is found in any book."""
-        # (a word that's in none of the text's numbers is only there to be polite: "line 20")
-        want = tuple(p for p in parts_of(re.split("[–—-]", typed)[0])
-                     if p[0] != WORD or any(w.startswith(p[1]) for w in self._words))
+        want = self._wanted(typed)
         if not want or not self.places:
             return None
         n = len(want)
@@ -104,6 +102,23 @@ class Numbering:
             return self.find("{}{}".format(*want[-1]), here)
         found = self._before(want, here)
         return None if found is None else (found, False)
+
+    def meant(self, cite: str, here: int = 0) -> tuple[int, int] | None:
+        """The places that a written reference means, the first and the last. There's no page that somebody's on to go by, so
+        a number that's short for several is all of them from the top: Catullus 85 is that poem, 85.1 to 85.2, and not line 85
+        of some other. The rest is as find() has it. None if the text has nothing like it."""
+        want = self._wanted(cite)
+        if want and want not in self.parts:
+            its = [k for k, parts in enumerate(self.parts) if len(parts) >= len(want) and all(map(_means, want, parts))]
+            if its:
+                return its[0], its[-1]
+        found = self.find(cite, here)
+        return None if found is None else (found[0], found[0])
+
+    def _wanted(self, typed: str) -> tuple[Part, ...]:
+        """What's typed, taken apart. (A word that's in none of the text's numbers is only there to be polite: "line 20".)"""
+        return tuple(p for p in parts_of(re.split("[–—-]", typed)[0])
+                     if p[0] != WORD or any(w.startswith(p[1]) for w in self._words))
 
     def _nearest(self, found: list[int], here: int) -> int | None:
         """The one of these places that has most in common with where you are: the same book, the same chapter."""

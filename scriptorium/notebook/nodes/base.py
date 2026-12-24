@@ -25,6 +25,7 @@ NOWHERE = -10 ** 9                                      # a run's `at`, when it'
 MANY = 10 ** 8                                          # letters: a run of a node's second quote is this many further on
 NOT_HERE = "The translation isn’t on this computer yet."
 BEFORE, MOST_PASSAGES = 60, 400                         # passages: read before a part, for who's speaking; and in it at most
+LONG_PLACE, BEGINNING = 60, 10                          # places: a poem or a chapter with fewer is shown whole, of a book the first ten
 BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"   # what words are coloured by: the reader_colors setting
 
 
@@ -246,20 +247,22 @@ class Things:
         return got[1]
 
     def span(self, urn: str, loc: str) -> tuple[tuple[int, int], tuple[int, int]] | None:
-        """Where a place like 1.1-1.7 is: from (a passage's seq, a letter) to where the next place starts."""
+        """Where a place like 1.1-1.7 is: from (a passage's seq, a letter) to where the next place starts. A poem or a chapter
+        (85, 1.32) is all of it; of something longer, like a book of Homer's, it's how it begins."""
         if self.work(urn) is None:
             return None
         its = self.numbering(urn)
         a, _, b = loc.partition("-")
-        found = its.find(a)
+        found = its.meant(a)
         if found is None:
             return None
-        first = found[0]
-        last = first
+        first, last = found
         if b:                                           # (up to a number it hasn't got: to the end of the book)
-            found = its.find(b, first)
+            found = its.meant(b, first)
             book = its.parts[first][:-1]
-            last = max(first, found[0] if found is not None else max(k for k, p in enumerate(its.parts) if p[:-1] == book))
+            last = max(first, found[1] if found is not None else max(k for k, p in enumerate(its.parts) if p[:-1] == book))
+        elif last - first >= LONG_PLACE:
+            last = first + BEGINNING - 1
         start, rows = its.places[first], its.passages
         # (a line may go on in passages that have no number of their own)
         after = its.places[last + 1] if last + 1 < len(its.places) else None
