@@ -52,6 +52,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [Lemmatizers](#lemmatizers-matching-each-word-to-its-headword)
 - [Notes](#notes)
   - [The Notes graph](#the-notes-graph)
+  - [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph)
   - [Lines, and what they mean](#lines-and-what-they-mean)
   - [Writing and drawing by hand](#writing-and-drawing-by-hand)
   - [Moving about on a graph](#moving-about-on-a-graph)
@@ -1340,6 +1341,8 @@ the plan of an essay. You can have as many as you like. They're in the folders a
 - **A picture** (**+ Picture…**): from a file, or one you've copied, with `Ctrl+V`. A copy of it goes in the folder
   *Pictures* among your notes. Its corners make it larger or smaller, and a double-click opens it. (Dragging a picture in
   from a folder's window doesn't work. Copy the file there instead, and paste it here.)
+- **Something from Scriptorium** (**+ From Scriptorium…**): a passage, a dictionary entry, a card, a statistic and more. See
+  [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph).
 - **A web link** (**+ Web link…**, or paste an address): a name and an address. Click the address to open it in your
   browser, and double-click the name to change it.
 
@@ -1357,11 +1360,51 @@ the rest.
 and `Ctrl+V` work between graphs too, and any text you've copied elsewhere can be pasted as a quick text. `Delete` takes
 what's chosen off the graph; a note that you take off is still in its folder, and a picture's file in *Pictures*.
 
+### Scriptorium's own things on a graph
+
+**+ From Scriptorium…** opens a window with every kind of thing at the left. Choose one, type what you're looking for, and
+press `Enter` to put it on the graph. The window stays open for the next.
+
+| Kind | What it shows |
+|---|---|
+| Passage | Any lines of a text, with your word colours, highlights and notes, and the English below or beside it |
+| Saved quote, Highlight | The words and where they're from, with your note on a highlight |
+| One word in its place | The word, what it is there, and its line |
+| Manuscript cutout | The picture and where it's from. A copy of it goes in *Pictures* among your notes |
+| Text | How much of it you've finished, and how much of it you know |
+| Dictionary entry | All of it, or one sense |
+| Short meaning | The word, what it means and how well you know it |
+| Card | Its front. Click it to turn it over |
+| Word list | A deck, or words you type with commas between them |
+| Forms table | A declension, or the tenses you choose, with your form lit up |
+| Person or place | Who or what a name is |
+| Grammar section, Term in plain English | From Smyth, Allen & Greenough and the list of terms |
+| Production sentence, Your translation | What you've written, and what the checker said of it |
+| Statistics | Words learned, reading, reviews, cards due, your cards by level, or how much of a text you know |
+
+**Send to graph** puts things there from where you are: right-click a word or a selection in the reader, a quote, a highlight,
+a cutout, a text, a card or a deck. Dictionaries, Grammars, Statistics, the grammar terms and your translations have a button
+for it, and so has each saved sentence in Production. It goes to the graph you used last, or another that you choose in the
+menu.
+
+**Right-click** one for what can be changed about it: more lines of a passage, its English, which sense of an entry,
+which tables of a verb. The first line of the menu goes to where it is in Scriptorium, and so does a double-click
+(except on a card). A passage that you pull higher shows as many more lines as there's room for. **Make it a text of its
+own** turns what it shows into a quick text you can write in.
+
+Click a word of a passage for its panel, as in the reader. What these show is as it is now: a card's level is today's.
+Each also keeps a copy. So if you delete a quote or remove a text, its box still shows what it did, with a dashed edge,
+and says that it isn't in Scriptorium any more.
+
 ### Lines, and what they mean
 
 Point at something, and a dot shows at each of its sides. **Pull a line** from one to something else to connect them. Let go
 where there's nothing, and you choose what to put there. To move an end of a line, click the line and pull the dot at that
 end.
+
+**A line can start at a single word**, and end at one: μῆνιν in one passage and *iram* in another. Hold `Ctrl` and drag
+from the word, or right-click it and choose **Pull a line from** it. If the word goes from what's in the box, the line
+goes to the box. **Connect the boxes, not the words**, in the line's menu, does the same.
 
 Double-click a line to write on it. Right-click it for its colour, its arrows, and its **Kind**: *alludes to*, *contrasts
 with*, and others. A kind is what the line says, with a colour and a way it's drawn, so that the same thing looks the same
@@ -1373,8 +1416,9 @@ everywhere. **Kinds of line…** is where you make your own.
 graph, and `Escape` puts down whichever is on.) What there is to choose about them is at the top left of the graph while
 they're on, and is remembered:
 
-- **The pen** has seven colours, and is **Fine**, **Medium** or **Thick**. That's how wide the line is on the screen when
-  you write it, so zoom in to write small.
+- **The pen** has seven colours, and is **Fine**, **Medium** or **Thick**. That's how wide the line is on the screen
+  when you write it, so zoom in to write small. **Round** is an ordinary pen. **Broad edge** is a calligraphy nib held
+  at 45°: a line up to the right is thin, and one down to the right is as thick as can be.
 - **The eraser** takes **Whole lines** that it touches, or **Only what it's on**. One sweep is one step for `Ctrl+Z`.
 
 Anywhere on the graph can be written on, notes and pictures too. With the pen put down you can click a line you've written
@@ -1408,10 +1452,11 @@ come back to the window. If it changed the note you were writing in, neither ver
 other is kept beside it with *(changed elsewhere …)* after its name.
 
 Graphs are `.canvas` files in the same folder, in the [open format](https://jsoncanvas.org) that Obsidian uses for its
-canvases, so they should open there too, though that hasn't been tried. How a line is drawn and things put down while zoomed
-far in are kept in a field that other programs don't know. What you write by hand is in a file beside the graph, *Map.ink*
-for *Map.canvas*. Other programs can't show it, and can't lose it either. If you move a graph by hand in a folder's window,
-move both.
+canvases, so they should open there too, though that hasn't been tried. How a line is drawn and things put down while
+zoomed far in are kept in a field that other programs don't know. Scriptorium's own things are texts to another program:
+it shows the copy, and Scriptorium still knows what they are, unless the program takes that field away. What you write
+by hand is in a file beside the graph, *Map.ink* for *Map.canvas*. Other programs can't show it, and can't lose it
+either. If you move a graph by hand in a folder's window, move both.
 
 Your notes and graphs are in the [daily backup](#backups). They aren't kept in step between
 [two computers](#two-computers-in-step) yet, and class packs don't have them.

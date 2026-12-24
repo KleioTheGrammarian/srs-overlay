@@ -569,6 +569,7 @@ class App:
         """A quote was saved or removed in a window: the Library page shows it, if it's been opened."""
         if self.manager is not None:
             self.manager.pages["library"].quotes_changed()
+            self.manager.pages["notes"].things_changed()
 
     def notes_changed(self, by=None):
         """A highlight or a note was made, changed or removed: show it in its text and on the Library page, but not in
@@ -576,8 +577,10 @@ class App:
         for r in list(self.readers.values()):
             if r is not by and r.top.winfo_exists():
                 r.notes.changed_elsewhere()
-        if self.manager is not None and self.manager.pages["library"] is not by:
-            self.manager.pages["library"].notes_changed()
+        if self.manager is not None:
+            if self.manager.pages["library"] is not by:
+                self.manager.pages["library"].notes_changed()
+            self.manager.pages["notes"].things_changed()
 
     def reading_changed(self, by=None):
         """Something was read or marked as finished, or that was put right: show it in the text, on the Library page and
@@ -587,11 +590,13 @@ class App:
                 r.progress.changed_elsewhere()
         if self.manager is not None:
             self.manager.reading_changed(by)
+            self.manager.pages["notes"].things_changed()
 
     def cutouts_changed(self):
         """A cutout was saved, changed or removed: the Library page shows it, if it's been opened."""
         if self.manager is not None:
             self.manager.pages["library"].cutouts_changed()
+            self.manager.pages["notes"].things_changed()
 
     def quit(self):
         """Stop what's running in the background, take the icon out of the tray, and end the program."""

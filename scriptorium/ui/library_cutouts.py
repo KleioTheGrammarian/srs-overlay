@@ -12,9 +12,11 @@ from typing import TYPE_CHECKING
 
 from scriptorium.lang.languages import LANG_NAMES, sort_key
 from scriptorium.manuscripts import iiif
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.cutouts import Cutout, narrow
 from scriptorium.texts.shelf import natural_key
 from scriptorium.ui.card_pictures import CardChooser
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_quotes import WHENS, saved_on, since
 from scriptorium.ui.library_shelf import ShelfList, panel_width
@@ -92,6 +94,7 @@ class CutoutList(ShelfList):
         m.add_command(label="Compare with the text…", command=self.page.compare)
         m.add_command(label="Make a card…", command=self.page.make_card)
         m.add_command(label="Add to a card…", command=self.page.add_to_card)
+        add_send(m, self.page.app, lambda: NODES["cutout"].of(self.page.app.cutouts.get(item)), self.tree)
 
     def add_to_menu_end(self, m, item: str):
         """Remove cutout…, at the bottom of a cutout's menu."""

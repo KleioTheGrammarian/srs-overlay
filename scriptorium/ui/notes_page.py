@@ -9,8 +9,10 @@ import json
 import os
 import re
 import tkinter as tk
+from dataclasses import replace
 
 from scriptorium.notebook import graph
+from scriptorium.notebook.arrange import free_place
 from scriptorium.notebook.files import (GRAPH, NOTE, Entry, NameProblem, Page, Saved, clean_name, ending, inside,
                                         is_graph, join,
                                         parent, title)
@@ -62,6 +64,7 @@ class NotesPage:
         self._build_left(f)
         self._build_bottom(f)
         self.note, self.graph = NotePane(self, f), GraphPane(self, f)
+        self._send_to: str | None = None                # the graph that something was sent to last, or was chosen for it
         self.tree.tree.bind("<KeyPress>", self.graph.mouse.pen_key, add="+")
         self.panes = {"notes": self.note, "graph": self.graph}
         self.tab = store.setting("notes_tab") if store.setting("notes_tab") in TABS else "notes"
@@ -359,6 +362,56 @@ class NotesPage:
             return ""
         self.list()
         return path
+
+    # ------------------------------------------------------------ Send to graph (graph/send.py)
+    def graphs_by_use(self) -> list[str]:
+        """Every graph, by its path: the one that's open first, then those looked at last."""
+        there = [e.path for e in self.book.walk() if e.graph]
+        used = list(reversed(self.graph.views()))
+        first = [self._send_to if self._send_to is not None else self.graph.path or self.app.store.setting("graph_last"),
+                 *used]
+        return [p for p in dict.fromkeys(first) if p in there] + [p for p in there if p not in first]
+
+    def send_to(self, path: str):
+        """From now on, what's sent goes to this graph, or to a new one ("")."""
+        if not path:
+            path = self.new_file("", "Untitled graph", graph.Graph().dump(), GRAPH)
+        self._send_to = path or None
+
+    def send(self, of: dict, path: str = "") -> tuple[str, str]:
+        """Put something of the app's on a graph, or with no path on a new one, without going there: (what to say of it, the
+        graph's path, or "" if it couldn't be)."""
+        if not path:
+            path = self.new_file("", "Untitled graph", graph.Graph().dump(), GRAPH)
+            if not path:
+                return "The graph couldn't be made.", ""
+        self._send_to = path
+        said = f"It's on the graph “{title(path)}” now."
+        if path == self.graph.path:
+            if self.graph.sources.put(of) and self.graph.save():
+                return said, path
+            return "It couldn't be put on the graph.", ""
+        try:
+            page, its = self.book.read(path), self.book.read_ink(path)
+            g = graph.read(page.text)
+            n = self.graph.sources.made(of)
+            view = self.graph.views().get(path)
+            others = [x.box for x in g.nodes.values()]
+            x, y = (view[0], view[1]) if view else ((max(b[2] for b in others) + 40 + n.w / 2,
+                                                     min(b[1] for b in others) + n.h / 2)
+                                                    if others else (0.0, 0.0))
+            x, y = free_place((x - n.w / 2, y - n.h / 2, x + n.w / 2, y + n.h / 2), others, 24)
+            text = graph.added(page.text, replace(n, x=float(round(x)), y=float(round(y))))
+            saved, _ = self.book.save_graph(path, text, page, its.text if its is not None else "", its)
+        except (OSError, NameProblem, graph.NotAGraph) as e:
+            return f"It couldn't be put on “{title(path)}”: {getattr(e, 'strerror', None) or e}", ""
+        self.saved(path, saved)
+        return said, path
+
+    def things_changed(self):
+        """Something of the app's was changed in another window: a graph that shows it is drawn again."""
+        if self.graph.path:
+            self.graph.things_changed()
 
     def new_note(self, folder: str | None = None, name: str = "Untitled", text: str = "") -> str:
         """Make a note and open it, with its name ready to be typed. Its path."""

@@ -28,6 +28,7 @@ from scriptorium.lang import grade
 from scriptorium.lang.languages import LANGUAGES, match_key
 from scriptorium.lang.parses import CASE_NAMES, WORD_CLASSES, describe_morph, word_classes
 from scriptorium.manuscripts import catalogue as manuscripts
+from scriptorium.notebook.nodes.texts import between
 from scriptorium.texts import old_copies, translations
 from scriptorium.texts.moves import moves, page_now
 from scriptorium.texts.passages import cite_at, is_verse, page_label, with_section
@@ -37,6 +38,7 @@ from scriptorium.ui.dialogs import ask_text, bring_forward, style_window, within
 from scriptorium.ui.import_dialog import ImportDialog
 from scriptorium.ui.line_box import LineBox
 from scriptorium.ui.find_bar import FOUND, FOUND_NOW, FindBar
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.reader_dialogs import Offer, PreReadDialog
 from scriptorium.ui.reader_notes import ReaderNotes
@@ -952,6 +954,7 @@ class Reader(TextWords):
             sub.add_separator()
         sub.add_command(label="New category…", command=self._save_quote_to_new)
         m.add_cascade(label="Save quote to", menu=sub)
+        add_send(m, self.app, between(self.urn, part.start, part.end, part.opening), self.top)
         m.add_command(label="Copy selection", command=lambda: self.copy(part.text))
 
     # ------------------------------------------------------------ the right-click menu

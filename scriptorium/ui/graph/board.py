@@ -5,14 +5,15 @@ What lies on what, from the bottom: the grid, frames (larger ones lower), lines,
 over them what shows what's chosen."""
 from __future__ import annotations
 
+import re
 import time
 import tkinter as tk
 from bisect import bisect_right
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 
-from scriptorium.notebook.arrange import Box, around, curve, on_side, within
-from scriptorium.notebook.graph import FRAME, HEADING, Edge, Graph, Node
+from scriptorium.notebook.arrange import Box, around, curve, nearest_sides, on_side, within
+from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, Graph, Node
 from scriptorium.notebook.layout import Page
 from scriptorium.ui.graph.camera import Camera
 from scriptorium.ui.graph.contents import Contents
@@ -20,9 +21,35 @@ from scriptorium.ui.graph.ink import InkLayer
 from scriptorium.ui.graph.painter import BOARD, GRID, HEAD, PADDING, Painter
 from scriptorium.ui.theme import ACCENT, ACCENT_HI, SELECT_BG
 
+CHART_HIGH, SHARE_HIGH, LEGEND_HIGH = 118, 34, 40       # units: room for a chart; for one that lies on its side, and its names
 A_FRAME, A_SLICE = 0.030, 0.012                         # seconds spent on setting text while drawing, and at a time afterwards
 GRID_LEAST = 45                                         # pixels between the grid's lines, at least
 DOT, DOT_OUT = 5, 13                                    # pixels: the dots that lines are pulled from, and how far out they are
+
+
+LETTER = r"(?:[^\W_]|[\u0300-\u036f])"
+WORD = re.compile(rf"{LETTER}+(?:[’'ʼ-]{LETTER}+)*[’ʼ]?")       # as a line can be from one
+
+
+def word_side(word: Box, its: Box, other: Box) -> str:
+    """Whether a line should leave a word from its top or its bottom: toward what it goes to, if that's over or under the
+    box the word is in, or else the shorter way out of that box."""
+    if other[1] >= its[3]:
+        return "bottom"
+    if other[3] <= its[1]:
+        return "top"
+    return "top" if word[1] - its[1] < its[3] - word[3] else "bottom"
+
+
+def words_sides(a: Box, its_a: Box, b: Box, its_b: Box) -> tuple[str, str]:
+    """The same of two words. If their boxes stand beside each other the line goes over both, or under both, whichever crosses
+    less of what's in them."""
+    if its_b[1] >= its_a[3]:
+        return "bottom", "top"
+    if its_a[1] >= its_b[3]:
+        return "top", "bottom"
+    over, under = a[1] - its_a[1] + b[1] - its_b[1], its_a[3] - a[3] + its_b[3] - b[3]
+    return ("top", "top") if over <= under else ("bottom", "bottom")
 
 
 class Board:
@@ -202,11 +229,64 @@ class Board:
         """(the nodes a line is between, itself, its curve on the plane, the box that's in, the sides it goes from and to)"""
         a, b = self.node(e.a), self.node(e.b)
         got = self._paths.get(e.id)
-        if got is None or got[0][0] is not a or got[0][1] is not b or got[1] is not e:
-            sides = Painter.sides(e, a.box, b.box)
-            its = curve(on_side(a.box, sides[0]), sides[0], on_side(b.box, sides[1]), sides[1])
-            got = self._paths[e.id] = ((a, b), e, its, (min(its[0::2]), min(its[1::2]), max(its[0::2]), max(its[1::2])), sides)
+        pages = [self.contents.ready(n) if word else None for n, word in ((a, e.a_word), (b, e.b_word))]
+        if got is None or got[0][0] is not a or got[0][1] is not b or got[1] is not e or \
+                any(p is not q for p, q in zip(pages, got[5])):
+            words = [self.word_box(n, word) if p is not None else None for n, word, p in zip((a, b), (e.a_word, e.b_word),
+                                                                                             pages)]
+            p, q = words[0] or a.box, words[1] or b.box
+            near = nearest_sides(p, q)
+            sides = e.a_side or near[0], e.b_side or near[1]
+            if words[0] is not None and words[1] is not None:
+                sides = words_sides(words[0], a.box, words[1], b.box)
+            elif words[0] is not None:                  # (a word is left over or under it: beside it are others)
+                sides = word_side(words[0], a.box, b.box), sides[1]
+            elif words[1] is not None:
+                sides = sides[0], word_side(words[1], b.box, a.box)
+            its = curve(on_side(p, sides[0]), sides[0], on_side(q, sides[1]), sides[1])
+            got = self._paths[e.id] = ((a, b), e, its, (min(its[0::2]), min(its[1::2]), max(its[0::2]), max(its[1::2])), sides,
+                                       pages, [w for w in words if w is not None])
         return got
+
+    # ------------------------------------------------------------ words that lines are from
+    def _its_words(self, n: Node) -> Iterable[tuple]:
+        """(a piece of what's in a node, the line it's on, where a word starts in it, where it ends) for every word, in
+        order."""
+        page = self.contents.ready(n)
+        for line in page.lines if page is not None else ():
+            for p in line.pieces:
+                if p.look != "picture":
+                    for m in WORD.finditer(p.text):
+                        yield p, line, m.start(), m.end()
+
+    def word_box(self, n: Node, word: tuple) -> Box | None:
+        """Where a word of what's in a node is on the plane; None if it isn't there any more, or is below what can be seen."""
+        its = [w for w in self._its_words(n) if w[0].text[w[2]:w[3]] == word[0]]
+        if not its:
+            return None
+        p, line, a, z = its[min(word[1], len(its) - 1)]
+        measure = self.painter.measure
+        left = p.x + (measure(p.text[:a], p.level, p.style, p.greek) if a else 0)
+        wide = measure(p.text[a:z], p.level, p.style, p.greek)
+        top = ((HEAD + PADDING * .7) if self.contents.name(n) else PADDING * .8) + line.y
+        x, y = n.x + (PADDING + left) * n.scale, n.y + top * n.scale
+        if y + line.h * n.scale > n.y + n.h:
+            return None
+        return x, y + line.h * .12 * n.scale, x + wide * n.scale, y + line.h * .95 * n.scale
+
+    def word_at(self, x: float, y: float) -> tuple[str, tuple] | None:
+        """The word at a pixel: (the id of the node it's in, (the word, how many of the same are before it)), or None."""
+        got = self.piece_at(x, y)
+        if got is None or got[1].look == "picture":
+            return None
+        i, piece, letter = got
+        n = self.node(i)
+        its = [w for w in self._its_words(n)] if n is not None else []
+        for k, (p, _, a, z) in enumerate(its):
+            if p is piece and a <= letter < z:
+                word = p.text[a:z]
+                return i, (word, sum(q.text[b:c] == word for q, _, b, c in its[:k]))
+        return None
 
     def path(self, e: Edge) -> tuple[float, ...]:
         """A line's curve on the plane."""
@@ -251,8 +331,11 @@ class Board:
             self._show_word()
 
     def _line(self, e: Edge):
-        (a, b), _, its, reach, sides = self._path(e)
-        self.painter.edge(e, self.tag(e.id), its, min(a.scale, b.scale))
+        for n, word in ((self.node(e.a), e.a_word), (self.node(e.b), e.b_word)):
+            if word:                                    # (where its word is, is only known once that has been set)
+                self.contents.page(n, self.painter.measure)
+        (a, b), _, its, reach, _, _, words = self._path(e)
+        self.painter.edge(e, self.tag(e.id), its, min(a.scale, b.scale), words)
         if max(reach[2] - reach[0], reach[3] - reach[1]) * self.camera.k > 2900:
             self._large.add(e.id)
 
@@ -269,6 +352,8 @@ class Board:
                 c.tag_lower("edge", "node")
             if c.find_withtag("frame"):
                 c.tag_raise("edge", "frame")
+            if c.find_withtag("inword") and c.find_withtag("node"):         # (over what the words are in)
+                c.tag_raise("inword", "node")
         c.tag_lower("grid")
         c.tag_raise("ink")
         c.tag_raise("over")
@@ -527,8 +612,11 @@ class Board:
     def full_height(self, n: Node) -> float:
         """How high a node must be for all that's in it."""
         page = self.contents.page(n, self.painter.measure)
+        its = self.contents.shown(n) if n.kind == APP else None
+        chart = its.chart if its is not None else None
+        more = 0 if chart is None else SHARE_HIGH + LEGEND_HIGH * bool(chart.bars[0][0]) if chart.share else CHART_HIGH
         over = HEAD + PADDING * .7 if self.contents.name(n) else PADDING * .8
-        return (page.height + over + PADDING * .9) * n.scale
+        return (page.height + over + PADDING * .9 + more) * n.scale
 
     def show_place(self, x0: float, y0: float, x1: float, y1: float):
         """Shift the view so that this part of the canvas can be seen, if it can't."""
@@ -540,7 +628,8 @@ class Board:
 
     # ------------------------------------------------------------ the word that's open
     def mark_word(self, word: tuple | None):
-        """Light up a word: (the node's id, which paragraph of it, from which letter to which), or none."""
+        """Light up a word: (the node's id, which paragraph of it, from which letter to which), or none. With None in place of
+        the paragraph, they're letters of what the node quotes."""
         self.word = word
         self.c.delete("word")
         if word is not None:
@@ -550,12 +639,13 @@ class Board:
         node, block, start, end = self.word
         tag = self.tag(node)
         for item, (i, p, its_font) in list(self.painter.pieces.items()):
-            if i != node or p.block != block or p.start >= end or p.start + len(p.text) <= start or p.link is not None:
+            at = p.start if block is not None else p.at
+            if i != node or block not in (None, p.block) or at >= end or at + len(p.text) <= start or p.link is not None:
                 continue
             b = self.c.bbox(item)
             if not b:
                 continue
-            a, z = max(0, start - p.start), min(len(p.text), end - p.start)
+            a, z = max(0, start - at), min(len(p.text), end - at)
             left = self.c.coords(item)[0]
             wide = self.painter.width
             back = self.c.create_rectangle(left + wide(its_font, p.text[:a]), b[1], left + wide(its_font, p.text[:z]), b[3],

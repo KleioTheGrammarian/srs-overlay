@@ -18,9 +18,10 @@ from dataclasses import dataclass, field, replace
 
 from scriptorium.notebook import ink
 from scriptorium.notebook.ink import Stroke
-from scriptorium.notebook.markdown import mentions
+from scriptorium.notebook.markdown import escaped, mentions
 
 NOTE, TEXT, HEADING, FRAME, WEB, FILE = "note", "text", "heading", "frame", "web", "file"     # the kinds of node
+APP = "app"                                             # something of the app's: a passage, a card, an entry (nodes/)
 PAD = "pad"                                             # and one to write on by hand
 PAPERS = ("", "ruled", "letters")                       # what a pad has on it: nothing, lines, or lines to practise letters on
 PICTURES = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff")
@@ -38,7 +39,8 @@ class NotAGraph(ValueError):
 @dataclass(frozen=True)
 class Node:
     """Something on a graph. `text` is a quick text's Markdown, a heading's words, a frame's title, the path of a note or
-    another file, a web address, or a pad's paper; `title` what a web address is called. `scale` is how large what's in it
+    another file, a web address, a pad's paper, or for something of the app's a copy of it to read, with what it is in `of`
+    (nodes/base.py); `title` what a web address or that is called. `scale` is how large what's in it
     is: 1 as usual, 0.01 for something put down while zoomed in a hundred times."""
     id: str
     kind: str
@@ -51,6 +53,7 @@ class Node:
     scale: float = 1.0
     more: dict = field(default_factory=dict)            # what else the file says of it
     title: str = ""
+    of: dict = field(default_factory=dict)
 
     @property
     def picture(self) -> bool:
@@ -65,7 +68,8 @@ class Node:
 
 @dataclass(frozen=True)
 class Edge:
-    """A line from node `a` to node `b`. A side is "" where the line goes from whichever side is nearest."""
+    """A line from node `a` to node `b`. A side is "" where the line goes from whichever side is nearest. Where it's from
+    a word of what's in a node, and not from all of it, that's (the word, how many of the same are before it)."""
     id: str
     a: str
     b: str
@@ -77,6 +81,8 @@ class Edge:
     color: str = ""
     line: str = ""                                      # "", "dashed" or "dotted"
     more: dict = field(default_factory=dict)
+    a_word: tuple[str, int] | tuple[()] = ()
+    b_word: tuple[str, int] | tuple[()] = ()
 
 
 @dataclass(frozen=True)
@@ -268,7 +274,7 @@ def _number(x: float) -> int | float:
 def _node_out(n: Node) -> dict:
     """A node as the file has it."""
     ours: dict = {}
-    kind = {TEXT: "text", HEADING: "text", PAD: "text", FRAME: "group", WEB: "link", NOTE: "file",
+    kind = {TEXT: "text", HEADING: "text", PAD: "text", APP: "text", FRAME: "group", WEB: "link", NOTE: "file",
             FILE: "file"}.get(n.kind, n.kind)
     out = {"id": n.id, "type": kind}
     if n.kind in (TEXT, HEADING):
@@ -283,7 +289,10 @@ def _node_out(n: Node) -> dict:
         out["text"] = "*Handwriting*"
         if n.text:
             ours["paper"] = n.text
-    if n.kind in (HEADING, PAD):
+    elif n.kind == APP:
+        out["text"] = _headed(n.title, n.text)
+        ours["of"] = n.of
+    if n.kind in (HEADING, PAD, APP):
         ours["kind"] = n.kind
     if n.title:
         ours["title"] = n.title
@@ -296,6 +305,11 @@ def _node_out(n: Node) -> dict:
     if n.color:
         out["color"] = n.color
     return _with_ours(out, ours, n.more)
+
+
+def _headed(title: str, text: str) -> str:
+    """The copy of something of the app's as another program shows it: under what it's called."""
+    return f"**{escaped(title)}**\n\n{text}" if title else text
 
 
 def _edge_out(e: Edge, sides: tuple[str, str]) -> dict:
@@ -320,6 +334,9 @@ def _edge_out(e: Edge, sides: tuple[str, str]) -> dict:
         ours["nearest"] = nearest
     if e.line:
         ours["line"] = e.line
+    for name, word in (("fromWord", e.a_word), ("toWord", e.b_word)):
+        if word:
+            ours[name] = list(word)
     return _with_ours(out, ours, e.more)
 
 
@@ -396,15 +413,19 @@ def _node_in(raw) -> Node | None:
     scale = ours.pop("scale", 1)
     if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 1e-9 <= scale <= 1e9:
         scale = 1
-    kind, text = STANDARD.get(raw["type"], raw["type"]), ""
+    kind, text, of = STANDARD.get(raw["type"], raw["type"]), "", {}
     if raw["type"] == "text":
         text = _text(more.pop("text", ""))
-        said = ours.pop("kind", "") if ours.get("kind") in (HEADING, PAD) else ""
+        said = ours.pop("kind", "") if ours.get("kind") in (HEADING, PAD, APP) else ""
         if said == HEADING:
             kind, text = HEADING, text.removeprefix("# ")
         elif said == PAD:
             paper = ours.pop("paper", "")
             kind, text = PAD, paper if paper in PAPERS else ""
+        elif said == APP:
+            of = ours.pop("of", None)
+            kind, of = APP, of if isinstance(of, dict) else {}
+            text = text.removeprefix(_headed(_text(ours.get("title")), ""))
     elif raw["type"] == "file":
         text = _text(more.pop("file", ""))
         kind = NOTE if text.lower().endswith(".md") else FILE
@@ -415,7 +436,7 @@ def _node_in(raw) -> Node | None:
     name = ours.pop("title") if isinstance(ours.get("title"), str) else ""
     if ours:                                            # (a later version's)
         more[OURS] = ours
-    return Node(raw["id"], kind, *place, text, _text(raw.get("color")), scale, more, name)
+    return Node(raw["id"], kind, *place, text, _text(raw.get("color")), scale, more, name, of)
 
 
 def _edge_in(raw) -> Edge | None:
@@ -428,11 +449,20 @@ def _edge_in(raw) -> Edge | None:
     a, b = (side if (side := raw.get(k)) in SIDES and end not in nearest else "" for k, end in (("fromSide", "from"),
                                                                                                ("toSide", "to")))
     line = ours.pop("line", "")
+    words = [_word_in(ours.pop(name, None)) for name in ("fromWord", "toWord")]
     if ours:
         more[OURS] = ours
     return Edge(raw["id"], raw["fromNode"], raw["toNode"], a, b, raw.get("fromEnd") == "arrow",
                 raw.get("toEnd", "arrow") != "none", _text(raw.get("label")), _text(raw.get("color")),
-                line if line in ("dashed", "dotted") else "", more)
+                line if line in ("dashed", "dotted") else "", more, *words)
+
+
+def _word_in(raw) -> tuple:
+    """The word that a line is from, as the file has it: [the word, how many of the same are before it]."""
+    if isinstance(raw, list) and len(raw) == 2 and isinstance(raw[0], str) and raw[0] and isinstance(raw[1], int) and \
+            not isinstance(raw[1], bool) and 0 <= raw[1] < 10_000:
+        return raw[0], raw[1]
+    return ()
 
 
 # ---------------------------------------------------------------- copying from one graph to another
@@ -495,10 +525,11 @@ def about(text: str) -> tuple[str, list[tuple[str, int]]]:
     except NotAGraph:
         return "", []
     nodes = graph.nodes.values()
-    words = [t for n in nodes if n.kind in (TEXT, HEADING, FRAME, WEB) for t in (n.title, n.text) if t]
+    words = [t for n in nodes if n.kind in (TEXT, HEADING, FRAME, WEB, APP) for t in (n.title, n.text) if t]
     words += [e.label for e in graph.edges.values() if e.label]
     links = [(n.text, 2) for n in nodes if n.kind in (NOTE, FILE)]
-    return "\n".join(words), links + [(m.target, int(m.wiki)) for n in nodes if n.kind == TEXT for m in mentions(n.text)]
+    return "\n".join(words), links + [(m.target, int(m.wiki)) for n in nodes if n.kind in (TEXT,
+                                                                                           APP) for m in mentions(n.text)]
 
 
 def links(text: str) -> list[tuple[str, int]]:
@@ -515,7 +546,7 @@ def relinked(text: str, new: Callable[[str, int], str | None]) -> str:
             to = new(n.text, 2)
             if to is not None:
                 graph.nodes[n.id] = replace(n, text=to)
-        elif n.kind == TEXT:
+        elif n.kind in (TEXT, APP):
             end, parts = 0, []
             for m in mentions(n.text):
                 to = new(m.target, int(m.wiki))
@@ -524,6 +555,13 @@ def relinked(text: str, new: Callable[[str, int], str | None]) -> str:
                     end = m.end
             if parts:
                 graph.nodes[n.id] = replace(n, text="".join(parts) + n.text[end:])
+    return graph.dump(lambda e: _written_sides(text, e))
+
+
+def added(text: str, node: Node) -> str:
+    """A graph's file with one more node, over the others."""
+    graph = read(text)
+    graph.nodes[node.id] = node
     return graph.dump(lambda e: _written_sides(text, e))
 
 

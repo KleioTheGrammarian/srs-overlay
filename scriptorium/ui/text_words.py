@@ -16,6 +16,7 @@ from scriptorium.texts.library import work_names
 from scriptorium.texts.parsed import Parsed
 from scriptorium.texts.passages import paginate, sentence_around, shorten
 from scriptorium.ui.form_card import FormCardDialog
+from scriptorium.ui.graph.send import add_send, of_word
 from scriptorium.ui.parse_dialog import FixParseDialog
 from scriptorium.ui.reader_dialogs import AddWordDialog, FixHeadwordDialog
 from scriptorium.ui.theme import greek_family
@@ -180,6 +181,7 @@ class TextWords:
                               command=self.unfix_headword)
             if info["kind"] != "unrec":
                 m.add_command(label="Wrong parse? Choose another…", command=self.fix_parse)
+        add_send(m, self.app, of_word(self.app, info, self.urn), self.top)
         m.add_separator()
         m.add_command(label="Copy word", command=lambda: self.copy(info["form"]))
         m.add_command(label="Copy sentence", command=lambda: self.copy(self.context(info)[0]))

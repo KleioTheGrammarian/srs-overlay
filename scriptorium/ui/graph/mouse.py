@@ -6,9 +6,11 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from scriptorium.notebook.arrange import OUT, around, curve, fine, on_side, resized, snapped, touches, within
-from scriptorium.notebook.graph import FRAME, HEADING, Edge, new_id
+from scriptorium.notebook.arrange import (OUT, Box, around, curve, fine, nearest_sides, on_side, resized, snapped, touches,
+                                          within)
+from scriptorium.notebook.graph import APP, FRAME, HEADING, Edge, new_id
 from scriptorium.ui.clicks import WITHIN, TwoClicks
+from scriptorium.ui.graph.board import word_side
 from scriptorium.ui.graph.pen import ERASER, PEN
 from scriptorium.ui.graph.writer import LARGE, NEAR
 from scriptorium.ui.platform import MAC, WINDOWS, alt_held, bind_right_click, bind_shortcut, notches, shortcut_held
@@ -46,6 +48,7 @@ class Mouse:
         self._first: tuple[str, str, tuple[float, float]] | None = None    # what the last click was on, and where on the plane
         self._written = 0                               # when a double click last began something
         self._right: dict | None = None
+        self._pulling: dict | None = None               # a line that follows the pointer, from a word chosen in the menu
         c = self.c = self.board.c
         for seq, do in (("<ButtonPress-1>", self.press), ("<B1-Motion>", self.motion), ("<ButtonRelease-1>", self.release),
                         ("<Motion>", self.point), ("<Leave>", lambda e: self._hover("")),
@@ -88,6 +91,12 @@ class Mouse:
         if not self.pane.writer.finish():
             return "break"
         b, (x, y) = self.board, self._place(e)
+        if self._pulling is not None:                   # this is where it's to go
+            d, self._pulling = self._pulling, None
+            self._doing = None
+            self._connect(d, e)
+            self._end_connect(d, e)
+            return "break"
         if self.pane.pen.tool and not (self.hand or self.space):
             self._doing = {"kind": "pen"}
             self.pane.pen.press(e, x, y)
@@ -113,6 +122,8 @@ class Mouse:
                 b.choose(b.chosen ^ {i})
             elif i not in b.chosen:
                 b.choose({i})
+        elif what == "node" and shortcut_held(e) and (word := b.word_at(x, y)) is not None and not self._handle(i, x, y):
+            d.update(kind="connect", id=word[0], side="", word=word[1])     # from the word; or a click chooses it too
         elif what == "node":
             d["was"] = b.chosen == {i}
             handle = self._handle(i, x, y)
@@ -231,18 +242,24 @@ class Mouse:
         d["now"] = b.scaled(n, box, (box[2] - box[0]) / n.w if whole and not n.picture else None)
         b.show_moving([d["now"]])
 
-    def _line(self, start: tuple[float, float], side: str, x: float, y: float, but: str) -> str:
-        """Show the line that's being pulled, and the node it would go to: its id."""
-        b = self.board
+    def _line(self, d: dict, e, stays: Box, side: str, but: str):
+        """Show the line that's being pulled, from a side of the box of what it's from, or the nearest; and what it would
+        go to, `d["to"]` and `d["to_word"]`: a node, or a word of it, if it's from a word or Ctrl is held."""
+        b, (x, y) = self.board, self._place(e)
         self.c.delete("pulled")
-        to = self._node_at(x, y)
-        to = to if to != but else ""
-        its = curve(b.camera.out(start), side, (x, y))
+        word = b.word_at(x, y) if d.get("word") or shortcut_held(e) else None
+        to = word[0] if word is not None else self._node_at(x, y)
+        d["to"], d["to_word"] = (to, word[1] if word is not None else ()) if to != but else ("", ())
+        px, py = b.camera.into(x, y)
+        if d.get("word"):
+            side = word_side(stays, b.node(d["id"]).box, (px, py, px, py))
+        side = side or nearest_sides(stays, (px, py, px, py))[0]
+        its = curve(b.camera.out(on_side(stays, side)), side, (x, y))
         self.c.create_line(*its, smooth="raw", fill=ACCENT_HI, width=2 * b.s, arrow="last", tags="pulled")
-        if to:
-            box = b.camera.box(b.node(to).box)
+        if d["to"]:
+            n = b.node(d["to"])
+            box = b.camera.box((b.word_box(n, d["to_word"]) if d["to_word"] else None) or n.box)
             self.c.create_rectangle(*box, outline=ACCENT_HI, width=2 * b.s, tags="pulled")
-        return to
 
     def _node_at(self, x: float, y: float) -> str:
         """The node at a place that a line can go to. The inside of a frame counts, if there's nothing on it."""
@@ -253,14 +270,20 @@ class Mouse:
 
     def _connect(self, d: dict, e):
         n = self.board.node(d["id"])
-        d["to"] = self._line(on_side(n.box, d["side"]), d["side"], *self._place(e), n.id)
+        its = self.board.word_box(n, d["word"]) if d.get("word") else None
+        self._line(d, e, its or n.box, d["side"], n.id)
 
     def _reconnect(self, d: dict, e):
-        edge = self.board.graph.edges[d["id"]]
-        stays = edge.b if d["end"] == "a" else edge.a
-        sides = self.board.sides(edge)
-        side = sides[1] if d["end"] == "a" else sides[0]
-        d["to"] = self._line(on_side(self.board.node(stays).box, side), side, *self._place(e), stays)
+        edge, b = self.board.graph.edges[d["id"]], self.board
+        i, word = (edge.b, edge.b_word) if d["end"] == "a" else (edge.a, edge.a_word)
+        n = b.node(i)
+        self._line(d, e, (b.word_box(n, word) if word else None) or n.box, "", i)
+
+    def pull_from(self, i: str, word: tuple):
+        """Pull a line from a word of a node: it follows the pointer until the next click, which says where to."""
+        self._pulling = {"kind": "connect", "id": i, "side": "", "word": word}
+        self.pane.notes.say("Click where the line should go: a word, a box, or an empty place. Escape lets it go.")
+        self.c.focus_set()
 
     def release(self, e):
         """The button came up: what was dragged stays there, or it was a click."""
@@ -278,6 +301,8 @@ class Mouse:
                 self.board.choose(())
                 self.pane.words.close_word()
                 self._first = "", "", self.board.camera.into(*self._place(e))
+        elif d["kind"] == "connect" and d.get("word"):  # (Ctrl and a click, as anywhere on it)
+            self.board.choose(self.board.chosen ^ {d["id"]})
         elif d["kind"] == "ink":
             if not d["more"]:
                 self.board.choose({d["id"]})
@@ -312,20 +337,26 @@ class Mouse:
         self.board.moving = {}
         if not self.pane.change([d["now"]] if "now" in d else [], name="size"):
             self.board.redraw([d["id"]])
+        elif d["handle"] in ("n", "s") and d["now"].h > d["node"].h:
+            self.pane.sources.fill_up(d["now"])
 
     def _end_connect(self, d: dict, e):
         self.c.delete("pulled")
         if d.get("to"):
-            self.pane.connect(d["id"], d["to"], d["side"])
+            self.pane.connect(d["id"], d["to"], d["side"], d.get("word") or (), d.get("to_word") or ())
         else:
-            self.pane.menus.open_new(e, connect=(d["id"], d["side"]))
+            n, (x, y) = self.board.node(d["id"]), self.board.camera.into(*self._place(e))
+            its = (self.board.word_box(n, d["word"]) if d.get("word") else None) or n.box
+            side = d["side"] or nearest_sides(its, (x, y, x, y))[0]
+            self.pane.menus.open_new(e, connect=(d["id"], side, *([d["word"]] if d.get("word") else ())))
 
     def _end_reconnect(self, d: dict, e):
         self.c.delete("pulled")
         edge = self.board.graph.edges[d["id"]]
         if d.get("to"):
-            self.pane.change([replace(edge, a=d["to"], a_side="") if d["end"] == "a" else replace(edge, b=d["to"], b_side="")],
-                             name="connect")
+            word = d.get("to_word") or ()
+            self.pane.change([replace(edge, a=d["to"], a_side="", a_word=word) if d["end"] == "a" else
+                              replace(edge, b=d["to"], b_side="", b_word=word)], name="connect")
 
     # ------------------------------------------------------------ clicks
     def click(self, i: str, e, was_chosen: bool):
@@ -338,6 +369,10 @@ class Mouse:
                 self._first = None
                 self.pane.grow([i])
                 return
+            if n.kind == APP and n.of.get("kind") == "card":
+                self._first = None                      # (clicking it again turns it back)
+                self.pane.sources.turn(n)
+                return
             got = b.piece_at(x, y)
             if got is not None and got[0] == i:
                 _, piece, letter = got
@@ -345,10 +380,11 @@ class Mouse:
                     self._first = None                  # (clicking it again follows it again)
                     self.pane.follow(n, piece.link)
                     return
-                if self.pane.words.is_word(piece, letter):
+                if self.pane.words.is_word(i, piece, letter):
                     self.pane.open_word(n, piece, letter)
                     return
-        if was_chosen and NEAR <= b.camera.zoom * n.scale <= LARGE:         # (from afar only a double click goes there)
+        # (from afar only a double click goes there)
+        if was_chosen and n.kind != APP and NEAR <= b.camera.zoom * n.scale <= LARGE:
             self.pane.write(i, (x, y))
 
     def double(self, what: str, i: str, at: tuple[float, float], when: int = 0):
@@ -420,6 +456,13 @@ class Mouse:
         if e.state & BUTTON:
             return
         b, (x, y) = self.board, self._place(e)
+        if self._pulling is not None:
+            self.c.config(cursor="crosshair")
+            if self._pulling["id"] in b.graph.nodes:
+                self._connect(self._pulling, e)
+            else:
+                self._let_go()
+            return
         if self.hand or self.space:
             self.c.config(cursor="fleur")
             return
@@ -439,7 +482,7 @@ class Mouse:
             got = b.piece_at(x, y) if not handle else None
             if handle:
                 cursor = CURSORS[handle]
-            elif got is not None and (got[1].link is not None or self.pane.words.is_word(*got[1:])) or b.item_at(x, y, "more"):
+            elif got is not None and (got[1].link is not None or self.pane.words.is_word(*got)) or b.item_at(x, y, "more"):
                 cursor = "hand2"
         self.c.config(cursor=cursor)
         if not i:                                       # (the way to a dot leads past the node's side)
@@ -449,6 +492,12 @@ class Mouse:
                 if box[0] - out < x < box[2] + out and box[1] - out < y < box[3] + out:
                     return
         self._hover(i if what == "node" else "")
+
+    def _let_go(self):
+        """The line that follows the pointer isn't wanted."""
+        self._pulling = None
+        self.c.delete("pulled")
+        self.pane.notes.say()
 
     def _hover(self, i: str):
         self.c.delete("rubber")
@@ -487,7 +536,9 @@ class Mouse:
         elif key in PEN_KEYS and not shortcut_held(e):
             p.pen.turn(PEN_KEYS[key])
         elif key == "Escape":
-            if p.pen.tool:
+            if self._pulling is not None:
+                self._let_go()
+            elif p.pen.tool:
                 p.pen.turn(p.pen.tool)
             elif p.words.word is not None:
                 p.words.close_word()

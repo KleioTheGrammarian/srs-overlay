@@ -10,10 +10,11 @@ import tkinter.font as tkfont
 from typing import TYPE_CHECKING
 
 from scriptorium.core.look import pick
-from scriptorium.notebook.arrange import Box, nearest_sides, on_curve, seen_part
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, PAD, Edge, Node
-from scriptorium.notebook.layout import BIG, SIZES, UNIT, Page, Piece
+from scriptorium.notebook.arrange import Box, on_curve, seen_part
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, Edge, Node
+from scriptorium.notebook.layout import BIG, SIZES, SMALL, UNIT, Page, Piece
 from scriptorium.notebook.markdown import CODE, MARKED, STRUCK
+from scriptorium.notebook.nodes import Chart
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.graph.contents import PADDING
 from scriptorium.ui.note_fonts import font
@@ -71,7 +72,11 @@ class Painter:
             if len(self._fonts) > 400:                  # (every zoom has sizes of its own)
                 self._fonts.clear()
                 self._ascents.clear()
-            got = self._fonts[its] = tkfont.Font(root=self.c, font=its)
+            # (given as a tuple, Tk would measure in whole points, and draw in pixels)
+            family, size, *how = its
+            got = self._fonts[its] = tkfont.Font(
+                root=self.c, family=family, size=size, weight="bold" if "bold" in how else "normal",
+                slant="italic" if "italic" in how else "roman", underline="underline" in how, overstrike="overstrike" in how)
         return got
 
     def width(self, its: tuple, text: str) -> int:
@@ -189,7 +194,9 @@ class Painter:
         if box[2] - box[0] < 22 and not chosen:         # from so far that it's only a mark
             self.c.create_rectangle(*box, fill=mix(CARD, its or LINE, .6), outline="", tags=(tag, "node", "drawn"))
             return
-        missing = n.kind == NOTE and not self.board.contents.there(n)
+        if n.kind == APP and SIZES[0] * UNIT * u >= EVERY_LINE:
+            self.board.page_of(n)                       # (whether it's still there, and what it's called, is known after that)
+        missing = n.kind in (NOTE, APP) and not self.board.contents.there(n)
         fill = mix(CARD, its, .10) if its else CARD
         self.c.create_rectangle(*self._cut(box), fill=fill, outline=ACCENT_HI if chosen else mix(CARD, its,
                                                                                                  .7) if its else LINE,
@@ -218,14 +225,61 @@ class Painter:
         if page is None:                                # it's set when there's a moment (Board.catch_up)
             self._greeked(box, left, top, high, tag)
             return
-        self.words(n.id, page, left, top, box[3] - PADDING * u * .5, u, high >= EVERY_WORD, (tag, "node", "drawn"), missing)
-        if top + page.height * u > box[3] + 1 and page.lines and box[3] - box[1] > 3 * high:
+        its = self.board.contents.shown(n) if n.kind == APP else None
+        dim = missing and n.kind == NOTE                # (the copy of what's gone can be read as well as ever)
+        self.words(n.id, page, left, top, box[3] - PADDING * u * .5, u, high >= EVERY_WORD, (tag, "node", "drawn"), dim)
+        if its is not None and its.chart is not None:
+            self._chart(its.chart, (left, top + page.height * u + 6 * u, box[2] - PADDING * u, box[3] - PADDING * u), u, tag)
+        elif top + page.height * u > box[3] + 1 and page.lines and box[3] - box[1] > 3 * high:
             strip = max(box[1], box[3] - 1.5 * high)
             self.c.create_rectangle(box[0] + 1, strip, box[2] - 1, box[3] - 1, fill=fill, outline="", tags=(tag, "node",
                                                                                                             "more", "drawn"))
             self.c.create_text((box[0] + box[2]) / 2, box[3] - .75 * high, text="▾ more", fill=MUTED, tags=(tag, "node",
                                                                                                             "more", "drawn"),
                                font=_pixels(ui_font(9), high * .8))
+
+    def _chart(self, chart: Chart, box: Box, u: float, tag: str):
+        """The bars of a node's chart: beside each other, or as the parts of one that lies on its side."""
+        x0, y0, x1, y1 = box
+        tags, most = (tag, "node", "drawn"), max((b[1] for b in chart.bars), default=0)
+        if y1 - y0 < 10 * u or not chart.bars:
+            return
+        its_font = font(self.family, SMALL, "", False, u)
+        if chart.share:
+            whole, x, high = sum(b[1] for b in chart.bars) or 1, x0, min(18 * u, y1 - y0)
+            for _, n, color, _ in chart.bars:
+                wide = (x1 - x0) * n / whole
+                self.c.create_rectangle(x, y0, max(x + 1, x + wide - (1.5 * u if wide > 4 * u else 0)), y0 + high,
+                                        fill=color or MUTED, outline="", tags=tags)
+                x += wide
+            x, y, line = x0, y0 + high + 8 * u, SIZES[SMALL] * UNIT * 1.6 * u
+            for label, n, color, _ in chart.bars if chart.bars[0][0] else ():
+                said = f"{label} {n:,.0f}"
+                wide = self.width(its_font, said) + 26 * u
+                if x > x0 and x + wide > x1:
+                    x, y = x0, y + line
+                if y + line > y1 + 6 * u:
+                    break
+                self.c.create_oval(x, y + 3 * u, x + 7 * u, y + 10 * u, fill=color or MUTED, outline="", tags=tags)
+                self.c.create_text(x + 11 * u, y, text=said, font=its_font, fill=TEXT_DIM, anchor="nw", tags=tags)
+                x += wide
+            return
+        base = y1 - SIZES[SMALL] * UNIT * 1.5 * u
+        step = (x1 - x0) / len(chart.bars)
+        for n, (label, value, color, _) in enumerate(chart.bars):
+            x = x0 + n * step
+            high = (base - y0) * value / most if most else 0
+            if high:
+                self.c.create_rectangle(x + step * .12, base - max(1.0, high), x + step * .88, base, fill=color or ACCENT_HI,
+                                        outline="", tags=tags)
+            if label and step * 7 > self.width(its_font, label):
+                near = "w" if n == 0 else "e" if n == len(chart.bars) - 1 else "center"
+                at = {"w": x, "e": x + step, "center": x + step / 2}[near]
+                self.c.create_text(at, base + 3 * u, text=label, font=its_font, fill=MUTED, anchor="n" if near == "center" else
+                                   "n" + near, tags=tags)
+        self.c.create_line(x0, base, x1, base, fill=LINE, tags=tags)
+        if most:
+            self.c.create_text(x0, y0 - 2 * u, text=f"{most:,.0f}", font=its_font, fill=MUTED, anchor="nw", tags=tags)
 
     def _from_afar(self, n: Node, name: str, box: Box, tag: str):
         """Only what it's called, or how it begins, as large as can be read, if there's room."""
@@ -272,11 +326,13 @@ class Painter:
             else:
                 end, row = None, []
                 for p in [*line.pieces, None]:          # what's next to each other is one item: a cell, or what's after a mark
-                    if row and (p is None or abs(p.x - end) > .01):
+                    if row and (p is None or abs(p.x - end) > .01 or p.greek != row[0].greek):
                         first = row[0]
                         its = font(self.family, first.level, "", first.greek, u)
                         c.create_text(left + first.x * u, base - self.ascent(its), text="".join(q.text for q in row), font=its,
-                                      anchor="nw", fill=MUTED if dim else self._color(first.look), tags=tags)
+                                      anchor="nw",
+                                      fill=MUTED if dim else TEXT if first.look.startswith("#") else self._color(first.look),
+                                      tags=tags)
                         row = []
                     if p is not None:
                         row.append(p)
@@ -315,6 +371,8 @@ class Painter:
                 c.create_rectangle(x, y + high * .1, x + wide, y + high * .92,
                                    fill=HIT_BG if MARKED in p.style else SURFACE_HI,
                                    outline="", tags=tags)
+            elif p.back:
+                c.create_rectangle(x, y + high * .06, x + wide, y + high * .96, fill=p.back, outline="", tags=tags)
             up = high * .22 if p.link is not None and p.link.kind == "foot" else 0
             item = c.create_text(x, base - self.ascent(its) - up, text=p.text, font=its, anchor="nw", tags=tags,
                                  fill=MUTED if dim else CODE_FG if CODE in p.style else self._color(p.look))
@@ -323,6 +381,8 @@ class Painter:
 
     @staticmethod
     def _color(look: str) -> str:
+        if look.startswith("#"):
+            return look
         if look.startswith("call "):
             return CALLOUTS.get(look[5:], ACCENT_HI)
         return LOOKS[look]
@@ -338,22 +398,23 @@ class Painter:
         return text[:lo].rstrip() + "…" if lo else ""
 
     # ------------------------------------------------------------ lines
-    def edge(self, e: Edge, tag: str, its: tuple[float, ...], scale: float):
-        """Draw a line along its curve on the plane."""
+    def edge(self, e: Edge, tag: str, its: tuple[float, ...], scale: float, words: list[Box] = ()):
+        """Draw a line along its curve on the plane. `words` are the boxes of those it's from and to: they're underlined."""
         cam, chosen = self.board.camera, e.id in self.board.chosen
         (x, y), k = (cam.x, cam.y), cam.k
         ox, oy = cam.origin
         color = ACCENT_HI if chosen else color_of(e.color, MUTED)
         its = tuple((v - y) * k + oy if n & 1 else (v - x) * k + ox for n, v in enumerate(its))
-        self.line(its, tag, color, e, scale * k, chosen)
+        for b in words:
+            box = cam.box(b)
+            if box[2] - box[0] > 3:
+                self.c.create_line(box[0], box[3], box[2], box[3], fill=color, width=max(1, min(4 * self.board.s,
+                                                                                                1.8 * scale * k)),
+                                   tags=(tag, "edge", "drawn", "inword"))
+        self.line(its, tag, color, e, scale * k, chosen, ("inword",) * bool(e.a_word or e.b_word))
 
-    @staticmethod
-    def sides(e: Edge, a: Box, b: Box) -> tuple[str, str]:
-        """The sides a line goes from and to: those it says, or the nearest."""
-        near = nearest_sides(a, b)
-        return e.a_side or near[0], e.b_side or near[1]
-
-    def line(self, its: tuple[float, ...], tag: str, color: str, e: Edge, u: float, chosen: bool = False):
+    def line(self, its: tuple[float, ...], tag: str, color: str, e: Edge, u: float, chosen: bool = False,
+             tags: tuple[str, ...] = ()):
         """Draw a line along a curve of the screen."""
         c, s = self.c, self.board.s
         width = min(5 * s, max(1.0, 1.6 * u)) + chosen
@@ -364,7 +425,7 @@ class Painter:
         more = {"dash": DASHES[e.line]} if e.line in DASHES else {}
         arrows = ARROWS[e.a_arrow, e.b_arrow]
         look = {"fill": color, "width": width, "arrowshape": (head, head * 1.2, head * .45), "tags": (tag, "edge",
-                                                                                                      "drawn"), **more}
+                                                                                                      "drawn", *tags), **more}
         if u < .22:                                     # from afar arrowheads would only be blots, and take long
             arrows = "none"
         if far < 5 * head:                              # so short that a curve can't be told from a straight line
@@ -382,12 +443,12 @@ class Painter:
             its_font = _pixels(ui_font(9), px)
             text = c.create_text(x, y, text=e.label, font=its_font, justify="center",
                                  fill=mix(color, TEXT, .3) if e.color or chosen else TEXT_DIM,
-                                 width=max(60, 200 * u), tags=(tag, "edge", "label", "drawn"))
+                                 width=max(60, 200 * u), tags=(tag, "edge", "label", "drawn", *tags))
             b = c.bbox(text)
             if b:
                 pad = px * .3
                 back = c.create_rectangle(b[0] - pad, b[1] - 1, b[2] + pad, b[3] + 1, fill=BOARD, outline="",
-                                          tags=(tag, "edge", "drawn"))
+                                          tags=(tag, "edge", "drawn", *tags))
                 c.tag_lower(back, text)
 
 

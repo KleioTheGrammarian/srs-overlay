@@ -217,6 +217,10 @@ class Desk:
         except OSError:
             return None
 
+    def pictures_changed(self):
+        """A picture was put among the notes: look for them again when one's wanted."""
+        self._pictures = None
+
     def new_picture(self, choose: bool) -> str:
         """Put a picture among the notes, the one that's copied or one chosen from a file: its name, or "" if there's none."""
         name = f"Picture {time.strftime('%Y-%m-%d %H.%M.%S')}"

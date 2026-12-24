@@ -9,13 +9,15 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap
 from scriptorium.core.store import pretty_deck, short_deck, struggling
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
 from scriptorium.ui.forget_button import ForgetButton
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.parts_button import PartsButton
-from scriptorium.ui.platform import CTRL, bind_shortcut
+from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, HOVER, MUTED, OFF_FG, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, WARN, Chip, FitLabel, FlatButton,
-                                  entry, placeholder, text_box, typed, ui_font, ui_semibold)
+                                  entry, placeholder, text_box, typed, ui_font, ui_semibold, menu)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -34,6 +36,8 @@ def one_line(text: str, limit: int = 80) -> str:
     """A card's side on one line of the list, with ⏎ for its line breaks, cut at `limit` letters."""
     t = " ⏎ ".join(line.strip() for line in text.splitlines() if line.strip())
     return t if len(t) <= limit else t[: limit - 1] + "…"
+
+MOST_SENT = 300                         # cards whose words can go on a graph as a list
 
 
 class CardsPage:
@@ -101,6 +105,7 @@ class CardsPage:
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.load_editor())
         self.tree.bind("<Delete>", lambda e: self.delete())
         self.tree.bind("<Button-1>", self._click)
+        bind_right_click(self.tree, self._right_click)
         self.tree.bind("<Configure>", lambda e: self._fit_columns(e.width))
         self.tree.bind("<space>", lambda e: (self.toggle_selected(), "break")[1])
         bind_shortcut(self.tree, "<Control-a>", lambda e: (self.tree.selection_set(self.tree.get_children()), "break")[1])
@@ -227,6 +232,29 @@ class CardsPage:
             return None
         self.set_off([int(row)], "off" not in t.item(row, "tags"))
         return "break"
+
+    def _right_click(self, e):
+        """The menu of the card that's clicked, or of all that are chosen if it's one of them."""
+        row = self.tree.identify_row(e.y)
+        if not row:
+            return
+        if row not in self.tree.selection():
+            self.tree.selection_set(row)
+        ids = self.selected_ids()
+        cards = [c for c in map(self.app.store.get, ids[:MOST_SENT]) if c is not None]
+        m = menu(self.tree)
+        if len(ids) == 1:
+            m.add_command(label="Edit…", command=lambda: self.app.open_card_dialog(card=self.app.store.get(ids[0])))
+            add_send(m, self.app, NODES["card"].of(cards[0]), self.tree)
+        else:
+            words = [w for c in cards if (w := self.app.vocab.card_word(c.front, c.back))]
+            if words:
+                add_send(m, self.app, [("A list of these words", {"kind": "words", "words": list(dict.fromkeys(words))})],
+                         self.tree)
+        m.add_command(label="Turn on or off", command=self.toggle_selected)
+        m.add_separator()
+        m.add_command(label="Delete…", command=self.delete)
+        m.tk_popup(e.x_root, e.y_root)
 
     def toggle_selected(self):
         """Turn the chosen cards off if any of them is on, otherwise on."""

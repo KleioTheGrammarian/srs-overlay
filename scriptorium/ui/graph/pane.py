@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook import arrange
 from scriptorium.notebook.files import GRAPH, INK, NameProblem, Page, clean_name, ink_of, inside, parent, title
-from scriptorium.notebook.graph import (FILE, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Graph, Node, NotAGraph, copied,
+from scriptorium.notebook.graph import (APP, FILE, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Graph, Node, NotAGraph, copied,
                                         new_id, pasted, read)
 from scriptorium.notebook.ink import NotInk, Stroke
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
@@ -28,6 +28,7 @@ from scriptorium.ui.graph.overview import Overview
 from scriptorium.ui.graph.painter import COLORS
 from scriptorium.ui.graph.pen import ERASER, NIB_NAMES, PEN, SIZE_NAMES, Pen
 from scriptorium.ui.graph.pictures import GraphPictures
+from scriptorium.ui.graph.sources import Sources
 from scriptorium.ui.graph.words import GraphWords
 from scriptorium.ui.graph.writer import Writer
 from scriptorium.ui.name_box import NameBox
@@ -63,6 +64,8 @@ class GraphPane:
         self.dirty = False
         self._ink_text, self._ink_saved = "", 0         # what's in it, and how much had been changed then (Graph.ink_changes)
         self._ink_unread = False                        # whether that couldn't be read
+        # what the cards and the library were when the nodes were last looked at
+        self._things_seen: tuple = ()
         self.full = False                               # is the rest of the window out of the way?
         self._save_job = None
         self._cut_off = 0                               # how often what was copied has been pasted
@@ -88,7 +91,8 @@ class GraphPane:
         body.grid(row=3, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
-        self.contents = Contents(self.desk, GraphPictures(body))
+        self.sources = Sources(self)
+        self.contents = Contents(self.desk, GraphPictures(body), self.sources.things)
         self.board = Board(body, s, self.desk.family, self.contents, self._seen)
         self.graph = self.board.graph
         self.board.c.grid(row=0, column=0, sticky="nsew")
@@ -127,7 +131,8 @@ class GraphPane:
         its = [FlatButton(bar, text, do, kind="ghost", **small) for text, do in (
             ("+ Note", lambda: self.new_note()), ("+ Text", lambda: self.new_text()),
             ("+ Heading", lambda: self.new_heading()), ("+ Frame", self.frame_chosen), ("+ Pad", lambda: self.new_pad()),
-            ("+ Picture…", lambda: self.new_picture()), ("+ Web link…", lambda: self.new_web()))]
+            ("+ Picture…", lambda: self.new_picture()), ("+ Web link…", lambda: self.new_web()),
+            ("+ From Scriptorium…", lambda: self.sources.choose()))]
         its += [Chip(bar, "Pen  B", lambda: self.pen.turn(PEN), BG, **small),
                 Chip(bar, "Eraser  E", lambda: self.pen.turn(ERASER), BG, **small)]
         self.pen_chips = {PEN: its[-2], ERASER: its[-1]}
@@ -259,7 +264,7 @@ class GraphPane:
         self.show()
         self.board.c.update_idletasks()
         self.board.camera.size = max(50, self.board.c.winfo_width()), max(50, self.board.c.winfo_height())
-        view = self._views().get(path)
+        view = self.views().get(path)
         if view is not None:
             self.board.camera.look_at((view[0], view[1]), view[2])
             self.board.draw_soon()
@@ -329,7 +334,7 @@ class GraphPane:
             self.notes.new_graph("", "An example graph", text.replace("An example note.md", note))
 
     # ------------------------------------------------------------ the view
-    def _views(self) -> dict[str, list[float]]:
+    def views(self) -> dict[str, list[float]]:
         """{a graph's path: [the place in the middle, how far it was zoomed]}, as you left them."""
         try:
             its = json.loads(self.app.store.setting("graph_views"))
@@ -345,7 +350,7 @@ class GraphPane:
         if not self.path:
             return
         cam = self.board.camera
-        its = {k: v for k, v in self._views().items() if k != self.path}
+        its = {k: v for k, v in self.views().items() if k != self.path}
         its[self.path] = [*cam.center, cam.zoom]
         self.app.store.set_setting("graph_views", json.dumps(dict(list(its.items())[-MOST_VIEWS:]), ensure_ascii=False))
 
@@ -407,12 +412,15 @@ class GraphPane:
 
     def show_writing_bar(self, on: bool):
         """Show the editor's buttons in place of the graph's own, or put those back."""
+        if on:                                          # (the graph must not jump when one takes the other's place)
+            self.tools.master.rowconfigure(0, minsize=self.tools.winfo_height())
         if on:
             self.tools.grid_remove()
             self.writer.editor.bar.grid(row=0, column=0, sticky="ew")
         else:
             self.writer.editor.bar.grid_remove()
             self.tools.grid()
+            self.tools.master.rowconfigure(0, minsize=0)
 
     # ------------------------------------------------------------ changing it
     def change(self, put: Iterable[Node | Edge | Stroke] = (), gone: Iterable[str] = (), order: Iterable[str] | None = None,
@@ -503,6 +511,7 @@ class GraphPane:
         if self._save_job is not None:                  # (what was being written has just been put down)
             self.frame.after_cancel(self._save_job)
             self._save_job = None
+        self.sources.keep_copies()
         text = self.graph.dump(self.board.sides)
         if self.graph.ink_changes != self._ink_saved:
             self._ink_text, self._ink_saved = self.graph.dump_ink(), self.graph.ink_changes
@@ -530,6 +539,7 @@ class GraphPane:
 
     def close(self):
         """The app is ending. What can't be saved where it belongs is kept in the app's own folder."""
+        self.sources.close()
         if not self.leave():
             if self.writer.dirty:
                 keep_unsaved(self.app, "note", ".md", self.writer.editor.text)
@@ -595,43 +605,66 @@ class GraphPane:
         self.board.draw_soon()
 
     def cards_changed(self):
-        """Your cards changed: the word that's open shows them as they are now."""
+        """Your cards changed, perhaps: the word that's open shows them as they are now, and so do the nodes."""
         self.words.cards_changed()
+        now = self.app.store.version, self.app.library.stamp
+        if now != self._things_seen:
+            self._things_seen = now
+            self.things_changed()
+
+    def things_changed(self):
+        """Something of the app's is different: show the nodes that are of it as it is now."""
+        self.contents.things_changed()
+        if self.path and any(n.kind == APP for n in self.graph.nodes.values()):
+            self.board.draw_soon()
 
     # ------------------------------------------------------------ putting things on it
     def _middle(self) -> tuple[float, float]:
         return self.board.camera.center
 
-    def _scale(self) -> float:
+    def scale(self) -> float:
         """How large what's new is: as it usually is, unless it's zoomed far in or out."""
         zoom = self.board.camera.zoom
         return 1.0 if .4 <= zoom <= 2.5 else arrange.fine(1 / zoom,
                                                           max(1.0, zoom * 100)) if zoom > 1 else float(round(1 / zoom))
+
+    def _where(self, kind: str, w: float, h: float, k: float, at: tuple[float, float] | None, connect: tuple[str, str] | None
+               ) -> tuple[float, float]:
+        """The left and top for something new of this size: at this place, or in the middle where there's room. With `connect`
+        (a node, and the side a line was pulled from), its nearest side goes where the line was let go of."""
+        if connect is not None:
+            x, y = {"right": (0, -h / 2), "left": (-w, -h / 2), "top": (-w / 2, -h), "bottom": (-w / 2, 0)}[connect[1]]
+            return at[0] + x, at[1] + y
+        if at is not None:
+            words = kind in (TEXT, HEADING)
+            return at[0] - (14 * k if words else w / 2), at[1] - (h / 2 if words else 20 * k)
+        mx, my = self._middle()
+        x, y = mx - w / 2, my - h / 2
+        if kind == FRAME:
+            return x, y
+        return arrange.free_place((x, y, x + w, y + h), [n.box for n in self.graph.nodes.values() if n.kind != FRAME], 24 * k)
 
     def _put(self, kind: str, size: tuple[float, float], text: str, at: tuple[float, float] | None, connect: tuple[str,
                                                                                                                    str] | None,
              color: str = "") -> str:
         """Put something new on the graph: at this place, or in the middle where there's room. With `connect` (a node, and the
         side a line was pulled from), at the end of a line from there. Its id."""
-        k, zoom = self._scale(), self.board.camera.zoom
+        k, zoom = self.scale(), self.board.camera.zoom
         w, h = size[0] * k, size[1] * k
-        if connect is not None:                         # its nearest side goes where the line was let go of
-            side = connect[1]
-            x, y = {"right": (0, -h / 2), "left": (-w, -h / 2), "top": (-w / 2, -h), "bottom": (-w / 2, 0)}[side]
-            x, y = at[0] + x, at[1] + y
-        elif at is not None:
-            words = kind in (TEXT, HEADING)
-            x, y = at[0] - (14 * k if words else w / 2), at[1] - (h / 2 if words else 20 * k)
-        else:
-            mx, my = self._middle()
-            x, y = mx - w / 2, my - h / 2
-            if kind != FRAME:
-                x, y = arrange.free_place((x, y, x + w, y + h),
-                                          [n.box for n in self.graph.nodes.values() if n.kind != FRAME], 24 * k)
-        n = Node(new_id(), kind, arrange.fine(x, zoom), arrange.fine(y, zoom), w, h, text, color, k)
+        x, y = self._where(kind, w, h, k, at, connect)
+        return self.put_node(Node(new_id(), kind, arrange.fine(x, zoom), arrange.fine(y, zoom), w, h, text, color, k),
+                             connect=connect, placed=True)
+
+    def put_node(self, n: Node, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None,
+                 placed: bool = False) -> str:
+        """Put a node that has been made on the graph, where _put() would; or with `placed`, where it says. Its id."""
+        if not placed:
+            zoom = self.board.camera.zoom
+            x, y = self._where(n.kind, n.w, n.h, n.scale, at, connect)
+            n = replace(n, x=arrange.fine(x, zoom), y=arrange.fine(y, zoom))
         its: list[Node | Edge] = [n]
         if connect is not None:
-            its.append(new_edge(connect[0], n.id))
+            its.append(replace(new_edge(connect[0], n.id), a_word=connect[2] if len(connect) > 2 else ()))
         self.change(its, name=f"write {n.id}")
         self.board.choose({n.id})
         if not arrange.within(self.board.camera.box(n.box), self.board.camera.view):
@@ -639,41 +672,41 @@ class GraphPane:
         self.chosen_changed()
         return n.id
 
-    def _ready(self) -> bool:
+    def ready(self) -> bool:
         """Whether something can be put on the graph now: there is one, and what was being written is put down."""
         return bool(self.path) and self.writer.finish()
 
     def new_text(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Put a quick text on the graph, and write in it."""
-        if self._ready():
+        if self.ready():
             self.writer.open(self._put(TEXT, TEXT_SIZE, "", at, connect), new=True)
 
     def new_heading(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Put a heading on the graph, and write it."""
-        if self._ready():
+        if self.ready():
             self.writer.open(self._put(HEADING, (420, SIZES[BIG] * UNIT * 1.5), "", at, connect), new=True)
 
     def new_note(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Make a note, put it on the graph, and ask for its name."""
-        if self._ready():
+        if self.ready():
             path = self.notes.new_file(parent(self.path), "Untitled")
             if path:
                 self.writer.open_name(self._put(NOTE, NOTE_SIZE, path, at, connect), new=True)
 
     def add_note(self, path: str, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Put a note that you have on the graph."""
-        if self._ready():
+        if self.ready():
             self._put(NOTE, NOTE_SIZE, path, at, connect)
             self.board.c.focus_set()
 
     def new_frame(self, at: tuple[float, float] | None = None):
         """Put a frame on the graph, and ask for its title."""
-        if self._ready():
+        if self.ready():
             self.writer.open(self._put(FRAME, FRAME_SIZE, "", at, None), new=True)
 
     def new_pad(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None, paper: str | None = None):
         """Put a handwriting pad on the graph, and turn the pen on."""
-        if self._ready():
+        if self.ready():
             if paper is None:                           # as the last one was
                 paper = next((n.text for n in reversed(self.graph.nodes.values()) if n.kind == PAD), "")
             self._put(PAD, PAD_SIZE, paper, at, connect)
@@ -683,7 +716,7 @@ class GraphPane:
     def new_picture(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None,
                     choose: bool = True) -> bool:
         """Put a picture on the graph: one chosen from a file, or the one that's copied. Whether there was one."""
-        if not self._ready():
+        if not self.ready():
             return False
         name = self.desk.new_picture(choose)
         if not name:
@@ -697,7 +730,7 @@ class GraphPane:
 
     def new_web(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
         """Ask for a web address, and put it on the graph."""
-        if self._ready():
+        if self.ready():
             text = ask_text(self.app, self.mgr.top, "Web link", "Its address")
             if text:
                 self._new_web(text, at, connect)
@@ -737,9 +770,9 @@ class GraphPane:
         if not its and not strokes:
             self.new_frame()
             return
-        if not self._ready():
+        if not self.ready():
             return
-        k = max((n.scale for n in its), default=self._scale())
+        k = max((n.scale for n in its), default=self.scale())
         left, top, right, bottom = arrange.around([n.box for n in its] + strokes)
         n = Node(new_id(), FRAME, left - MARGIN * k, top - MARGIN * k, right - left + 2 * MARGIN * k,
                  bottom - top + 2 * MARGIN * k,
@@ -759,12 +792,12 @@ class GraphPane:
         at = self.board.camera.into(x + ox, y + oy)
         if self.desk.book.is_folder(path):              # every note in it, side by side
             its = [e.path for e in self.desk.book.walk() if not e.folder and not e.graph and parent(e.path) == path]
-            k = self._scale()
+            k = self.scale()
             across = max(1, round(len(its) ** .5))
             nodes = [Node(new_id(), NOTE, at[0] + (n % across) * (NOTE_SIZE[0] + 40) * k,
                           at[1] + (n // across) * (NOTE_SIZE[1] + 40) * k,
                           NOTE_SIZE[0] * k, NOTE_SIZE[1] * k, p, scale=k) for n, p in enumerate(its)]
-            if nodes and self._ready():
+            if nodes and self.ready():
                 self.change(nodes, name="add")
                 self.board.choose(n.id for n in nodes)
                 self.chosen_changed()
@@ -786,12 +819,12 @@ class GraphPane:
         self.notes.say(f"“{title(path)}” isn't on this graph." if self.path else f"“{title(path)}” is a note.", *more,
                        ("Open it in Notes", lambda: self.notes.open(path, "read")))
 
-    def connect(self, a: str, b: str, side: str = ""):
+    def connect(self, a: str, b: str, side: str = "", a_word: tuple = (), b_word: tuple = ()):
         """Draw a line from one node to another, and choose it."""
-        if a == b or any((e.a, e.b) == (a, b) for e in self.graph.edges.values()):
+        if a == b or any((e.a, e.b, e.a_word, e.b_word) == (a, b, a_word, b_word) for e in self.graph.edges.values()):
             self.notes.say("They're connected already.") if a != b else None
             return
-        e = new_edge(a, b)
+        e = replace(new_edge(a, b), a_word=a_word, b_word=b_word)
         self.change([e], name="connect")
         self.board.choose({e.id})
         self.chosen_changed()
@@ -851,7 +884,7 @@ class GraphPane:
 
     def paste(self, at: tuple[float, float] | None = None):
         """Put what's copied on the graph: nodes and their lines, a picture, a web address, or any text as a quick text."""
-        if not self._ready():
+        if not self.ready():
             return
         try:
             text = self.mgr.top.clipboard_get()
@@ -863,7 +896,7 @@ class GraphPane:
         if re.fullmatch(r"\s*https?://[^\s<>\"]+\s*", text):
             self._new_web(text.strip(), at)
             return
-        k, middle = self._scale(), at or self._middle()
+        k, middle = self.scale(), at or self._middle()
         if at is None:                                  # each a little farther on, so that they can be seen
             middle = middle[0] + 24 * k * self._cut_off, middle[1] + 24 * k * self._cut_off
             self._cut_off += 1
@@ -878,10 +911,10 @@ class GraphPane:
     def duplicate(self):
         """Put a copy of what's chosen beside it."""
         its, g = self._carried(), self.graph
-        if its and self._ready():
+        if its and self.ready():
             boxes = [g.nodes[i].box if i in g.nodes else self.board.ink.box(g.strokes[i]) for i in its]
             left, top, right, bottom = arrange.around(boxes)
-            k = max((g.nodes[i].scale for i in its if i in g.nodes), default=self._scale())
+            k = max((g.nodes[i].scale for i in its if i in g.nodes), default=self.scale())
             self._add(pasted(copied(self.graph, its), ((left + right) / 2 + 30 * k, (top + bottom) / 2 + 30 * k)), "duplicate")
 
     def _add(self, its: list[Node | Edge | Stroke], name: str):
@@ -970,6 +1003,9 @@ class GraphPane:
                                ("Make it", lambda: self.notes.make_missing(link.target, at)))
             elif path != at:
                 self.offered(path) if path.lower().endswith(".md") else self.notes.open(path)
+        elif link.kind == "get":
+            self.sources.get(link.target)
+            self.things_changed()
         elif link.kind == "tag":
             self.notes.search_for(f"#{link.target}")
         elif link.kind != "foot":

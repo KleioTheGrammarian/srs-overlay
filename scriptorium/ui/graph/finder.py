@@ -4,8 +4,8 @@ from __future__ import annotations
 import tkinter as tk
 from typing import TYPE_CHECKING
 
-from scriptorium.notebook.graph import NOTE
-from scriptorium.notebook.index import plain
+from scriptorium.notebook.graph import APP, NOTE
+from scriptorium.notebook.index import plain, words_of
 from scriptorium.ui.theme import F_SMALL, LINE, MUTED, SURFACE, FlatButton, entry
 
 if TYPE_CHECKING:
@@ -73,7 +73,9 @@ class Finder:
         self.at = -1
         its = []
         for n in graph.nodes.values() if wanted else ():
-            text = plain(f"{self.board.contents.name(n)} {index.text(n.text) if n.kind == NOTE else n.text}")
+            said = index.text(n.text) if n.kind == NOTE else " ".join(map(words_of,
+                                                                          n.text.split("\n"))) if n.kind == APP else n.text
+            text = plain(f"{self.board.contents.name(n)} {said}")
             text += " " + " ".join(plain(e.label) for e in graph.edges.values() if e.label and n.id == e.a)
             if all(w in text for w in wanted):
                 its.append(n)

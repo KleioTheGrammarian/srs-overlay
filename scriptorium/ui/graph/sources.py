@@ -1,0 +1,323 @@
+"""What the graph's nodes of the app's own things (notebook/nodes) need of its windows: their colours, a text's translation, a
+cutout's picture among the notes, and the way to where each one is."""
+from __future__ import annotations
+
+import os
+import queue
+import re
+import threading
+import urllib.error
+from dataclasses import replace
+from typing import TYPE_CHECKING
+
+from scriptorium.importing import translation_tei
+from scriptorium.notebook.graph import APP, TEXT, Node, new_id
+from scriptorium.notebook.layout import line_height
+from scriptorium.notebook.nodes import KINDS, Things
+from scriptorium.notebook.nodes.base import NOT_HERE
+from scriptorium.texts import translations
+from scriptorium.texts.cutouts import picture_kind
+from scriptorium.ui.graph.chooser import Chooser
+from scriptorium.ui.note_parts import PAINT, STRONG
+from scriptorium.ui.notes_desk import PICTURES
+from scriptorium.ui.terms_window import TermsWindow
+from scriptorium.ui.translation_window import FOLDER, picked
+
+if TYPE_CHECKING:
+    from scriptorium.ui.graph.pane import GraphPane
+
+MOST_HIGH = 520.0                                       # units: a node is no higher than this at first
+# what the menu calls the way to where something is
+WAYS = {"text": "Open it in the reader", "entry": "Open it in Dictionaries", "section": "Open it in Grammars",
+        "card": "Edit the card…",
+        "quote": "Show it in Saved Quotes", "highlight": "Show it in Highlights", "cutout": "Show it in Cutouts",
+        "deck": "Show the deck", "term": "Open the list of terms", "written": "Open it in Production",
+        "translation": "Open it in Sentences", "stats": "Open Statistics"}
+
+
+class Sources:
+    """The app's things for one graph pane: `things`, which its nodes are made of."""
+
+    def __init__(self, pane: GraphPane):
+        self.pane, self.app, self.mgr = pane, pane.app, pane.mgr
+        self.things = Things(self.app, PAINT, STRONG, self.translation, pane.desk.find)
+        # {a text: (the library's stamp, its translation lined up, or what's wrong)}
+        self._lined: dict[str, tuple[float, object]] = {}
+        self._asked: set[str] = set()
+        self._waiting: set[str] = set()                 # nodes that are to be as high as they must once their English has come
+        self._results: queue.Queue = queue.Queue()
+        self._job = None
+
+    # ------------------------------------------------------------ translations
+    def translation(self, urn: str):
+        """A text's translation lined up with it, None while it's being read, or why there isn't one."""
+        stamp = self.app.library.stamp
+        got = self._lined.get(urn)
+        if got is not None and got[0] == stamp:
+            return got[1]
+        entry = self._entry(urn)
+        if entry is None:
+            return "None of the translations the app can get is of this text."
+        if urn in self._asked:
+            return None
+        if not translation_tei.kept(entry, self._folder):
+            return NOT_HERE
+        self.get(urn)
+        return None
+
+    @property
+    def _folder(self) -> str:
+        return os.path.join(self.app.dir, FOLDER)
+
+    def _entry(self, urn: str):
+        """The translation of a text that was open last, or the first there is."""
+        its = translations.shared().of(urn)
+        last = picked(self.app.store).get(urn)
+        return next((e for e in its if e.file == last), its[0] if its else None)
+
+    def get(self, urn: str):
+        """Read a text's translation in the background; it's downloaded first if it isn't here."""
+        entry = self._entry(urn)
+        if entry is None or urn in self._asked:
+            return
+        self._asked.add(urn)
+        stamp, numbering, folder = self.app.library.stamp, self.things.numbering(urn), self._folder
+
+        def go():
+            try:
+                its = translations.Lined(numbering, translation_tei.get(entry, folder), entry.levels, entry.numbers)
+            except Exception as e:                      # no network, or a file that can't be read
+                why = e.reason if isinstance(e, urllib.error.URLError) and not isinstance(e, urllib.error.HTTPError) else e
+                its = f"Couldn't get the translation: {why}"
+            self._results.put((urn, stamp, its))
+        threading.Thread(target=go, daemon=True, name="translation").start()
+        if self._job is None:
+            self._job = self.pane.frame.after(60, self._poll)
+
+    def _poll(self):
+        self._job = None
+        new = False
+        while not self._results.empty():
+            urn, stamp, its = self._results.get()
+            self._asked.discard(urn)
+            self._lined[urn] = stamp, its
+            new = True
+        if new:
+            self.pane.things_changed()
+            self._make_room()
+        if self._asked:
+            self._job = self.pane.frame.after(60, self._poll)
+
+    def _make_room(self):
+        """The English of these has come: have them be as high as they must be for it."""
+        g, its = self.pane.graph, []
+        for i in list(self._waiting):
+            n = g.nodes.get(i)
+            if n is None or n.of.get("urn") not in self._asked:
+                self._waiting.discard(i)
+                high = self.pane.board.full_height(n) if n is not None else 0
+                if n is not None and high > n.h:
+                    its.append(replace(n, h=min(MOST_HIGH * n.scale, high)))
+        if its:
+            self.pane.change(its, name="of", joined=True)
+
+    def close(self):
+        """The app is ending."""
+        if self._job is not None:
+            self.pane.frame.after_cancel(self._job)
+            self._job = None
+
+    # ------------------------------------------------------------ putting one on
+    def made(self, of: dict, scale: float = 1.0) -> Node:
+        """A node of something, as large as it needs; where it goes is for others to say."""
+        of = self.ready(of)
+        source, contents, board = KINDS[of["kind"]], self.pane.contents, self.pane.board
+        n = Node(new_id(), APP, 0.0, 0.0, source.size[0] * scale, source.size[1] * scale, scale=scale, of=of)
+        title, text = contents.copy_of(n)
+        n = replace(n, title=title, text=text)
+        its = contents.shown(n)
+        if its is not None and its.blocks and all(b.kind == "table" for b in its.blocks[1:]) and len(its.blocks) > 1:
+            wide = max((len(b.rows[0]) for b in its.blocks if b.kind == "table"), default=2)
+            n = replace(n, w=max(source.size[0], 110.0 * wide) * scale)
+        return replace(n, h=min(MOST_HIGH * scale, max(board.full_height(n), 44 * scale)))
+
+    def put(self, of: dict, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None) -> str:
+        """Put something of the app's on the graph that's open: its id."""
+        if not self.pane.ready():
+            return ""
+        n = self.made(of, self.pane.scale())
+        return self.pane.put_node(n, at, connect)
+
+    def choose(self, at: tuple[float, float] | None = None, connect: tuple[str, str] | None = None):
+        """Open the window to choose something in."""
+        if self.pane.ready():
+            Chooser(self.pane, lambda of: self.put(of, at, connect), once=at is not None or connect is not None)
+
+    # ------------------------------------------------------------ what's done with one
+    def open_node(self, n: Node) -> bool:
+        """Go to where what a node is of is in the app; a card is turned over. False, as nothing's written in it."""
+        its = self.pane.contents.shown(n)
+        if its is None:
+            self.pane.notes.say("This isn't in Scriptorium any more. What you see is the copy the graph kept.")
+        elif not self.open(its.opens):
+            self.pane.notes.say("There's nothing to open: this is only on the graph.")
+        return False
+
+    def turn(self, n: Node):
+        """Turn a card over."""
+        contents, board = self.pane.contents, self.pane.board
+        if contents.shown(n) is None:
+            return
+        contents.turn(n)
+        high = board.full_height(n)
+        if n.id in contents.turned and high > n.h:      # (there's more on its back: room for it, as part of putting it there)
+            self.pane.change([replace(n, h=min(high, MOST_HIGH * n.scale))], name="size")
+        else:
+            board.redraw([n.id])
+
+    def set_of(self, n: Node, of: dict):
+        """Have a node show something else of what it's of, and be as high as it needs, if it had just the room it needed."""
+        if of.get("english") and self.translation(of["urn"]) == NOT_HERE:       # (choosing it is asking for it)
+            self.get(of["urn"])
+        board, contents = self.pane.board, self.pane.contents
+        fitted = abs(board.full_height(n) - n.h) < 14 * n.scale
+        new = replace(n, of=of)
+        if of.get("english") == "beside" and n.of.get("english") != "beside" and n.w < 640 * n.scale:
+            new = replace(new, w=min(1.9 * n.w, 920 * n.scale))
+        elif n.of.get("english") == "beside" and of.get("english") != "beside":
+            new = replace(new, w=max(n.w / 1.9, KINDS["passage"].size[0] * .8 * n.scale))
+        title, text = contents.copy_of(new)
+        new = replace(new, title=title, text=text)
+        high = board.full_height(new)
+        if fitted or high < n.h:
+            new = replace(new, h=min(MOST_HIGH * n.scale, max(high, 44 * n.scale)))
+        self.pane.change([new], name="of")
+        if of.get("english") and of["urn"] in self._asked and fitted:
+            self._waiting.add(n.id)
+
+    def fill_up(self, n: Node):
+        """A passage was pulled higher than it needs to be: as many more lines as there's room for."""
+        if n.kind != APP or n.of.get("kind") != "passage" or self.pane.contents.shown(n) is None:
+            return
+        board, source, of = self.pane.board, KINDS["passage"], n.of
+        line = line_height(0) * n.scale
+        for _ in range(4):
+            room = n.h - board.full_height(replace(n, of=of))
+            more = source.longer(self.things, of, int(room / line)) if room >= line else None
+            if more is None:
+                break
+            while more is not None and board.full_height(replace(n, of=more)) > n.h:        # (paragraphs aren't lines)
+                more = source.longer(self.things, more, -1)
+                if more is not None and more["to"] <= of["to"]:
+                    more = None
+            if more is None:
+                break
+            of = more
+        if of != n.of:
+            title, text = self.pane.contents.copy_of(replace(n, of=of))
+            self.pane.change([replace(n, of=of, title=title, text=text)], name="size", joined=True)
+        else:
+            board.redraw([n.id])
+
+    def to_text(self, n: Node):
+        """Make a quick text of what a node shows, that can be written in and stays as it is."""
+        title, text = self.pane.contents.copy_of(n)
+        self.pane.change([replace(n, kind=TEXT, of={}, title="", text=(f"**{title}**\n\n" if title else "") + text)],
+                         name="text")
+
+    def keep_copies(self):
+        """Have the nodes keep copies of what they show now, which is no step to undo. (Only of those that have been
+        looked at.)"""
+        g, contents = self.pane.graph, self.pane.contents
+        for i, n in g.nodes.items():
+            if n.kind == APP and contents.looked_at(n) and i not in contents.turned:
+                title, text = contents.copy_of(n)
+                if (title, text) != (n.title, n.text):
+                    g.nodes[i] = replace(n, title=title, text=text)
+
+    def ready(self, of: dict) -> dict:
+        """What a node is of, once what it needs is among the notes: a cutout's picture, as a file."""
+        if of.get("kind") != "cutout" or of.get("file"):
+            return of
+        c = KINDS["cutout"].get(self.things, of)
+        data = self.app.cutouts.picture(c.id) if c is not None else None
+        if data is None:
+            return of
+        name = re.sub(r'[\\/:*?"<>|\[\]#^]+', " ", f"{c.source} {c.id}").strip(" .")[:80]
+        book, file = self.pane.desk.book, f"{name}.{picture_kind(data)}"
+        path = f"{PICTURES}/{file}"
+        try:
+            with open(book.full(path), "rb") as f:
+                same = f.read() == data
+        except OSError:
+            same = False
+        if not same:
+            file = book.add_file(PICTURES, file, data).rpartition("/")[2]
+            self.pane.desk.pictures_changed()
+        return {**of, "file": file}
+
+    # ------------------------------------------------------------ going to one
+    def open(self, opens: tuple) -> bool:
+        """Go to where something is in the app. Whether it could be."""
+        what, *its = opens or ("",)
+        go = getattr(self, f"_open_{what}", None)
+        if go is None:
+            return False
+        go(*its)
+        return True
+
+    def _open_text(self, urn: str, seq: int | None = None, letter: int = 0):
+        reader = self.app.open_reader(urn)
+        if seq is not None:
+            k = next((k for k, p in enumerate(reader.passages) if p[0] == seq), None)
+            if k is not None:
+                start = max((t[0] for t in reader.passages[k][4] if t[0] <= letter), default=0)
+                reader.go_to(k, start)
+
+    def _open_entry(self, word: str, name: str | None):
+        self.mgr.show_page("dicts")
+        self.mgr.pages["dicts"].look_up(word, name)
+
+    def _open_section(self, lang: str, n: str):
+        self.mgr.open_grammar(lang, n)
+
+    def _open_card(self, card_id: int):
+        card = self.app.store.get(card_id)
+        if card is not None:
+            self.app.open_card_dialog(card=card, on_saved=self.pane.things_changed)
+
+    def _library(self, tab: str):
+        self.mgr.show_page("library")
+        page = self.mgr.pages["library"]
+        page.show_tab(tab)
+        its = getattr(page, tab)
+        if hasattr(its, "clear_filters"):
+            its.clear_filters()
+        return its
+
+    def _open_quote(self, item: str):
+        self._library("quotes").list.show_item(item)
+
+    def _open_cutout(self, item: str):
+        self._library("cutouts").list.show_item(item)
+
+    def _open_highlight(self, its_id: int):
+        self._library("notes").show_note(its_id)
+
+    def _open_deck(self, deck: str):
+        self.mgr.show_deck(deck)
+
+    def _open_term(self, term: str):
+        TermsWindow.show(self.app, self.mgr.top, term)
+
+    def _open_written(self, comp_id: int):
+        self.mgr.open_practice("production").open_saved(comp_id)
+
+    def _open_translation(self, its_id: int):
+        m = next((m for m in self.app.my_translations.all() if m.id == its_id), None)
+        if m is not None:
+            self.mgr.open_practice("sentences").show_mine(m)
+
+    def _open_stats(self, tab: str):
+        self.mgr.show_page("stats")
+        self.mgr.pages["stats"].show_tab(tab)

@@ -53,6 +53,7 @@ class WeekStats:
         card = (("front", "Card", 120, True, False), ("back", "Meaning", 130, True, False))
         self.learned = Panel(f, s, 2, 0, "Words you learned")
         self.learned.rows(card, height=3, selectmode="none")
+        self.learned.sends(self.app, "learned")
         self.slipped = Panel(f, s, 2, 1, "What slipped")
         self.help_btn = FlatButton(self.slipped.head, "Help with it…", self.open_card, kind="ghost", font=F_SMALL,
                                    padx=int(6 * s), pady=0)

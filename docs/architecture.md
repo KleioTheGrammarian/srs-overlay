@@ -123,6 +123,14 @@ texts, call `app.changed()`, which redraws what's showing.
   screen. `notebook/layout.py` sets a note's text in its width, once, in units, and `contents.py` keeps that. `mouse.py` is the
   mouse and the keys, `writer.py` the editor over a node, and the sums are in `notebook/arrange.py`. A tag of `drawn` is on all
   that's drawn, `node`, `edge` and `frame` say what an item is of, and `Board.tag(id)` which one's.
+- **The app's own things on the graph**: `notebook/nodes/`. A `Node` of kind `APP` says in `of` what it's of (a kind, and what
+  tells which one), and has a copy in `text`. Each kind is a `Source` (`nodes/base.py`), listed in `nodes/__init__.py: KINDS`:
+  `shown()` makes a title and `Block`s of the app as it is now, or None if it's gone; `offers()` is what there is to choose
+  from, and `options()` what can be changed. `Things` is what they ask for the app's cards, texts and dictionaries. **To add a
+  kind**, write a `Source`, put it in its group's list, and give it a line in `ui/graph/sources.py: WAYS` if there's
+  somewhere to go to. Nothing in `of` is trusted, as a graph can be a stranger's: what isn't right raises, and the copy is
+  shown. `ui/graph/chooser.py` is the window to choose one in, and `ui/graph/send.py` puts **Send to graph** in the other
+  windows' menus. A run's `at` is a letter of the node's `quote`, so a word that's clicked has the parse it has in its text.
 - **Handwriting and pictures on the graph**: a `notebook/ink.py: Stroke` is a row of points with how wide the line is at each,
   and is made from the mouse's by `written()`. They're in `Graph.strokes`, change by `GraphPane.change()` like everything else,
   and are saved in a file of their own (`Notebook.save_graph`). `ui/graph/pen.py` is the pen and the eraser. `ui/graph/ink.py`
@@ -263,6 +271,7 @@ rest.
 | the daily copy of your cards and notes | `core/backups.py`, and when it's made, `app.py: App._maybe_back_up` |
 | what Markdown a note can have | `notebook/markdown.py`; how it looks, `ui/note_view.py` and `ui/note_editor.py: colours` |
 | what's on a graph and how its file is written | `notebook/graph.py`, by jsoncanvas.org; what's ours is in the field `scriptorium` |
+| what a graph can show of the app's | a `Source` in `notebook/nodes/` |
 | how wide the pen's lines are, and how far the eraser reaches | `ui/graph/pen.py: SIZES` and `RUB`; how a line is smoothed, `notebook/ink.py` |
 | the papers a handwriting pad can have | `notebook/graph.py: PAPERS`, `ui/graph/ink.py: ruling` and `ui/graph/menus.py: PAPER_NAMES` |
 | how near something must be for its words to be drawn | `ui/graph/painter.py: EVERY_WORD` and `EVERY_LINE` |

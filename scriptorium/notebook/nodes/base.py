@@ -1,0 +1,309 @@
+"""What every node made of something in the app has in common.
+
+A node says in `of` what it's of (`kind`, and what tells which one: a card's id, a place in a text) and keeps a copy to
+read. Its Source makes what's shown out of the app as it is now, so a card on a graph has its level of today. When what
+it's of is gone, the copy is shown. So `of` has nothing in it but what can be written in a file, and nothing in it is
+trusted: it may come from a stranger's graph."""
+from __future__ import annotations
+
+from bisect import bisect_left
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import NamedTuple
+
+from scriptorium.core.vocab import LEVEL_NAMES, case_colors, level_colors, pos_colors
+from scriptorium.lang.languages import lang_of_urn, match_key
+from scriptorium.lang.parses import case_of, word_class
+from scriptorium.notebook.markdown import BOLD, Block, Link, Run
+from scriptorium.texts.library import work_names
+from scriptorium.texts.numbering import Numbering
+from scriptorium.texts.parsed import Read
+from scriptorium.texts.quotes import Quote, excerpt, locate
+
+NOWHERE = -10 ** 9                                      # a run's `at`, when it's no part of what the words are looked up in
+NOT_HERE = "The translation isn’t on this computer yet."
+BEFORE, MOST_PASSAGES = 60, 400                         # passages: read before a part, for who's speaking; and in it at most
+BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"   # what words are coloured by: the reader_colors setting
+
+
+class Chart(NamedTuple):
+    """Numbers to draw under a node's words. `bars` has for each (what's under it, how high it is, its colour or "", what it
+    says in words). With `share`, they're parts of one bar that lies on its side."""
+    bars: tuple[tuple[str, float, str, str], ...]
+    share: bool = False
+
+
+@dataclass
+class Shown:
+    """What a node shows. `quote` is the part of a text that its words are from: a run's `at` is a letter of it. `opens`
+    is where it is in the app: a kind of place, and what tells which (ui/graph/sources.py goes there)."""
+    title: str
+    blocks: list[Block]
+    quote: Quote | None = None
+    chart: Chart | None = None
+    opens: tuple = ()
+
+
+class Offer(NamedTuple):
+    """Something that can be chosen to be put on a graph."""
+    of: dict
+    name: str
+    about: str = ""
+
+
+class Option(NamedTuple):
+    """Something about a node that can be changed: what the menu says, what `of` is then, and whether it's so already."""
+    name: str
+    of: dict
+    on: bool = False
+    under: str = ""                                     # the submenu it's in
+
+
+class Source:
+    """A kind of node. `size` is how large one is at first, `what` what the window to choose one from asks for."""
+    kind = ""
+    name = ""
+    about = ""
+    what = "Search"
+    size = (320.0, 160.0)
+
+    def shown(self, things: Things, of: dict) -> Shown | None:
+        """What it shows; None if it isn't there any more."""
+        raise NotImplementedError
+
+    def offers(self, things: Things, text: str, most: int = 60) -> list[Offer]:
+        """What there is to choose from, by what's been typed."""
+        raise NotImplementedError
+
+    def options(self, things: Things, of: dict) -> list[Option]:
+        """What can be changed about one."""
+        return []
+
+
+class Word(NamedTuple):
+    """A word of a text: where it is in the text shown, in its passage, and what's known of it."""
+    at: int
+    k: int
+    start: int
+    end: int
+    form: str
+    read: Read
+    level: int | None                                   # None: a name, or not a word
+
+
+@dataclass
+class Part:
+    """A part of a text, as it's in the library now. `passages` are Library.passages()' rows, from a while before it on."""
+    urn: str
+    quote: Quote
+    passages: list
+    first: tuple[int, int]                              # (index in passages, letter)
+    last: tuple[int, int]
+    words: list[Word] = field(default_factory=list)
+
+
+class Things:
+    """What nodes are made of: the app's own things (`app` has its cards, texts and dictionaries), and what's been read of
+    them. `paint` and `strong` are the colours of highlights; `translation(urn)` gives a text's translation lined up with
+    it (texts/translations.py: Lined), None while it isn't there yet, or words that say why it can't be."""
+
+    def __init__(self, app, paint: dict[str, str] | None = None, strong: dict[str, str] | None = None,
+                 translation: Callable[[str], object] = lambda urn: "", find: Callable[[str], list] = lambda text: []):
+        self.app, self.paint, self.strong = app, paint or {}, strong or {}
+        self.translation, self.find = translation, find
+        self._numbers: dict[str, tuple[float, Numbering]] = {}
+        self._works: tuple = (None, {})
+        self._colors: tuple = (None, ())
+
+    # ------------------------------------------------------------ the library
+    def work(self, urn: str) -> dict | None:
+        """A text of the library."""
+        lib = self.app.library
+        if self._works[0] != lib.stamp:
+            self._works = lib.stamp, {w["urn"]: w for w in lib.works()}
+        return self._works[1].get(urn)
+
+    def works(self) -> list[dict]:
+        """All of them."""
+        self.work("")
+        return list(self._works[1].values())
+
+    def called(self, work: dict) -> str:
+        """Who wrote a text and what it is, in short: Homer, Iliad."""
+        author, title = work.get("author") or work.get("author_grc"), work.get("title") or work.get("title_grc")
+        return ", ".join(x for x in (author, title) if x) or ", ".join(x for x in work_names(work) if x)
+
+    def numbering(self, urn: str) -> Numbering:
+        """The numbers of a text's places. (Its passages are all lines or paragraphs: index and letter are Numbering's.)"""
+        lib = self.app.library
+        got = self._numbers.get(urn)
+        if got is None or got[0] != lib.stamp:
+            its = Numbering([(seq, cite, "l") for seq, cite, _ in lib.lines(urn)], lib.sections(urn))
+            got = self._numbers[urn] = lib.stamp, its
+        return got[1]
+
+    def span(self, urn: str, loc: str) -> tuple[tuple[int, int], tuple[int, int]] | None:
+        """Where a place like 1.1-1.7 is: from (a passage's seq, a letter) to where the next place starts."""
+        if self.work(urn) is None:
+            return None
+        its = self.numbering(urn)
+        a, _, b = loc.partition("-")
+        found = its.find(a)
+        if found is None:
+            return None
+        first = found[0]
+        last = first
+        if b:                                           # (up to a number it hasn't got: to the end of the book)
+            found = its.find(b, first)
+            book = its.parts[first][:-1]
+            last = max(first, found[0] if found is not None else max(k for k, p in enumerate(its.parts) if p[:-1] == book))
+        start, rows = its.places[first], its.passages
+        # (a line may go on in passages that have no number of their own)
+        after = its.places[last + 1] if last + 1 < len(its.places) else None
+        if after is None:
+            end = rows[-1][0], 10 ** 6
+        elif after.at:
+            end = rows[after.passage][0], after.at
+        else:
+            end = rows[after.passage - 1][0], 10 ** 6
+        return (rows[start.passage][0], start.at), end
+
+    def index(self, urn: str, seq: int) -> int:
+        """Which of a text's passages has this seq, for its numbering()."""
+        rows = self.numbering(urn).passages
+        return min(max(0, bisect_left(rows, seq, key=lambda r: r[0])), len(rows) - 1)
+
+    def part(self, urn: str, start: tuple[int, int], end: tuple[int, int], opening: str = "") -> Part | None:
+        """The part of a text from one place to another; or if it doesn't begin there with these words any more, as long a part
+        from where they are. None if it isn't in the library, or hasn't got them."""
+        work, lib = self.work(urn), self.app.library
+        if work is None:
+            return None
+        (seq, letter), (to, stop) = start, end
+        to = min(max(to, seq), seq + MOST_PASSAGES)
+        rows = lib.passages(urn, (max(0, seq - BEFORE), to))
+        i = next((k for k, r in enumerate(rows) if r[0] == seq and r[2] in ("l", "p")), None)
+        if i is None or not rows[i][3].startswith(opening, letter):
+            rows = lib.passages(urn)
+            its = Quote(0, urn, {}, "", False, "", [], (seq, letter), (to, stop), opening, 0.0)
+            at = locate(its, rows) if opening else None
+            if at is None:
+                return None
+            (i, letter), (j, stop) = at
+        else:
+            j = max(k for k, r in enumerate(rows) if r[0] <= to)
+        while j > i and rows[j][2] not in ("l", "p"):   # (not a heading that comes after it)
+            j, stop = j - 1, 10 ** 6
+        stop = min(stop, len(rows[j][3]))
+        if (j, stop) <= (i, letter):
+            return None
+        words = self._words(urn, rows, (i, letter), (j, stop))
+        its = excerpt(rows, lib.sections(urn), (i, letter), (j, stop), [(w.k, w.start, w.end, w.read.lemma) for w in words])
+        words = [w._replace(at=a) for w, (a, _, _) in zip(words, its.words)]
+        names = {k: work.get(k) or "" for k in ("author", "title", "author_grc", "title_grc")}
+        quote = Quote(("node", urn, its.start, its.end), urn, names, its.cite, its.verse, its.text, its.words, its.start,
+                      its.end,
+                      its.opening, 0.0)
+        return Part(urn, quote, rows, (i, letter), (j, stop), words)
+
+    def _words(self, urn: str, rows: list, first: tuple[int, int], last: tuple[int, int]) -> list[Word]:
+        vocab = self.app.vocab
+        vocab.refresh()
+        parsed, out = vocab.parsed(lang_of_urn(urn)), []
+        for k in range(first[0], last[0] + 1):
+            seq, _, kind, text, toks = rows[k]
+            done = first[1] if k == first[0] else 0
+            for s, e, lid, mid in toks if kind in ("l", "p") else ():
+                if s < done or k == last[0] and e > last[1]:
+                    continue
+                done, form = e, text[s:e]
+                read = parsed.word(form, lid, mid, urn, seq, s)
+                level = vocab.level(vocab.unit_for(read.key, form)) if read.key and vocab.kind(
+                    read.lemma, read.pos, bool(read.fixed)) == "word" else None
+                out.append(Word(0, k, s, e, form, read, level))
+        return out
+
+    # ------------------------------------------------------------ colours, and words by themselves
+    def color(self, w: Word, lang: str, by: str | None = None) -> str:
+        """The colour a word of a text has in the reader; `by` is what it goes by, or as the reader does."""
+        store = self.app.store
+        if self._colors[0] != store.version:
+            self._colors = store.version, (level_colors(store), case_colors(store), pos_colors(store),
+                                           store.setting("reader_colors"))
+        levels, cases, classes, mode = self._colors[1]
+        mode = by if by is not None else mode if mode in (BY_CASE, BY_POS, PLAIN) else BY_LEVEL
+        if mode == BY_LEVEL:
+            return (levels[w.level] if w.level is not None else "") or ""
+        if mode == BY_CASE:
+            return cases.get(case_of(w.read.pos, w.read.feats).split(",")[0], "")
+        return classes.get(word_class(w.read.pos, lang), "") if mode == BY_POS else ""
+
+    def level(self, head: str) -> int:
+        """How well you know a headword, from 0 (not in your cards) to 4."""
+        vocab = self.app.vocab
+        vocab.refresh()
+        return vocab.level(vocab.unit_for(match_key(head), head))
+
+    def level_color(self, level: int) -> str:
+        """The colour of how well something's known, or "" if it has none of its own."""
+        return level_colors(self.app.store)[level] or ""
+
+    def level_run(self, level: int) -> Run:
+        """How well something's known, in its colour."""
+        return Run(f"● {LEVEL_NAMES[level]}", look=self.level_color(level) or "dim", at=NOWHERE)
+
+
+# ---------------------------------------------------------------- making blocks
+
+def run(text: str, style: str = "", look: str = "", link: Link | None = None, back: str = "") -> Run:
+    """A stretch of text that's no part of a quote."""
+    return Run(text, style, link, NOWHERE, look, back)
+
+
+def para(*runs: Run | str, gap: bool = True, **more) -> Block:
+    """A paragraph."""
+    return Block("para", 0, [r if isinstance(r, Run) else run(r) for r in runs], gap=gap, **more)
+
+
+def head(text: str, level: int = 2) -> Block:
+    """Large words."""
+    return Block("head", 0, [run(text)], level=level)
+
+
+def table(rows: list[list[list[Run]]], sides: list[str] | None = None) -> Block:
+    """A table, whose first row is its heading."""
+    return Block("table", 0, rows=rows, sides=sides or ["left"] * len(rows[0]), gap=True)
+
+
+def bold(text: str) -> Run:
+    """Words in bold."""
+    return run(text, BOLD)
+
+
+def short(text: str, most: int) -> str:
+    """A text on one line, cut after a word if it's longer than this."""
+    text = " ".join(text.split())
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0].rstrip(",;:·") + "…"
+
+
+def number(of: dict, name: str, low: int = 0, high: int = 10 ** 9) -> int:
+    """A whole number that `of` should have. ValueError if it's anything else."""
+    n = of[name]
+    if isinstance(n, bool) or not isinstance(n, int) or not low <= n <= high:
+        raise ValueError(name)
+    return n
+
+
+def text(of: dict, name: str, usual: str | None = None) -> str:
+    """Some words that `of` should have. ValueError if it's anything else."""
+    its = of.get(name, usual)
+    if not isinstance(its, str) or len(its) > 2000:
+        raise ValueError(name)
+    return its
+
+
+def place(of: dict, name: str) -> tuple[int, int]:
+    """A place in a text that `of` should have: (a passage's seq, a letter in it). ValueError if it's anything else."""
+    a, b = of[name]
+    its = {"a": a, "b": b}
+    return number(its, "a"), number(its, "b")

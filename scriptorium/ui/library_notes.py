@@ -10,7 +10,9 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
 from scriptorium.lang.languages import LANG_NAMES, sort_key
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.notes import COLORS, Note, narrow
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.note_parts import PAINT, ColorDots, WritingBox, swatches
 from scriptorium.ui.platform import CTRL, bind_right_click
@@ -326,6 +328,12 @@ class NotesTab:
         where = f" {note.quote.cite}" + ("  (not found)" if note.lost else "")
         return {"text": where, "values": (note.quote.line[:LINE_MAX], " ".join(note.text.split())[:LINE_MAX], made_on(note))}
 
+    def show_note(self, its_id: int):
+        """Choose a note, and have it in view."""
+        if self.tree.exists(str(its_id)):
+            self.tree.selection_set(str(its_id))
+            self.tree.see(str(its_id))
+
     def chosen(self) -> Note | None:
         """The note that's chosen in the list, or None if it's a text or nothing."""
         its = self.tree.selection()
@@ -359,6 +367,7 @@ class NotesTab:
                                 command=lambda c=color: self.recolor(c))
             m.add_cascade(label="Colour", menu=sub)
             m.add_command(label="Copy", command=self.copy)
+            add_send(m, self.app, NODES["highlight"].of(note), self.tree)
             m.add_separator()
             m.add_command(label="Remove…" if note.text else "Remove", command=self.remove)
         m.tk_popup(e.x_root, e.y_root)

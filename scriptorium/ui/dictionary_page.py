@@ -10,8 +10,10 @@ import re
 import tkinter as tk
 
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of, match_key
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.ui.bookview import (SUPERSCRIPT, History, LinkText, VirtualList, book_styles, chip, clean_word,
                                      set_chip, shelf_card, to_greek)
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_TITLE, GOLD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
                                   FlatButton, entry, greek_family, ui_font, ui_semibold)
@@ -194,6 +196,8 @@ class DictionaryPage:
         self.title.pack(side="left", padx=(int(10 * s), 0))
         self.profile_btn = FlatButton(bar, "Word profile", self.word_profile, kind="ghost", padx=8, pady=4)
         self.profile_btn.pack(side="right")
+        self.send_btn = send_button(bar, self.app, self._to_send, padx=8, pady=4)
+        self.send_btn.pack(side="right")
         self.dict_chips = {}
         self.chip_bar = bar
         for key in DICT_INFO:
@@ -564,6 +568,22 @@ class DictionaryPage:
         item = self.hist.forward()
         if item:
             self.show(item["dict"], item["ids"], item["note"], push=False, y=item["y"])
+
+    def _to_send(self) -> list | None:
+        """What there is to send to a graph of the entries that are shown."""
+        its = self.shown if self.shown and self.shown["ids"] else None
+        if its is None:
+            return None
+        head = self.lex.for_dict(its["dict"]).db.execute("SELECT head FROM entries WHERE id=?", (its["ids"][0],)).fetchone()[0]
+        shown = [e for e in self.lex.entries(head, its["dict"]) if e["id"] in its["ids"]]
+        out = [("The entry" + (f", {e['gloss'][:40]}" if len(shown) > 1 and e["gloss"] else ""), NODES["entry"].of(e))
+               for e in shown]
+        if self.lex.gloss(head):
+            out.append(("The word and its meaning", NODES["meaning"].of(head)))
+        lang = lang_of(head)
+        if self.app.forms.available(lang) and self.app.forms.letters(lang, head):
+            out.append(("Its forms", NODES["forms"].of(lang, head)))
+        return out
 
     def word_profile(self):
         """Open the profile of the word whose entry is shown: who uses it, in which forms and with which words."""

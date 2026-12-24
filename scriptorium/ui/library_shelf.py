@@ -458,6 +458,14 @@ class ShelfList:
         if self.shelf.can_move_category(cid, parent):
             self.place(f"cat:{cid}", self.shelf.container(parent))
 
+    def show_item(self, item: str):
+        """Choose an item, and have it in view, with the categories it's in unfolded."""
+        t = self.tree
+        if t.exists(item):
+            t.selection_set(item)
+            t.focus(item)
+            t.see(item)
+
     def _selected(self):
         sel = self.tree.selection()
         self.page.details.show(sel[0] if sel else None)

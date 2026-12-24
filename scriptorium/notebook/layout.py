@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from scriptorium.notebook.markdown import BOLD, CODE, DONE, ITALIC, TODO, Block, Link, Run
 from scriptorium.notebook.words import by_script
@@ -21,6 +21,8 @@ QUOTE_IN, LIST_IN, CODE_IN = 18, 24, 10                 # how far in a quotation
 GAP, NO_GAP, PAD, COLUMN_GAP = 9, 2, 5, 18              # over a paragraph; over one with no empty line before it; in a shade
 OVER = {1: 14, 2: 12, 3: 10}                            # over a heading
 LEAST_COLUMN = 40
+NUMBER_IN = 34                                          # how far in a line of verse goes, for its number
+NO_SOURCE = -10 ** 9                                    # a piece's `at`, where it's no part of the source
 
 Measure = Callable[[str, int, str, bool], float]        # (text, level, style, is it Greek?): how wide it is
 
@@ -33,7 +35,8 @@ class Piece:
     level: int = 0
     style: str = ""
     greek: bool = False
-    look: str = ""                                      # what its colour says: dim, muted, link, nowhere, tag, program, call;
+    look: str = ""                                      # what its colour says: dim, muted, link, nowhere, tag, program, call,
+                                                        # or the colour itself (#RRGGBB);
                                                         # or that it's a picture, as wide as `w` and as high as its line
     link: Link | None = None
     latin: bool = False
@@ -41,6 +44,7 @@ class Piece:
     block: int = 0                                      # which of Page.texts it's from, and where in that it starts
     start: int = 0
     w: float = 0.0
+    back: str = ""                                      # a colour behind it
 
 
 @dataclass
@@ -132,6 +136,12 @@ class _Setter:
         if b.kind == "table":
             self._table(b, left)
             return
+        if b.kind == "beside":
+            self._beside(b.columns)
+            return
+        if b.kind == "line":
+            self._verse(b)
+            return
         level = b.level if b.kind == "head" else SMALL if b.kind in ("foot", "front") else 0
         look = "program" if b.kind == "code" else "muted" if b.kind == "front" or b.mark == DONE else "dim" if b.quote else ""
         if b.label and b.kind == "para":
@@ -153,6 +163,37 @@ class _Setter:
             self._add(its)
             at += len(text) + 1
         self.y += 3 if b.kind == "head" else 0
+
+    def _verse(self, b: Block):
+        """A line of verse, with its number, if it's to have one, in the margin."""
+        self.page.texts.append(b.text)
+        its = self._flow(b.runs, NUMBER_IN, self.width, 0, "", self.latin("".join(r.text for r in b.runs), False))
+        for line in its[1:]:                            # (what goes on in a second line is set in)
+            for p in line.pieces:
+                p.x += LIST_IN if p.x + p.w + LIST_IN <= self.width else 0
+        if b.mark:
+            wide = self.measure(b.mark, SMALL, "", False)
+            its[0].pieces.insert(0, Piece(max(0.0, NUMBER_IN - 10 - wide), b.mark, SMALL, "", False, "muted",
+                                          block=len(self.page.texts) - 1, start=-len(b.mark), at=NO_SOURCE, w=wide))
+        self._add(its)
+
+    def _beside(self, columns: list[list[Block]]):
+        """Columns of blocks beside each other, as wide as each other."""
+        wide, top, high = (self.width - COLUMN_GAP * (len(columns) - 1)) / len(columns), self.y, 0.0
+        lines = []
+        for n, blocks in enumerate(columns):
+            its = _Setter(wide, self.measure, self.leads, self.latin, self.picture).set(blocks)
+            left, texts = n * (wide + COLUMN_GAP), len(self.page.texts)
+            for line in its.lines:
+                line.y += top
+                for p in line.pieces:
+                    p.x, p.block = p.x + left, p.block + texts
+            self.page.shades += [replace(s, x=s.x + left, y=s.y + top) for s in its.shades]
+            self.page.texts += its.texts
+            lines += its.lines
+            high = max(high, its.height)
+        self.page.lines += sorted(lines, key=lambda line: line.y)
+        self.y = top + high
 
     def _add(self, lines: list[Line]):
         for line in lines:
@@ -188,8 +229,8 @@ class _Setter:
                 p.x = x
                 x += p.w
                 if last is not None and last.block == p.block and last.start + len(last.text) == p.start and (
-                        last.style, last.greek, last.look, last.link, last.latin) == (p.style, p.greek, p.look, p.link,
-                                                                                      p.latin):
+                        last.style, last.greek, last.look, last.link, last.latin, last.back) == (
+                        p.style, p.greek, p.look, p.link, p.latin, p.back):
                     last.text += p.text
                     last.w += p.w
                 else:
@@ -226,6 +267,7 @@ class _Setter:
             if r.link is not None:
                 its_look = "tag" if r.link.kind == "tag" else "link" if self.leads(r.link) else "nowhere"
                 its_level = SMALL if r.link.kind == "foot" else level
+            its_look = r.look or its_look
             latin = la or ITALIC in r.style and r.link is None and self.latin(r.text, True)
             source = r.at
             for part, greek in by_script(r.text) if CODE not in r.style else ((r.text, False),):
@@ -237,7 +279,7 @@ class _Setter:
                         at, source = at + cut, source + cut
                         if not word:
                             continue
-                    p = Piece(0, word, its_level, r.style, greek, its_look, r.link, latin, source, block, at)
+                    p = Piece(0, word, its_level, r.style, greek, its_look, r.link, latin, source, block, at, 0.0, r.back)
                     p.w = self._wide(p, word)
                     at, source = at + len(word), source + len(word)
                     atom.append(p)
@@ -255,10 +297,10 @@ class _Setter:
                 n = max(1, min(len(p.text) - 1, int(len(p.text) * room / p.w)))
                 while n > 1 and self._wide(p, p.text[:n]) > room:
                     n -= 1
-                head = Piece(0, p.text[:n], p.level, p.style, p.greek, p.look, p.link, p.latin, p.at, p.block, p.start)
+                head = replace(p, text=p.text[:n])
                 head.w = self._wide(head, head.text)
                 out.append(head)
-                p = Piece(0, p.text[n:], p.level, p.style, p.greek, p.look, p.link, p.latin, p.at + n, p.block, p.start + n)
+                p = replace(p, text=p.text[n:], at=p.at + n, start=p.start + n)
                 p.w = self._wide(p, p.text)
             out.append(p)
         return out
@@ -266,7 +308,7 @@ class _Setter:
     def _table(self, b: Block, left: float):
         """A table: each column as wide as it needs, or if there isn't room, sharing it out, with the cells on several
         lines."""
-        rows = [[[Run(r.text, r.style + BOLD * (n == 0 and BOLD not in r.style), r.link, r.at) for r in cell] for cell in row]
+        rows = [[[replace(r, style=r.style + BOLD * (n == 0 and BOLD not in r.style)) for r in cell] for cell in row]
                 for n, row in enumerate(b.rows)]
         need = [max(sum(self.measure(part, 0, r.style, greek) for r in row[i] for part, greek in by_script(r.text))
                     for row in rows) + 1 for i in range(len(b.sides))]
@@ -316,6 +358,6 @@ def lines_of(runs: list[Run]) -> list[list[Run]]:
             if n:
                 out.append([])
             if part:
-                out[-1].append(Run(part, r.style, r.link, at))
+                out[-1].append(replace(r, text=part, at=at))
             at += len(part) + 1
     return out

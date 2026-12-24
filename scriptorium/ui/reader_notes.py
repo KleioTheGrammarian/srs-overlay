@@ -9,9 +9,11 @@ import tkinter as tk
 from tkinter import messagebox
 from typing import TYPE_CHECKING
 
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import notes as its
 from scriptorium.texts.notes import COLORS, Note
 from scriptorium.texts.quotes import Excerpt, excerpt
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.note_parts import PAINT, STRONG, ColorDots, WritingBox, swatches
 from scriptorium.ui.platform import CTRL, bind_shortcut
 from scriptorium.ui.theme import F_SMALL, F_SMALL_BOLD, MUTED, SURFACE, TEXT, FitLabel, FlatButton, menu
@@ -319,6 +321,7 @@ class ReaderNotes:
                       accelerator=f"{CTRL}+N", command=lambda: self.write(part, note))
         under = note or self.on(info)
         if under is not None:
+            add_send(m, self.app, NODES["highlight"].of(under), self.reader.top)
             m.add_command(label="Remove highlight" if not under.text else "Remove highlight and note…",
                           command=lambda: self.remove(under))
 

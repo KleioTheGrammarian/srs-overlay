@@ -54,17 +54,22 @@ class Link:
 
 @dataclass
 class Run:
-    """A stretch of text in one style. `at` is where it starts in the source."""
+    """A stretch of text in one style. `at` is where it starts in the source. What isn't from a source (a node of the
+    graph that shows something of the app's) can have a colour too, `look`, and one behind it, `back`: "#RRGGBB", or for a
+    look "dim" or "muted"."""
     text: str
     style: str = PLAIN
     link: Link | None = None
     at: int = 0
+    look: str = ""
+    back: str = ""
 
 
 @dataclass
 class Block:
     """A piece of a note that's drawn by itself. `kind` is "para", "head", "code", "rule", "table", "foot" (what a
-    footnote says) or "front" (the lines at the top that say something about the note)."""
+    footnote says) or "front" (the lines at the top that say something about the note). A node of something of the app's
+    can have a "line" of verse, whose number is its `mark`, and "beside": its `columns` stand beside each other."""
     kind: str
     line: int                                           # the line of the source it starts on, from 0
     runs: list[Run] = field(default_factory=list)
@@ -76,6 +81,8 @@ class Block:
     rows: list[list[list[Run]]] = field(default_factory=list)      # a table's, the first being its heading
     sides: list[str] = field(default_factory=list)      # how a table's columns are set: left, right or center
     gap: bool = False                                   # is there an empty line before it?
+    columns: list[list[Block]] = field(default_factory=list)
+    sense: str = ""                                     # which sense of a dictionary's entry it is
 
     @property
     def text(self) -> str:
@@ -684,3 +691,62 @@ def tick(text: str, line: int) -> str:
         if m:
             lines[line] = f"{m[1]}[{'x' if m[2] == ' ' else ' '}]{t[m.end():]}"
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- and the other way
+
+_SIGNS = re.compile(r"([\\`*_\[\]<>#|~=^!$%])")
+_STARTS = re.compile(r"^([ \t]*)([-+]|\d+(?=[.)]))", re.MULTILINE)
+_WRAPS = ((BOLD, "**"), (ITALIC, "*"), (STRUCK, "~~"), (MARKED, "=="))
+
+
+def escaped(text: str) -> str:
+    """Text as Markdown that shows just as it is."""
+    text = _SIGNS.sub(r"\\\1", text)
+    return _STARTS.sub(lambda m: m[1] + ("\\" + m[2] if not m[2].isdigit() else m[2] + "\\"), text)
+
+
+def _inline(runs: list[Run]) -> str:
+    out = ""
+    for r in runs:
+        if r.link is not None and r.link.kind == "image":
+            out += f"![[{r.link.target}]]"
+            continue
+        lead, words, tail = re.match(r"(\s*)(.*?)(\s*)$", r.text, re.DOTALL).groups()
+        words = escaped(words)
+        if r.link is not None and r.link.kind == "web" and words:
+            words = f"[{words}](<{r.link.target}>)"
+        for style, sign in _WRAPS:
+            if style in r.style and words:              # (a style can't go on over the end of a line)
+                words = "\n".join(f"{sign}{line}{sign}" if line.strip() else line for line in words.split("\n"))
+        out += lead + words + tail
+    return out
+
+
+def written(blocks: list[Block]) -> str:
+    """Blocks as Markdown that parse() makes the same of, but for colours."""
+    out: list[str] = []
+    for b in blocks:
+        if out and (b.gap or b.kind in ("head", "table", "rule")):
+            out.append(">" * bool(b.quote and out[-1].startswith(">")))
+        if b.kind == "beside":
+            lines = "\n\n".join(written(its) for its in b.columns).split("\n")
+        elif b.kind == "rule":
+            lines = ["***"]                             # (three dashes at the top would begin something else)
+        elif b.kind == "table":
+            rows = ["| " + " | ".join(_inline(cell).replace("\n", " ") for cell in row) + " |" for row in b.rows]
+            dashes = {"left": "---", "right": "--:", "center": ":-:"}
+            lines = [*rows[:1], "| " + " | ".join(dashes[side] for side in b.sides) + " |", *rows[1:]]
+        else:
+            lines = _inline(b.runs).split("\n")
+            if b.kind == "head":
+                lines[0] = "#" * b.level + " " + lines[0]
+            elif b.mark and b.kind != "line":
+                mark = {BULLET: "-", TODO: "- [ ]", DONE: "- [x]"}.get(b.mark, b.mark)
+                lines = [f"{mark} {lines[0]}", *(" " * 2 + line for line in lines[1:])]
+        out += ["> " * b.quote + line for line in lines]
+        if b.kind in ("table", "rule", "head"):
+            out.append("")
+    while out and not out[-1].strip("> "):
+        out.pop()
+    return "\n".join(line for n, line in enumerate(out) if line or not n or out[n - 1])

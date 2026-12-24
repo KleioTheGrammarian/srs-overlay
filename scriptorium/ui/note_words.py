@@ -61,6 +61,11 @@ class LooseWords(ClickableQuote):
                            verse="\n" in text, text=text, words=words, start=(0, 0), end=(0, 0), opening="", created=0.0)
         return self.open_word(at)
 
+    def open_quote(self, quote: Quote, at: int) -> bool:
+        """Open the word that has this letter of a quote in it, as it was read in its text. Whether there is one."""
+        self.path, self.quote = "", quote
+        return self.open_word(at)
+
     @staticmethod
     def _form(text: str, at: int) -> tuple[str, int, int]:
         """The word that has this letter in it, and where it starts and ends; ("", 0, 0) if none has."""

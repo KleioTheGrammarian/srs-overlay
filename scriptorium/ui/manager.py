@@ -20,6 +20,7 @@ from scriptorium.ui.catch_up_dialog import CatchUpButton
 from scriptorium.ui.dialogs import AnkiImportDialog, ImportDialog, ask_text, style_window, within_screen
 from scriptorium.ui.dictionary_page import DictionaryPage
 from scriptorium.ui.grammar_page import GrammarPage
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_page import LibraryPage
 from scriptorium.ui.notes_page import NotesPage
 from scriptorium.ui.platform import bind_right_click, bind_shortcut, system
@@ -261,6 +262,7 @@ class Manager:
             m.add_command(label="Rename…", command=lambda: self.rename_deck(row))
             m.add_command(label="Export…", command=lambda: self.export(row))
             m.add_command(label="Export for Anki…", command=lambda: self.export_anki(row))
+            add_send(m, self.app, {"kind": "words", "deck": row}, self.top)
             m.add_command(label="Reset progress…", command=lambda: self.reset_deck(row))
             m.add_separator()
             m.add_command(label="Delete deck…", command=lambda: self.delete_deck(row))
@@ -465,6 +467,13 @@ class Manager:
         practice.choose(tab)
         self.show_page("practice")
         return practice.page(tab)
+
+    def show_deck(self, deck: str):
+        """Show a deck's cards."""
+        if self.tree.exists(deck):
+            self.tree.selection_set(deck)
+            self.tree.see(deck)
+        self.show_page("cards")
 
     def open_grammar(self, lang: str, section: str):
         """Open a language's grammar at a section, by its number."""

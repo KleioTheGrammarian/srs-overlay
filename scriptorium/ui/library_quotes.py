@@ -13,8 +13,10 @@ from typing import TYPE_CHECKING
 
 from scriptorium.core.look import pick
 from scriptorium.lang.languages import LANG_NAMES, sort_key
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.quotes import Quote, found_words, narrow
 from scriptorium.texts.shelf import natural_key
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_categories import CategoryButtons
 from scriptorium.ui.library_shelf import ShelfList, panel_width
 from scriptorium.ui.platform import CTRL
@@ -96,6 +98,7 @@ class QuoteList(ShelfList):
         m.add_command(label="Open in Production", command=self.page.to_production)
         m.add_command(label="Copy", command=self.page.copy)
         m.add_command(label="Copy with its source", command=lambda: self.page.copy(cited=True))
+        add_send(m, self.page.app, lambda: NODES["quote"].of(self.page.app.quotes.get(item)), self.tree)
 
     def add_to_menu_end(self, m, item: str):
         """Remove quote…, at the bottom of a quote's menu."""

@@ -24,6 +24,7 @@ from scriptorium.texts.reading_sets import MySets, ReadingSet, SetText
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import (compare_window, dialogs, manager, pack_windows, reader, reading_panel, reading_set_dialog,
                             stuck_card)
+from scriptorium.ui.graph.chooser import Chooser
 from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
 from tests.test_cutouts import VENETUS, png
@@ -98,7 +99,8 @@ class SmallWindowsTest(unittest.TestCase):
         a.scale = scale
         its = Sentences(tmp.name, a.library.path)
         its.bring_up_to_date = lambda stamp=None: None              # (a list is given it: see sentence())
-        vars(a).update(sentences=its, my_translations=MyTranslations(a.store), quotes=Quotes(a.store), newer=None, update_said="", bindings={}, hotkeys_failed=[],
+        vars(a).update(sentences=its, my_translations=MyTranslations(a.store), quotes=Quotes(a.store), newer=None,
+                       update_said="", bindings={}, hotkeys_failed=[],
                        last_answer=lambda: None, undo_answer=lambda: None, is_paused=lambda: False,
                        hotkey=lambda key: "", shell=mock.Mock(has_icon=True), log_text=lambda text: None)
         apply_ttk_style(self.root, scale)
@@ -141,6 +143,10 @@ class SmallWindowsTest(unittest.TestCase):
                                 m.pages["notes"].show_tab(tab)
                                 m.pages["notes"].graph.make_example()
                                 m.pages["notes"].graph.pen.turn("pen")
+                                w = Chooser(m.pages["notes"].graph, lambda of: None)
+                                self.settle()
+                                self.assertEqual(cut_off(w.top), [], "the window to choose something for a graph")
+                                w.close()
                             else:
                                 m.pages["notes"].note.set_mode(tab)
                             if tab == "read":

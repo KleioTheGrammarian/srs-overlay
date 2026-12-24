@@ -6,8 +6,10 @@ from typing import TYPE_CHECKING
 from scriptorium.core.vocab import KNOWN_FROM
 from scriptorium.lang import grade
 from scriptorium.lang.languages import lang_of_urn, sort_key
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts.finished import percent
 from scriptorium.texts.library import work_names
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.library_shelf import ShelfList
 
 if TYPE_CHECKING:
@@ -88,6 +90,9 @@ class TextList(ShelfList):
         m.add_command(label="Read", command=self.page.read)
         m.add_command(label="Pre-read deck…", command=self.page.preread)
         m.add_command(label="What you've finished…", command=self.page.mark_finished)
+        add_send(m, self.page.app, [("The text", {"kind": "text", "urn": item}), ("How much of it you know",
+                                                                                  NODES["stats"].of("known", item))],
+                 self.tree)
 
     def add_to_menu_end(self, m, item: str):
         """Remove from library…, at the bottom of a text's menu."""

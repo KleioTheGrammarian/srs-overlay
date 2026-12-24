@@ -25,6 +25,7 @@ from scriptorium.grammar import links as grammar_links
 from scriptorium.jobs.models import check_model, model_ok, nlp_python
 from scriptorium.lang.greek import GREEK_LETTER, WORD_RE, beta_to_unicode, nfc
 from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, match_key, word_re
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.production import (accents as production_accents, gloss as production_gloss, model,
                                     words as production_words)
 from scriptorium.production.sentence_reader import SentenceReader
@@ -32,6 +33,7 @@ from scriptorium.texts import names
 from scriptorium.texts.dictionaries import KINDS
 from scriptorium.ui.bookview import GREEK_WORD, LinkText, WordPopup, book_styles, chip, grammar_styles, set_chip
 from scriptorium.ui.exercise_card import ExerciseCard, answer_tags
+from scriptorium.ui.graph.send import add_send
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.model_readers import reader_for, readers_of
 from scriptorium.ui.platform import CTRL, bind_right_click, bind_shortcut
@@ -41,6 +43,7 @@ from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, GOLD, MU
 TITLE = "Production [EXPERIMENTAL]"
 OWN, EXERCISES = "own", "exercises"
 MODES = {OWN: "Sentences of your own", EXERCISES: "Exercises"}
+GRAMMAR = {"grc": "Smyth", "la": "A&G"}
 ABOUT = {OWN: "Write a sentence of your own and have its grammar looked over: what may be wrong with it and why, then each word's "
               "form and dictionary entry. It doesn't correct or translate anything for you.",
          EXERCISES: "There can be more right answers than the ones given here."}
@@ -142,6 +145,7 @@ class ProductionPage:
 
     def __init__(self, mgr, parent):
         self.mgr, self.app = mgr, mgr.app
+        self._said: dict[str, list[str]] = {}           # what the checker said of each text it has looked at
         s = self.s = mgr.s
         self.family = greek_family(self.app.root)
         self.lang = ""
@@ -191,7 +195,8 @@ class ProductionPage:
         wrap = tk.Frame(self.work, bg=SURFACE_HI, padx=1, pady=1)
         wrap.grid(row=0, column=0, sticky="ew")
         wrap.columnconfigure(0, weight=1)
-        b = self.box = tk.Text(wrap, height=LINES[self.mode], wrap="word", undo=True, bg=SURFACE, fg=TEXT, insertbackground=TEXT,
+        b = self.box = tk.Text(wrap, height=LINES[self.mode], wrap="word", undo=True, bg=SURFACE, fg=TEXT,
+                               insertbackground=TEXT,
                                relief="flat", bd=0, highlightthickness=0, padx=int(14 * s), pady=int(10 * s),
                                font=(self.family, 16), selectbackground=ACCENT, selectforeground=ON_ACCENT,
                                spacing2=int(3 * s))
@@ -534,7 +539,8 @@ class ProductionPage:
         if text[at:at + len(word)] != word or spelling == word:
             return
         follows = WORD_RE.match(text, at + len(word) + 1) if text[at + len(word):at + len(word) + 1] == " " else None
-        self._put(text[:at] + production_accents.place(production_accents.with_acute(spelling), follows.group() if follows else "")
+        self._put(text[:at] + production_accents.place(production_accents.with_acute(spelling),
+                                                       follows.group() if follows else "")
                   + text[at + len(word):])
         self.check()
 
@@ -614,6 +620,9 @@ class ProductionPage:
                         w = st.words[i]
                         self.box.tag_add(f.level, f"1.0+{st.start + w.start}c", f"1.0+{st.start + w.end}c")
         self.result, self.listing = got, False
+        self._said[got.text] = [f.text.replace("«", "").replace("»",
+                                                                "") + (f" ({GRAMMAR[self.lang]} {f.ref})" if f.ref else "")
+                                for st in got.sentences for f in st.findings]
         self.whole.clear()
         self._fill()
         if self.mode == EXERCISES:
@@ -879,6 +888,12 @@ class ProductionPage:
             self.set_mode(OWN)
         elif kind == "saved":
             self.open_saved(what[1])
+        elif kind == "send":
+            row = next((r for r in self.app.store.compositions() if r["id"] == what[1]), None)
+            if row is not None:
+                m = menu(self.box, ACCENT_HI)
+                add_send(m, self.app, NODES["written"].of(row, self._said.get(row["text"])), self.box)
+                m.tk_popup(*self.box.winfo_pointerxy())
         elif kind == "delete":
             self.delete_saved(what[1])
 
@@ -937,6 +952,8 @@ class ProductionPage:
                        "s_g")
             lt.write(f"   {LANG_NAMES.get(r['lang'], '')}, {time.strftime('%d %b %Y', time.localtime(r['changed']))}   ",
                      "item", "s_small")
+            self._link("send to graph", ("send", r["id"]), "item", "s_small")
+            lt.write("   ", "item", "s_small")
             self._link("delete", ("delete", r["id"]), "item", "s_small")
             lt.write("\n", "item")
         lt.done()

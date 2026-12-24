@@ -9,11 +9,13 @@ from tkinter import colorchooser
 from typing import TYPE_CHECKING
 
 from scriptorium.notebook.files import parent, title
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, PAD, TEXT, WEB
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Node
 from scriptorium.notebook.markdown import Link
+from scriptorium.notebook.nodes import KINDS
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
 from scriptorium.ui.graph.painter import COLOR_NAMES, COLORS, color_of
+from scriptorium.ui.graph.sources import WAYS
 from scriptorium.ui.theme import (ACCENT, BG, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, TEXT as TEXT_COLOR, FlatButton,
                                   entry, menu,
                                   ui_semibold)
@@ -45,6 +47,8 @@ class Menus:
         ox, oy = b.camera.origin
         x, y = e.x + ox, e.y + oy
         what, i = b.at(x, y)
+        if what == "end":                               # (of the line that's chosen)
+            what, i = "edge", next(iter(b.chosen))
         m = self._menu()
         if what in ("node", "edge", "ink"):
             if i not in b.chosen:
@@ -81,6 +85,7 @@ class Menus:
         m.add_command(label="New pad to write on by hand", command=lambda: pane.new_pad(at, connect))
         m.add_command(label="A picture…", command=lambda: pane.new_picture(at, connect))
         m.add_command(label="A web link…", command=lambda: pane.new_web(at, connect))
+        m.add_command(label="Something from Scriptorium…", command=lambda: pane.sources.choose(at, connect))
         m.add_command(label="A note you have…", command=lambda: NoteChooser(pane, lambda path: pane.add_note(path, at,
                                                                                                              connect)))
 
@@ -90,8 +95,15 @@ class Menus:
         n, its = b.graph.nodes.get(i), [b.graph.nodes[k] for k in b.graph.nodes if k in b.chosen]
         strokes = [b.graph.strokes[k] for k in b.graph.strokes if k in b.chosen]
         one = n if len(its) == 1 and n is not None and not strokes else None
-        got = b.piece_at(x, y) if one is not None and n.kind in (NOTE, TEXT) else None
-        if got is not None and got[0] == i and got[1].link is None and pane.words.is_word(*got[1:], any_letters=True):
+        got = b.piece_at(x, y) if one is not None and n.kind in (NOTE, TEXT, APP) else None
+        if one is not None and n.kind == APP:
+            self._thing(m, n, got[1] if got is not None and got[0] == i else None)
+            m.add_separator()
+        word = b.word_at(x, y) if one is not None else None
+        if word is not None:
+            m.add_command(label=f"Pull a line from “{word[1][0]}”", command=lambda: pane.mouse.pull_from(*word))
+            m.add_separator()
+        if got is not None and got[0] == i and got[1].link is None and pane.words.is_word(*got, any_letters=True):
             if pane.words.add_piece(m, i, got[1], got[2], b.contents.place(n)):
                 m.add_separator()
         if one is not None:
@@ -147,6 +159,29 @@ class Menus:
         m.add_command(label="Duplicate", command=pane.duplicate)
         m.add_command(label="Take off the graph" if any(k.kind == NOTE for k in its) else "Delete", command=pane.delete)
 
+    def _thing(self, m, n: Node, piece):
+        """What can be done with something of the app's: going to it, and what can be changed about it."""
+        pane = self.pane
+        its = pane.contents.shown(n)
+        if its is not None and its.opens and its.opens[0] in WAYS:
+            m.add_command(label=WAYS[its.opens[0]], command=lambda: pane.sources.open_node(n))
+        source = KINDS.get(n.of.get("kind")) if its is not None else None
+        subs: dict[str, tk.Menu] = {}
+        for o in source.options(pane.sources.things, n.of) if source is not None else ():
+            if o.under and o.under not in subs:
+                subs[o.under] = self._menu()
+                m.add_cascade(label=o.under, menu=subs[o.under])
+            where = subs[o.under] if o.under else m
+            where.add_command(label=_ticked(o.name, o.on) if o.under or o.on else o.name,
+                              command=lambda of=o.of: pane.sources.set_of(n, of))
+        if n.of.get("kind") == "entry" and piece is not None and not n.of.get("sense"):
+            blocks = its.blocks if its is not None else []
+            label = blocks[piece.block].sense if piece.block < len(blocks) else ""
+            if label:
+                m.add_command(label=f"Only this sense, {label}", command=lambda: pane.sources.set_of(n,
+                                                                                                     {**n.of, "sense": label}))
+        m.add_command(label="Make it a text of its own", command=lambda: pane.sources.to_text(n))
+
     def _edge(self, m, i: str):
         """What can be done with a line."""
         pane, e = self.pane, self.board.graph.edges[i]
@@ -172,7 +207,11 @@ class Menus:
         for line, name in LINES.items():
             sub.add_command(label=_ticked(name, line == e.line), command=lambda line=line: put(line=line))
         m.add_cascade(label="Line", menu=sub)
-        m.add_command(label="Turn it round", command=lambda: put(a=e.b, b=e.a, a_side=e.b_side, b_side=e.a_side))
+        m.add_command(label="Turn it round", command=lambda: put(a=e.b, b=e.a, a_side=e.b_side, b_side=e.a_side,
+                                                                 a_word=e.b_word,
+                                                                 b_word=e.a_word))
+        if e.a_word or e.b_word:
+            m.add_command(label="Connect the boxes, not the words", command=lambda: put(a_word=(), b_word=()))
         m.add_separator()
         m.add_command(label="Delete", command=pane.delete)
 

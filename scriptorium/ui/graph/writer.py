@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook.arrange import on_curve
 from scriptorium.notebook.files import NameProblem, title
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, TEXT, WEB, Node
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, TEXT, WEB, Node
 from scriptorium.notebook.layout import BIG, SIZES, UNIT
 from scriptorium.ui.graph.painter import BOARD, CARD, HEAD, TITLE
 from scriptorium.ui.note_editor import NoteEditor
@@ -69,6 +69,8 @@ class Writer:
         n, edge = b.graph.nodes.get(i), b.graph.edges.get(i)
         if n is None and edge is None:
             return False
+        if n is not None and n.kind == APP:
+            return self.pane.sources.open_node(n)
         if n is not None and n.kind not in (NOTE, TEXT, HEADING, FRAME):
             self.pane.notes.say("This was made by another program. It can be moved here, but not changed.")
             return False

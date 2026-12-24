@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import ttk
 
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.ui.charts import BarChart
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, MUTED, SURFACE, TEXT, ui_semibold
 
 
@@ -43,6 +46,12 @@ class Panel(tk.Frame):
         self.head = tk.Frame(self, bg=SURFACE)
         self.head.pack(fill="x")
         tk.Label(self.head, text=title, bg=SURFACE, fg=TEXT, font=F_LABEL, anchor="w").pack(side="left")
+
+    def sends(self, app, which: str, deck: Callable[[], str | None] = lambda: None):
+        """Put a button at its right that sends what it shows to a graph: one of nodes/learning.py's Statistic.WHICH, of
+        the deck that's chosen."""
+        send_button(self.head, app, lambda: NODES["stats"].of(which, deck=deck() or ""), font=F_SMALL, padx=int(6 * self.s),
+                    pady=0).pack(side="right")
 
     def chart(self, height: int = 170) -> BarChart:
         """Put a chart in it, as high as there's room for."""

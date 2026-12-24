@@ -14,8 +14,10 @@ from tkinter import ttk
 
 from scriptorium.grammar import books as grammar, links as grammar_links
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.ui.bookview import (History, LinkText, WordPopup, book_styles, grammar_styles, shelf_card,
                                      write_section)
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.terms_window import TermsWindow
 from scriptorium.ui.theme import (BG, F_SMALL, F_TITLE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FitLabel, FlatButton,
                                   entry, greek_family, ui_font, ui_semibold)
@@ -264,6 +266,8 @@ class GrammarPage:
         self.next_btn = FlatButton(nav, "Next ›", lambda: self.turn(1), kind="ghost", font=F_SMALL,
                                    padx=8, pady=3)
         self.next_btn.pack(side="right")
+        self.send_btn = send_button(nav, self.app, self._to_send, font=F_SMALL, padx=8, pady=3)
+        self.send_btn.pack(side="right")
         self.where = tk.Label(nav, bg=BG, fg=MUTED, font=F_SMALL)
         self.where.pack(side="left", fill="x", expand=True)
         fam = self.family
@@ -376,12 +380,17 @@ class GrammarPage:
         self._sync_toc(page)
         self._nav_state()
 
+    def _to_send(self) -> list:
+        """What there is to send to a graph: the sections on the page."""
+        return [(f"§ {n}", NODES["section"].of(self.book, n)) for n in self.numbers[:30]]
+
     def _render(self, page: int):
         self.page_no = page
         heads, crumbs, secs = self.gram.page(self.book, page)
         lt = self.text
         lt.clear()
         self.sec_range, self.cites, self.searches, searched = {}, {}, [], set()
+        self.numbers = [sec["n"] for sec in secs if sec["n"]]
         lib = self.app.library
         self._lib_stamp = lib.stamp
         lang = grammar_links.grammar_rules.LANG[self.book]

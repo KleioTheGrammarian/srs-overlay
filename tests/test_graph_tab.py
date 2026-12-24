@@ -255,8 +255,8 @@ class MovingTest(GraphTest):
         self.assertAlmostEqual(cam.zoom, 1)
         view = [round(v) for v in cam.center]
         self.page.close()
-        g._views().pop("Map.canvas")                    # (it's remembered)
-        self.assertEqual([round(v) for v in g._views()["Map.canvas"][:2]], view)
+        g.views().pop("Map.canvas")                    # (it's remembered)
+        self.assertEqual([round(v) for v in g.views()["Map.canvas"][:2]], view)
 
     def test_small_things_far_in(self):
         """What's put on the graph from very near is as large as it always is, and comes back just where it was."""
@@ -361,7 +361,8 @@ class WritingTest(GraphTest):
 
     def test_double_clicks(self):
         """They needn't be quick, or in quite the same place, and a word that opens in between doesn't get in the way."""
-        g = self.draw(("a", TEXT, (0, 0, 300, 100), "some English words"), ("b", TEXT, (0, 230, 300, 100), "then μῆνιν and more"))
+        g = self.draw(("a", TEXT, (0, 0, 300, 100), "some English words"), ("b", TEXT, (0, 230, 300, 100),
+                                                                            "then μῆνιν and more"))
         for gap, off, does in ((150, 0, True), (850, 11, True), (1200, 0, False), (300, 40, False)):
             with self.subTest(gap=gap, off=off):
                 self.tap(-150, 40, times=2, gap=gap, off=off)

@@ -20,10 +20,12 @@ from tkinter import messagebox, ttk
 from scriptorium.core.first_weeks import FirstWeeks
 from scriptorium.core.vocab import KNOWN_FROM, level_colors
 from scriptorium.lang.languages import LANG_NAMES
+from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import sentences
 from scriptorium.texts.library import work_names
 from scriptorium.texts.my_translations import MyTranslation
 from scriptorium.texts.quotes import Quote
+from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.platform import bind_shortcut
 from scriptorium.ui.quote_words import ClickableQuote, QuoteWords
@@ -190,6 +192,9 @@ class YourTranslations:
         btns.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(int(8 * s), 0))
         FlatButton(btns, "Open", self.open, kind="primary", font=F_SMALL, pady=5).pack(side="left")
         FlatButton(btns, "Remove", self.remove, kind="ghost", font=F_SMALL, pady=5).pack(side="left", padx=(6, 0))
+        send_button(btns, self.app, lambda: NODES["translation"].of(m) if (m := self.chosen()) is not None else None,
+                    font=F_SMALL,
+                    pady=5).pack(side="left", padx=(6, 0))
         self.none = tk.Label(f, bg=BG, fg=TEXT_DIM, font=F_UI, justify="center",
                              text="What you write under a sentence is kept here.")
 
@@ -226,7 +231,8 @@ class YourTranslations:
     def remove(self):
         """Delete the one that's chosen, after asking."""
         m = self.chosen()
-        if m is not None and messagebox.askyesno("Remove your translation", f"Remove your translation of “{m.quote.line[:80]}”?",
+        if m is not None and messagebox.askyesno("Remove your translation",
+                                                 f"Remove your translation of “{m.quote.line[:80]}”?",
                                                  parent=self.page.mgr.top):
             self.app.my_translations.remove(m.id)
             self.page.removed(m)

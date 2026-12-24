@@ -6,20 +6,26 @@ import re
 from collections.abc import Callable
 
 from scriptorium.notebook.files import NameProblem, Page as Read, title
-from scriptorium.notebook.graph import FRAME, HEADING, NOTE, PAD, TEXT, WEB, Node
+from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Node
 from scriptorium.notebook.layout import Measure, Page, lay_out
-from scriptorium.notebook.markdown import Link, parse
+from scriptorium.notebook.markdown import Link, parse, written
+from scriptorium.notebook.nodes import Shown, Things, shown
 from scriptorium.ui.graph.pictures import GraphPictures
 from scriptorium.ui.notes_desk import PICTURE_FILES, Desk
 
 PADDING = 12                                            # units, at each side of what's in a node
+GONE = "it isn't in Scriptorium any more"               # what's after the name of a node that shows its copy
 
 
 class Contents:
     """The texts of nodes. `at` is the path of the graph, which the links in a quick text go from."""
 
-    def __init__(self, desk: Desk, pictures: GraphPictures | None = None):
-        self.desk, self.pictures = desk, pictures
+    def __init__(self, desk: Desk, pictures: GraphPictures | None = None, things: Things | None = None):
+        self.desk, self.pictures, self.things = desk, pictures, things
+        # {a node's id: (what it's of, what that is now, a number)}
+        self._shown: dict[str, tuple[dict, Shown | None, int]] = {}
+        self._looks = 0                                 # how often something was looked at: that number
+        self.turned: set[str] = set()                   # cards that show their backs
         self.at = ""
         self._notes: dict[str, Read | None] = {}        # {a note's path: the note, or None if it isn't there}
         self._pages: dict[str, tuple[tuple, Page]] = {}
@@ -27,6 +33,8 @@ class Contents:
 
     def forget(self):
         """Another graph is open."""
+        self._shown.clear()
+        self.turned.clear()
         self._notes.clear()
         self._there.clear()
         self._pages.clear()
@@ -59,8 +67,42 @@ class Contents:
                 out.add(path)
         return out
 
+    # ------------------------------------------------------------ the app's own things
+    def shown(self, n: Node) -> Shown | None:
+        """What a node of something of the app's shows, as that is now; None if it isn't there any more."""
+        of, got = self._of(n), self._shown.get(n.id)
+        if got is None or got[0] != of:
+            its = shown(self.things, of) if self.things is not None else None
+            self._looks += 1
+            got = self._shown[n.id] = of, its, self._looks
+        return got[1]
+
+    def _of(self, n: Node) -> dict:
+        return {**n.of, "turned": True} if n.id in self.turned else n.of
+
+    def turn(self, n: Node):
+        """Turn a card over."""
+        self.turned ^= {n.id}
+
+    def looked_at(self, n: Node) -> bool:
+        """Whether what a node of the app's things shows has been found out already."""
+        got = self._shown.get(n.id)
+        return got is not None and got[0] == n.of
+
+    def things_changed(self):
+        """Something in the app is different: look at it all again when it's wanted."""
+        self._shown.clear()
+
+    def copy_of(self, n: Node) -> tuple[str, str]:
+        """(what a node of the app's things is called, a copy of what it shows to keep). The one it has, if it's gone."""
+        its = self.shown(n)
+        return (its.title, written(its.blocks)) if its is not None else (n.title, n.text)
+
     def there(self, n: Node) -> bool:
-        """Whether the note that a node shows is there."""
+        """Whether the note that a node shows is there, or the thing of the app's that it's of."""
+        if n.kind == APP:
+            got = self._shown.get(n.id)
+            return got is None or got[1] is not None
         return n.kind != NOTE or self._is_there(n.text)
 
     def _is_there(self, path: str) -> bool:
@@ -83,9 +125,13 @@ class Contents:
         return {TEXT: n.text}.get(n.kind, "" if n.kind in (HEADING, FRAME, PAD) or n.picture else n.text or
                                   "Another program put this here. It's kept as it is.")
 
-    @staticmethod
-    def name(n: Node) -> str:
-        """What's at the top of a node: a note's name, or what a web address is called."""
+    def name(self, n: Node) -> str:
+        """What's at the top of a node: a note's name, or what a web address or something of the app's is called."""
+        if n.kind == APP:
+            got = self._shown.get(n.id)
+            if got is None:
+                return n.title
+            return got[1].title if got[1] is not None else f"{n.title} · {GONE}" if n.title else GONE[:1].upper() + GONE[1:]
         return title(n.text) if n.kind == NOTE else (n.title or called(n.text)) if n.kind == WEB else ""
 
     def picture_file(self, n: Node, link: Link | None = None) -> str | None:
@@ -110,7 +156,12 @@ class Contents:
         """What says whether a link in a node leads somewhere."""
         return lambda link: self.desk.leads(link, self.place(n))
 
-    def _key(self, n: Node) -> tuple:
+    def _key(self, n: Node) -> tuple | None:
+        """What a node's page depends on; None if that must be found out first."""
+        if n.kind == APP:
+            got = self._shown.get(n.id)
+            got = got if got is not None and got[0] == self._of(n) else None
+            return (round(n.w / n.scale, 3), got[2] if got[1] is not None else n.text) if got is not None else None
         return round(n.w / n.scale, 3), self.text(n)
 
     def ready(self, n: Node) -> Page | None:
@@ -120,9 +171,15 @@ class Contents:
 
     def page(self, n: Node, measure: Measure) -> Page:
         """What's in a node, set in its width."""
+        its = self.shown(n) if n.kind == APP else None
         got = self.ready(n)
         if got is None:
             key = self._key(n)
+            if its is not None:
+                got = lay_out(its.blocks, key[0] - 2 * PADDING, measure, lambda link: True, self.desk.is_latin,
+                              lambda link: self._picture_size(n, link))
+                self._pages[n.id] = key, got
+                return got
             find = self.desk.find if n.kind in (NOTE, TEXT) else None
             got = lay_out(parse(key[1], find), key[0] - 2 * PADDING, measure, self.leads(n), self.desk.is_latin,
                           lambda link: self._picture_size(n, link))

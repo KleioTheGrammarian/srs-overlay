@@ -89,7 +89,10 @@ class CardStats:
                                      lambda: CatchUpDialog(self.app, f.winfo_toplevel()), kind="ghost", font=F_SMALL,
                                      padx=int(6 * s), pady=0)
         self.ratings = Panel(f, s, 1, 1, "How you rated cards, last 30 days").chart()
-        self.per_day = Panel(f, s, 2, 0, "Reviews per day, last 30 days", span=2).chart()
+        per_day = Panel(f, s, 2, 0, "Reviews per day, last 30 days", span=2)
+        self.per_day = per_day.chart()
+        due.sends(self.app, "due", lambda: self.mgr.deck)
+        per_day.sends(self.app, "reviews", lambda: self.mgr.deck)
 
     def refresh(self):
         """Count everything again and draw it."""
