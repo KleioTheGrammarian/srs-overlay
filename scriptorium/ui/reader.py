@@ -1038,7 +1038,10 @@ class Reader(TextWords):
         scansion, so draw the page again if that's now true of others."""
         def redraw():
             self._resize_job = None
-            if self.top.winfo_exists() and self.strips.other_lines_fit(self._line_room()):
+            if not self.top.winfo_exists():
+                return
+            self.strips.trim(self._line_room())
+            if self.strips.other_lines_fit(self._line_room()):
                 y = self.text.yview()[0]
                 self.render()
                 self.text.yview_moveto(y)

@@ -245,6 +245,7 @@ class LineBoxTest(unittest.TestCase):
 
     def test_what_shows_is_called_what_it_is(self):
         r, b = self.open(PLATO)
+        r.top.maxsize(4000, 4000)                   # (as below)
         r.top.geometry("1500x700")
         self.assertEqual(r.preread_btn.cget("text"), "Pre-read this page…")
         self.only(r)

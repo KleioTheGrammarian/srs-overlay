@@ -147,7 +147,7 @@ class ScansionStrips:
 
     def __init__(self, reader: Reader, text: tk.Text):
         self.r, self.text, self.s = reader, text, reader.s
-        self._scan_canvases: list[tk.Canvas] = []
+        self._scan_canvases: list[tuple[tk.Canvas, int]] = []       # each strip, and how wide it would like to be
         self._ends: list[int] = []              # where each line that scans ends, from the left of the text area
         self._room = 0                          # and how far one could go when the page was drawn
 
@@ -157,9 +157,15 @@ class ScansionStrips:
 
     def clear(self):
         """Take the strips away, before the page is drawn again."""
-        for c in self._scan_canvases:
+        for c, _ in self._scan_canvases:
             c.destroy()
         self._scan_canvases, self._ends = [], []
+
+    def trim(self, room: int):
+        """Keep the strips within this much room: one that's wider than the text area would let the text slide sideways."""
+        for c, width in self._scan_canvases:
+            if int(c.cget("width")) != min(width, room):
+                c.config(width=min(width, room))
 
     def other_lines_fit(self, room: int) -> bool:
         """Whether other lines than when the page was drawn would have a strip, with this much room."""
@@ -193,10 +199,11 @@ class ScansionStrips:
             name = c.create_text(width, h // 2, text=row["heading"], anchor="w", font=F_SMALL, fill=MUTED)
             end = c.bbox(name)[2]
             if end <= row["room"]:
-                c.config(width=end)
+                width = end
             else:
                 c.delete(name)
+        c.config(width=min(width, row["room"]))
         # the strip mustn't stop the text scrolling under the mouse
         c.bind("<MouseWheel>", lambda e: (t.yview_scroll(int(-notches(e)) * 4, "units"), "break")[1])
-        self._scan_canvases.append(c)
+        self._scan_canvases.append((c, width))
         return c

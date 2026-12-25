@@ -132,6 +132,8 @@ class ReaderTest(ColorsTest):
 
     def test_the_button_goes_through_the_four(self):
         r = self.app.open_reader(GAUL)
+        r.top.maxsize(4000, 4000)                   # (room for the button's words, also on GitHub's small screen)
+        r.top.geometry("1400x700")
         by_level = {"Gallia": TEXT, "est": LEVEL_COLORS[0], "divisa": LEVEL_COLORS[0], "in": LEVEL_COLORS[0],
                     "partes": TEXT_DIM, "tres": LEVEL_COLORS[0], "quas": LEVEL_COLORS[0], "Romae": TEXT,
                     "vidit": LEVEL_COLORS[0]}

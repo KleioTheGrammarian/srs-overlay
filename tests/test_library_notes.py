@@ -127,6 +127,21 @@ class NotesTabTest(WindowTest):
         self.assertEqual(self.tab.details.writing.written, "changed here and there")
         r.close()
 
+    def test_the_text_stays_put_in_a_narrow_reader(self):
+        """The marks over a line of verse are never wider than the text, or it would slide sideways."""
+        self.choose(self.sing)
+        self.tab.open_note()
+        r = self.app.readers[ILIAD]
+        r.top.maxsize(4000, 4000)
+        for width in (1300, *range(1062, 899, -9), 1100):
+            r.top.geometry(f"{width}x688")
+            self.wait(lambda: r.top.winfo_width() == width and r._resize_job is None, "it's never that wide")
+            self.root.update()
+            r.text.see("2.0 lineend")
+            self.assertEqual(r.text.xview(), (0.0, 1.0), width)
+        self.assertTrue(r.strips._scan_canvases)
+        r.close()
+
     def test_removing(self):
         self.choose(self.wrath)
         self.tab.remove()                                   # nothing's written on it: nothing's asked
