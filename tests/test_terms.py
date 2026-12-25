@@ -60,6 +60,7 @@ class WindowTest(test_quotes_window.WindowTest):
     def line(self, urn):
         r = self.open(urn)
         r.select(0)
+        r.render = lambda: None         # (drawn again when the window's size comes late, the page would show the word's own)
         r.panel.show_word(dict(r.sel, pos="NOUN", feats="Case=Acc|Gender=Fem|Number=Sing"))
         self.app.root.update()
         return r.panel.w_parse

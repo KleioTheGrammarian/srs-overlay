@@ -284,7 +284,7 @@ class ProcessTest(unittest.TestCase):
 class NoLuaTest(unittest.TestCase):
     def test_it_says_so(self):
         """Python with none of its own packages, as if Lupa weren't there."""
-        its = Lua(lambda: [sys.executable, "-S", "-u", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        its = Lua(lambda: [sys.executable, "-S", "-E", "-u", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                                                     "Scriptorium.pyw"), "--tool", "run_scripts.py"])
         self.addCleanup(its.close)
         with self.assertRaises(NotRunning) as e:

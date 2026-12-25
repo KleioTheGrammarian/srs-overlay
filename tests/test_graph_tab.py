@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from scriptorium.notebook import arrange
 from scriptorium.notebook.graph import FRAME, HEADING, NOTE, TEXT, Edge, Graph, Node, new_id, read
-from scriptorium.ui.graph import kinds, menus
+from scriptorium.ui.graph import kinds, menus, pane
 from scriptorium.ui.graph.pane import GraphPane
 from tests.test_notes_page import ILIAD, PageTest
 
@@ -156,7 +156,8 @@ A, B = ("a", TEXT, (0, 0, 100, 60), "one"), ("b", TEXT, (300, 0, 100, 60), "two"
 class MovingTest(GraphTest):
     def test_moving_and_undoing(self):
         g = self.draw(A, B, edges=[("e", "a", "b")])
-        self.drag(50, 45, 80, 145)
+        with mock.patch.object(pane, "SAVE_AFTER", 60_000):                # (not saved yet, on a slow computer either)
+            self.drag(50, 45, 80, 145)
         self.assertEqual((self.box("a"), self.b.chosen, g.dirty), ((30, 100, 130, 160), {"a"}, True))
         self.assertEqual(self.file().nodes, g.graph.nodes)
         self.press(self.c, "<Control-z>")

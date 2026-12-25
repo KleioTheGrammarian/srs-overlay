@@ -97,7 +97,8 @@ class FlatButton(tk.Label):
 
 def room_taken(w: tk.Widget) -> int:
     """How wide a widget in a packed row wants to be, with the space it has beside it."""
-    gap = w.pack_info()["padx"] if w.winfo_manager() == "pack" else 0
+    # (while its window is being closed, Tk 9 says that it's packed, and nothing about how)
+    gap = w.pack_info().get("padx", 0) if w.winfo_manager() == "pack" else 0
     return w.winfo_reqwidth() + (sum(gap) if isinstance(gap, tuple) else 2 * gap)
 
 

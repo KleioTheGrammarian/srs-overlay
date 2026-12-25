@@ -5,6 +5,7 @@ Run with:  python -m unittest tests.test_quotes_window -v
 
 Small windows open while it runs, nearly see-through; the mouse itself isn't moved."""
 import tempfile
+import threading
 import time
 import tkinter as tk
 import traceback
@@ -45,12 +46,19 @@ class App(test_places_window.App):
             self.page.quotes_changed()
 
 
+def threads_end(before: set[threading.Thread]):
+    """What's still being looked for in the background, for a window that was closed, has the files open: wait for it."""
+    for t in set(threading.enumerate()) - before:
+        t.join(20)
+
+
 class WindowTest(unittest.TestCase):
     """The reader and the Library page, with stand-ins for you and for the clipboard."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        self.addCleanup(threads_end, set(threading.enumerate()))
         self.root = tk.Tk()
         self.root.attributes("-alpha", 0.02)
         self.root.geometry("1200x700")

@@ -277,7 +277,7 @@ class ScriptingTest(ThingsTest):
         self.assertEqual(self.e.text, "  a\n  b\nc")
 
     def test_colours(self):
-        """Also after letters that Tk counts as two."""
+        """Also after letters that Tk counts as two, before Tk 9."""
         self.tab(One='local 𐆊 = "𐆊𐆊" -- 𐆊 x\nreturn text.first("a")')
         for tag, says in (("keyword", ["local", "return"]), ("string", ['"𐆊𐆊"', '"a"']), ("comment", ["-- 𐆊 x"]), ("ours", ["text.first"])):
             its = self.t.tag_ranges(tag)
@@ -320,7 +320,7 @@ class ScriptingTest(ThingsTest):
                     mock.patch.object(scripting_pane.messagebox, "askyesno", return_value=True):
                 s.get_lua()
             _, tool, args, on_line, done = made[0]
-            self.assertEqual((tool, args), ("install_lua.py", [FOLDER]))
+            self.assertEqual((tool, args), ("install_lua.py", [scripting_pane.lua_folder()]))
             on_line("no network")
             done(1)
             self.assertIn("no network", self.page.said.cget("text"))

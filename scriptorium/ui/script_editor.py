@@ -155,8 +155,8 @@ class ScriptEditor:
                 nonlocal line
                 while line + 1 < len(starts) and starts[line + 1] <= i:
                     line += 1
-                # (Tk counts what's outside the basic letters as two)
-                return f"{line + 1}.{len(text[starts[line]:i].encode('utf-16-le')) // 2}"
+                before = text[starts[line]:i]           # (before Tk 9, what's outside the basic letters counts as two)
+                return f"{line + 1}.{len(before) if tk.TkVersion >= 9 else len(before.encode('utf-16-le')) // 2}"
             for a, b, kind in lexer.tokens(text):
                 if kind == "name":
                     name = text[a:b]

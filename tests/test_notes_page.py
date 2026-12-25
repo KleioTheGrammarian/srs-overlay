@@ -233,8 +233,9 @@ class WritingTest(PageTest):
         p = self.show(A="a", B="b")
         for n, go in enumerate((lambda: p.open("B.md"), p.leave, lambda: p.note.set_mode("read"), p.close)):
             p.open("A.md", "edit")
-            p.note.editor.t.insert("end", str(n))
-            self.root.update()
+            with mock.patch.object(note_pane, "SAVE_AFTER", 60_000):       # (not by itself, on a slow computer)
+                p.note.editor.t.insert("end", str(n))
+                self.root.update()
             self.assertTrue(p.note.dirty)
             go()
             self.assertEqual(self.book.read("A.md").text, "a" + "0123"[:n + 1])
