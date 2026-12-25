@@ -6,6 +6,7 @@ Run with:  python -m unittest tests.test_forms_window -v
 Small windows open while it runs, nearly see-through."""
 import os
 import random
+import threading
 import tkinter as tk
 from tkinter import font as tkfont
 from types import SimpleNamespace as NS
@@ -398,6 +399,24 @@ class LineTest(Base):
         self.its.look_up(self.word("πόλις", "πόλιος"), "grc", HERODOTUS)
         self.assertEqual(self.settled(self.word("λόγος", "λόγου"), "grc", HERODOTUS), [])
         self.assertIsNone(self.its.said)
+
+    def test_of_words_clicked_fast_only_the_last_is_worked_out(self):
+        go, real, asked = threading.Event(), self.app.forms.dialect, []
+
+        def slow(lemma, form, *more):
+            asked.append(form)
+            go.wait(20)
+            return real(lemma, form, *more)
+        with mock.patch.object(self.app.forms, "dialect", slow):
+            self.its.look_up(self.word("λόγος", "λόγου"), "grc", HERODOTUS)
+            self.wait(lambda: asked, "it never begins")
+            for _ in range(6):
+                self.its.look_up(self.word("λόγος", "λόγῳ"), "grc", HERODOTUS)
+            self.its.look_up(self.word("πόλις", "πόλιος"), "grc", HERODOTUS)
+            go.set()
+            self.wait(lambda: self.its.said, "it never answers")
+        self.assertEqual(asked, ["λόγου", "πόλιος"])
+        self.assertEqual(self.its.said.attic, "πόλεως")
 
 
 class PopupTest(test_gaps.PopupTest):

@@ -257,6 +257,8 @@ bound as usual. Settings → Shortcuts (`ui/keys_page.py`) shows the list, so a 
 - **A thread** does small things, such as fetching a manuscript's page, copying the cards once a day
   (`core/backups.py`) or asking GitHub for a newer version (`jobs/updates.py`). Only the main thread may touch Tk: a
   thread leaves its result in a queue (those two put it in `app.events`), or calls `app.root.after(0, ...)`.
+- **A database that several threads ask** on one connection is wrapped in `lang/shared.py: Shared`, so that they take
+  turns. Without it one thread is given the other's rows, and no error says so. The other way is a connection for each.
 
 ## The databases
 

@@ -16,8 +16,8 @@ from scriptorium.core.store import Store
 from scriptorium.importing.lemmatizers import lemmatize_passages
 from scriptorium.importing.writer import LibraryWriter
 from scriptorium.lang import tis
-from scriptorium.lang.greek import WORD_RE, match_key
-from scriptorium.lang.lemmafix import Resolver, possible_parse
+from scriptorium.lang.greek import WORD_RE, bare, match_key
+from scriptorium.lang.lemmafix import MORPH_VERSION, Resolver, possible_parse
 from scriptorium.production.words import ENCLITIC, ENCLITIC_BARE
 from scriptorium.texts import mend, schema
 from scriptorium.texts.library import Library
@@ -96,11 +96,24 @@ class RepairTest(unittest.TestCase):
         db = sqlite3.connect(path)
         db.executescript("CREATE TABLE shortdefs (head TEXT, key TEXT, bare TEXT, rank INTEGER);"
                          "CREATE TABLE entries (head TEXT, key TEXT);")
-        for head in ("εἷς", "εἵς", "Ἰησοῦς", "λόγος", "ἕνος"):
+        for head in ("εἷς", "εἵς", "Ἰησοῦς", "λόγος", "ἕνος", "Οὐρανία", "οὐράνιος", "μηδίζω", "Ἑλληνικός", "Ἀφροδίσιος", "ἀφροδισιάζω",
+                     "Καλλιστώ", "καλός"):
             db.execute("INSERT INTO shortdefs VALUES (?, ?, '', 1)", (head, match_key(head)))
         db.commit()
         db.close()
-        self.resolver = Resolver(path, os.path.join(tmp.name, "none.db"))
+        forms = os.path.join(tmp.name, "morph.db")
+        db = sqlite3.connect(forms)
+        db.executescript("CREATE TABLE forms (key TEXT, bare TEXT, lemma TEXT, tag TEXT); CREATE TABLE meta (key, value);")
+        db.executemany("INSERT INTO forms VALUES (?, ?, ?, ?)", [(match_key(f), bare(f), lemma, tag) for f, lemma, tag in (
+            ("οὐράνια", "Οὐρανία", "n-s---fn-"), ("οὐράνια", "οὐράνιος", "a-p---nn-"), ("οὐράνια", "οὐράνιος", "a-p---na-"),
+            ("ἐμήδιζον", "μηδίζω", "v1siia---"), ("ἐμήδιζον", "μηδίζω", "v3piia---"),
+            ("ἀφροδισίων", "Ἀφροδίσιος", "a-p---ng-"), ("ἀφροδισίων", "ἀφροδισιάζω", "t-sfpamn-"),
+            ("καλλίστου", "καλός", "a-s---mgs"), ("καλλίστου", "Καλλιστώ", "n-s---fg-"))])
+        db.execute("INSERT INTO meta VALUES ('version', ?)", (MORPH_VERSION,))
+        db.commit()
+        db.close()
+        self.resolver = Resolver(path, forms)
+        self.addCleanup(self.resolver.morph.db.close)
 
     def test_one(self):
         self.assertEqual(self.resolver.resolve("ἑνός", "εἵς", "ADJ", "Case=Gen"), ("εἷς", "ADJ", "Case=Gen"))
@@ -110,6 +123,16 @@ class RepairTest(unittest.TestCase):
         for pos in ("PROPN", "NOUN"):
             self.assertEqual(self.resolver.resolve("Ἰησοῦν", "ἰησοῦς", pos, ""), ("Ἰησοῦς", "PROPN", ""))
         self.assertEqual(self.resolver.resolve("Λόγος", "λόγος", "NOUN", ""), ("λόγος", "NOUN", ""))
+
+    def test_a_small_letter_is_no_name(self):
+        def read(*word: str) -> tuple:
+            return self.resolver.resolve(*word, "Case=Nom")[:2]
+        self.assertEqual(read("οὐράνια", "οὐράνιον", "NOUN"), ("οὐράνιος", "ADJ"), "the things in heaven, not the Muse")
+        self.assertEqual(read("Οὐράνια", "οὐράνιον", "NOUN"), ("Οὐρανία", "PROPN"), "this one has its capital")
+        self.assertEqual(read("καλλίστου", "κάλλιστος", "ADJ"), ("καλός", "ADJ"), "not Callisto")
+        self.assertEqual(read("ἀφροδισίων", "ἀφροδισῖος", "ADJ")[0], "Ἀφροδίσιος", "which has a capital in the dictionaries")
+        self.assertEqual(read("ἐμήδιζον", "μηδίζω", "PROPN"), ("μηδίζω", "VERB"), "the lemmatizer said it was one")
+        self.assertEqual(read("ἑλληνικῶς", "Ἑλληνικός", "PROPN"), ("Ἑλληνικός", "PROPN"), "the dictionaries have no other")
 
     def test_dei_is_never_past(self):
         past = "Aspect=Imp|Mood=Ind|Number=Sing|Person=3|Tense=Past|VerbForm=Fin|Voice=Act"

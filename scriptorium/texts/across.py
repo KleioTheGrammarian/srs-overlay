@@ -21,6 +21,7 @@ from typing import NamedTuple
 
 from scriptorium import paths
 from scriptorium.lang.languages import bare, lang_of, match_key
+from scriptorium.lang.shared import Shared
 from scriptorium.texts.dictionaries import Dictionaries
 
 PATH = os.path.join(paths.RESOURCES, "greek_latin", "across.db")
@@ -168,8 +169,8 @@ class Across:
         if os.path.exists(path):
             # (it's never written, and may be where nothing can be: beside the program)
             uri = path.replace(os.sep, "/").replace("%", "%25").replace("?", "%3f").replace("#", "%23")
-            self.db = sqlite3.connect(f"file:{'' if uri.startswith('/') else '/'}{uri}?mode=ro&immutable=1", uri=True,
-                                      check_same_thread=False)
+            self.db = Shared(sqlite3.connect(f"file:{'' if uri.startswith('/') else '/'}{uri}?mode=ro&immutable=1", uri=True,
+                                             check_same_thread=False))
 
     def close(self):
         """Close the file."""

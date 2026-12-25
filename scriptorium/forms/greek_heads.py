@@ -9,6 +9,7 @@ import sqlite3
 import zlib
 
 from scriptorium.lang.greek import bare, match_key, nfc
+from scriptorium.lang.shared import Shared
 
 _BRACKETS = re.compile(r"\[[^\]]*\]?|^[^\[]*\]")             # [ᾰ], how long a vowel is
 _WORD = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f]+")
@@ -22,7 +23,7 @@ class Heads:
     """LSJ's headwords with what follows them. It has nothing to say of any word if the dictionary isn't there."""
 
     def __init__(self, db_path: str):
-        self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False) \
+        self.db = Shared(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False)) \
             if db_path and os.path.exists(db_path) else None
 
     def after(self, lemma: str) -> list[list[str]]:

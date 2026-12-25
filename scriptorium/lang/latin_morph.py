@@ -23,10 +23,10 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-import threading
 from collections import defaultdict
 
 from scriptorium.lang.latin import WORD_RE, bare, match_key, split_enclitic, strip_marks
+from scriptorium.lang.shared import Shared
 
 FREQ_LETTERS = "ABCDEF"          # A: very common … F: very rare; anything else (I, M, N…) rarer still
 POS_LETTER = {"N": "n", "ADJ": "a", "V": "v", "VPAR": "t", "SUPINE": "v", "PRON": "p", "NUM": "m",
@@ -372,7 +372,6 @@ class LatinMorph:
 
     def __init__(self, db_path: str, preload: bool = False):
         self.db = None
-        self._one = threading.Lock()                    # (asked by several threads at the same time: see lemmafix.Morph)
         self.by_end: dict[str, list[Infl]] = defaultdict(list)
         self.max_end = 0
         self.entries: dict[int, Entry] = {}
@@ -387,7 +386,7 @@ class LatinMorph:
             return
         if not rows:
             return
-        self.db = db
+        self.db = Shared(db)
         for pos, which, var, feats, stem, ending, freq in rows:
             f = dict(p.split("=", 1) for p in feats.split() if "=" in p)
             self.by_end[ending].append(Infl(pos, which, var, f, stem, ending, freq))
@@ -405,17 +404,15 @@ class LatinMorph:
     def _entry(self, eid: int) -> Entry:
         e = self.entries.get(eid)
         if e is None:
-            with self._one:
-                r = self.db.execute("SELECT id, lemma, pos, which, var, info, freq, meaning FROM wh_entries "
-                                    "WHERE id=?", (eid,)).fetchone()
+            r = self.db.execute("SELECT id, lemma, pos, which, var, info, freq, meaning FROM wh_entries "
+                                "WHERE id=?", (eid,)).fetchone()
             e = self.entries[eid] = Entry(None, r[2], r[3], r[4], r[5] or "", r[6], r[7], r[0], r[1])
         return e
 
     def _stem(self, stem: str) -> list[tuple[int, int]]:
         if self._stems is not None:
             return self._stems.get(stem, [])
-        with self._one:
-            return self.db.execute("SELECT n, entry FROM wh_stems WHERE stem=?", (stem,)).fetchall()
+        return self.db.execute("SELECT n, entry FROM wh_stems WHERE stem=?", (stem,)).fetchall()
 
     def scored(self, form: str) -> list[tuple[str, str, tuple, str]]:
         """[(headword, tag, (entry frequency, ending frequency), meaning)], best first."""

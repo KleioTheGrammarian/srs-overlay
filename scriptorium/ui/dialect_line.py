@@ -26,6 +26,7 @@ class DialectLine(Flow):
         self.said: Dialect | None = None
         self._asked = 0
         self._answers: queue.Queue = queue.Queue()
+        self._turn = threading.Lock()
 
     def look_up(self, info: dict | None, lang: str, urn: str):
         """Say it of a word of a text (None: of nothing)."""
@@ -38,10 +39,13 @@ class DialectLine(Flow):
         self._watch(self._asked)
 
     def _think(self, asked: int, *word: str):
-        """In the background: what the word is in Attic."""
+        """In the background: what the word is in Attic. One at a time, so that of many words clicked fast, only the last
+        is worked out."""
         said = None
         try:
-            said = self.app.forms.dialect(*word)
+            with self._turn:
+                if asked == self._asked:
+                    said = self.app.forms.dialect(*word)
         finally:
             self._answers.put((asked, said))
 

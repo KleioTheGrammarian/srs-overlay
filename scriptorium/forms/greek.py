@@ -22,6 +22,7 @@ from scriptorium.forms.greek_verbs import Conjugator, parts_of, presents, regula
 from scriptorium.forms.model import Paradigm
 from scriptorium.lang.greek import ELISION, bare, match_key, nfc
 from scriptorium.lang.lemmafix import morph_ready
+from scriptorium.lang.shared import Shared
 
 ENOUGH = 4                                  # so many forms of a tense and voice mean the verb has it
 _SYSTEM = {"i": "p", "l": "r"}
@@ -81,7 +82,7 @@ class GreekForms:
 
     def __init__(self, db_path: str, lexicon_path: str = ""):
         self.heads = Heads(lexicon_path)
-        self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False) \
+        self.db = Shared(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False)) \
             if morph_ready(db_path) else None
         self._made: dict[tuple[str, str], Paradigm | None] = {}
 
@@ -126,7 +127,7 @@ class GreekForms:
 
     def _is_verb(self, lemma: str) -> bool:
         """Whether Morpheus has a verb with just this headword: πείθω, not Πειθώ."""
-        return is_verb(lemma) and self.db.execute("SELECT 1 FROM forms WHERE lemma=? AND tag LIKE 'v%'", (nfc(lemma),)
+        return is_verb(lemma) and self.db.execute("SELECT 1 FROM forms WHERE lemma=? AND tag LIKE 'v%' LIMIT 1", (nfc(lemma),)
                                                   ).fetchone() is not None
 
     # -------------------------------------------------------- nouns

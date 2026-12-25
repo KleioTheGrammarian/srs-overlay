@@ -18,7 +18,6 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-import threading
 import time
 import unicodedata
 import zipfile
@@ -26,6 +25,7 @@ from collections import Counter, defaultdict
 
 from scriptorium.lang.greek import ACCENTS, ACUTE, APOSTROPHES, ELISION, GREEK_LETTER, WORD_RE, nfc
 from scriptorium.lang.languages import bare, match_key
+from scriptorium.lang.shared import Shared
 from scriptorium.lang.tis import settle
 
 MORPHEUS_URL = ("https://github.com/gcelano/LemmatizedAncientGreekXML/raw/master/"
@@ -273,10 +273,8 @@ class Morph:
     """Read access to the Morpheus table: every headword a form can belong to."""
 
     def __init__(self, db_path: str):
-        self.db = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False) \
+        self.db = Shared(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, check_same_thread=False)) \
             if morph_ready(db_path) else None
-        # (the window and the threads that search or count ask at the same time, and on one connection their answers get mixed up)
-        self._one = threading.Lock()
         self._cache: dict[str, list[tuple[str, str]]] = {}
 
     @property
@@ -294,10 +292,9 @@ class Morph:
         ck = (k, loose)
         rows = self._cache.get(ck)
         if rows is None:
-            with self._one:
-                rows = self.db.execute("SELECT lemma, tag FROM forms WHERE key=?", (k,)).fetchall()
-                if not rows and (loose or not has_accent(k)):
-                    rows = self.db.execute("SELECT lemma, tag FROM forms WHERE bare=?", (bare(k),)).fetchall()
+            rows = self.db.execute("SELECT lemma, tag FROM forms WHERE key=?", (k,)).fetchall()
+            if not rows and (loose or not has_accent(k)):
+                rows = self.db.execute("SELECT lemma, tag FROM forms WHERE bare=?", (bare(k),)).fetchall()
             self._cache[ck] = rows
         return rows
 
@@ -310,9 +307,8 @@ class Morph:
         for i in range(0, len(keys), 500):
             chunk = keys[i:i + 500]
             found: dict[str, list] = {}
-            with self._one:
-                rows = self.db.execute(f"SELECT key, lemma, tag FROM forms WHERE key IN ({','.join('?' * len(chunk))})",
-                                       chunk).fetchall()
+            rows = self.db.execute(f"SELECT key, lemma, tag FROM forms WHERE key IN ({','.join('?' * len(chunk))})",
+                                   chunk).fetchall()
             for key, lemma, tag in rows:
                 found.setdefault(key, []).append((lemma, tag))
             for k in chunk:
@@ -496,6 +492,8 @@ class Resolver:
             return (fixed[0], fixed[1], ""), "fixed"
         if lemma == "εἵς" and bare(form) in ONE:
             return ("εἷς", pos, feats), "fixed"
+        if pos == "PROPN" and not cap and self._is_word(lemma):     # (these texts write a name with a capital)
+            pos, feats = self._pos_for(form, lemma)
         # 1. the lemmatizer's headword is in a dictionary
         trust = not merged or self._fits_elision(form, lemma)
         if trust and words.known(lemma) and pos == "X":
@@ -529,6 +527,10 @@ class Resolver:
         if merged or pos == "X":
             return (form if merged else lemma, "X", ""), "unknown"
         return (lemma, pos, feats), "unknown"
+
+    def _is_word(self, lemma: str) -> bool:
+        """Whether a dictionary has this headword, and not only as a name."""
+        return lemma[:1].islower() and self.words.known(lemma) and not self.words.is_name(lemma)
 
     def _fits_elision(self, form: str, lemma: str) -> bool:
         """Could this headword have been elided to this form? (ἄρ’: ἄρα yes; οὐδ’: "οὐδ" no)"""
@@ -564,7 +566,7 @@ class Resolver:
     def _choose(self, form, lemma, pos, merged):
         """The Morpheus headword for a form, when the evidence points to one."""
         elided = form[-1:] in APOSTROPHES
-        cap = form[:1].isupper()
+        cap = form[:1].istitle()
         by_lemma: dict[str, list[str]] = defaultdict(list)
         for l, tag in self.morph.analyses(form):
             by_lemma[l].append(tag)
@@ -579,6 +581,9 @@ class Resolver:
             cands = [l for l in cands if l[:1].isupper() or self.words.is_name(l)]
             if not cands:
                 return None
+        elif not cap:       # and one with a small letter isn't a name: οὐράνια, the things in heaven, not the Muse Οὐρανία
+            # (but the dictionaries have some words only with a capital: ἀφροδίσιος)
+            cands = [l for l in cands if self._is_word(l) or bare(l) == bare(lemma)] or cands
         if len(cands) == 1:
             return cands[0], by_lemma[cands[0]]
         # the lemmatizer's own guess, if Morpheus agrees it's possible
