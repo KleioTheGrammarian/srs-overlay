@@ -1,0 +1,28 @@
+name: Something went wrong
+description: The program did something it shouldn't, or didn't do what you expected
+labels: ["problem"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what came instead? A picture of the window helps (drag it in here).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version is it?
+      description: "In the program: Settings → Updates and about"
+      placeholder: "2.0.0"
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your computer
+      options: ["Windows 11", "Windows 10", "A Mac", "Linux", "I don't know"]
+  - type: textarea
+    id: log
+    attributes:
+      label: The error log, if there is one
+      description: "In the program: Settings → Your data → Open data folder. The file is error.log; its last lines are enough. Look through it first, as everybody can read what you write here."
+      render: text

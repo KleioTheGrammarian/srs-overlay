@@ -11,3 +11,6 @@ __pycache__/
 
 # the script to record a voice from, and the recordings: they're yours
 /voice/
+
+# the website, made by maintenance/build_site.py
+/website/_site/

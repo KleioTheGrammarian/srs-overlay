@@ -1,0 +1,11 @@
+name: A question, or how it went
+description: How do I…? Or you tried it on a Mac or on Linux, or in a class, and want to say how it was
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know, or tell us?
+      description: Any question is welcome, also one about how to begin.
+    validations:
+      required: true

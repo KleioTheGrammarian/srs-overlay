@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: First evening with Scriptorium
+    url: https://languagescriptorium.org/start.html
+    about: From the download to your first page of Greek or Latin, step by step
+  - name: The manual
+    url: https://languagescriptorium.org/manual/
+    about: Everything the program does, with a search

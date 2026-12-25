@@ -1,0 +1,25 @@
+<!-- title: Download | nav: download | description: The right file for your computer, what Windows and your Mac say about it, and what happens the first time you start it. -->
+<h1>Download</h1>
+<p class="lead">It's free, there's no account to make, and you don't need to install anything else first. On your computer the program is called Scriptorium.</p>
+<div class="row"><a class="button primary" href="{{repo}}/releases/latest">Go to the downloads on GitHub</a></div>
+<p>Under <b>Assets</b> there's a file for each kind of computer. Take this one:</p>
+<div class="scroll"><table id="files"><thead><tr><th>Your computer</th><th>The file</th><th></th></tr></thead><tbody>
+<tr data-os="windows"><td>Windows</td><td><code>Scriptorium-Setup-….exe</code></td><td></td></tr>
+<tr data-os="mac"><td>Mac from late 2020 on (Apple's chips)</td><td><code>…-mac-arm64.dmg</code></td><td>new: please tell us how it goes</td></tr>
+<tr data-os="mac"><td>Older Mac (Intel)</td><td><code>…-mac-x86_64.dmg</code></td><td>new</td></tr>
+<tr data-os="linux"><td>Linux, on a PC</td><td><code>…-linux-x86_64.tar.gz</code></td><td>new</td></tr>
+<tr data-os="linux"><td>Linux, on ARM (Raspberry Pi 4 or 5)</td><td><code>…-linux-aarch64.tar.gz</code></td><td>new</td></tr>
+</tbody></table></div>
+<h2 id="windows">On Windows</h2>
+<ol><li>Open the file you downloaded.</li><li>Windows says <b>“Windows protected your PC”</b>. Click <b>More info</b>, then <b>Run anyway</b>.</li><li>Follow the installer. It installs for you alone, and doesn't ask for an administrator's password.</li></ol>
+<div class="note"><p><b>Why does Windows warn me?</b> Because the installer doesn't carry a paid-for certificate that says who made it. The warning is about that, and not about anything found in the file. All of the program's source can be read on GitHub, and each file's SHA-256 checksum is next to it on the downloads page.</p></div>
+<h2 id="first">The first time you start it</h2>
+<p>A window asks what you study: Ancient Greek, Latin or both. It then downloads the dictionaries (about 300 MB for Greek and 100 MB for Latin), the language models that read the texts, and ten well-known texts for each language. That takes some minutes, in the background. After that it works without the internet.</p>
+<p><a href="start.html">First evening with Scriptorium</a> goes on from there, step by step.</p>
+<h2 id="mac">On a Mac or on Linux</h2>
+<p>These versions are new. Automatic tests have tried them, but hardly any people have. If you're willing to be one of the first, please <a href="{{repo}}/issues">say how it went</a>, also if it went well.</p>
+<ul><li><b>Mac:</b> open the .dmg and drag Scriptorium to Applications. The first time, your Mac refuses to open it: go to System Settings → Privacy &amp; Security, and click <b>Open Anyway</b>.</li><li><b>Linux:</b> unpack the file and run <code>./install.sh</code> in it. The README beside it says more, also about Wayland.</li></ul>
+<h2 id="later">New versions, and uninstalling</h2>
+<p>The program tells you when there's a new version. Install it as you did the first time: your cards and texts stay. To remove it, use Windows' Settings → Apps. Your cards and texts stay then too, <a href="manual/where-data-lives.html">in a folder of their own</a>.</p>
+<h2 id="source">From the source code</h2>
+<p>With Python 3.10 or later: download <a href="{{repo}}">the repository</a>, and open <code>Scriptorium.pyw</code>. There's nothing else to install. <a href="{{repo}}/blob/main/CONTRIBUTING.md">Contributing</a> says more.</p>

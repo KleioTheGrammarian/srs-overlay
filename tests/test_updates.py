@@ -26,7 +26,7 @@ from scriptorium.ui import manager, settings_page, setup_window
 from scriptorium.version import VERSION
 from tests import test_reader_colors
 
-PAGE = "https://github.com/KleioTheGrammarian/srs-overlay/releases/tag/v99.0.0"
+PAGE = "https://github.com/KleioTheGrammarian/language-scriptorium/releases/tag/v99.0.0"
 FILES = ("Scriptorium-Setup-99.0.0.exe", "Scriptorium-99.0.0-mac-x86_64.dmg", "Scriptorium-99.0.0-linux-x86_64.tar.gz",
          "Scriptorium-99.0.0-linux-aarch64.tar.gz")
 NEWER = Release((99, 0, 0), PAGE, FILES)
@@ -35,7 +35,7 @@ NEWER = Release((99, 0, 0), PAGE, FILES)
 def answer(tag="v99.0.0", **more) -> dict:
     """What GitHub says of a release (the parts that matter), as it said of 1.3.1."""
     d = {"tag_name": tag, "name": f"Scriptorium-Win-{tag}", "draft": False, "prerelease": False,
-         "html_url": f"https://github.com/KleioTheGrammarian/srs-overlay/releases/tag/{tag}",
+         "html_url": f"https://github.com/KleioTheGrammarian/language-scriptorium/releases/tag/{tag}",
          "published_at": "2026-12-21T21:18:26Z", "assets": [{"name": f, "size": 1} for f in FILES]}
     d.update(more)
     return d
@@ -77,7 +77,7 @@ class ReadTest(unittest.TestCase):
     def test_what_isn_t_a_release_to_offer(self):
         for d in (answer(draft=True), answer(prerelease=True), answer(tag="nightly"),
                   answer(html_url="https://example.com/releases/tag/v99.0.0"),
-                  answer(html_url="https://github.com/someone-else/srs-overlay/releases/tag/v99.0.0"),
+                  answer(html_url="https://github.com/someone-else/language-scriptorium/releases/tag/v99.0.0"),
                   {"message": "API rate limit exceeded"}, [], None, "v99.0.0"):
             self.assertIsNone(updates.read(d), d)
 

@@ -335,6 +335,7 @@ rest.
 | a keyboard shortcut, or a new one | `core/keys.py`, then `keys.bind` where it works |
 | a setting's place on the Settings page | `ui/settings_page.py: CATEGORIES`, and a method for each |
 | when a card comes back | `core/scheduler.py` |
+| the website, languagescriptorium.org | `website`, and `maintenance/build_site.py`, which makes it: [The website](website.md) |
 | Mark as forgotten | `core/store.py: Store.forget`, and its button, `ui/forget_button.py` |
 | catching up after a break | `core/catch_up.py` (the plan), `Store.held_back` and those by it, and `ui/catch_up_dialog.py` |
 | undoing an answer | `core/store.py: Store.undo_answer`, `app.py: App.undo_answer`, `ui/overlay.py: Overlay.take_back` |

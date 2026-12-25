@@ -1,0 +1,48 @@
+# Builds the website (languagescriptorium.org) from the folder `website` and the documents, with maintenance/build_site.py,
+# and publishes it with GitHub Pages. It runs when something of it changes on the main branch, or from the Actions tab.
+#
+# Once, before the first run: Settings > Pages > Source: GitHub Actions. docs/website.md has the rest, with the domain.
+name: website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/manual.md"
+      - "docs/start.md"
+      - "CREDITS.md"
+      - "maintenance/build_site.py"
+      - "scriptorium/notebook/markdown.py"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write                          # to publish it
+  id-token: write
+
+# one at a time, and the newest wins
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m maintenance.build_site website/_site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: website/_site
+      - id: publish
+        uses: actions/deploy-pages@v5

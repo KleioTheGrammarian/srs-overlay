@@ -1,0 +1,11 @@
+name: I have an idea
+description: Something that would make reading or learning easier for you
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to be able to do?
+      description: Say what you're reading or learning, and where it's hard at the moment. That helps more than a finished design.
+    validations:
+      required: true

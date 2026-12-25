@@ -14,7 +14,9 @@ import threading
 import urllib.request
 from dataclasses import dataclass
 
-REPO = "KleioTheGrammarian/srs-overlay"
+# where it's published. If that ever changes, the copies that people have go on asking here: GitHub sends them on to the new
+# address, but they don't take a release there for one of ours (read()), so they'd never hear of a new version again
+REPO = "KleioTheGrammarian/language-scriptorium"
 LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGES = f"https://github.com/{REPO}/releases/"     # the only pages the button opens
 EVERY = 24 * 3600               # how long after it last heard back from GitHub it asks again
@@ -49,7 +51,12 @@ class Release:
             files = tuple(str(f) for f in d.get("files", ()))
         except (ValueError, TypeError, KeyError, AttributeError):
             return None
-        return Release(version, page, files) if version and page.startswith(PAGES) else None
+        return Release(version, page, files) if version and ours(page) else None
+
+
+def ours(page: str) -> bool:
+    """Whether a page is one of our releases'. (GitHub takes capitals and small letters in a name for the same.)"""
+    return page.lower().startswith(PAGES.lower())
 
 
 def version_of(text: str) -> tuple[int, ...] | None:
@@ -65,7 +72,7 @@ def read(answer) -> Release | None:
         return None
     version = version_of(str(answer.get("tag_name", "")))
     page = str(answer.get("html_url", ""))
-    if version is None or not page.startswith(PAGES):
+    if version is None or not ours(page):
         return None
     files = tuple(str(a["name"]) for a in answer.get("assets") or () if isinstance(a, dict) and a.get("name"))
     return Release(version, page, files)

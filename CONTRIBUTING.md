@@ -4,8 +4,8 @@
 
 You need Windows and Python 3.10 or later. There's nothing to install:
 
-    git clone https://github.com/KleioTheGrammarian/srs-overlay.git
-    cd srs-overlay
+    git clone https://github.com/KleioTheGrammarian/language-scriptorium.git
+    cd language-scriptorium
     python Scriptorium.pyw
 
 Your own cards and texts go in `data/`, which git leaves out. To try a change without touching them, use

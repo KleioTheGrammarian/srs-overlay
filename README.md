@@ -1,103 +1,112 @@
-# Scriptorium
+# Language Scriptorium
 
-Spaced-repetition flashcards that pop up in the corner of your screen over
-whatever you're doing, rated on a 1–10 scale. It's also a reader for Ancient
-Greek and Latin texts, with graded levels, dictionaries and grammars, that shows
-which words your cards already cover.
+**Read Ancient Greek and Latin, and remember the words.**
 
-- **Cards that come to you**: a small pop-up over whatever you're doing, which never takes
-  your keyboard. Cards are scheduled with FSRS-6, the memory model Anki uses.
-- **Greek Top 1000 and Latin Top 1000** decks come with it. Import your own lists or Anki
-  decks, and export back to Anki.
-- **A reader** for Greek and Latin texts from Perseus and First1KGreek, each graded by
-  how many of its words your cards cover. Click any word for its dictionary entry.
-  Verse is scanned. Save passages as quotes, sort them into categories and search them.
-  Highlight and write notes, mark what you've finished, and print a page to work on by hand.
-  Many texts open with an English translation beside them, and you can add texts of your own.
-  See how a sentence fits together, compare two editions, and read a manuscript page yourself and check it.
-- **From Greek to Latin and back**: two dictionaries that say how each pair of words is known, and how translators put a word in the
-  Bible, with the verses.
-- **Notes** of your own in folders, as Markdown files, with every Greek and Latin word in them to click, and links to each other,
-  to passages (Il. 1.1) and to the grammars (Smyth 1882). Lay them out on a **graph** without edges, connect them, and
-  write between them by hand. Passages, scanned lines, sentences taken apart, dictionary entries, cards, searches, manuscript
-  pages, grammar and statistics go on it too, and a line can join one word to another. Some nodes work with
-  what's connected to them: they count its cases, quiz you on it, or make cards or an outline of it. Begin from a template,
-  show a graph to a class like slides, save it as a picture, and see on a map how your notes lead to each other.
-- **Nodes of your own**, written in Lua on the **Scripting** tab: count, chart, mark or draw whatever you like about a passage, with a
-  live preview, examples to begin from, and the documentation built in.
-- **Search** all your texts for words near each other, by word, form or parse: *ut* with a subjunctive within ten words. See who
-  uses a word, in which forms and with which others, and export a text with every word's headword and parse.
-- **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin
-  Dictionary*. **Grammars**: Smyth and Allen & Greenough.
-- **Sentences**: real sentences from your own texts in which you know every word, or all but one, to read and translate,
-  on the **Practice** page.
-- **Forms**: name a form, give it, or fill in a whole table, with the words you know, on the **Practice** page.
-- **Scansion** and **writing**: scan lines from your texts, and change, join or translate sentences, on the **Practice** page.
-- **MnemoType**: a typing test on passages from your texts, on the **Practice** page.
-- **Greek and Latin together**, if you study both: match pairs, put a verse into the other language, see forms side by side, read the
-  Bible in both with the words that go together lit, open Virgil beside Homer, and see which Greek words are in a Latin text.
+Language Scriptorium is a free program for your computer. Open a text, and every word is coloured by how well you know it. Click one you don't know, and you see its meaning, its form and its dictionary entry. Keep it, and it comes back as a flashcard until it sticks.
+
+**[Download](../../releases/latest)** · [Website, with a page to try](https://languagescriptorium.org) · [First evening](docs/start.md) · [Manual](docs/manual.md)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/reader-light.png">
+  <img src="docs/images/reader-dark.png" alt="The opening of the Iliad in the program. Each word is coloured by how well it's known, the metre is marked above each line, and οὐλομένην has been clicked: its headword, form, meaning and dictionary entry are at the right.">
+</picture>
+
+## How it works
+
+1. **Choose a text.** Homer, Plato, the Gospels, Caesar, Vergil: there are more than 2,000 works. Each says how hard it is, and how much of it you know already.
+2. **Click what you don't know.** The word is explained beside the page, so you never have to leave it.
+3. **Let the words come to you.** A few cards at a time pop up in the corner of your screen while you do other things. The better you remember a word, the longer it stays away.
+
+<img src="docs/images/card.png" width="420" alt="A flashcard for λαμβάνω with its meaning, and the numbers 1 to 10 to say how easy it was">
+
+## Is it for you?
+
+- **You're just starting.** *First weeks* takes you from the alphabet to a page of the Gospel of John, or of Nepos in Latin. The 1,000 commonest words of each language are ready as cards. It goes well with a course or a textbook, and doesn't replace one.
+- **You have a text to prepare.** Learn the words of the next chapter before you read it, drill the forms, scan the verse, and print a sheet to work on by hand.
+- **You read already.** Search all your texts by word, form or parse (*ut* with a subjunctive, within ten words), compare two editions, read beside the manuscript, and keep notes that link to the passages and the grammars.
+- **You teach.** Put decks, texts, notes and reading lists into one file for your students. Nobody needs an account.
+
+## At a glance
+
+| | |
+|---|---|
+| **Languages** | Ancient Greek and Latin today. It's built so that [others can be added](docs/adding-a-language.md) |
+| **Texts** | 2,173 works from Perseus and First1KGreek (1,822 Greek, 351 Latin), and any you add |
+| **Dictionaries** | LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin Dictionary* |
+| **Grammars** | Smyth; Allen & Greenough |
+| **Finding a word's headword** | OdyCy for Greek and LatinCy for Latin, checked against Morpheus and Whitaker's Words |
+| **Scheduling** | FSRS-6, which can be fitted to your own answers |
+| **Your data** | Stays on your computer: cards in SQLite, notes in Markdown, export to Anki. It works offline once it's set up |
+| **Make it your own** | Write nodes for your notes in Lua; run the import tools from a terminal |
+| **Runs on** | Windows. The [Mac](docs/mac.md) and [Linux](docs/linux.md) versions are new and need testers |
+| **License** | GNU GPL, version 3 or later |
+
+<details>
+<summary><b>Everything it does</b></summary>
+
+**Reading**
+
+- Texts from Perseus and First1KGreek, each graded by how many of its words your cards cover. Click any word for its dictionary entry. Verse is scanned.
+- Save passages as quotes, sort them into categories and search them. Highlight and write notes, mark what you've finished, and print a page to work on by hand.
+- Many texts open with an English translation beside them, and you can add texts of your own.
+- See how a sentence fits together, compare two editions, and read a manuscript page yourself and check it.
+
+**Remembering**
+
+- A small pop-up over whatever you're doing, which never takes your keyboard. Cards are rated from 1 to 10 and scheduled with FSRS-6, the memory model Anki uses.
+- **Greek Top 1000** and **Latin Top 1000** decks come with it. Import your own lists or Anki decks, and export back to Anki.
+
+**Practising**
+
+- **Sentences**: real sentences from your own texts in which you know every word, or all but one, to read and translate.
+- **Forms**: name a form, give it, or fill in a whole table, with the words you know.
+- **Scansion** and **writing**: scan lines from your texts, and change, join or translate sentences.
+- **MnemoType**: a typing test on passages from your texts.
+- **Greek and Latin together**, if you study both: match pairs, put a verse into the other language, see forms side by side, read the Bible in both with the words that go together lit, open Vergil beside Homer, and see which Greek words are in a Latin text.
+
+**Looking things up**
+
+- **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin Dictionary*. **Grammars**: Smyth and Allen & Greenough.
+- **From Greek to Latin and back**: two dictionaries that say how each pair of words is known, and how translators put a word in the Bible, with the verses.
+- **Search** all your texts for words near each other, by word, form or parse. See who uses a word, in which forms and with which others, and export a text with every word's headword and parse.
+
+**Notes**
+
+- Notes of your own in folders, as Markdown files, with every Greek and Latin word in them to click, and links to each other, to passages (Il. 1.1) and to the grammars (Smyth 1882).
+- Lay them out on a **graph** without edges, connect them, and write between them by hand. Passages, scanned lines, sentences taken apart, dictionary entries, cards, searches, manuscript pages, grammar and statistics go on it too, and a line can join one word to another.
+- Some nodes work with what's connected to them: they count its cases, quiz you on it, or make cards or an outline of it. Begin from a template, show a graph to a class like slides, save it as a picture, and see on a map how your notes lead to each other.
+- **Nodes of your own**, written in Lua on the **Scripting** tab: count, chart, mark or draw whatever you like about a passage, with a live preview, examples to begin from, and the documentation built in.
+
+**Sharing**
 
 - **Two computers in step**, through a folder of yours such as one in OneDrive: cards, answers, notes, graphs and all. No account, no server.
 - **Class packs**: decks, texts, notes, graphs and reading sets in one file for your students.
 
-For Windows. (The code supports a Mac and Linux as well, but they haven't been tried on a real Mac or Linux
-desktop yet: see [docs/mac.md](docs/mac.md) and [docs/linux.md](docs/linux.md).) Free software under the GNU GPL, version 3 or later (see [License](#license)).
+</details>
 
 ## Install it
 
-Download **`Scriptorium-Setup-<version>.exe`** from the [Releases page](../../releases)
-and run it. It installs for you alone (in
-`%LOCALAPPDATA%\Programs\Scriptorium`, with no administrator prompt), puts Scriptorium in
-the Start menu, and has Python built in: nothing else to install. Everything else
-(dictionaries, texts, grammars, the accurate Greek lemmatizer) the app sets up itself,
-from its own windows. The installer isn't code-signed yet, so the first time Windows
-says "Windows protected your PC": click **More info**, then **Run anyway**. Uninstall it
-from Windows Settings → Apps; your cards and texts stay (see [Where data lives](docs/manual.md#where-data-lives)).
+**Windows.** Download `Scriptorium-Setup-<version>.exe` from the [latest release](../../releases/latest) and open it. (On your computer the program is called Scriptorium.) Windows will say *"Windows protected your PC"*, because the installer isn't signed yet: click **More info**, then **Run anyway**. It installs for you alone, with no administrator prompt.
 
-From the sources instead: download this repository (**Code → Download ZIP**, or clone it),
-install Python 3.10 or later from python.org (the installer's usual settings) and
-double-click `Scriptorium.pyw`. No pip installs. (Pillow, if you have it, shows the pictures of
-manuscripts whose libraries send only JPEG.)
+The first time you start it, tick Ancient Greek, Latin or both. It downloads the dictionaries (about 300 MB for Greek, 100 MB for Latin), which takes some minutes. After that it works offline. To remove it, use Windows Settings → Apps; [your cards and texts stay](docs/manual.md#where-data-lives).
 
-The first time, a welcome window offers to set everything up: tick Ancient Greek, Latin or both.
+**Mac and Linux.** There are downloads for both, but so far only automatic tests have tried them. If you do, please [tell us how it went](../../issues).
 
-## Documentation
+<details>
+<summary>Run it from the source code</summary>
 
-| | |
-|---|---|
-| [User manual](docs/manual.md) | Everything the app does, page by page |
-| [Contributing](CONTRIBUTING.md) | Getting the code running, testing a change, the house style |
-| [Architecture](docs/architecture.md) | What's in each folder, and what may depend on what |
-| [Adding a language](docs/adding-a-language.md) | What a third language takes |
-| [Data and tools](docs/data-and-tools.md) | Where dictionaries, texts and models come from, and the programs that fetch and build them |
-| [How the Greek is pronounced](docs/pronunciation.md) | The sounds a voice will need, and which vowels are long (not in the app yet) |
-| [Recording a voice](docs/voice.md) | Reading Greek aloud for a computer voice to learn from: the script, Ableton, checking it |
-| [Building the installer](docs/packaging.md) | `Scriptorium-Setup-<version>.exe` |
+Install Python 3.10 or later from python.org, download this repository (**Code → Download ZIP**, or clone it) and open `Scriptorium.pyw`. There's nothing else to install. (Pillow, if you have it, shows the pictures of manuscripts whose libraries send only JPEG.)
+
+</details>
+
+## Learn more
+
+**Using it:** [First evening](docs/start.md) · [Manual](docs/manual.md) · [Ask a question](../../issues)
+
+**Working on it:** [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Data and tools](docs/data-and-tools.md) · [Adding a language](docs/adding-a-language.md) · [Building the installers](docs/packaging.md) · [The website](docs/website.md) · [How the Greek is pronounced](docs/pronunciation.md) · [Recording a voice](docs/voice.md)
+
+It's made by KleioTheGrammarian, and written with the help of Claude, an AI made by Anthropic. More than 2,400 automatic tests check every change.
 
 ## License
 
-Copyright © 2026 the Scriptorium authors.
-
-Scriptorium is free software: you can redistribute it and/or modify it under the terms of
-the GNU General Public License as published by the Free Software Foundation, either
-version 3 of the License, or (at your option) any later version. It is distributed in the
-hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty
-of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the
-full text.
-
-The Greek Top 1000 and Latin Top 1000 decks (`resources/decks/`), and the meanings written for the
-Greek deck (`maintenance/greek_top1000_meanings.tsv`), are under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) instead, as they're made
-from Dickinson College Commentaries' CC BY-SA lists. So are the list of English translations
-(`resources/translations/translations.json`), the lists of names (`resources/names/`), principal parts
-(`resources/principal_parts/`) and printed editions (`resources/editions/`), the lists of the texts' words
-(`resources/profiles/`), and the list of manuscripts
-(`resources/manuscripts/manuscripts.json`); the manuscripts' pictures belong to the libraries that
-hold them, under each library's own terms, and where most of its entries say a text is in a
-manuscript comes from the libraries' own descriptions (the Vatican Library's and Heidelberg
-University Library's), which each such entry quotes. The marks files in `resources/manuscripts/marks` keep
-their makers' licences: the Homer Multitext's CC BY-NC 4.0 and the NT.VMR's CC BY.
-
-The dictionaries, texts, grammars and tools Scriptorium downloads when you set it up aren't
-part of it and keep their makers' licenses, some of them for non-commercial use only: see
-[CREDITS.md](CREDITS.md).
+Free software under the [GNU General Public License](LICENSE), version 3 or later. It comes with no warranty. The decks and some of the lists that come with it are under Creative Commons licenses ([which license covers what](docs/licenses.md)), and the dictionaries, texts and tools it downloads keep their makers' own: [who made what](CREDITS.md).
