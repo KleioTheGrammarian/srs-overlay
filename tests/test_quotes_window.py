@@ -112,6 +112,8 @@ class WindowTest(unittest.TestCase):
         r = self.app.open_reader(urn)
         r.top.geometry("1100x700")
         self.wait(lambda: r.text.bbox("1.0"), "the reader never shows its text")
+        # a moment after it gets its size, the page may be drawn again: not while a test drags over it
+        self.wait(lambda: r._resize_job is None, "the page is never done")
         return r
 
     def drag(self, r, first: str, last: str):
