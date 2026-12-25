@@ -175,8 +175,8 @@ the other way round. They go into the deck *Forms* unless you choose another.
 
 ### Cards that won't stick
 
-When you've forgotten a card three times or more, or its difficulty has reached 9, **Not sticking?** is on the pop-up once
-the answer shows, and on the Cards page beside *Deck*. It opens a window with:
+When you've forgotten a card three times or more, **Not sticking?** is on the pop-up once the answer shows, and on the Cards
+page beside *Deck*. It goes away once the card's gap is back to three weeks. It opens a window with:
 
 - the word in a real sentence, **Another** if you want more, and a button to be asked for it that way from now on;
 - the words on your other cards that look like it or mean nearly the same, the ones you've studied first;
@@ -213,7 +213,9 @@ comes up until the Greek ones are done (**Order → Shuffled** mixes them, but i
 proportion). It's offered when you study both. To begin with your number is shared out
 evenly, and your two limits are remembered if you turn it off. A card counts as Greek if its
 front is in Greek, or if its front is in English and its back starts in Greek. Any other card
-counts as Latin, even one that's only in English, like the welcome cards.
+counts as Latin here, even one that's only in English, like the welcome cards. (For the words you know, a card in English
+doesn't count as Latin because its word happens to be Latin too, as *radius* is: the card has to look like Latin, with its
+long marks or its forms, or give a meaning that a dictionary has, or be in a deck where most cards are about Latin.)
 
 ## Review seen cards and practice
 
@@ -324,7 +326,8 @@ Click the tray icon (or right-click → Manage cards) to open it.
 
 - **Decks** (left): decks nest with `::` in their names, e.g. `Greek Top 1000::1–100`.
   Click a deck to show its cards and stats. Right-click a deck to review it now, add a card
-  to it, rename, export (as a TSV file, or for Anki), reset its progress, or delete it.
+  to it, rename, export (as a TSV file, or for Anki), reset its progress, or delete it. Give it the name of another deck and
+  the two become one, after a question; if one of them was on, their cards go on coming up.
 - **Tick boxes turn cards on and off.** Untick a deck in the list to turn it off (with the
   decks under it); untick a card in the Cards list (or select cards and press `Space`, or
   use **Turn off** in the panel) to turn just that card off. A card that's off keeps its
@@ -336,19 +339,21 @@ Click the tray icon (or right-click → Manage cards) to open it.
   (see *Sentences* below), **Forms** drills the forms of words (see [Forms](#forms)), **Greek and Latin** is for those who study both
   (see [Greek and Latin together](#greek-and-latin-together)), **MnemoType** is a typing test on your library's texts (see *MnemoType* below), and with **Production [EXPERIMENTAL]** you write
   Greek or Latin of your own and have its grammar looked over (see *Production* below).
-- **Cards**: search (Ctrl+F), filter (Due, New, Learning, Review, Struggling, Turned off),
+- **Cards**: search (Ctrl+F; accents, long marks and capitals make no difference), filter (Due, New, Learning, Review, Struggling, Turned off),
   and click a column to sort. Select a card to edit it on the right and see its gap, its
   difficulty (1–10), your chance of remembering it right now, and every rating you've given
-  it. **Mark as forgotten** sends a card you've studied back to the pop-ups (see *Mark as
+  it. What you've changed stays there, unsaved, while you review or look at another page. Choose another card and it's
+  saved, and a line at the bottom says so, with **Undo**; **Put back** undoes your changes before that. **Mark as forgotten** sends a card you've studied back to the pop-ups (see *Mark as
   forgotten* above). Select several to move, reset, turn off or delete them together. Cards you keep
-  forgetting (3+ lapses, or difficulty 9 or more) are *Struggling* and show in orange;
+  forgetting (three times or more) are *Struggling* and show in orange, until their gap is back to three weeks;
   cards that are off, in grey. **Find in texts** lists every sentence in your texts with
   the card's word in it; double-click one to read it in its place, and **Word profile** there says how the word is used (see
   [Word profiles](#word-profiles)). **Add principal parts** appears
   on a card with a Greek verb that has no principal parts yet: λαμβάνω becomes *λαμβάνω, λήψομαι, ἔλαβον, εἴληφα,
   εἴλημμαι, ἐλήφθην*. Select several cards (`Ctrl+A` for all that are listed) to do them together. Straight after,
   the button is **Undo**. Only the front changes, not when the card is due. New cards you make from a text have them
-  already. There are parts for the 420 commonest verbs and for their compounds.
+  already. There are parts for the 420 commonest verbs and for their compounds. **Add card** tells you when you have a card
+  for the word already: save it again to add it all the same.
 - **Notes**: notes of your own in folders, with links to each other, to your texts and to the grammars, and graphs to lay
   them out on and connect them: see [Notes](#notes).
 - **Dictionaries**: every dictionary the app has: LSJ and Middle Liddell for Greek, Lewis
@@ -373,7 +378,9 @@ Click the tray icon (or right-click → Manage cards) to open it.
   into your texts, and words in your texts lead to sections: see *Texts and grammars*.
 - **Statistics** has three tabs. **Cards**: what's due today, your streak, how often you remembered cards when
   they came up for review over the last 30 days (next to the level you aim for), a 14-day
-  forecast, how you've been rating, and reviews per day. Hover a bar for its value. **Reading** and **Your week** are
+  forecast, how you've been rating, and reviews per day, or with **A year** per week. Hover a bar for its value. They're for
+  the deck chosen at the left, or for all your cards. The answers you gave to cards you've deleted still count in those for
+  all of them. **Save as CSV…** writes every answer in a table, for a spreadsheet or a program of your own. **Reading** and **Your week** are
   about what you read and how your week went: see [Your reading log, and your week](#your-reading-log-and-your-week).
 - **Settings** has its categories at the left. What you change is kept at once:
   - **General**: the languages you study (Ancient Greek, Latin, or both, the default), First weeks, and starting with
@@ -390,7 +397,7 @@ Click the tray icon (or right-click → Manage cards) to open it.
   - **Reading**: what the reader says of a word you click, and [the lemmatizers](#lemmatizers-matching-each-word-to-its-headword).
   - **Notes graph**: see [Where the graph's buttons are](#where-the-graphs-buttons-are).
   - **Shortcuts**: see [Keyboard shortcuts](#keyboard-shortcuts).
-  - **Your data**: open the folder, back up, **Back up my cards and notes once a day** (see [Backups](#backups)), export all
+  - **Your data**: open the folder, back up, go back to a copy, **Back up my cards and notes once a day** (see [Backups](#backups)), export all
     cards, export for Anki, and the manuscript pages kept for reading offline.
   - **Two computers** (see [Two computers in step](#two-computers-in-step)) and **Class packs** (see [Class
     packs](#class-packs)).
@@ -463,6 +470,10 @@ by (a horse for ἵππος).
 - `front, back` or `front, back, deck` (CSV or tab-separated; a file that Scriptorium exported also says which are cards
   of a form), or
 - `front : back`, with `#` comment lines
+
+The window shows how many cards there are and what the first ones look like before anything is added. A file can be in
+UTF-8, in UTF-16 (Excel's *Unicode Text*), or in Windows's old Western or Greek encoding. One that Scriptorium exported comes
+back just as it was, with sides of several lines.
 
 Cards already in your collection are skipped, so importing twice is safe. Tick
 *Also add reversed cards* to also get back → front cards (e.g. English → Greek).
@@ -561,7 +572,8 @@ time. The page fills in as it counts, so it opens at once even when the computer
   with his animals, harder.
 
 - **Known**: different words whose card you've passed (young, growing or known).
-  **In cards**: any card at all, even one not studied yet. **Running text**: the same
+  **In cards**: any card at all, even one not studied yet, unless it's turned off or its deck is: the words of a deck
+  you haven't started are words to learn. **Running text**: the same
   counted over every word as you'd read it, repeats included. Names are left out of all
   three (in Greek, that's any noun the text always writes with a capital: Ἕκτωρ is Hector, not
   ἕκτωρ, "holding fast"), and so are words whose headword no dictionary has: those are counted apart
@@ -615,7 +627,7 @@ well you know them:
 | Colour | Meaning |
 |---|---|
 | violet | not in your cards |
-| orange | new, failed and not yet passed again, or keeps slipping (3+ lapses or difficulty 9+) |
+| orange | new, or failed and not yet passed again |
 | yellow | young: next review under a week away |
 | green | growing: 1–3 weeks |
 | plain | known: 3 weeks or more |
@@ -661,7 +673,8 @@ goes on to the next, and the reader remembers it:
   partis, f.`, `ferō, ferre, tulī, lātum`) and on the back a short gloss, the form you met
   with its parse, and the sentence with its citation, all editable before saving.
 - **Pre-read this page…** makes cards for the page's words that aren't in your cards yet, and
-  says how much of the page is in your cards before and after.
+  says how much of the page is in your cards before and after. For a word whose card is in a deck that's turned off, that
+  card is used: it moves to the deck you choose, and is turned on.
 - **Section numbers**: each paragraph starts with the section it starts in, and a section
   that starts inside it (Plato's 173b–d, in a speech that starts at 173a) is shown, small,
   before its first word.
@@ -1210,6 +1223,9 @@ marked), and metres the app doesn't know, like the galliambics of Catullus 63, a
 unmarked.
 
 ### Words and forms
+
+A card also counts for the other names its word goes by: one for *ā, ab, abs* for the *ab* of the texts, one for *neque*
+for *nec*, one for πράσσω for πράττω, and one for ἐγώ that has ἡμεῖς on it for ἡμεῖς.
 
 Every form of a word counts as that word (λέγει, ἔλεγε → λέγω), except forms that keep
 too little of it to be recognised from it, which count on their own: ἐστί(ν), εἰσί(ν)
@@ -2185,21 +2201,22 @@ They go when it closes; to copy the folder by hand, quit Scriptorium first.
 
 On every day that your cards have changed, Scriptorium copies `cards.db` into the `backups` folder, in the background, a
 minute or so after it starts (or after midnight, if it's running then). The copy is called
-`cards-auto-20261221-093000.db`, after the day and the time, and the newest 10 are kept. Your [notes](#notes) are copied
-the same way, when they have changed, into one file, `notes-auto-20261221-093000.zip`. (If they have a lot of large
-pictures, so that the copies come to over a gigabyte, fewer are kept, but never under 3.) **Settings → Your data → Back
+`cards-auto-20261221-093000.db`, after the day and the time. The newest 10 are kept, and further back the last of each of
+5 weeks and of 12 months, so that you can undo what you only notice much later. Your [notes](#notes) are copied
+the same way, when they have changed, into one file, `notes-auto-20261221-093000.zip`. (If the copies come to over a
+gigabyte, because of large pictures, fewer are kept.) **Settings → Your data → Back
 up my cards and notes once a day** turns it off; under it is when the last copy was made. **Back up now** makes one
 whenever you like, and those are never deleted, nor is the one made before a [schedule fitted to
 you](#a-schedule-fitted-to-you) is first used. They're on the same disk as your cards, so copy one somewhere else now
 and then.
 
-To go back to a copy:
+To go back to a copy, choose **Settings → Your data → Go back to a copy…**. It lists the copies there are, with how many cards
+and answers each has. **Go back to it…** asks first, copies how things are now, and starts Scriptorium again with the copy.
+If you change your mind, go back to the copy it has just made. If this computer is kept [in step with
+another](#two-computers-in-step), Settings then asks which of the two should count.
 
-1. Quit Scriptorium (right-click the tray icon → **Quit**; closing the window isn't enough).
-2. In the data folder, rename `cards.db` to something else, so you still have it.
-3. Copy the backup you want out of `backups` into the data folder, and name the copy `cards.db`.
-4. Start Scriptorium. If this computer is kept [in step with another](#two-computers-in-step), Settings then asks which of
-   the two should count.
+If Scriptorium doesn't start any more, do it by hand: rename `cards.db` in the data folder to something else, copy the backup
+you want out of `backups` into the data folder, and name the copy `cards.db`.
 
 To go back to a copy of your notes, open the `.zip` and copy what you want from it into the `notes` folder.
 

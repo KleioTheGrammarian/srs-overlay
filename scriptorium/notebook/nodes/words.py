@@ -219,7 +219,7 @@ class CardNode(Source):
         if of.get("turned"):
             blocks += [Block("rule", 0), *(para(line, gap=not k) for k, line in enumerate(card.back.strip().split("\n")))]
         s = card.sched
-        level = things.level_run(card_level(s.state, s.interval, s.difficulty, s.lapses))
+        level = things.level_run(card_level(s.state, s.interval))
         blocks.append(para(level, run(f"  ·  {when_due(card, time.time())}", look="muted")))
         return Shown("", blocks, opens=("card", card.id))
 
@@ -252,8 +252,7 @@ class WordList(Source):
             cards = [c for c in map(app.store.get, ids) if c is not None]
             if not cards:
                 return None
-            rows = [(c.front.split("\n")[0], short(c.back, 60), card_level(c.sched.state, c.sched.interval, c.sched.difficulty,
-                                                                          c.sched.lapses)) for c in cards]
+            rows = [(c.front.split("\n")[0], short(c.back, 60), card_level(c.sched.state, c.sched.interval)) for c in cards]
             title, opens = deck.replace("::", " › "), ("deck", deck)
         else:
             its = of["words"]

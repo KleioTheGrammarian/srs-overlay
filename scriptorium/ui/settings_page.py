@@ -24,6 +24,7 @@ from scriptorium.ui.keys_page import KeysPage
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.own_schedule import OwnSchedule
 from scriptorium.ui.platform import notches, system
+from scriptorium.ui.restore_dialog import RestoreDialog
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, Chip, FlatButton,
                                   Flow, ui_semibold)
@@ -405,10 +406,14 @@ class SettingsPage:
         btns.grid(row=self.row, column=0, columnspan=2, sticky="ew", pady=(8, 0))
         btns.show(FlatButton(btns, "Open data folder", lambda: system.open_path(self.app.dir)),
                   FlatButton(btns, "Back up now", self.backup),
+                  FlatButton(btns, "Go back to a copy…", lambda: RestoreDialog(self.app, self.mgr.top)),
                   FlatButton(btns, "Export all cards…", lambda: self.mgr.export(None)),
                   FlatButton(btns, "Export for Anki…", lambda: self.mgr.export_anki(None)))
         self.data_status = tk.Label(body, bg=BG, fg=MUTED, font=F_SMALL, justify="left", wraplength=int(560 * s))
         self.data_status.grid(row=self.row + 1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        if getattr(self.app, "went_back", False):
+            self.data_status.config(text="Your cards are as they were in the copy you chose. How they were before that is in a "
+                                         "copy too.")
         self.row += 2
         self.auto_backup = tk.BooleanVar(value=store.setting("auto_backup") == "1")
         self._check(body, "Back up my cards and notes once a day", self.auto_backup, self._toggle_backup)
@@ -909,8 +914,9 @@ class SettingsPage:
     def show_backup(self):
         """Say what the daily copies come to: how many are kept, and when the last was made."""
         made = backups.last(os.path.join(self.app.dir, "backups"))
-        text = (f"On days they have changed. The newest {backups.KEEP} copies are kept in the backups folder; copies you make "
-                "yourself are never deleted.")
+        text = (f"On days they have changed. The newest {backups.KEEP} copies are kept in the backups folder, and the last of "
+                f"each of the {backups.WEEKS} weeks and {backups.MONTHS} months before; copies you make yourself are never "
+                "deleted.")
         if getattr(self.app, "backup_failed", False):
             text += " The last one couldn't be saved: there's more in error.log."
         elif made:

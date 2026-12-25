@@ -93,7 +93,13 @@ class App:
         self.shell.start()
         self.shell.ready.wait(5)
 
-        self.store = Store(os.path.join(self.dir, "cards.db"))
+        cards = os.path.join(self.dir, "cards.db")
+        self.went_back = False          # whether a copy of the cards has just taken their place (go_back)
+        try:
+            self.went_back = backups.put_in_place(cards)
+        except OSError:                 # it's still open somewhere: the next start tries again
+            self._log_exception(*sys.exc_info())
+        self.store = Store(cards)
         keys.use(self.store)
         self._asked_for: dict[int, str] = {}            # your shortcuts from any program, as the system was told
         self.shortcuts_changed()
@@ -630,6 +636,7 @@ class App:
         if self.import_job:
             self.import_job.stop()
         if self.manager is not None:
+            self.manager.pages["cards"].close()     # (what you've changed on a card is saved)
             self.manager.pages["practice"].close()
             self.manager.pages["notes"].close()     # (what you're writing there is saved)
         for r in self.sentence_readers.values():
@@ -648,6 +655,13 @@ class App:
         its size)."""
         self.restarting = True
         self.quit()
+
+    def go_back(self, copy: str):
+        """Go back to a copy of the card file: copy how things are now, and start again with the other. An OSError or a
+        sqlite3.Error, and nothing done, if either can't be copied."""
+        self.store.backup(self.backups_dir, "cards-before-going-back")
+        backups.go_back(copy, self.store.path)
+        self.restart()
 
     def log_text(self, text: str):
         """Add something to error.log that didn't come as an exception."""

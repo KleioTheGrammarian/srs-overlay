@@ -286,7 +286,7 @@ class Mixups(Source):
         columns, back = [], things.paint.get("yellow", "")
         for n, c in enumerate(cards):
             s = c.sched
-            level = things.level_run(card_level(s.state, s.interval, s.difficulty, s.lapses))
+            level = things.level_run(card_level(s.state, s.interval))
             at = fronts[n].find(words[n]) if looks else -1
             its = [bold(fronts[n])] if at < 0 else [bold(fronts[n][:at]), *differing(words[n], words[1 - n], back),
                                                     bold(fronts[n][at + len(words[n]):])]

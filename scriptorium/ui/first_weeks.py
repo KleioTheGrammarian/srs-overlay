@@ -7,8 +7,7 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 
-from scriptorium.core.first_weeks import (FORMS, LEARNER, LETTERS, PAGE, SENTENCES, WANTED, WORDS, FirstWeeks, Step,
-                                          words_known)
+from scriptorium.core.first_weeks import FORMS, LEARNER, LETTERS, PAGE, SENTENCES, WANTED, WORDS, FirstWeeks, Step
 from scriptorium.lang.first_forms import FIRST_FORMS, Table
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts import reading_sets
@@ -76,7 +75,7 @@ class FirstWeeksPage:
         langs = [x for x in self.app.store.languages() if x in FIRST_FORMS] or list(FIRST_FORMS)
         lang = self.lang or self.app.store.setting("first_weeks_lang")
         if lang not in langs:                               # the first that's new to you
-            lang = next((x for x in langs if words_known(self.app.vocab, x) < LEARNER), langs[0])
+            lang = next((x for x in langs if self.app.vocab.words_known(x) < LEARNER), langs[0])
         if lang != self.lang:
             self.lang, self.open, self._drawn = lang, "", None
             for code, chip in self.lang_chips.items():

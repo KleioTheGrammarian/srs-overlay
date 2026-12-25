@@ -8,8 +8,7 @@ from __future__ import annotations
 import json
 from typing import NamedTuple
 
-from scriptorium.core.vocab import KNOWN_FROM
-from scriptorium.lang.languages import lang_of, lang_of_urn
+from scriptorium.lang.languages import lang_of_urn
 
 LETTERS, WORDS, FORMS, SENTENCES, PAGE = STEPS = ("letters", "words", "forms", "sentences", "page")
 WANTED = {WORDS: 50, SENTENCES: 10}         # how many words to know, and sentences to read
@@ -23,12 +22,6 @@ class Step(NamedTuple):
     ticked: bool = False        # you said so yourself
     have: int = 0
     want: int = 0
-
-
-def words_known(vocab, lang: str) -> int:
-    """How many words of a language you know, by your cards."""
-    vocab.refresh()
-    return sum(level >= KNOWN_FROM and lang_of(unit[2:]) == lang for unit, level in vocab.levels.items())
 
 
 class FirstWeeks:
@@ -73,7 +66,7 @@ class FirstWeeks:
         chosen = self.store.setting("first_weeks")
         if chosen in ("0", "1"):
             return chosen == "1"
-        return any(words_known(vocab, lang) < LEARNER for lang in self.store.languages())
+        return any(vocab.words_known(lang) < LEARNER for lang in self.store.languages())
 
     def show(self, on: bool):
         """Show it from now on, or don't."""
@@ -82,7 +75,7 @@ class FirstWeeks:
     # ------------------------------------------------------------ how far you are
     def steps(self, lang: str, vocab, pages: set[str]) -> list[Step]:
         """The steps of a language, in order. pages: the texts you've read a page of, or finished something of."""
-        ticked, words, read = self.ticked(lang), words_known(vocab, lang), self.sentences_read(lang)
+        ticked, words, read = self.ticked(lang), vocab.words_known(lang), self.sentences_read(lang)
         out = []
         for key in STEPS:
             have = {WORDS: words, SENTENCES: read}.get(key, 0)

@@ -7,8 +7,8 @@ from datetime import datetime
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
-from scriptorium.core.scheduler import DAY, RATING_LABELS, STRUGGLING_DIFFICULTY, band_name, format_gap
-from scriptorium.core.store import pretty_deck, short_deck, struggling
+from scriptorium.core.scheduler import DAY, RATING_LABELS, band_name, format_gap
+from scriptorium.core.store import clean_deck, pretty_deck, short_deck, struggling
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.ui import keys
 from scriptorium.ui.card_pictures import ImageSlot, PictureSlot, side_line
@@ -18,7 +18,7 @@ from scriptorium.ui.parts_button import PartsButton
 from scriptorium.ui.platform import CTRL, bind_right_click
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, HOVER, MUTED, OFF_FG, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, WARN, Chip, FitLabel, FlatButton,
-                                  entry, placeholder, text_box, typed, ui_font, ui_semibold, menu)
+                                  entry, text_box, typed, ui_font, ui_semibold, menu)
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -103,7 +103,7 @@ class CardsPage:
         sb = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         sb.grid(row=0, column=1, sticky="ns")
         self.tree.configure(yscrollcommand=sb.set)
-        self.tree.bind("<<TreeviewSelect>>", lambda e: self.load_editor())
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self.load_editor(keep_dirty=True))
         keys.bind(self.tree, "list.delete", lambda e: self.delete())
         self.tree.bind("<Button-1>", self._click)
         bind_right_click(self.tree, self._right_click)
@@ -198,9 +198,8 @@ class CardsPage:
                 nxt = "now" if sc.due <= now else format_gap(sc.due - now)
                 gap = format_gap(sc.interval * DAY) if sc.state == "review" else "learning"
                 diff = f"{sc.difficulty:.1f}"
-            struggling = sc.lapses >= 3 or (sc.state == "review" and sc.difficulty >= STRUGGLING_DIFFICULTY)
             off = c.off or c.deck in paused_decks
-            tags = ("off",) if off else ("struggling",) if struggling else ()
+            tags = ("off",) if off else ("struggling",) if struggling(c) else ()
             pics, imgs = pictures.get(c.id, {}), images.get(c.id, set())
             self.tree.insert("", "end", iid=str(c.id), tags=tags, image=self.mgr.chk["off" if off else "on"],
                              values=(side_line(one_line(c.front), "front" in pics, "front" in imgs),
@@ -280,8 +279,18 @@ class CardsPage:
 
     def load_editor(self, keep_dirty: bool = False):
         """Show the chosen cards in the editor. With keep_dirty, a card you've started changing stays as you
-        have it."""
+        have it, until you choose another: then it's saved."""
         self.editor.load(self.selected_ids(), keep_dirty)
+
+    def choose(self, card_id: int):
+        """Choose one card in the list, if it's there."""
+        if self.tree.exists(str(card_id)):
+            self.tree.selection_set(str(card_id))
+            self.tree.see(str(card_id))
+
+    def close(self):
+        """The app is closing: save what you've changed in the editor."""
+        self.editor.leave(quietly=True)
 
     def delete(self, ids=None):
         """Delete these cards, or the chosen ones, after asking."""
@@ -347,13 +356,15 @@ class Editor:
         self.save_btn = FlatButton(btns, "Save", self.save, kind="primary", pady=4)
         self.save_btn.pack(side="left")
         self.status = tk.Label(btns, bg=SURFACE, fg=MUTED, font=F_SMALL)
-        keys.follow(self.status, self._dirty_hint)
         self.status.pack(side="left", padx=(10, 0))
+        # while there are changes that aren't saved, in place of Find in texts
+        self.revert_btn = FlatButton(btns, "Put back", self.revert, kind="ghost", pady=4)
         # every sentence in your texts with the card's word in it (places_window.py)
         self.find_btn = FlatButton(btns, "Find in texts", self.find_in_texts, pady=4)
         self.find_btn.pack(side="right")
         self.find_btn.bind("<Enter>", lambda e: self._find_hint(True), add="+")
         self.find_btn.bind("<Leave>", lambda e: self._find_hint(False), add="+")
+        keys.follow(self.status, self._dirty_hint)
         self.find_note = tk.Label(row, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left",
                                   wraplength=int(290 * s))
         self.find_unit, self.find_why = "", ""
@@ -391,6 +402,15 @@ class Editor:
         self.forget_note = tk.Label(f, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
                                     wraplength=int(290 * s))
         self.note_for = None            # the card forget_note is about
+        # choosing another card saved the changes to the last one: what it was, and the cards that were chosen
+        self.left: tuple | None = None
+        self.left_for: list[int] = []
+        self.left_note = tk.Frame(f, bg=SURFACE)
+        self.left_said = tk.Label(self.left_note, bg=SURFACE, fg=TEXT_DIM, font=F_SMALL, anchor="w", justify="left",
+                                  wraplength=int(220 * s))
+        self.left_said.pack(side="left")
+        self.left_undo = FlatButton(self.left_note, "Undo", self._unsave, kind="ghost", font=F_SMALL, padx=8, pady=3)
+        self.left_undo.pack(side="right")
 
         # several cards
         many = self.many = tk.Frame(f, bg=SURFACE)
@@ -452,11 +472,61 @@ class Editor:
                 or self.deck.get().strip() != deck or self.pictures() != pics or self.own_images() != imgs)
 
     def _dirty_hint(self):
-        self.status.config(text="Unsaved changes" if self.is_dirty() else keys.said("every.save"),
-                           fg=TEXT if self.is_dirty() else MUTED)
+        dirty = self.is_dirty()
+        self.status.config(text="Unsaved changes" if dirty else keys.said("every.save"), fg=TEXT if dirty else MUTED)
+        show, hide = (self.revert_btn, self.find_btn) if dirty else (self.find_btn, self.revert_btn)
+        if not show.winfo_manager():
+            hide.pack_forget()
+            show.pack(side="right")
+
+    def revert(self):
+        """Put the card back as it was before you started changing it."""
+        if self.loaded:
+            self.load([self.loaded[0]])
+
+    def leave(self, quietly: bool = False) -> bool:
+        """The card is making way for another: save what you've changed, and say so, with a way back. False if it can't be
+        saved, as a side has nothing on it. quietly: nothing more is to be shown."""
+        if not self.is_dirty():
+            return True
+        new = self._typed()
+        if new is None:
+            return False
+        was, self.loaded = self.loaded, None
+        self._write(was[0], *new)
+        if not quietly:
+            self.left = was
+            self.left_said.config(text=f"Your changes to “{one_line(new[0] or new[1], 24)}” are saved.")
+            self.left_undo.pack(side="right")
+            self.left_note.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+            self.left_for = self.page.selected_ids()
+            self.app.changed()
+        return True
+
+    def _unsave(self):
+        """Put the card that was saved when you left it back as it was."""
+        card_id, *was = self.left
+        if self.app.store.get(card_id) is not None:
+            self._write(card_id, *was)
+            self.app.changed()
+        self.left_said.config(text="It's as it was before.")
+        self.left_undo.pack_forget()
 
     def load(self, ids: list[int], keep_dirty: bool = False):
-        """Show one card to edit, or what can be done with several, or a hint when there are none."""
+        """Show one card to edit, or what can be done with several, or a hint when there are none. With keep_dirty, a card
+        you've changed stays while it's the one that's chosen, or while none is, as when a search leaves it out; when it's
+        another's turn, it's saved. Without, what you've changed is dropped."""
+        if keep_dirty and self.is_dirty() and self.app.store.get(self.loaded[0]) is not None:
+            here = self.loaded[0]
+            if not ids:
+                ids = [here]
+            elif ids != [here] and not self.leave():
+                self.status.config(text="Each side needs text or a picture", fg=WARN)
+                self.page.choose(here)
+                return
+        if self.left and ids != self.left_for:
+            self.left = None
+            self.left_note.grid_forget()
         decks = self.app.store.decks()
         if not ids:
             self.loaded = None
@@ -647,23 +717,34 @@ class Editor:
             tk.Label(self.hist, text=f"and {len(hist) - 8} earlier", bg=SURFACE, fg=MUTED,
                      font=F_SMALL).pack(anchor="w", pady=(2, 0))
 
+    def _typed(self) -> tuple | None:
+        """What's in the editor: the two sides, the deck, the cutouts and the images. None if a side has neither text nor
+        a picture."""
+        front = self.front.get("1.0", "end-1c").strip()
+        back = self.back.get("1.0", "end-1c").strip()
+        pics, imgs = self.pictures(), self.own_images()
+        if any(not text and pics[side] is None and imgs[side] is None
+               for side, text in (("front", front), ("back", back))):
+            return None
+        return front, back, self.deck.get().strip() or "Default", pics, imgs
+
+    def _write(self, card_id: int, front: str, back: str, deck: str, pics: dict, imgs: dict):
+        self.app.store.update_text(card_id, front, back, deck)
+        self.app.store.set_card_pictures(card_id, pics)
+        self.app.store.set_card_images(card_id, imgs)
+
     def save(self):
         """Save the card. A side left with neither text nor a picture (a cutout or an image) is refused."""
         if not self.loaded:
             return
-        front = self.front.get("1.0", "end-1c").strip()
-        back = self.back.get("1.0", "end-1c").strip()
-        deck = self.deck.get().strip() or "Default"
-        pics, imgs = self.pictures(), self.own_images()
-        if any(not text and pics[side] is None and imgs[side] is None
-               for side, text in (("front", front), ("back", back))):
+        new = self._typed()
+        if new is None:
             self.status.config(text="Each side needs text or a picture", fg=WARN)
             return
-        self.app.store.update_text(self.loaded[0], front, back, deck)
-        self.app.store.set_card_pictures(self.loaded[0], pics)
-        self.app.store.set_card_images(self.loaded[0], imgs)
-        self.loaded = (self.loaded[0], front, back, deck, pics, imgs)
+        self._write(self.loaded[0], *new)
+        self.loaded = (self.loaded[0], *new)
         self.app.changed()
+        self._dirty_hint()
         self.status.config(text="Saved", fg=MUTED)
 
     def move(self):
@@ -673,6 +754,8 @@ class Editor:
         if deck and ids:
             self.app.store.move(ids, deck)
             self.app.changed()
+            if clean_deck(deck) in self.app.store.paused():
+                self.page.count.say(f"{short_deck(deck)} is turned off, so they won't come up", "Its deck is turned off")
 
     def reset(self):
         """Make the chosen cards new again, after asking."""

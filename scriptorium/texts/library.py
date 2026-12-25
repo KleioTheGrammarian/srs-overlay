@@ -109,6 +109,14 @@ class Library(Shelf):
         self._unsectioned = None
         self.stamp += 1
 
+    def replace_work(self, urn: str, by: str):
+        """Take a text out, as another is coming in its place: that one gets its category, its place in the order and the
+        page you were on."""
+        with self.db:
+            for table, column in (("category_works", "urn"), ("arrangement", "item"), ("positions", "urn")):
+                self.q(f"UPDATE OR REPLACE {table} SET {column} = ? WHERE {column} = ?", (by, urn))
+        self.delete_work(urn)
+
     # categories and their order --------------------------------------------
     # (what's done with them is in shelf.py)
     def _listed(self, key=None) -> list[str]:

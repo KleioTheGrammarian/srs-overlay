@@ -22,7 +22,7 @@ import time
 import zipfile
 from dataclasses import dataclass, field
 
-from scriptorium.core import unzstd
+from scriptorium.core import textfile, unzstd
 
 
 class AnkiError(Exception):
@@ -326,15 +326,7 @@ def read_file(path: str) -> AnkiDeckFile:
         head = f.read(4)
     if head.startswith(b"PK"):
         return read_package(path)
-    with open(path, "rb") as f:
-        data = f.read()
-    for enc in ("utf-8-sig", "cp1252"):
-        try:
-            text = data.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    return read_text_export(text, os.path.splitext(os.path.basename(path))[0])
+    return read_text_export(textfile.read(path), os.path.splitext(os.path.basename(path))[0])
 
 
 # ---------------------------------------------------------------- writing packages

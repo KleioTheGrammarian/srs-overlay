@@ -12,9 +12,8 @@ import tkinter as tk
 from tkinter import messagebox
 from typing import TYPE_CHECKING
 
-from scriptorium.core.vocab import KNOWN_FROM
 from scriptorium.lang import grade
-from scriptorium.lang.languages import LANG_NAMES, lang_of, lang_of_urn
+from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.notebook.nodes import KINDS as NODES
 from scriptorium.texts import reading_sets, recommend, sentences
 from scriptorium.texts.finished import percent
@@ -192,7 +191,7 @@ class RecommendedTab:
 
     def words_known(self) -> int:
         """How many words of the language you know."""
-        return sum(level >= KNOWN_FROM and lang_of(u[2:]) == self.lang for u, level in self.app.vocab.levels.items())
+        return self.app.vocab.words_known(self.lang)
 
     def _show(self):
         """Draw what's recommended, if it's changed."""

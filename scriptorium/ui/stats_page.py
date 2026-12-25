@@ -5,17 +5,20 @@ from __future__ import annotations
 import time
 import tkinter as tk
 from datetime import datetime
+from tkinter import filedialog, messagebox
 from typing import TYPE_CHECKING
 
 from scriptorium.core.catch_up import PACES
 from scriptorium.core.scheduler import DAY, RATING_LABELS, band_name
-from scriptorium.core.store import pretty_deck
+from scriptorium.core.store import StudyDay, pretty_deck, short_deck
 from scriptorium.ui.catch_up_dialog import CatchUpDialog
 from scriptorium.ui.stats_parts import Panel, Tiles
 from scriptorium.ui.stats_reading import ReadingStats
 from scriptorium.ui.stats_week import WeekStats
-from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, TEXT, Chip, FitLabel,
-                                  FlatButton)
+from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_TITLE, F_UI, MUTED, RATING_COLORS, SURFACE, TEXT, Chip,
+                                  FitLabel, FlatButton)
+
+WEEKS = 53                      # how far back "A year" goes
 
 if TYPE_CHECKING:
     from scriptorium.ui.manager import Manager
@@ -89,10 +92,37 @@ class CardStats:
                                      lambda: CatchUpDialog(self.app, f.winfo_toplevel()), kind="ghost", font=F_SMALL,
                                      padx=int(6 * s), pady=0)
         self.ratings = Panel(f, s, 1, 1, "How you rated cards, last 30 days").chart()
-        per_day = Panel(f, s, 2, 0, "Reviews per day, last 30 days", span=2)
+        per_day = self.reviews = Panel(f, s, 2, 0, "", span=2)
         self.per_day = per_day.chart()
+        self.spans = {}
+        for key, name in (("year", "A year"), ("month", "30 days")):
+            c = self.spans[key] = Chip(per_day.head, name, lambda k=key: self.show_span(k), SURFACE, font=F_SMALL,
+                                       padx=int(8 * s), pady=int(2 * s))
+            c.pack(side="right", padx=(4, 0))
         due.sends(self.app, "due", lambda: self.mgr.deck)
         per_day.sends(self.app, "reviews", lambda: self.mgr.deck)
+        FlatButton(per_day.head, "Save as CSV…", self.save_answers, kind="ghost", font=F_SMALL, padx=int(6 * s), pady=0
+                   ).pack(side="right")
+
+    def show_span(self, key: str):
+        """Have the chart of your reviews go back 30 days, or a year. It's remembered."""
+        self.app.store.set_setting("stats_span", key)
+        self.refresh()
+
+    def save_answers(self):
+        """Every answer you've given, as a table for a spreadsheet: this deck's, or all of them."""
+        deck, top = self.mgr.deck, self.frame.winfo_toplevel()
+        path = filedialog.asksaveasfilename(parent=top, title="Save your answers", defaultextension=".csv",
+                                            initialfile=f"{short_deck(deck) if deck else 'Scriptorium'} answers.csv",
+                                            filetypes=[("Table (CSV)", "*.csv")])
+        if not path:
+            return
+        try:
+            n = self.app.store.export_answers(path, deck)
+        except OSError as e:
+            messagebox.showwarning("Save as CSV", f"It couldn't be saved there: {e.strerror or e}", parent=top)
+            return
+        messagebox.showinfo("Save as CSV", f"Saved {n:,} answer{'s' if n != 1 else ''} to\n{path}", parent=top)
 
     def refresh(self):
         """Count everything again and draw it."""
@@ -127,9 +157,37 @@ class CardStats:
              f"{r} · {RATING_LABELS[r]} ({band_name(r)}): {n} ({n / total * 100:.0f}%)")
             for r, n in sorted(st["ratings"].items())])
 
+        span = "year" if self.app.store.setting("stats_span") == "year" else "month"
+        for key, chip in self.spans.items():
+            chip.set(key == span)
+        if span == "year":
+            days = self.app.store.days(now, 7 * WEEKS, deck)
+            on = sum(d.answers > 0 for d in days)
+            self.reviews.title.config(text=f"Reviews per week, last year: {sum(d.answers for d in days):,}, "
+                                           f"on {on} day{'s' if on != 1 else ''}")
+            self.per_day.set_data(weeks(days))
+            return
+        self.reviews.title.config(text="Reviews per day, last 30 days")
         pd = []
         for i, n in enumerate(st["per_day"]):
             d = datetime.fromtimestamp(st["month_start"] + i * DAY + 3600 * 12)
             pd.append((d.strftime("%d %b") if i % 5 == 4 or i == 29 else "", n, ACCENT,
                        f"{d:%a %d %b}: {n} review{'s' if n != 1 else ''}"))
         self.per_day.set_data(pd)
+
+
+def weeks(days: list[StudyDay]) -> list[tuple[str, int, str, str]]:
+    """The bars for a year: a week to a bar, with the month's name where it begins."""
+    bars, month = [], None
+    for i in range(0, len(days), 7):
+        its = days[i:i + 7]
+        first, last, n = its[0].day, its[-1].day, sum(d.answers for d in its)
+        asked, knew, on = (sum(x) for x in zip(*((d.asked, d.remembered, d.answers > 0) for d in its)))
+        says = f"{first:%d %b} – {last:%d %b}: {n:,} review{'s' if n != 1 else ''}"
+        if n:
+            says += f" on {on} day{'s' if on != 1 else ''}"
+        if asked:
+            says += f", {100 * knew / asked:.0f}% remembered"
+        bars.append((f"{last:%b}" if last.month != month else "", n, ACCENT, says))
+        month = last.month
+    return bars

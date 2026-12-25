@@ -314,7 +314,7 @@ class Statistic(Source):
     @staticmethod
     def _levels(things: Things, of: dict):
         counts = [0] * 5
-        for r in things.app.store.q("SELECT state, interval, difficulty, lapses FROM cards WHERE off = 0"):
+        for r in things.app.store.q("SELECT state, interval FROM cards WHERE off = 0"):
             counts[0 if r[0] == "new" else card_level(*r)] += 1
         names = ["Not studied yet", *LEVEL_NAMES[1:]]
         bars = [(names[n], c, things.level_color(n), f"{names[n]}: {c:,}") for n, c in reversed(list(enumerate(counts))) if c]

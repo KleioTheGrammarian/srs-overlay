@@ -45,6 +45,9 @@ def mixups(vocab: Vocab, card_id: int, most: int = MOST) -> list[Mixup]:
         key, its_form = parse_unit(other)
         if other == unit or lang_of(key) != lang:
             continue
+        ids = [i for i in ids if vocab.units.get(i) == other]       # (ā, ab, abs counts for ab too, but it's one card)
+        if not ids:
+            continue
         studied = [i for i in ids if rows[i]["state"] != "new"]
         its = its_form or bare(key)
         short = min(len(its), len(letters))

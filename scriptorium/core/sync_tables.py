@@ -636,6 +636,7 @@ KINDS: tuple[Kind, ...] = (             # in the order they're written: what oth
     Categories("categories", "texts"), Texts(),
     Rows("marks", "manuscript_marks", ("urn", "manifest", "page"), ("urn", "manifest", "page"), ("section",), "ts", lib=True),
     Cards(), Paused(),
+    Rows("past_days", "past_days", ("uid",), ("uid", "day", "answers", "asked", "remembered", "ratings")),
     Rows("forms", "form_rules", ("lemma_key", "form"), ("lemma_key", "form"), ("split",)),
     Fixes("headwords", "lemma_fixes", ("form_key", "orig_key", "urn", "seq", "start"),
           ("form_key", "orig_key", "urn", "seq", "start"), ("lemma", "pos", "created")),

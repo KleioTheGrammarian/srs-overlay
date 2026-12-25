@@ -13,6 +13,7 @@ import tkinter as tk
 import urllib.error
 from tkinter import filedialog, messagebox, ttk
 
+from scriptorium.core import textfile
 from scriptorium.importing import other_edition
 from scriptorium.importing.plain import read_plain
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
@@ -23,7 +24,7 @@ from scriptorium.texts.library import work_names
 from scriptorium.texts.other_editions import Listed, Pasted, PastedEditions, listed
 from scriptorium.texts.passages import is_verse, paginate
 from scriptorium.ui import keys
-from scriptorium.ui.dialogs import bring_forward, place_center, read_text_file, style_window, within_screen
+from scriptorium.ui.dialogs import bring_forward, place_center, style_window, within_screen
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, GOLD, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip,
@@ -761,7 +762,7 @@ class PasteDialog:
         if not path:
             return
         try:
-            text = read_text_file(path)
+            text = textfile.read(path)
         except (OSError, UnicodeError):
             text = "\x00"
         if "\x00" in text:

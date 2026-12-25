@@ -80,6 +80,12 @@ class PageTest(unittest.TestCase):
         self.menus.append(FakeMenu())
         return self.menus[-1]
 
+    def test_the_plus_leaves_the_word_count(self):
+        p = self.show()
+        p.say_count("12 words")
+        p._open_new()
+        self.assertEqual(p.counted.cget("text"), "12 words")
+
     def show(self, **notes) -> NotesPage:
         """The page, over notes written beforehand (a__b is b in the folder a), all read in."""
         for name, text in notes.items():

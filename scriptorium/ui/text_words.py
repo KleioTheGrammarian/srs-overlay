@@ -9,7 +9,7 @@ import bisect
 from typing import TYPE_CHECKING
 
 from scriptorium.core.vocab import level_colors
-from scriptorium.lang.languages import LANGUAGES, lang_of, lang_of_urn, match_key
+from scriptorium.lang.languages import lang_of, lang_of_urn, match_key
 from scriptorium.lang.parses import case_of, word_class
 from scriptorium.texts import names
 from scriptorium.texts.library import work_names
@@ -162,7 +162,7 @@ class TextWords:
         if info["unit"]:
             m.add_separator()
             ids = self.vocab.cards.get(info["unit"], [])
-            if ids:
+            if ids and info["unit"] not in self.vocab.asleep:
                 m.add_command(label="Edit its card…", command=lambda: self.edit_card(ids[0]))
                 m.add_command(label="Add another card for it…", command=self.add_selected)
             else:

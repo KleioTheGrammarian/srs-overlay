@@ -11,7 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from scriptorium.core import ankifile, look
 from scriptorium.core.scheduler import format_gap
-from scriptorium.core.store import deck_order, pretty_deck, short_deck
+from scriptorium.core.store import clean_deck, deck_order, pretty_deck, short_deck
 from scriptorium.lang.first_forms import GRAMMAR
 from scriptorium.texts.cutouts import picture_kind
 from scriptorium.ui import keys
@@ -279,11 +279,30 @@ class Manager:
         """Ask for a deck's new name, and rename it and those inside it."""
         new = ask_text(self.app, self.top, "Rename deck",
                        "New name (use :: to nest decks, e.g. Greek::Chapter 1)", deck)
-        if new and new != deck:
+        if new and clean_deck(new) != deck:
+            new = clean_deck(new)
+            if not self._put_together(deck, new):
+                return
             self.app.store.rename_deck(deck, new)
             if self.deck and (self.deck == deck or self.deck.startswith(deck + "::")):
                 self.deck = new + self.deck[len(deck):]
             self.app.changed()
+
+    def _put_together(self, deck: str, other: str) -> bool:
+        """Whether to give a deck this name: asks, if there's a deck by it already, as the two become one."""
+        store = self.app.store
+        mine, its = set(store.card_ids(deck)), set(store.card_ids(other))
+        if not its - mine or other.startswith(deck + "::"):
+            return True
+        paused = store.paused()
+        off = [{d for d in store.decks() if d == x or d.startswith(x + "::")} <= paused for x in (deck, other)]
+        says = ("" if off[0] == off[1] else
+                f"\n\n“{pretty_deck(deck if off[0] else other)}” is turned off. Those of its cards that end up in one deck with "
+                "cards that aren't will come up for review.")
+        return messagebox.askyesno("Put two decks together", f"There's a deck called “{pretty_deck(other)}” already, with "
+                                   f"{len(its - mine):,} card{'s' if len(its - mine) != 1 else ''}. Put the "
+                                   f"{len(mine):,} from “{pretty_deck(deck)}” in with them? They can't be told apart "
+                                   f"after.{says}", parent=self.top)
 
     def reset_deck(self, deck: str):
         """Make every card in a deck new again, after asking."""

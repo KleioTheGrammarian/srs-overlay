@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
-from scriptorium.core import look
+from scriptorium.core import look, textfile
+from scriptorium.core.store import parse_card_text
 from scriptorium.ui import keys
 from scriptorium.ui.platform import notches, system
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE, MUTED, ON_ACCENT, SURFACE, TEXT,
@@ -51,6 +52,12 @@ def bring_forward(win: tk.Toplevel, focus: tk.Widget | None = None):
     # (the main window's timer: a timer of a window closed before it goes off is left calling a name tkinter
     # may give something else, a button's hover say, which then gets called without its event)
     win._root().after(400, lambda: win.winfo_exists() and win.attributes("-topmost", False))
+
+
+def sure_to_drop(parent: tk.Misc, what: str = "this card") -> bool:
+    """Whether to close a window with something written in it that isn't saved: asks."""
+    return messagebox.askyesno("Close without saving?", f"What you've written for {what} isn't saved. Close it all the same?",
+                               icon="warning", default="no", parent=parent)
 
 
 def ask_text(app, parent, title: str, prompt: str, initial: str = "") -> str | None:
@@ -159,8 +166,9 @@ class CardDialog:
 
         again = not card and not self.from_cutout
         keys.bind(top, "every.done", lambda e: (self.save(again=again), "break")[1])
-        top.bind("<Escape>", lambda e: self.close())
-        top.protocol("WM_DELETE_WINDOW", self.close)
+        top.bind("<Escape>", lambda e: self.leave())
+        top.protocol("WM_DELETE_WINDOW", self.leave)
+        self.had, self.told_of = self._written(), None
 
         top.update_idletasks()
         place_center(top, int(520 * s), max(int(470 * s), top.winfo_reqheight()))
@@ -175,9 +183,29 @@ class CardDialog:
         if need > top.winfo_height() > 1:
             top.geometry(f"{top.winfo_width()}x{min(need, top.winfo_screenheight() - 80)}")
 
+    def _written(self) -> tuple:
+        """What's in the window, to tell whether anything has been changed."""
+        return (self.front.get("1.0", "end").strip(), self.back.get("1.0", "end").strip(),
+                {k: s.cutout for k, s in self.slots.items()}, {k: s.image for k, s in self.images.items()})
+
+    def _say_already(self, front: str, back: str) -> bool:
+        """Say that there's a card for this word already, once: saving it again adds it all the same. Whether it said so."""
+        if self.card or self.from_cutout or not front or self.told_of == (front, back):
+            return False
+        card = self.app.vocab.already(front, back)
+        if card is None:
+            return False
+        self.told_of = front, back
+        off = ", which is turned off" if card.off or card.deck in self.app.store.paused() else ""
+        its = " / ".join(" ".join(x.split())[:60] for x in (card.front, card.back))
+        self.status.config(text=f"You have a card like this: “{its}”, in {card.deck.replace('::', ' › ')}{off}. "
+                                "Save again to add this one too.", fg=WARN)
+        return True
+
     def save(self, again: bool = False):
         """Save the card and close. With `again`, for adding several, stay open and empty for the next one. A side
-        can be left without text if it has a picture: a cutout, or an image."""
+        can be left without text if it has a picture: a cutout, or an image. If you have a card for the word, it says so
+        first."""
         front = self.front.get("1.0", "end").strip()
         back = self.back.get("1.0", "end").strip()
         deck = self.deck.get().strip() or "Default"
@@ -186,6 +214,8 @@ class CardDialog:
         if any(not text and pics[side] is None and imgs[side] is None
                for side, text in (("front", front), ("back", back))):
             self.status.config(text="Each side needs some text, or a picture.", fg=WARN)
+            return
+        if self._say_already(front, back):
             return
         store = self.app.store
         if self.card:
@@ -220,8 +250,14 @@ class CardDialog:
                 slot.set(None)
             self.deck.config(values=self.app.store.decks())
             self.status.config(text=f"Added to {deck.replace('::', ' › ')}.", fg=MUTED)
+            self.had = self._written()
             self.front.focus_set()
         else:
+            self.close()
+
+    def leave(self):
+        """Esc, or the window's own button: close, after asking if something you've written would be lost."""
+        if self._written() == self.had or sure_to_drop(self.top):
             self.close()
 
     def close(self):
@@ -233,14 +269,7 @@ class CardDialog:
 
 # ---------------------------------------------------------------- import dialog
 
-def read_text_file(path: str) -> str:
-    """A file's text, read as UTF-8, or as Windows's old Western encoding if it isn't that."""
-    try:
-        with open(path, encoding="utf-8-sig") as f:
-            return f.read()
-    except UnicodeDecodeError:
-        with open(path, encoding="cp1252") as f:
-            return f.read()
+SHOWN = 3                       # how many of a file's cards are shown before it's imported
 
 
 class ImportDialog:
@@ -279,13 +308,27 @@ class ImportDialog:
         ttk.Checkbutton(top, text="Also add reversed cards (back → front)",
                         variable=self.reverse).pack(anchor="w", pady=(14, 0))
 
-        self.result = tk.Label(top, text="Lines can be  front, back[, deck]  (CSV or tab-separated) "
-                               "or  front : back", bg=BG, fg=MUTED, font=F_SMALL,
+        # the first few cards, so that a file read wrongly is seen before anything's added
+        self.texts, self.unread = self._read()
+        self.found = [c for text in self.texts.values() for c in parse_card_text(text)]
+        self.result = tk.Label(top, text=self._says(), bg=BG, fg=MUTED if self.found else WARN, font=F_SMALL,
                                wraplength=int(420 * s), justify="left")
-        self.result.pack(anchor="w", pady=(14, 12))
+        self.result.pack(anchor="w", pady=(14, 0))
+        self.first = tk.Frame(top, bg=SURFACE, padx=int(10 * s), pady=int(6 * s))
+        for front, back, *_ in self.found[:SHOWN]:
+            row = tk.Frame(self.first, bg=SURFACE)
+            row.pack(fill="x")
+            for side, color, width in ((front, TEXT, 170), (back, TEXT_DIM, 220)):
+                cell = tk.Frame(row, bg=SURFACE, width=int(width * s), height=int(22 * s))
+                cell.pack_propagate(False)
+                cell.pack(side="left", padx=(0, int(8 * s)))
+                tk.Label(cell, text=" ".join(side.split())[:80], bg=SURFACE, fg=color, font=F_SMALL, anchor="w").pack(
+                    fill="both")
+        if self.found:
+            self.first.pack(fill="x", pady=(6, 0))
 
         self.bar = tk.Frame(top, bg=BG)
-        self.bar.pack(anchor="e")
+        self.bar.pack(anchor="e", pady=(12, 0))
         FlatButton(self.bar, "Cancel", top.destroy, kind="ghost").pack(side="left", padx=(0, 8))
         FlatButton(self.bar, "Import", self.run, kind="primary").pack(side="left")
         top.bind("<Escape>", lambda _: top.destroy())
@@ -295,14 +338,31 @@ class ImportDialog:
         bring_forward(top, self.deck)
         top.grab_set()
 
+    def _read(self) -> tuple[dict[str, str], list[str]]:
+        """What's in each file, and those that couldn't be read."""
+        texts, unread = {}, []
+        for p in self.paths:
+            try:
+                texts[p] = textfile.read(p)
+            except OSError as e:
+                unread.append(f"{os.path.basename(p)}: {e.strerror or e}")
+        return texts, unread
+
+    def _says(self) -> str:
+        n = len(self.found)
+        said = [f"{n:,} card{'s' if n != 1 else ''}" + (", such as:" if n > SHOWN else ":")] if n else [
+            "There are no cards in " + ("it" if len(self.paths) == 1 else "them") + ". Lines can be  front, back[, deck]  "
+            "(CSV or tab-separated) or  front : back"]
+        return "\n".join([*(f"Couldn't read {x}" for x in self.unread), *said])
+
     def run(self):
         """Import the files, then say how many cards came in and how many you had already."""
         base = self.deck.get().strip() or "Imported"
         added = dupes = 0
-        for p in self.paths:
+        for p, text in self.texts.items():
             stem = os.path.splitext(os.path.basename(p))[0]
             deck = base if len(self.paths) == 1 else f"{base}::{stem}"
-            a, d = self.app.store.import_text(read_text_file(p), deck, self.reverse.get())
+            a, d = self.app.store.import_text(text, deck, self.reverse.get())
             added, dupes = added + a, dupes + d
         self.app.changed()
         msg = f"Imported {added} card{'s' if added != 1 else ''}."
@@ -311,6 +371,7 @@ class ImportDialog:
         if not added and not dupes:
             msg = "No cards found in those files."
         self.result.config(text=msg, fg=TEXT if added else WARN)
+        self.first.pack_forget()
         for w in self.bar.winfo_children():
             w.destroy()
         FlatButton(self.bar, "Done", self.top.destroy, kind="primary").pack()

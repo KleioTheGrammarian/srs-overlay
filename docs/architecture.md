@@ -339,7 +339,9 @@ rest.
 | undoing an answer | `core/store.py: Store.undo_answer`, `app.py: App.undo_answer`, `ui/overlay.py: Overlay.take_back` |
 | how many new cards a day, or in each language | `core/store.py: Store.new_limits` and `_new_room`; what a pace leads to, `core/pace.py` |
 | the words offered before reading a text | `core/vocab.py: Vocab.to_learn`, and the window, `ui/reader_dialogs.py: PreReadDialog` |
-| the daily copy of your cards and notes | `core/backups.py`, and when it's made, `app.py: App._maybe_back_up` |
+| the daily copy of your cards and notes | `core/backups.py`, and when it's made, `app.py: App._maybe_back_up`; going back to one, `ui/restore_dialog.py` and `App.go_back` |
+| how a file of cards is read | `core/store.py: parse_card_text`; its encoding, `core/textfile.py` |
+| what stays in the statistics of deleted cards | `core/store.py: Store._keep_days`, and `Store.days` |
 | what Markdown a note can have | `notebook/markdown.py`; how it looks, `ui/note_view.py` and `ui/note_editor.py: colours` |
 | what's on a graph and how its file is written | `notebook/graph.py`, by jsoncanvas.org; what's ours is in the field `scriptorium` |
 | what a graph can show of the app's | a `Source` in `notebook/nodes/` |
@@ -360,7 +362,8 @@ rest.
 | which abbreviations in a note are links | the tables at the top of `notebook/references.py` |
 | typing Greek with English letters | `lang/type_greek.py` |
 | telling you of a new version | `jobs/updates.py`, and when it asks, `app.py: App._maybe_check_update` |
-| what counts as knowing a word | `core/vocab.py` |
+| what counts as knowing a word | `core/vocab.py`: `card_level`, and `about_latin` for cards in English |
+| which other headwords a card counts for (nec for neque) | `resources/other_headwords.tsv`, read by `texts/other_headwords.py` |
 | how a Greek or Latin word is matched to its headword | `lang/lemmafix.py`, `lang/latin_morph.py` |
 | who a name is | the lists in `resources/names/`; which man it is in which text, `texts/names.py` |
 | a word's forms | `forms/latin.py` and `forms/latin_irregular.py`; Greek: nouns `forms/greek_nouns.py`, verbs `forms/greek_verbs.py` and `greek_mi.py`, those of no pattern `greek_irregular.py`, accents `greek_accents.py`; its tests, `tests/test_forms.py`, get their words from `maintenance/make_test_forms.py` |

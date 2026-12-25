@@ -233,6 +233,7 @@ def contents(desk: Desk, places: bool = True) -> dict:
     for table, but in (("form_rules", set()), ("lemma_fixes", set()), ("parse_fixes", set()), ("searches", {"id"}),
                        ("compositions", {"id"}), ("my_translations", {"id"}), ("notes", where), ("finished", where),
                        ("reading", {"id"}), ("form_misses", set()), ("own_texts", set()), ("pasted_editions", {"id"}),
+                       ("past_days", set()),
                        ("page_readings", set()), ("sync_kept", set())):
         out[table] = [json.dumps([r[k] for k in r.keys() if k not in but], ensure_ascii=False)
                       for r in db.execute(f"SELECT * FROM {table}")]

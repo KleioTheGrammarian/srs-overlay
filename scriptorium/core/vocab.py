@@ -2,7 +2,12 @@
 how much of a text's vocabulary that covers.
 
 Cards in Latin letters are Latin cards: the word is the Latin headword on the
-front (or on the back, when the front is English).
+front (or on the back, when the front is English). One about something else, in
+English, may have a word that is Latin too (radius, virus): it counts only if the
+card, or the deck it's in, looks like Latin.
+
+A card that's turned off, or in a deck that is, and that you've never studied
+doesn't count. Its words are ones you don't know, and nothing brings them up.
 
 A *word* here is one of:
   'L:λύω'          a headword: every form of λύω counts as this word
@@ -17,22 +22,23 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
 from scriptorium.core.look import pick, setting
-from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY
 from scriptorium.lang import latin
 from scriptorium.lang.greek import GREEK_LETTER, headword_from_card
 from scriptorium.lang.languages import LANGUAGES, bare, lang_of, lang_of_urn, match_key
 from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import NOT_WORDS, Library
+from scriptorium.texts.other_headwords import taught_too, the_list
 from scriptorium.texts.parsed import Fixes, Parsed
 from scriptorium.texts.principal_parts import principal_parts
 
-WORDS_VERSION = "4"     # bump when card_word changes, so the cards' words are worked out again
+WORDS_VERSION = "5"     # bump when card_word or about_latin changes, so the cards' words are worked out again
 LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known"]
-LEVEL_HINTS = ["", "new, being learned, or keeps slipping", "next review under a week away",
+LEVEL_HINTS = ["", "new, or being learned", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
 # the usual colours, for the dark theme and the light one (tests/test_look.py holds both to being readable and
 # told apart); None: plain text
@@ -184,10 +190,31 @@ def should_split(form_bare: str, lemma_bare: str) -> bool:
     return n < min(len(lemma_bare) - 1, max(3, int(0.6 * len(lemma_bare))))
 
 
-def card_level(state: str, interval: float, difficulty: float, lapses: int) -> int:
-    """How well a card says you know its word, 1 to 4. 1 is still learning or struggling; then it goes by the
-    gap between reviews: under a week, under three weeks, longer."""
-    if state != "review" or lapses >= 3 or difficulty >= STRUGGLING_DIFFICULTY:
+SMALL_DECK = 4          # with fewer cards than this in Latin letters, a deck doesn't say whether they're about Latin
+_MARKED = re.compile("[\u0304\u0306]")                                 # a macron or a breve
+_ENDINGS = re.compile(r"[\s,]-\w|\b[mfnc]\.(?:$|[\s,;/])|\b(?:adj|adv|conj|prep|indecl)\b")
+_NO_MEANING = frozenset("the and for with that this from not which who one any all into also very being its his her out".split())
+
+
+def latin_looks(side: str) -> bool:
+    """Whether a card's side has a Latin word the way dictionaries write it: puella, -ae, f.; amō, amāre."""
+    first = side.strip().split("\n")[0]
+    if _MARKED.search(unicodedata.normalize("NFD", first)) or _ENDINGS.search(first):
+        return True
+    words = first.replace(",", " ").split()
+    return len(words) > 1 and latin.genitive_of(words[0], words[1])
+
+
+def _meanings(text: str) -> set[str]:
+    """The words of an English meaning that say something, for whether two have any in common."""
+    return {w[:-1] if w.endswith("s") and len(w) > 4 else w for w in re.findall("[a-z]{3,}", text.lower())} - _NO_MEANING
+
+
+def card_level(state: str, interval: float) -> int:
+    """How well a card says you know its word, 1 to 4. 1 is new or being learned; then it goes by the gap between
+    reviews: under a week, under three weeks, longer. How often you've forgotten it doesn't count: the gap has been
+    through that already, and a word you now remember for months is one you know."""
+    if state != "review":
         return 1
     if interval < 7:
         return 2
@@ -249,8 +276,10 @@ class Vocab:
         self._stamp = None
         self.splits: set[tuple[str, str]] = set()
         self.levels: dict[str, int] = {}
-        self.cards: dict[str, list[int]] = {}
+        self.cards: dict[str, list[int]] = {}       # word -> the cards that count for it, its own first
         self.units: dict[int, str] = {}       # card id -> the word it teaches, as the reader counts it
+        self.asleep: dict[str, list[int]] = {}      # words whose only cards are turned off and were never studied -> them
+        self.along: set[str] = set()                # words with no card of their own, which another's counts for
         self.fixes: dict[tuple[str, str], tuple[str, str]] = {}
         self.fixes_here: dict[tuple[str, int, int], tuple[str, str, str, str]] = {}
         self.fixed = Fixes()                    # these two, and your parse fixes too
@@ -278,7 +307,7 @@ class Vocab:
         if head is None:
             return ""
         hk = match_key(head)
-        if hk in self.library.lemma_keys():
+        if hk in self.library.lemma_keys() or hk in the_list().same:            # (δέδοικα, which the texts call δείδω)
             return lemma_unit(hk)
         found = self.library.lookup(head)
         if found and match_key(found[0]) != hk:
@@ -303,6 +332,8 @@ class Vocab:
             head, _ = latin.headword_from_card(side)
             if not head:
                 continue
+            if side is back and "?" in front and not latin_looks(back):
+                return ""                                   # What is the capital of France? / Paris
             hk = match_key(head)
             if part.is_headword(head) or hk in self.library.lemma_keys():
                 return lemma_unit(hk)
@@ -315,6 +346,39 @@ class Vocab:
         return ""
 
     CARD_WORD = {"grc": greek_card_word, "la": latin_card_word}         # by the language a card is about
+
+    def about_latin(self, front: str, back: str, word: str) -> bool:
+        """Whether a card in Latin letters with a Latin headword (`word`) on it says itself that it's about Latin: the word
+        is written as in a dictionary, or the other side has the meaning a dictionary gives."""
+        side, other = front, back
+        if match_key(latin.headword_from_card(front)[0] or "") != parse_unit(word)[0]:
+            side, other = (back, front) if latin.headword_from_card(back)[0] else (front, back)
+        if latin_looks(side):
+            return True
+        head = latin.headword_from_card(side)[0]
+        gloss = self.lexicon.gloss(head) if head else ""
+        return bool(_meanings(gloss) & _meanings(other))
+
+    def _work_out(self, rows) -> dict[int, str]:
+        """The words these cards teach, {card id: word}: of `rows` (Store.word_rows), those that haven't been worked out. A
+        card that could be in English counts if most of its deck is about Latin, or there's hardly anything else in it."""
+        out, unsure = {}, []
+        for r in rows:
+            if r["word"] is None:
+                w = self.card_word(r["front"], r["back"]) if r["kind"] == "word" else ""    # (a form isn't a word known)
+                out[r["id"]] = w
+                if w and LANGUAGES[lang_of(parse_unit(w)[0])].any_letters and not self.about_latin(r["front"], r["back"], w):
+                    unsure.append(r)
+        if unsure:
+            decks: dict[str, list[bool]] = {}
+            for r in rows:
+                if r["kind"] == "word" and LANGUAGES[lang_of(f"{r['front']} {r['back']}")].any_letters:
+                    decks.setdefault(r["deck"], []).append(bool(out.get(r["id"], r["word"])))
+            for r in unsure:
+                its = decks[r["deck"]]
+                if len(its) >= SMALL_DECK and 2 * sum(its) < len(its):
+                    out[r["id"]] = ""
+        return out
 
     def refresh(self, force: bool = False):
         """Work everything out again from the cards, if the cards or the library have changed since last time.
@@ -334,16 +398,10 @@ class Vocab:
             self.store.set_setting("words_engine", eng)
             self._stamp = (self.store.version, self.library.stamp)
         rows = self.store.word_rows()
-        fill = []
-        words = {}
-        for r in rows:
-            w = r["word"]
-            if w is None:
-                w = self.card_word(r["front"], r["back"]) if r["kind"] == "word" else ""    # (a form isn't a word known)
-                fill.append((w, r["id"]))
-            words[r["id"]] = w
-        if fill and self.library.available:      # remember, once there's a library to check against
-            self.store.set_words(fill)
+        found = self._work_out(rows)
+        words = {r["id"]: found.get(r["id"], r["word"]) for r in rows}
+        if found and self.library.available:      # remember, once there's a library to check against
+            self.store.set_words([(w, i) for i, w in found.items()])
 
         splits = set(DEFAULT_SPLITS)
         splits |= {parse_unit(w) for w in words.values() if w.startswith("F:")}
@@ -369,23 +427,43 @@ class Vocab:
             self.fixed = fixed
 
         self.levels, self.cards, self.units = {}, {}, {}
+        paused, asleep, others = self.store.paused(), {}, []
         for r in rows:
             w = words[r["id"]]
             if not w:
                 continue
             k, f = parse_unit(w)
             u = self.unit_for(k, f) if f else w
-            lvl = card_level(r["state"], r["interval"], r["difficulty"], r["lapses"])
-            self.levels[u] = max(self.levels.get(u, 0), lvl)
-            self.cards.setdefault(u, []).append(r["id"])
+            sleeps = r["state"] == "new" and (bool(r["off"]) or r["deck"] in paused)
+            lvl = 0 if sleeps else card_level(r["state"], r["interval"])
+            self._counts_for(u, r["id"], lvl, asleep)
             self.units[r["id"]] = u
+            if not f:
+                others += [(lemma_unit(o), r["id"], lvl) for o in taught_too(k, r["front"], r["back"])]
+        for other in others:                    # (after the words' own cards, which come first)
+            self._counts_for(*other, asleep)
+        self.asleep = {u: ids for u, ids in asleep.items() if u not in self.levels}
+        self.along = {u for u, _, _ in others} - set(self.units.values())
         self._cov = {}
         sig = (self.library.stamp, frozenset(splits), frozenset(self.fixes.items()),
                frozenset(self.fixes_here.items()))
         if sig != self._words_sig:
             self._words_sig, self._base = sig, {}
 
+    def _counts_for(self, unit: str, card_id: int, level: int, asleep: dict[str, list[int]]):
+        """This card is one for this word. Level 0: it's turned off and was never studied, so it's only noted down."""
+        self.cards.setdefault(unit, []).append(card_id)
+        if level:
+            self.levels[unit] = max(self.levels.get(unit, 0), level)
+        else:
+            asleep.setdefault(unit, []).append(card_id)
+
     # ------------------------------------------------------------ words
+    def words_known(self, lang: str) -> int:
+        """How many words of a language you know, by your cards: ā, ab, abs is one."""
+        self.refresh()
+        return sum(level >= KNOWN_FROM and u not in self.along and lang_of(u[2:]) == lang for u, level in self.levels.items())
+
     def parsed(self, lang: str) -> Parsed:
         """What every word of a language's texts is, as the reader shows it (texts/parsed.py). Kept until the library or
         your fixes change."""
@@ -457,6 +535,56 @@ class Vocab:
         self.store.set_form_rule(lemma_key, fb, None if on == default else on)
         self.refresh(force=True)
 
+    def already(self, front: str, back: str):
+        """The card you have that a new one with these sides would be a second of: one with the same front, or for the same
+        word, asked for the same way round. None if there's none."""
+        self.refresh()
+        row = self.store.q("SELECT id FROM cards WHERE front = ? AND kind = 'word' LIMIT 1", (front.strip(),)).fetchone()
+        if row:
+            return self.store.get(row[0])
+        word = self.card_word(front, back)
+        key, form = parse_unit(word)
+        if not word or LANGUAGES[lang_of(key)].any_letters and not self.about_latin(front, back, word):
+            return None
+        unit = self.unit_for(key, form) if form else word
+        for i in self.cards.get(unit, ()):
+            card = self.store.get(i) if self.units.get(i) == unit else None
+            # (one that asks what the word means, and one that asks for the word, are two cards)
+            if card is not None and (self.card_word(front, front) == word) == (self.card_word(card.front, card.front) == word):
+                return card
+        return None
+
+    def sleeping(self, unit: str):
+        """The card for a word that's turned off and was never studied, if that's all there is for it; or None."""
+        its = self.asleep.get(unit)
+        return self.store.get(its[0]) if its else None
+
+    def offered(self, words: list[tuple[str, int]]) -> list[tuple[str, int]]:
+        """Words to make cards of, (word, how often it comes), with those that one sleeping card is for put together: ἐγώ's
+        is for ἡμεῖς too."""
+        out: list[tuple[str, int]] = []
+        at: dict[int, int] = {}
+        for unit, times in words:
+            card = self.asleep.get(unit, (None,))[0]
+            if card in at:
+                out[at[card]] = out[at[card]][0], out[at[card]][1] + times
+                continue
+            if card is not None:
+                at[card] = len(out)
+            out.append((unit, times))
+        return out
+
+    def learn(self, unit: str, deck: str, front: str = "", back: str = "", now: float | None = None,
+              commit: bool = True) -> int:
+        """Make a card for a word, in this deck, or have the one that's asleep: a card that's turned off and was never
+        studied goes to the deck and is turned on, so that the word doesn't end up on two. The sides are for a new card;
+        given for one that's asleep, they take the place of its own. Returns the card's id."""
+        card = self.sleeping(unit)
+        if card is None:
+            return self.store.add(front, back, deck, now=now, commit=commit, word=unit)
+        self.store.wake(card.id, front or card.front, back or card.back, deck, commit)
+        return card.id
+
     def _card_words(self):
         return [r["word"] for r in self.store.word_rows() if r["word"]]
 
@@ -487,8 +615,8 @@ class Vocab:
         """The words of a text, or of a part of it, that aren't in your cards, the commonest first."""
         cov = self.part_coverage(urn, part) if part else self.coverage(urn)
         sample = {u: (lemma, pos, form) for u, (lemma, form, pos) in cov.sample.items()}
-        return ToLearn(lang_of_urn(urn), self.unknown(cov, limit=None), sample, sum(cov.tokens_by_level[1:]),
-                       cov.tokens)
+        words = sorted(self.offered(self.unknown(cov, limit=None)), key=lambda w: -w[1])
+        return ToLearn(lang_of_urn(urn), words, sample, sum(cov.tokens_by_level[1:]), cov.tokens)
 
     def _with_levels(self, base: Coverage) -> Coverage:
         """A text's words, counted, with how well you know them."""
@@ -551,6 +679,11 @@ class Vocab:
         return out[:limit]
 
     # ------------------------------------------------------------ making cards
+    def offer_text(self, unit: str, lemma: str, pos: str, form: str = "", feats: str = "") -> tuple[str, str]:
+        """(front, back) of the card that learn() would come to: the sleeping one's own, or a new one's."""
+        card = self.sleeping(unit)
+        return (card.front, card.back) if card is not None else self.card_text(unit, lemma, pos, form, feats)
+
     def card_text(self, unit: str, lemma: str, pos: str, form: str = "", feats: str = "",
                   gender: str = "") -> tuple[str, str]:
         """(front, back) for a new card: the dictionary form on the front, a short

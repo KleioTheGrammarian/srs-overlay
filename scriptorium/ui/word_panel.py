@@ -274,8 +274,9 @@ class WordPanel:
             self.w_dot.config(fg=self.r.level_colors[lvl] or TEXT)
             marked = "Marked as forgotten · " if self.forget.undo else ""
             self.w_status.config(text=marked + self.card_status(lvl, ids, info))
-            self.card_btn.config(text="Edit card" if ids else "Add to cards")
-            self.card_btn.command = (lambda: self.r.edit_card(ids[0])) if ids else self.r.add_selected
+            edits = bool(ids) and info["unit"] not in self.vocab.asleep
+            self.card_btn.config(text="Edit card" if edits else "Add to cards")
+            self.card_btn.command = (lambda: self.r.edit_card(ids[0])) if edits else self.r.add_selected
             buttons.append(self.card_btn)
             if forgettable:
                 buttons.append(self.forget.button)
@@ -334,6 +335,8 @@ class WordPanel:
         if card is None:
             return LEVEL_NAMES[lvl]
         deck = card.deck.replace("::", " › ")
+        if info["unit"] in self.vocab.asleep:
+            return f"{what}: not one you're learning yet. Its card in {deck} is turned off."
         if card.sched.state == "new":
             when = "not studied yet"
         else:

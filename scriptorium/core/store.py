@@ -15,12 +15,15 @@ import re
 import secrets
 import sqlite3
 import time
+from bisect import bisect_right
 from collections import defaultdict
 from dataclasses import dataclass, fields, replace
+from datetime import date
+from typing import NamedTuple
 
 from scriptorium.core import catch_up, fitting, scheduler
-from scriptorium.core.scheduler import STRUGGLING_DIFFICULTY, CardState, day_start_after
-from scriptorium.lang.languages import LANGUAGES, lang_of_card
+from scriptorium.core.scheduler import STRUGGLING_GAP, STRUGGLING_LAPSES, CardState, day_start_after
+from scriptorium.lang.languages import LANGUAGES, bare, lang_of_card
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cards (
@@ -54,6 +57,11 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 CREATE INDEX IF NOT EXISTS reviews_ts ON reviews(ts);
 CREATE INDEX IF NOT EXISTS reviews_card ON reviews(card_id);
+-- the answers you gave to cards you've deleted, counted by the day, so that what you did stays in the statistics. asked:
+-- those to cards in review; remembered: as many of these as you knew; ratings: how many of each, 1 to 10, as JSON
+CREATE TABLE IF NOT EXISTS past_days (
+    uid TEXT PRIMARY KEY, day TEXT NOT NULL, answers INTEGER NOT NULL, asked INTEGER NOT NULL,
+    remembered INTEGER NOT NULL, ratings TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS paused_decks (name TEXT PRIMARY KEY);
 -- practice (cards studied but not due, from Review seen cards or practice pop-ups):
@@ -225,6 +233,7 @@ DEFAULT_SETTINGS = {
     "languages": "grc,la",          # the languages you study (Settings), by their codes (lang/languages.py)
     "library_lang": "all",          # the Library page's All / Greek / Latin choice
     "stats_tab": "cards",           # and the Statistics page: cards, reading or week
+    "stats_span": "month",          # how far back its chart of reviews goes: month or year
     "library_tab": "texts",         # what the Library page shows: texts, recommended, quotes, notes, cutouts or search
     "notes_last": "",               # the note that was open last on the Notes page, by its path (notebook/files.py),
     "notes_tutorial": "",           # 1 once the page has been opened, so the tutorial isn't put there again,
@@ -346,15 +355,14 @@ FILTERS = {
     "new": "state = 'new'",
     "learning": "state IN ('learning', 'relearning')",
     "review": "state = 'review'",
-    "struggling": f"(lapses >= 3 OR (state = 'review' AND difficulty >= {STRUGGLING_DIFFICULTY}))",
+    "struggling": f"(lapses >= {STRUGGLING_LAPSES} AND NOT (state = 'review' AND interval >= {STRUGGLING_GAP}))",
     "off": f"NOT {ACTIVE}",
 }
 
 
 def struggling(card: Card) -> bool:
     """Whether a card won't stick: the same as the "struggling" filter, for one card."""
-    sc = card.sched
-    return sc.lapses >= 3 or (sc.state == "review" and sc.difficulty >= STRUGGLING_DIFFICULTY)
+    return scheduler.struggling(card.sched.state, card.sched.interval, card.sched.lapses)
 
 
 # a card you've answered today that comes back the same day (the ? is when today began)
@@ -380,6 +388,16 @@ class Card:
     uid: str = ""                 # the card's id for good, the same in every copy of cards.db (`id` is this file's)
     gap: bool = False             # shown as a sentence from your texts with its word missing (texts/gaps.py)
     hint: str = ""                # your own, for a card that won't stick (ui/stuck_card.py)
+
+
+class StudyDay(NamedTuple):
+    """What was done on a day: how many answers, how many of those to cards in review, and how many of these were
+    remembered."""
+    day: date
+    start: float                # when it began (4 in the morning)
+    answers: int
+    asked: int
+    remembered: int
 
 
 @dataclass(frozen=True)
@@ -457,7 +475,9 @@ class Store:
             # 1 = marked as forgotten (forget()), not answered: the statistics leave it out
             self.db.execute("ALTER TABLE reviews ADD COLUMN marked INTEGER NOT NULL DEFAULT 0")
         self.version = 0              # bumped on every change, so caches know to refresh
+        self._searched: dict[int, tuple] = {}       # a card's id -> its sides, and how they're searched (_letters)
         self._memory = ("", scheduler.STANDARD)     # the own_schedule setting, and the memory it stands for
+        self._forget_empty_decks()
         self._commit()
         if self.setting("scheduler") != scheduler.VERSION:
             self._move_to_fsrs()
@@ -695,7 +715,16 @@ class Store:
         self.q("UPDATE cards SET word = CASE WHEN front = ? THEN word ELSE NULL END, "
                "front=?, back=?, deck=?, lang=? WHERE id=?",
                (front.strip(), front.strip(), back.strip(), clean_deck(deck), lang_of_card(front, back), card_id))
+        self._forget_empty_decks()
         self._commit()
+
+    def wake(self, card_id: int, front: str, back: str, deck: str, commit: bool = True) -> None:
+        """Have a card that was turned off come up: with these sides, in this deck, turned on. The word it teaches stays."""
+        self.q("UPDATE cards SET front=?, back=?, deck=?, off=0, lang=? WHERE id=?",
+               (front.strip(), back.strip(), clean_deck(deck), lang_of_card(front, back), card_id))
+        if commit:
+            self._forget_empty_decks()
+            self._commit()
 
     def set_texts(self, texts: list[tuple[int, str, str]]) -> None:
         """Change the two sides of many cards at once: [(id, front, back)]. Their schedules stay, and the words they
@@ -706,13 +735,28 @@ class Store:
 
     def delete(self, card_ids: list[int]) -> None:
         """Delete cards, with their reviews, their images, and which cutouts they showed (the cutouts stay).
-        There's no undo."""
+        There's no undo. How much you answered on each day is kept, for the statistics."""
+        self._keep_days(card_ids)
         self.db.executemany("DELETE FROM cards WHERE id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM reviews WHERE card_id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM practice WHERE card_id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM card_pictures WHERE card_id=?", [(i,) for i in card_ids])
         self.db.executemany("DELETE FROM card_images WHERE card_id=?", [(i,) for i in card_ids])
+        self._forget_empty_decks()
         self._commit()
+
+    def _keep_days(self, card_ids: list[int]) -> None:
+        """Add up the answers to cards that are about to go, by the day."""
+        days: dict[str, list] = {}
+        for i in card_ids:
+            for ts, rating, before in self.q("SELECT ts, rating, prev_state FROM reviews WHERE card_id = ? AND marked = 0", (i,)):
+                its = days.setdefault(scheduler.study_day(ts).isoformat(), [0, 0, 0, [0] * 10])
+                its[0] += 1
+                its[1] += before == "review"
+                its[2] += before == "review" and rating >= scheduler.PASS
+                its[3][rating - 1] += 1
+        self.db.executemany("INSERT INTO past_days VALUES (?, ?, ?, ?, ?, ?)", [
+            (secrets.token_hex(10), day, *its[:3], json.dumps(its[3])) for day, its in days.items()])
 
     # pictures on cards (cutouts from manuscripts: texts/cutouts.py) --------------
     def card_pictures(self, card_id: int) -> dict[str, int]:
@@ -772,6 +816,7 @@ class Store:
         """Put cards in another deck, which is made if there's no such deck."""
         self.db.executemany("UPDATE cards SET deck=? WHERE id=?",
                             [(clean_deck(deck), i) for i in card_ids])
+        self._forget_empty_decks()
         self._commit()
 
     def reset(self, card_ids: list[int]) -> None:
@@ -880,8 +925,7 @@ class Store:
     def word_rows(self) -> list[sqlite3.Row]:
         """Every card with only what vocab.py needs to work out which word it teaches and how well you know
         it."""
-        return self.q("SELECT id, deck, front, back, word, state, interval, difficulty, lapses, reps, due, kind "
-                      "FROM cards").fetchall()
+        return self.q("SELECT id, deck, front, back, word, state, interval, due, kind, off FROM cards").fetchall()
 
     def set_words(self, pairs: list[tuple[str, int]]) -> None:
         """Cache the word each card teaches; [(word, card_id)]. Not a user-visible
@@ -1228,21 +1272,29 @@ class Store:
         self._commit()
 
     def rename_deck(self, old: str, new: str) -> None:
-        """Rename a deck, and the decks below it with it. A name that's taken puts the two together."""
-        new = clean_deck(new)
-        for table, col in (("cards", "deck"), ("paused_decks", "name")):
-            self.q(f"UPDATE OR IGNORE {table} SET {col} = ? || substr({col}, ?) "
-                   f"WHERE {col} = ? OR substr({col}, 1, ?) = ?",
-                   (new, len(old) + 1, old, len(old) + 2, old + "::"))
+        """Rename a deck, and the decks below it with it. A name that's taken puts the two together: the deck is on then, if
+        either of them was, so that no card you're learning stops coming up."""
+        new, paused = clean_deck(new), self.paused()
+        cond, args = _in_deck(old, "deck")
+        moved = {d: new + d[len(old):] for d, in self.q(f"SELECT DISTINCT deck FROM cards WHERE {cond}", args)}
+        together: dict[str, list[str]] = {}                 # each deck there'll be -> those it's made of
+        for d in self.decks():
+            together.setdefault(moved.get(d, d), []).append(d)
+        self.q(f"UPDATE cards SET deck = ? || substr(deck, ?) WHERE {cond}", (new, len(old) + 1, *args))
+        self.q("DELETE FROM paused_decks")
+        self.db.executemany("INSERT INTO paused_decks VALUES (?)", [
+            (d,) for d, its in together.items() if all(x in paused for x in its)])
         self._commit()
+
+    def _forget_empty_decks(self) -> None:
+        """A deck with no cards left is gone, turned off or not: one made later by the same name is a new one, and on."""
+        self.q("DELETE FROM paused_decks WHERE name NOT IN (SELECT deck FROM cards)")
 
     def delete_deck(self, deck: str) -> int:
         """Delete a deck and those below it with all their cards, and return how many cards that was."""
         cond, args = _in_deck(deck, "deck")
         ids = [r[0] for r in self.q(f"SELECT id FROM cards WHERE {cond}", args)]
         self.delete(ids)
-        self.q(f"DELETE FROM paused_decks WHERE {_in_deck(deck, 'name')[0]}", args)
-        self._commit()
         return len(ids)
 
     def card_ids(self, deck: str | None) -> list[int]:
@@ -1253,21 +1305,87 @@ class Store:
     # browsing -----------------------------------------------------------
     def search(self, text: str = "", deck: str | None = None, filt: str = "all",
                sort: str = "next", descending: bool = False, now: float | None = None) -> list[Card]:
-        """The cards whose front or back has this text in it, for the Cards page. `filt` is a key of FILTERS,
-        `sort` a key of SORTS."""
+        """The cards whose front or back has this text in it, for the Cards page: capitals, accents and long marks make no
+        difference, nor do v and u or j and i. `filt` is a key of FILTERS, `sort` a key of SORTS."""
         cond, args = _in_deck(deck)
         f_sql = FILTERS.get(filt, "1=1")
         sql = f"SELECT * FROM cards WHERE {cond} AND {f_sql}"
         args += [now or time.time()] * f_sql.count("?")
-        if text:
-            sql += " AND (front LIKE ? OR back LIKE ?)"
-            args += [f"%{text}%"] * 2
         order = SORTS.get(sort, SORTS["next"])
         if descending:
             order = ", ".join(f"{part} DESC" for part in order.split(", "))
-        return [_row_to_card(r) for r in self.q(f"{sql} ORDER BY {order}", args)]
+        rows, wanted = self.q(f"{sql} ORDER BY {order}", args), bare(text.strip())
+        return [_row_to_card(r) for r in rows if not wanted or any(wanted in side for side in self._letters(r))]
+
+    def _letters(self, row: sqlite3.Row) -> tuple[str, str]:
+        """A card's sides as they're searched. They're kept, as working them out takes longest."""
+        front, back = row["front"], row["back"]
+        its = self._searched.get(row["id"])
+        if its is None or its[0] != front or its[1] != back:
+            its = self._searched[row["id"]] = front, back, (bare(front), bare(back))
+        return its[2]
 
     # statistics ---------------------------------------------------------
+    def days(self, now: float, n: int, deck: str | None = None) -> list[StudyDay]:
+        """What you did on each of the last n days, today last, for one deck or for all your cards. All of them counts the
+        cards you've deleted, too."""
+        starts = [day_start_after(now, i) for i in range(1 - n, 2)]
+        cond, args = self._of_deck(deck)
+        out = [[0, 0, 0] for _ in range(n)]
+        # (by the quarter of an hour, as a day starts on one in every time zone)
+        for quarter, *its in self.q(
+                f"SELECT CAST(ts / 900 AS INTEGER), COUNT(*), TOTAL(prev_state = 'review'), TOTAL(prev_state = 'review' AND "
+                f"rating >= {scheduler.PASS}) FROM reviews INDEXED BY reviews_ts WHERE ts >= ? AND marked = 0{cond} GROUP BY 1",
+                [starts[0], *args]):
+            i = bisect_right(starts, quarter * 900) - 1
+            if 0 <= i < n:
+                out[i] = [a + int(b) for a, b in zip(out[i], its)]
+        dates = [scheduler.study_day(start) for start in starts[:-1]]
+        if not deck:
+            at = {day.isoformat(): i for i, day in enumerate(dates)}
+            for day, *its in self.q("SELECT day, SUM(answers), SUM(asked), SUM(remembered) FROM past_days WHERE day >= ? "
+                                    "GROUP BY day", (dates[0].isoformat(),)):
+                if day in at:
+                    out[at[day]] = [a + b for a, b in zip(out[at[day]], its)]
+        return [StudyDay(day, start, *its) for day, start, its in zip(dates, starts, out)]
+
+    @staticmethod
+    def _of_deck(deck: str | None) -> tuple[str, list]:
+        """SQL (and args) to add to a query of the answers, for those to the cards in a deck."""
+        cond, args = _in_deck(deck, "deck")
+        return (f" AND card_id IN (SELECT id FROM cards WHERE {cond})", args) if deck else ("", [])
+
+    def _streak(self, now: float) -> int:
+        """How many days in a row you've studied, up to today, or yesterday if today isn't done yet."""
+        past = {day for day, in self.q("SELECT DISTINCT day FROM past_days")}
+
+        def studied(ago: int) -> bool:
+            start, end = day_start_after(now, -ago), day_start_after(now, 1 - ago)
+            return scheduler.study_day(start).isoformat() in past or self.q(
+                "SELECT 1 FROM reviews WHERE ts >= ? AND ts < ? AND marked = 0 LIMIT 1", (start, end)).fetchone() is not None
+        first = 0 if studied(0) else 1
+        ago = first
+        while studied(ago):
+            ago += 1
+        return ago - first
+
+    def export_answers(self, path: str, deck: str | None = None) -> int:
+        """Write every answer you've given to a CSV file, the oldest first, for a deck's cards or all of them; how many. Of
+        cards you've deleted there's only a number for each day, so they aren't in it."""
+        cond, args = _in_deck(deck)
+        rows = self.q("SELECT r.ts, cards.deck, cards.front, cards.back, r.rating, r.prev_state, r.interval, r.marked "
+                      f"FROM reviews r JOIN cards ON cards.id = r.card_id WHERE {cond} ORDER BY r.ts, r.id", args)
+        n = 0
+        with open(path, "w", encoding="utf-8-sig", newline="") as f:          # (so that Excel sees it's UTF-8)
+            w = csv.writer(f)
+            w.writerow(["when", "deck", "front", "back", "rating", "grade", "card was", "gap in days", "marked as forgotten"])
+            for ts, its_deck, front, back, rating, before, gap, marked in rows:
+                w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts)), its_deck, front, back,
+                            "" if marked else rating, scheduler.band_name(rating), before or "", f"{gap:g}",
+                            "yes" if marked else ""])
+                n += 1
+        return n
+
     def stats(self, now: float, deck: str | None = None) -> dict:
         """Everything the Stats page shows, for one deck or all: how many cards are new, being learned and in
         review, what was answered today and on each of the last 30 days, how often review cards were
@@ -1277,32 +1395,18 @@ class Store:
         counts = dict(self.q(
             f"SELECT CASE WHEN state IN ('learning','relearning') THEN 'learning' ELSE state END, "
             f"COUNT(*) FROM cards WHERE {cond} GROUP BY 1", args).fetchall())
-        rev_join = f"reviews r JOIN cards ON cards.id = r.card_id WHERE {cond} AND r.marked = 0"  # answers only
-        today = self.q(f"SELECT COUNT(*) FROM {rev_join} AND r.ts >= ?", [*args, start]).fetchone()[0]
-        month = start - 29 * 86400
+        days = self.days(now, 30, deck)
+        month = days[0].start
         ratings = {r: 0 for r in range(1, 11)}
-        ratings.update(dict(self.q(f"SELECT r.rating, COUNT(*) FROM {rev_join} AND r.ts >= ? "
-                                   "GROUP BY r.rating", [*args, month]).fetchall()))
+        of_deck, its_args = self._of_deck(deck)
+        ratings.update(dict(self.q("SELECT rating, COUNT(*) FROM reviews INDEXED BY reviews_ts WHERE ts >= ? AND marked = 0"
+                                   f"{of_deck} GROUP BY rating", [month, *its_args]).fetchall()))
+        for its, in () if deck else self.q("SELECT ratings FROM past_days WHERE day >= ?", (days[0].day.isoformat(),)):
+            for r, times in enumerate(json.loads(its), 1):
+                ratings[r] += times
         # retention: how often review cards were remembered when they came up
-        n, ok = self.q(f"SELECT COUNT(*), SUM(r.rating >= 4) FROM {rev_join} AND r.ts >= ? "
-                       "AND r.prev_state = 'review'", [*args, month]).fetchone()
+        n, ok = sum(d.asked for d in days), sum(d.remembered for d in days)
         recall = ok / n if n else None
-
-        day_counts = [0] * 30
-        for (ts,) in self.q(f"SELECT r.ts FROM {rev_join} AND r.ts >= ?", [*args, month]):
-            idx = int((ts - month) // 86400)
-            if 0 <= idx < 30:
-                day_counts[idx] += 1
-
-        def studied(day_start):
-            return self.q("SELECT 1 FROM reviews WHERE ts >= ? AND ts < ? AND marked = 0 LIMIT 1",
-                          (day_start, day_start + 86400)).fetchone() is not None
-
-        # consecutive study days, ending today (or yesterday, if today isn't done yet)
-        streak, day = 0, start if studied(start) else start - 86400
-        while studied(day):
-            streak += 1
-            day -= 86400
 
         forecast = [0] * 14
         for (due,) in self.q(f"SELECT due FROM cards WHERE state != 'new' AND {cond} AND {ACTIVE} "
@@ -1315,9 +1419,9 @@ class Store:
             "new": counts.get("new", 0), "learning": counts.get("learning", 0),
             "review": counts.get("review", 0),
             "due": self.due_count(now, deck) if deck else self.due_count(now),
-            "reviewed_today": today, "streak": streak, "recall": recall, "recall_n": n,
+            "reviewed_today": days[-1].answers, "streak": self._streak(now), "recall": recall, "recall_n": n,
             "retention": self.retention(),
-            "ratings": ratings, "per_day": day_counts, "month_start": month,
+            "ratings": ratings, "per_day": [d.answers for d in days], "month_start": month,
             "forecast": forecast, "today_start": start,
         }
 
@@ -1389,7 +1493,7 @@ class Store:
                       args).fetchall()
         with open(path, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f, delimiter="\t", lineterminator="\n")
-            w.writerow(["front", "back", "deck", "kind"])
+            w.writerow(EXPORTED)
             w.writerows([tuple(r) for r in rows])
         return len(rows)
 
@@ -1428,10 +1532,39 @@ def clean_deck(name: str) -> str:
 _COLON = re.compile(r"\s+:\s+")
 
 
+EXPORTED = ["front", "back", "deck", "kind"]       # the first line of a file that export_tsv() wrote
+
+
+def _records(text: str, delimiter: str, comments: bool):
+    """The rows of a table. A side can have several lines, and what's in it is left as it is: only between one row and the
+    next are empty lines skipped, and with `comments` those that start with #."""
+    starts = True
+
+    def lines():
+        nonlocal starts
+        for line in io.StringIO(text):
+            if starts and (not line.strip() or comments and line.lstrip().startswith("#")):
+                continue
+            starts = False
+            yield line
+    # (a quotation mark that's never closed would take in everything after it: then they're letters like any other)
+    rows = csv.reader(lines(), delimiter=delimiter, quoting=csv.QUOTE_NONE if text.count('"') % 2 else csv.QUOTE_MINIMAL)
+    while True:
+        starts = True
+        row = next(rows, None)
+        if row is None:
+            return
+        yield [c.strip() for c in row]
+
+
 def parse_card_text(text: str) -> list[tuple[str, str, str | None, str]]:
-    """The cards in a piece of text, as (front, back, deck or None, kind). Whether it's tab-separated, CSV or lines
-    of 'front : back' is told from its first 50 lines. Comment lines, a header line and lines without both
-    sides are skipped. The kind is "word" unless there's a column for it, as in what export_tsv() writes."""
+    """The cards in a piece of text, as (front, back, deck or None, kind). A file that export_tsv() wrote is read just as it
+    was written. Of any other, its first 50 lines tell whether it's tab-separated, CSV or lines of 'front : back'; comment
+    lines, a header line and lines without both sides are skipped. The kind is "word" unless there's a column for it."""
+    text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    if text.partition("\n")[0].split("\t") == EXPORTED:
+        return [(front, back, deck or None, kind if kind in KINDS else "word") for front, back, deck, kind in (
+            (row + ["", "", ""])[:4] for row in list(_records(text, "\t", False))[1:]) if front and back]
     lines = [l for l in text.splitlines() if l.strip()]
     body = [l for l in lines if not l.lstrip().startswith("#")]
     sample = "\n".join(body[:50])
@@ -1443,13 +1576,12 @@ def parse_card_text(text: str) -> list[tuple[str, str, str | None, str]]:
                 out.append((parts[0].strip(), parts[1].strip(), None, "word"))
         return out
     # tab-separated when every line has a tab, even if the cards have more commas
-    # ('sum, esse, fuī, futūrum<tab>be'); otherwise whichever there's more of
-    tabbed = all("\t" in l for l in body[:50])
+    # ('sum, esse, fuī, futūrum<tab>be'), or a header has; otherwise whichever there's more of
+    tabbed = all("\t" in l for l in body[:50]) or [c.strip().lower() for c in "".join(body[:1]).split("\t")][:2] == EXPORTED[:2]
     delimiter = "\t" if tabbed or sample.count("\t") >= sample.count(",") else ","
     out = []
     kinds = False
-    for i, row in enumerate(csv.reader(io.StringIO("\n".join(body)), delimiter=delimiter)):
-        row = [c.strip() for c in row]
+    for i, row in enumerate(_records(text, delimiter, True)):
         if len(row) < 2 or not row[0] or not row[1]:
             continue
         if i == 0 and row[0].lower() == "front" and row[1].lower() == "back":

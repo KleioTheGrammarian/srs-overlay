@@ -5,17 +5,21 @@ everything in a temporary folder.
 Run with:  python -m unittest tests.test_own_texts -v
 
 A small window opens while it runs, nearly see-through."""
+import json
 import os
+import tempfile
 import tkinter as tk
 import unittest
 from types import SimpleNamespace as NS
 from unittest import mock
 
+from scriptorium.core.carry import carry_over
 from scriptorium.core.store import Store
 from scriptorium.importing.plain import guess_lang, guess_verse, read_plain
 from scriptorium.lang.languages import lang_of_urn
 from scriptorium.texts import own
-from scriptorium.ui import import_dialog, own_text_dialog
+from scriptorium.ui import own_text_dialog
+from tests.computers import WAR, Desk
 from tests.test_import import ImportTest as _ImportTest
 
 GALLIC = """C. IVLI CAESARIS COMMENTARIORVM LIBER PRIMVS
@@ -177,6 +181,44 @@ for name in [n for n in dir(_ImportTest) if n.startswith("test_")]:     # (they'
 del _ImportTest
 
 
+class OtherLanguageTest(unittest.TestCase):
+    """A text that turns out to be in the other language: it gets another name, and what you've kept about it follows."""
+
+    def test_what_follows(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            desk = Desk(folder, "Desktop")
+            self.addCleanup(desk.stop)
+            texts, store = own.OwnTexts(desk.store), desk.store
+            was = texts.save("la", "", "Mine", "x", False).urn
+            desk.import_text(was)
+            desk.library.reload()
+            note, quote = desk.note(was, 3, "look here"), desk.quote(was, 4)
+            for table, name in (("lemma_fixes", "a"), ("lemma_fixes", "b")):
+                store.set_lemma_fix(name, "x", "y", "NOUN", was, 1, 2)
+            store.set_setting("mnemotype_places", json.dumps({was: [2, 0], WAR: [1, 1]}))
+            cat = desk.library.add_category("Class")
+            desk.library.set_category([was], cat)
+            store.save()
+            uid = store.q("SELECT uid FROM notes").fetchone()[0]
+
+            now = texts.save("grc", "", "Mine", "x", False, was)
+            self.assertNotEqual(now.urn, was)
+            self.assertEqual([t.urn for t in texts.all()], [now.urn])
+            desk.library.replace_work(was, now.urn)
+            desk.import_text(now.urn)
+            desk.library.reload()
+            carry_over(store, desk.library)
+            desk.quotes.read_again()
+            its = [n for n in desk.notes.all() if n.id == note.id][0]
+            self.assertEqual((its.urn, its.text, bool(its.lost)), (now.urn, "look here", False))
+            self.assertNotEqual(store.q("SELECT uid FROM notes").fetchone()[0], uid)
+            self.assertEqual([q.urn for q in desk.quotes.all() if q.id == quote.id], [now.urn])
+            self.assertEqual(json.loads(store.setting("mnemotype_places")), {now.urn: [2, 0], WAR: [1, 1]})
+            self.assertEqual(store.lemma_fixes(), [], "those were the other language's")
+            self.assertEqual(desk.library.category_of(), {now.urn: cat})
+            self.assertIsNone(desk.library.work(was))
+
+
 class WindowTest(unittest.TestCase):
     def setUp(self):
         self.root = tk.Tk()
@@ -253,11 +295,11 @@ class WindowTest(unittest.TestCase):
         d = self.open()
         path = os.path.join(os.path.dirname(__file__), "data", "own.txt")
         with mock.patch.object(own_text_dialog.filedialog, "askopenfilename", return_value=path), \
-                mock.patch.object(own_text_dialog, "read_text_file", return_value="ὁ παῖς γράφει."):
+                mock.patch.object(own_text_dialog.textfile, "read", return_value="ὁ παῖς γράφει."):
             d.open_file()
         self.assertEqual((d.title.get(), d.text(), d.lang.get()), ("own", "ὁ παῖς γράφει.", "grc"))
         with mock.patch.object(own_text_dialog.filedialog, "askopenfilename", return_value=path), \
-                mock.patch.object(own_text_dialog, "read_text_file", return_value="PK\x00\x03"), \
+                mock.patch.object(own_text_dialog.textfile, "read", return_value="PK\x00\x03"), \
                 mock.patch.object(own_text_dialog.messagebox, "showwarning") as warned:
             d.open_file()
         self.assertTrue(warned.called)

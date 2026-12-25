@@ -1,0 +1,143 @@
+# Words that the dictionaries, the lemmatizers and the cards don't name alike, written for Scriptorium.
+# A card teaches the headword on its front. It counts for these as well (texts/other_headwords.py), so that a
+# card for ā, ab, abs is a card for the ab that the texts have.
+#
+#   =	one word under several headwords: a card for any of them counts for all
+#   >	who knows the first knows the others: an adverb or a noun made from an adjective, with its meaning
+#   +	the others count if they're on the card as well as the first: ἐγώ, ἐμοῦ, (pl.) ἡμεῖς
+#
+# Between ττ and σσ, and in the spellings a lemmatizer settles by itself (ἐς, ξύν), nothing is needed here.
+
+# --- Greek: spellings and dialects
+=	χράομαι	χράω
+=	ποτέ	ποτε
+=	ζάω	ζῶ	ζώω
+=	νοῦς	νόος
+=	δέδοικα	δείδω
+=	σῴζω	σώζω
+=	καταλείπω	καταλιμπάνω
+=	εἴωθα	ἔθω
+=	οἴομαι	οἶμαι
+=	χαλκοῦς	χάλκεος	χάλκειος	χαλκήιος
+=	χρύσεος	χρυσοῦς	χρύσειος
+=	ἀργύρεος	ἀργυροῦς
+=	σιδήρεος	σιδηροῦς	σιδήρειος
+=	πορφύρεος	πορφυροῦς
+=	ναός	νεώς	νηός
+=	λαός	λεώς
+=	ἀεί	αἰεί	αἰέν
+=	εἰς	ἐς
+=	σύν	ξύν
+=	ἐάν	ἤν
+=	ἕνεκα	ἕνεκεν	εἵνεκα
+=	ἐθέλω	θέλω
+=	γίγνομαι	γίνομαι
+=	γιγνώσκω	γινώσκω
+=	μικρός	σμικρός
+=	ἐκεῖνος	κεῖνος
+=	ὅμοιος	ὁμοῖος	ὁμοίιος
+=	ἕτοιμος	ἑτοῖμος
+=	αἴρω	ἀείρω
+=	πλείων	πλέων
+=	χείρων	χερείων
+=	φῶς	φάος	φόως
+=	νόσος	νοῦσος
+=	ἔρως	ἔρος
+=	κόρη	κούρη	κόρα
+=	ἰατρός	ἰητρός
+=	δένδρον	δένδρεον
+=	ἥλιος	ἠέλιος
+=	ᾠδή	ἀοιδή
+=	ἆθλος	ἄεθλος
+=	ἆθλον	ἄεθλον
+=	ἀδελφός	ἀδελφεός
+=	ὀστοῦν	ὀστέον
+=	πλοῦς	πλόος
+=	πρᾶος	πραΰς
+=	τέλειος	τέλεος
+=	εἴσω	ἔσω
+=	ἕως	εἷος
+=	νῦν	νυνί
+=	θάρσος	θάρρος
+=	ἄρσην	ἄρρην
+=	μάρτυς	μάρτυρος
+=	οὗτος	οὑτοσί
+
+# --- Greek: known from the first
+>	ὅς	ὅ
+>	ἱερός	ἱερόν
+>	καλός	καλῶς
+>	κακός	κακῶς
+>	ὅμοιος	ὁμοίως
+>	μέγας	μεγάλως
+>	ἀκριβής	ἀκριβῶς
+>	χαλεπός	χαλεπῶς
+>	δίκαιος	δικαίως
+>	φίλος	φίλτατος
+>	ἐναντίος	ἐναντίον
+
+# --- Greek: if the card has them
++	ἐγώ	ἡμεῖς
++	σύ	ὑμεῖς
++	λέγω	ἐρῶ	ἐρέω	εἴρω
++	αὖ	αὖθις
++	μυρίος	μυριάς
++	πότερος	πότερον
+
+# --- Latin: spellings
+=	ā	ab	abs
+=	atque	ac
+=	neque	nec
+=	nēve	neu
+=	sīve	seu
+=	nisi	nī
+=	nihil	nīl	nihilum
+=	ut	utī
+=	tum	tunc
+=	nam	namque
+=	satis	sat
+=	deinde	dein
+=	tantum	tantummodo
+=	nimis	nimium
+=	aliquis	aliquī
+=	coniūnx	coniux
+=	vulnus	volnus
+=	vultus	voltus
+=	vulgus	volgus
+=	vertō	vortō
+=	vester	voster
+=	aspiciō	adspiciō
+=	cotīdiē	cottīdiē	quotīdiē
+=	adulēscēns	adolēscēns
+
+# --- Latin: known from the first
+>	malus	malum
+>	bonus	bonum
+>	sacer	sacrum
+>	dīvus	dīva
+>	locus	locum
+>	dexter	dextra	dextera
+>	facilis	facile
+>	lātus	lātē
+>	amplus	amplē
+>	longus	longē
+>	miser	miserē
+
+# --- Latin: if the card has them
++	quī	quod
++	deus	dea
++	dominus	domina
++	fīlia	fīlius
++	fīlius	fīlia
++	prope	propior	proximus
++	īnferus	īnferior	īnfimus	īmus
++	superus	superior	suprēmus	summus
++	exterus	exterior	extrēmus
++	posterus	posterior	postrēmus
++	multus	plūs	plūrimus
++	hīc	hinc
++	illīc	illinc
++	prius	priusquam
++	ante	antequam
++	post	postquam
++	mereō	meritum

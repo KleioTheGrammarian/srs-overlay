@@ -132,14 +132,14 @@ def headword_from_card(front: str) -> tuple[str | None, list[str]]:
     words = [w for k, w in enumerate(words) if w and not w.startswith("-") and (k == 0 or not GRAMMAR.match(w))]
     if not words:
         return None, []
-    if len(words) == 2 and _genitive_of(words[0], words[1]):
+    if len(words) == 2 and genitive_of(words[0], words[1]):
         words = words[:1]                                        # 'rēx rēgis'
     if len(words) != 1 or not WORD_RE.fullmatch(words[0]):
         return None, []
     return words[0], [words[0]]
 
 
-def _genitive_of(head: str, second: str) -> bool:
+def genitive_of(head: str, second: str) -> bool:
     """Is the second word the genitive given after a noun (rēx rēgis, corpus
     corporis, mīles mīlitis), or an infinitive after a verb (amō amāre)?"""
     a, b = bare(head), bare(second)

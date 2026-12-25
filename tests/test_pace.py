@@ -212,7 +212,7 @@ class SettingsTest(TempTest):
         self.store = self.open()
         self.changes = []
         app = NS(store=self.store, keeper=alone(), root=self.root, dir=os.path.dirname(self.path), scale=1.0, sizes=[100],
-                 size=100, cutouts=None, vocab=NS(levels={}, refresh=lambda: None),
+                 size=100, cutouts=None, vocab=NS(words_known=lambda lang: 0),
                  changed=lambda: self.changes.append(1), hotkey=lambda hk: "Ctrl+Alt+N", newer=None, update_said="",
                  shell=NS(has_icon=True), model_ok={}, import_job=None, setup=None)
         with mock.patch.object(settings_page, "starts_at_sign_in", lambda: False):

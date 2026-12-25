@@ -64,19 +64,34 @@ class OwnTexts:
         return next(iter(self._rows("WHERE urn=?", (urn,))), None)
 
     def save(self, lang: str, author: str, title: str, text: str, verse: bool, urn: str | None = None) -> OwnText:
-        """Keep a new text, or with its urn, a changed one. One that's now in another language is another text."""
-        now = time.time()
+        """Keep a new text, or with its urn, a changed one. One that's now in another language gets another name, and what
+        you've kept about it goes along."""
+        now, was = time.time(), None
         if urn is None or lang_of_urn(urn) != lang:
-            if urn:
-                self.remove(urn)
-            urn = new_urn(lang, self.changed())
+            was, urn = urn, new_urn(lang, self.changed())
         own = OwnText(urn, author.strip(), title.strip(), text, verse)
         with self.db:
             self.db.execute("""INSERT INTO own_texts (urn, author, title, text, verse, created, changed)
                 VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (urn) DO UPDATE SET author=excluded.author,
                 title=excluded.title, text=excluded.text, verse=excluded.verse, changed=excluded.changed""",
                             (own.urn, own.author, own.title, own.text, int(verse), now, now))
+            if was:
+                self._follow(was, own.urn)
         return own
+
+    def _follow(self, was: str, now: str):
+        """A text has another name: so have your highlights and notes in it, your quotes and the rest. (Notes and the
+        reading log go by an id of their own as well, which gets new too, as two computers in step take what has the same
+        one for the same.) The headwords and parses you chose were the other language's, so they go."""
+        self.db.execute("DELETE FROM own_texts WHERE urn = ?", (was,))
+        for table in ("notes", "reading"):
+            self.db.execute(f"UPDATE {table} SET urn = ?, uid = lower(hex(randomblob(10))) WHERE urn = ?", (now, was))
+        for table in ("quotes", "my_translations", "finished", "pasted_editions"):
+            self.db.execute(f"UPDATE {table} SET urn = ? WHERE urn = ?", (now, was))
+        for table in ("lemma_fixes", "parse_fixes"):
+            self.db.execute(f"DELETE FROM {table} WHERE urn = ?", (was,))
+        for key in ("mnemotype_places", "my_reading_sets", "compare_picked"):          # (JSON with names of texts in it)
+            self.db.execute("UPDATE settings SET value = replace(value, ?, ?) WHERE key = ?", (was, now, key))
 
     def remove(self, urn: str):
         """Forget a text for good."""

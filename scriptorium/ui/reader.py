@@ -1027,8 +1027,8 @@ class Reader(TextWords):
         times = Counter(info["unit"] for _, _, info in self.spans if info["unit"])
         infos = self.page_words()
         new = {info["unit"]: (info["lemma"], info["pos"], info["form"], info["feats"]) for info in infos}
-        words = ToLearn(self.lang, [(u, times[u]) for u in new], new, sum(n for u, n in times.items() if u not in new),
-                        sum(times.values()))
+        words = ToLearn(self.lang, self.vocab.offered([(u, times[u]) for u in new]), new,
+                        sum(n for u, n in times.items() if u not in new), sum(times.values()))
         where = self.line_box.cite() if self.alone else self.labels[self.page]
         offer = Offer(f"Words on {self.title_name} {where}", self.PAGE, words, f"Pre-read::{self.work['title']}")
         return PreReadDialog(self.app, self.top, lambda _: offer, on_done=self.cards_changed, page=True)

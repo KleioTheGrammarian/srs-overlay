@@ -7,12 +7,13 @@ import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from scriptorium.core import textfile
 from scriptorium.importing.plain import Plain, guess_lang, guess_verse, read_plain
 from scriptorium.lang.languages import LANG_NAMES, word_re
 from scriptorium.texts.own import OwnText, OwnTexts
 from scriptorium.texts.passages import cite_range, with_section
 from scriptorium.ui import keys
-from scriptorium.ui.dialogs import bring_forward, place_center, read_text_file, style_window
+from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_UI, MUTED, TEXT, TEXT_DIM, WARN, FlatButton, entry,
                                   greek_family, text_box, ui_font, ui_semibold)
@@ -164,7 +165,7 @@ class OwnTextDialog:
         if not path:
             return
         try:
-            text = read_text_file(path)
+            text = textfile.read(path)
         except (OSError, UnicodeError) as e:
             messagebox.showwarning("Open a file", f"That file can't be read as text ({e}). Save it as plain text (.txt, "
                                    "UTF-8) first.", parent=self.top)

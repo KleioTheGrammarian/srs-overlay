@@ -12,7 +12,7 @@ from scriptorium.lang.languages import lang_of, match_key
 from scriptorium.lang.lemmafix import MORPH_POS
 from scriptorium.lang.parses import describe_morph
 from scriptorium.ui import keys
-from scriptorium.ui.dialogs import bring_forward, place_center, style_window
+from scriptorium.ui.dialogs import bring_forward, place_center, style_window, sure_to_drop
 from scriptorium.ui.theme import (ACCENT, BG, F_LABEL, F_SMALL, F_UI, MUTED, OFF_FG, ON_ACCENT, SURFACE, TEXT, TEXT_DIM,
                                   WARN, FlatButton, Flow, entry, text_box, ui_font, ui_semibold)
 
@@ -29,7 +29,7 @@ class AddWordDialog:
         app = self.app = reader.app
         s = app.scale
         vocab = reader.vocab
-        front, gloss = vocab.card_text(info["unit"], info["lemma"], info["pos"], info["form"], info["feats"])
+        front, gloss = vocab.offer_text(info["unit"], info["lemma"], info["pos"], info["form"], info["feats"])
         sent, cite = reader.context(info)
         lines = [gloss or "(no short definition: see the dictionary)"]
         extra = []
@@ -70,20 +70,29 @@ class AddWordDialog:
         FlatButton(bar, "Cancel", top.destroy, kind="ghost").pack(side="left", padx=(0, 8))
         FlatButton(bar, "Add card", self.save, kind="primary").pack(side="left")
         keys.bind(top, "every.done", lambda e: (self.save(), "break")[1])
-        top.bind("<Escape>", lambda e: top.destroy())
+        top.bind("<Escape>", lambda e: self.leave())
+        top.protocol("WM_DELETE_WINDOW", self.leave)
+        self.had = self._written()
         place_center(top, int(560 * s), int(520 * s), reader.top)
         style_window(top)
         bring_forward(top, self.back)
 
+    def _written(self) -> tuple[str, str]:
+        return self.front.get("1.0", "end").strip(), self.back.get("1.0", "end").strip()
+
+    def leave(self):
+        """Esc, or the window's own button: close, after asking if something you've written would be lost."""
+        if self._written() == self.had or sure_to_drop(self.top):
+            self.top.destroy()
+
     def save(self):
         """Add the card and close. Its deck is the one offered next time."""
-        front = self.front.get("1.0", "end").strip()
-        back = self.back.get("1.0", "end").strip()
+        front, back = self._written()
         deck = self.deck.get().strip() or "Default"
         if not front or not back:
             self.status.config(text="Both sides need some text.", fg=WARN)
             return
-        self.app.store.add(front, back, deck, word=self.info["unit"])
+        self.app.vocab.learn(self.info["unit"], deck, front, back)
         self.app.store.set_setting("reading_deck", deck)
         self.top.destroy()
         self.app.changed()
@@ -416,7 +425,7 @@ class PreReadDialog:
         """The front and back of a row's card."""
         if i not in self.cards:
             unit = self.words.words[i][0]
-            self.cards[i] = self.app.vocab.card_text(unit, *self.words.sample[unit])
+            self.cards[i] = self.app.vocab.offer_text(unit, *self.words.sample[unit])
         return self.cards[i]
 
     def _row(self, i: int) -> dict:
@@ -491,7 +500,19 @@ class PreReadDialog:
         if waiting:
             text += (" Another new card is waiting too." if waiting == 1 else
                      f" {waiting:,} other new cards are waiting too.")
-        return text
+        return text + self._sleeping_text()
+
+    def _sleeping_text(self) -> str:
+        """Which of the ticked words have a card already, in a deck that's turned off: it's that one you'll get."""
+        vocab, words = self.app.vocab, self.words.words
+        its = [ids[0] for i in self.on if (ids := vocab.asleep.get(words[i][0]))]
+        if not its:
+            return ""
+        decks = {card.deck.split("::")[0] for card in map(self.app.store.get, its[:200]) if card is not None}
+        where = f"in {next(iter(decks))}, which is turned off" if len(decks) == 1 else "in decks that are turned off"
+        if len(its) == 1:
+            return f" One of them has a card {where}: that card moves to this deck."
+        return f" {len(its):,} of them have cards {where}: those cards move to this deck."
 
     def save(self):
         """Add a card for every row that's ticked, in order, and close."""
@@ -499,8 +520,8 @@ class PreReadDialog:
         now = time.time()
         for added, i in enumerate(sorted(self.on)):
             front, back = self._card(i)
-            self.app.store.add(front, back or "(see the dictionary)", deck, now=now + added * 1e-3, commit=False,
-                               word=self.words.words[i][0])
+            self.app.vocab.learn(self.words.words[i][0], deck, front, back or "(see the dictionary)",
+                                 now=now + added * 1e-3, commit=False)
         self.app.store._commit()
         self.top.destroy()
         self.app.changed()

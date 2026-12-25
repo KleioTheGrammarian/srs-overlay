@@ -45,7 +45,8 @@ class Panel(tk.Frame):
         self.s = s
         self.head = tk.Frame(self, bg=SURFACE)
         self.head.pack(fill="x")
-        tk.Label(self.head, text=title, bg=SURFACE, fg=TEXT, font=F_LABEL, anchor="w").pack(side="left")
+        self.title = tk.Label(self.head, text=title, bg=SURFACE, fg=TEXT, font=F_LABEL, anchor="w")
+        self.title.pack(side="left")
 
     def sends(self, app, which: str, deck: Callable[[], str | None] = lambda: None):
         """Put a button at its right that sends what it shows to a graph: one of nodes/learning.py's Statistic.WHICH, of

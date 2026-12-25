@@ -13,6 +13,7 @@ import time
 import tkinter as tk
 import unittest
 import zipfile
+from datetime import datetime, timedelta
 from types import SimpleNamespace as NS
 from unittest import mock
 
@@ -78,6 +79,51 @@ class CopiesTest(unittest.TestCase):
         self.assertEqual(kept[-1], "cards-auto-20270102-120000.db")
         self.assertEqual(kept[0], "cards-auto-20261224-120000.db", "the oldest went")
         self.assertEqual(sorted(set(os.listdir(self.folder)) - set(kept)), sorted(mine), "the rest wasn't touched")
+
+    def test_one_for_each_week_and_month_before(self):
+        """A copy a day for two years: what's kept reaches back a year, thinning out."""
+        first = datetime(2026, 1, 1, 12)
+        days = [f"cards-auto-{first + timedelta(days=i):%Y%m%d-%H%M%S}.db" for i in range(730)]
+        kept = sorted(backups.worth_keeping(days, backups.NAME))
+        self.assertEqual(kept[-10:], days[-10:])
+        self.assertEqual(len(kept), 10 + 3 + 11, "ten, the weeks they aren't in, and the months")
+        self.assertIn("cards-auto-20271130-120000.db", kept)
+        self.assertEqual(kept[0], "cards-auto-20270131-120000.db")
+        # it's the same whether they're thinned out day by day or all at once
+        had = []
+        for name in days:
+            had = sorted(backups.worth_keeping([*had, name], backups.NAME))
+        self.assertEqual(had, kept)
+
+    def test_going_back_to_one(self):
+        made = self.make()
+        self.store.add("ἔργον", "work")
+        self.store.db.commit()
+        before = self.store.backup(self.folder, "cards-before-going-back")
+        with open(os.path.join(self.folder, "cards-20260101-000000.db"), "wb") as f:
+            f.write(b"not a database" * 100)
+        its = backups.all_copies(self.folder)
+        self.assertEqual({(c.path, c.why, c.cards) for c in its},
+                         {(made, "daily", 1), (before, "before going back to a copy", 2)}, "a damaged one isn't offered")
+        backups.go_back(made, self.path)
+        self.assertEqual(len(self.store.search()), 2, "nothing has changed yet")
+        self.store.db.close()
+        with open(self.path + "-journal", "wb") as f:           # (the app was killed: this isn't the copy's)
+            f.write(b"x")
+        self.assertTrue(backups.put_in_place(self.path))
+        self.assertFalse(backups.put_in_place(self.path), "only once")
+        self.assertEqual(sorted(os.listdir(os.path.dirname(self.path))), ["backups", "cards.db"])
+        self.store = Store(self.path)
+        self.assertEqual([c.front for c in self.store.search()], ["λόγος"])
+
+    def test_a_copy_that_isnt_sound_changes_nothing(self):
+        bad = os.path.join(os.path.dirname(self.path), "bad.db")
+        with open(bad, "wb") as f:
+            f.write(b"not a database" * 100)
+        with self.assertRaises(sqlite3.DatabaseError):
+            backups.go_back(bad, self.path)
+        self.assertFalse(backups.put_in_place(self.path))
+        self.assertEqual(len(self.store.search()), 1)
 
     def test_a_damaged_last_copy_is_replaced(self):
         os.makedirs(self.folder)
@@ -159,7 +205,7 @@ class NotesTest(unittest.TestCase):
             pass                                        # (one you made)
         self.assertEqual(len(backups.copies(self.folder, backups.NOTES)), backups.KEEP)
         self.assertEqual(self.read(made), {"a.md": str(backups.KEEP + 2)})
-        with mock.patch.object(backups, "MOST_NOTES", 10):
+        with mock.patch.object(backups, "MOST", 10):
             self.write("a.md", "x")
             backups.make_notes(self.notes, self.folder, NOON + 40 * DAY)
         self.assertEqual(len(backups.copies(self.folder, backups.NOTES)), backups.LEAST_COPIES)

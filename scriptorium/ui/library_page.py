@@ -466,11 +466,15 @@ class LibraryPage:
         self.selected = None
         self.refresh()
 
-    def _take_out(self, urn: str):
+    def _take_out(self, urn: str, by: str = ""):
+        """by: another takes its place."""
         r = self.app.readers.pop(urn, None)
         if r:
             r.top.destroy()
-        self.app.library.delete_work(urn)
+        if by:
+            self.app.library.replace_work(urn, by)
+        else:
+            self.app.library.delete_work(urn)
 
     def change_own(self):
         """Open the chosen text, one of your own, to be changed; then it's imported again."""
@@ -479,8 +483,9 @@ class LibraryPage:
             return
 
         def done(new: own.OwnText):
-            if new.urn != text.urn:                 # it's in the other language now: another text
-                self._take_out(text.urn)
+            if new.urn != text.urn:                 # it's in the other language now, and has another name
+                self._take_out(text.urn, by=new.urn)
+                self.app.quotes.read_again()
             self.open_import(urns=[new.urn])
             self.app.import_dialog.import_own(new)
 

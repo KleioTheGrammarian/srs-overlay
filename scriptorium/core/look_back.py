@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from scriptorium.core.reading import Day, ReadingLog
-from scriptorium.core.scheduler import PASS, day_start_after
+from scriptorium.core.scheduler import PASS, day_start_after, study_day
 
 DAYS = 7
 
@@ -55,6 +55,8 @@ def look_back(store, since: float, until: float, unit_of: Callable[[int], str] =
             (PASS, since, until)):
         out.slipped.append(Slip(card, *sides[card], times, state != "review"))
     out.answered = q("SELECT COUNT(*) FROM reviews WHERE marked = 0 AND ts >= ? AND ts < ?", (since, until)).fetchone()[0]
+    out.answered += q("SELECT COALESCE(SUM(answers), 0) FROM past_days WHERE day >= ? AND day < ?",        # (of deleted cards)
+                      (study_day(since).isoformat(), study_day(until).isoformat())).fetchone()[0]
     texts: dict[str, tuple[str, Day]] = {}
     for r in ReadingLog(store).lines(since, until):
         out.read.add(r.seconds, r.words, r.pages)

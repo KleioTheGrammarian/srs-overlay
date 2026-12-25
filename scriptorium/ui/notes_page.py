@@ -226,7 +226,6 @@ class NotesPage:
                          ("From a template…", self.from_template)):
             m.add_command(label=text, command=do)
         m.tk_popup(self.plus.winfo_rootx(), self.plus.winfo_rooty() + self.plus.winfo_height())
-        self.say_count("")
 
     def show_list(self, on: bool):
         """Show the folders at the left, or give their room to what's open."""

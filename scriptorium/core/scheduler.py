@@ -56,7 +56,8 @@ MIN_GAP_HOURS = 8            # ...but never sooner than this (answers after midn
 RETRY_MINUTES = 10           # gap after a fail, unless the caller says otherwise
 DEFAULT_RETENTION = 0.90     # the chance of recall a gap is aimed at
 MIN_RETENTION, MAX_RETENTION = 0.70, 0.97
-STRUGGLING_DIFFICULTY = 9.0  # cards this hard (or with 3+ lapses) count as struggling
+STRUGGLING_LAPSES = 3        # a card forgotten this often is struggling,
+STRUGGLING_GAP = 21.0        # until its gap is back to this many days
 
 AGAIN, HARD, GOOD, EASY = 1, 2, 3, 4
 GRADE_NAMES = {AGAIN: "Forgot", HARD: "Hard", GOOD: "Good", EASY: "Easy"}
@@ -112,6 +113,13 @@ def grade(rating: int) -> int:
 def band_name(rating: int) -> str:
     """What the app calls a rating: 4 is "Hard", 7 is "Good"."""
     return GRADE_NAMES[grade(rating)]
+
+
+def struggling(state: str, interval: float, lapses: int) -> bool:
+    """Whether a card won't stick: it's been forgotten again and again, and hasn't yet come through a gap that says you
+    know it now. Its difficulty has no say. That's how slowly the memory of it grows, not whether it's there: two lapses
+    put it near the top, and it takes dozens of right answers to come down."""
+    return lapses >= STRUGGLING_LAPSES and not (state == "review" and interval >= STRUGGLING_GAP)
 
 
 def _round(x: float) -> int:

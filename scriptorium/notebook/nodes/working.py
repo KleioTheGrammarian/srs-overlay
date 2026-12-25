@@ -512,7 +512,8 @@ class ToCards(Working):
             if mine:
                 new = {w.unit: (w.lemma, w.pos, w.form, w.feats) for w in mine if w.level == 0}
                 every = sum(times[w.unit] for w in mine)
-                out[lang] = ToLearn(lang, [(u, times[u]) for u in new], new, every - sum(times[u] for u in new), every)
+                offered = things.app.vocab.offered([(u, times[u]) for u in new])
+                out[lang] = ToLearn(lang, offered, new, every - sum(times[u] for u in new), every)
         return out
 
     def made(self, things: Things, of: dict, entries: list[dict]) -> Shown | None:
@@ -525,7 +526,7 @@ class ToCards(Working):
         blocks.append(para(bold(f"{n:,} word{'s' * (n != 1)}"), run("  not in your cards", look="dim")))
         for lang, its in found.items():
             for unit, _ in its.words[:self.LISTED]:
-                front, back = things.app.vocab.card_text(unit, *its.sample[unit])
+                front, back = things.app.vocab.offer_text(unit, *its.sample[unit])
                 blocks.append(para(run(short(front, 36)), run(f"  {short(back, 70)}", look="dim"), gap=False))
             if len(its.words) > self.LISTED:
                 blocks.append(para(run(f"and {len(its.words) - self.LISTED:,} more", look="muted"), gap=False))
@@ -575,7 +576,7 @@ class Review(Working):
         every = [*due, *new, *rest]
         if not every:
             return None
-        counts = Counter(0 if c in new else card_level(c.sched.state, c.sched.interval, c.sched.difficulty, c.sched.lapses)
+        counts = Counter(0 if c in new else card_level(c.sched.state, c.sched.interval)
                          for c in every)
         said = [f"{len(x)} {name}" for x, name in ((due, "due"), (new, "not studied yet"), (rest, "not due yet")) if x]
         blocks = [para(bold(f"{len(every)} card{'s' * (len(every) != 1)}"), run("  " + ", ".join(said), look="dim"))]
