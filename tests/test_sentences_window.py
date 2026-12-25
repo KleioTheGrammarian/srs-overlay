@@ -5,6 +5,8 @@ Run with:  python -m unittest tests.test_sentences_window -v
 
 Small windows open while it runs, nearly see-through."""
 import os
+import sys
+import threading
 from types import SimpleNamespace as NS
 from unittest import mock
 
@@ -13,6 +15,7 @@ from scriptorium.core.vocab import lemma_unit
 from scriptorium.importing import translation_tei
 from scriptorium.lang.languages import match_key
 from scriptorium.texts import in_translation, translations
+from scriptorium.texts import sentences as texts_sentences
 from scriptorium.texts.my_translations import MyTranslations
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import quote_words, sentence_answers, sentences_page
@@ -113,6 +116,22 @@ class SentencesTest(WindowTest):
         with mock.patch.object(sentences_page, "A_LOOK", 0):
             page.next()
         self.assertEqual(weeks.sentences_read("grc"), 1)
+
+    def test_the_search_ends_while_the_page_is_looking(self):
+        """Just after the page has seen how far the search is: it looks once more, and doesn't stay without sentences."""
+        go, update, say = threading.Event(), texts_sentences.update, sentences_page.SentencesPage._say
+
+        def slow(*args):
+            go.wait(20)
+            return update(*args)
+
+        def said(page):
+            say(page)
+            if page._looked and not page._looking and sys._getframe(1).f_code.co_name == "_watch":
+                go.set()
+                self.app.sentences._thread.join()
+        with (mock.patch.object(texts_sentences, "update", slow), mock.patch.object(sentences_page.SentencesPage, "_say", said)):
+            self.assertEqual(self.make().counts, [1, 1, 2, 1])
 
     def test_sentences_by_how_many_words_are_new(self):
         page = self.make()

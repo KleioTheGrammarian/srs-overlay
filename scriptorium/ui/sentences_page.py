@@ -468,13 +468,14 @@ class SentencesPage:
                 if self.sentence.quote is None and not self.listing:
                     self._show_next()
         its = self.app.sentences
+        busy = its.busy                                 # (asked first: if it ends just now, there's one more look)
         now = (self.lang, self.app.store.version, self.app.library.stamp, its.version)
         if now != self._looked and not self._looking:
             self._looking = time.monotonic_ns()
             threading.Thread(target=self._look, args=(self._looking, now, sentences.snapshot(self.app.vocab)), daemon=True,
                              name="find sentences").start()
         self._say()
-        if self._looking or its.busy:
+        if self._looking or busy:
             self._job = self.app.root.after(150, self._watch)
 
     def _look(self, asked: int, looked: tuple, vocab):
