@@ -139,7 +139,7 @@ class ExportTest(Base):
         self.some()
         self.store.q("UPDATE cards SET front = 'λόγος, λόγου, ὁ' WHERE id = ?", (self.cards[0],))
         self.store.q("INSERT INTO reviews (card_id, ts, rating, interval, ease, prev_state, marked) "
-                     "VALUES (?, ?, 1, 0, 0, 'review', 1)", (self.cards[1], NOW))
+                     "VALUES (?, ?, 1, 0, 0, 'review', 1)", (self.cards[1], day_start_after(NOW, 0) + 6 * 3600))   # the last
         path = os.path.join(self.dir, "answers.csv")
         self.assertEqual(self.store.export_answers(path), 44)
         with open(path, encoding="utf-8-sig", newline="") as f:

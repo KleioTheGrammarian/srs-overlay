@@ -209,8 +209,11 @@ class SharedHelpersTest(unittest.TestCase):
             f = tk.Frame(root)
             platform.bind_shortcut(f, "<Control-s>", lambda e: None)
             platform.bind_right_click(f, lambda e: None)
-            self.assertEqual(set(f.bind()), {"<Control-Key-s>", "<Button-3>", "<Shift-Key-F10>",
-                                             "<Key-App>" if platform.WINDOWS else "<Key-Menu>"})
+            keys = tk.Frame(root)                   # (Tk 9 has another name for Windows' menu key than 8.6)
+            for key in platform.MENU_KEYS:
+                keys.bind(key, lambda e: None)
+            self.assertEqual(len(keys.bind()), 2)
+            self.assertEqual(set(f.bind()), {"<Control-Key-s>", "<Button-3>", *keys.bind()})
             self.assertEqual(platform.CTRL, "Ctrl")
             self.assertTrue(platform.shortcut_held(NS(state=4)))
             self.assertFalse(platform.shortcut_held(NS(state=8)))       # (Windows' Mod1 is Num Lock)

@@ -13,6 +13,7 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest import mock
 
+from scriptorium.core.scheduler import format_gap
 from scriptorium.ui import card_pictures, cards_page, dialogs, reader_dialogs
 from tests import test_places_window
 from tests.test_cutouts_window import type_in
@@ -183,7 +184,8 @@ class EditorTest(Base):
         with mock.patch.object(self.store, "search", side_effect=AssertionError("the list was filled again")):
             self.study(self.horse)
         row = self.page.tree.item(str(self.horse), "values")
-        self.assertEqual(row[3:5], ("2 days", "2 days"))
+        sched = self.store.get(self.horse).sched            # (two days on from the evening is "1 day" to the morning it's due)
+        self.assertEqual(row[3:5], (format_gap(sched.due - time.time()), "2 days"))
         self.assertEqual(self.page.tree.get_children(), (str(self.field), str(self.horse)))
         self.assertIn("2 cards  ·  0 due  ·  1 not started", self.page.sub.texts[0])
         its = {i: self.page.tree.item(i) for i in self.page.tree.get_children()}
