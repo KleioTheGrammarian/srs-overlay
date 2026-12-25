@@ -156,7 +156,10 @@ class SandboxTest(unittest.TestCase):
                 ("function show()\n  error('mine')\nend", "mine", 2),
                 ("function show()\n  return tally(5)\nend", "needs a list, and got a number", 2),
                 ("local s = '\u03bc\u1fc6\u03bd\u03b9\u03bd\nfunction show() end", "unfinished string", 1),
-                ("x = 1", "There's no show()", None)):
+                ("x = 1", "There's no show()", None),
+                ("function show()\n  return headng('x')\nend", "Did you mean heading?", 2),
+                ("function show()\n  return text.frist('x')\nend", "Did you mean text.first?", 2),
+                ("function show()\n  return zzz('x')\nend", "(global 'zzz')", 2)):
             with self.subTest(source):
                 message, at = self.wrong(source)
                 self.assertIn(said, message)

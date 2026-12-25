@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 
 from scriptorium.core.look import pick
@@ -19,6 +20,7 @@ from scriptorium.notebook.nodes import answers
 from scriptorium.notebook.nodes.base import (MANY, NOWHERE, Chart, Drawing, Failed, Gives, Mark, NotYet, Offer, Option, Part, Shown,
                                              Things, Word, para, run, text)
 from scriptorium.notebook.nodes.working import MOST_IN, Did, Working, button, called, gives, headword, loose
+from scriptorium.paths import RESOURCES
 from scriptorium.scripting.host import NotRunning, Result
 
 # the colours that a script can name, as a graph has them
@@ -32,6 +34,7 @@ LOOKS = {"level": "1", "case": "2", "pos": "3", "reader": None}     # what the w
 STYLES = {"b": BOLD, "i": ITALIC, "s": STRUCK}
 HEX = re.compile(r"#[0-9A-Fa-f]{6}$")
 MOST_BLOCKS, MOST_RUNS, MOST_ROWS, MOST_COLUMNS, MOST_BARS, MOST_MARKS = 400, 4000, 300, 12, 60, 3000
+SAMPLE = "sample"                                       # what's connected to a script that's only being tried (sample.json)
 MOST_DRAWN = 2000                                       # units that a drawing can be wide or high
 PARSED = ("case", "number", "gender", "person", "tense", "mood", "voice", "degree")
 RUNS = "Running the script…"
@@ -50,6 +53,8 @@ class Given:
 
     def _item(self, entry: dict) -> dict:
         self._left -= 1
+        if entry["kind"] == SAMPLE:
+            return _sample(entry["text"])
         out = {"kind": entry["of"].get("kind", "") if entry["kind"] == APP else entry["kind"], "title": called(entry),
                "text": plain(entry)}
         if "in" in entry:
@@ -101,6 +106,12 @@ class Given:
         _numbered(lines, q.verse)
         return {"title": f"{q.source} {q.cite}".strip(), "cite": q.cite, "source": q.source, "language": lang, "verse": q.verse,
                 "text": "\n".join(line["text"] for line in lines), "lines": lines, "words": words}
+
+
+def _sample(name: str) -> dict:
+    """The beginning of the Iliad or of the Aeneid, for whoever hasn't got them."""
+    with open(os.path.join(RESOURCES, "scripting", "sample.json"), encoding="utf-8") as f:
+        return json.load(f).get(name) or {"kind": SAMPLE, "title": name, "text": ""}
 
 
 def _numbered(lines: list[dict], verse: bool) -> None:
@@ -189,7 +200,9 @@ class Scripted(Working):
                          opens=opens)
         blocks = _Reader(things, given).blocks(got.shows)
         q = given.quotes
-        return Shown(str(got.shows.get("title") or name)[:120], blocks, q[0] if q else None, others=tuple(q[1:]), opens=opens)
+        wide = _number(got.shows.get("width")) or 0.0
+        return Shown(str(got.shows.get("title") or name)[:120], blocks, q[0] if q else None, others=tuple(q[1:]), opens=opens,
+                     wide=max(160.0, min(1200.0, wide)) if wide else 0.0)
 
     def gives(self, things: Things, of: dict) -> Gives:
         """What the script gave on, with give()."""

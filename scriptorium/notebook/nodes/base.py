@@ -107,6 +107,7 @@ class Shown:
     others: tuple[Quote, ...] = ()
     keep: dict = field(default_factory=dict)
     waiting: bool = False
+    wide: float = 0.0                                   # how wide it would like to be when it's put down, if that's not as usual
 
     def quoted(self, at: int) -> tuple[Quote, int] | None:
         """(the quote, which letter of it), for a run's letter that's in a word of one."""

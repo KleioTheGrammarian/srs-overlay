@@ -1,6 +1,6 @@
 """The Notes page of the main window. Your folders are at the left (notes_tree.py), with your notes and graphs in them. At the
 right is what's open: on the Notes tab a note (note_pane.py), on the Graph tab a graph (graph/pane.py), and on the Link
-map tab how they're all linked (link_map_pane.py).
+map tab how they're all linked (link_map_pane.py). The Scripting tab has the page to itself (scripting_pane.py).
 
 Notes are Markdown files and graphs .canvas files, in the notes folder (notebook/files.py). What's done to the files
 themselves is here: making them, renaming, moving, the trash. What both tabs need to know about them is in notes_desk.py."""
@@ -17,6 +17,7 @@ from scriptorium.notebook.arrange import free_place
 from scriptorium.notebook.files import (GRAPH, NOTE, Entry, NameProblem, Page, Saved, clean_name, ending, inside,
                                         ink_of, is_graph, join, parent, title)
 from scriptorium.notebook.index import MOST_FOUND, Found, plain
+from scriptorium.notebook.scripts import FOLDER as SCRIPTS
 from scriptorium.ui import keys
 from scriptorium.ui.graph.node_panel import NodePanel
 from scriptorium.ui.graph.pane import GraphPane
@@ -27,13 +28,14 @@ from scriptorium.ui.notes_desk import Desk
 from scriptorium.ui.notes_trash import NotesTrash
 from scriptorium.ui.notes_tree import FoundNotes, NoteTree
 from scriptorium.ui.platform import system
+from scriptorium.ui.scripting_pane import ScriptingPane
 from scriptorium.ui.template_dialog import TemplateDialog
 from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, MUTED, TEXT, WARN, Chip, FitLabel,
                                   FlatButton, entry, menu, retype, typed)
 
 SEARCH_AFTER = 180                                      # thousandths of a second after the last key
 SAID_FOR = 9000                                         # how long something said at the bottom stays
-TABS = {"notes": "Notes", "graph": "Graph", "links": "Link map"}
+TABS = {"notes": "Notes", "graph": "Graph", "links": "Link map", "scripts": "Scripting"}
 
 
 class NotesPage:
@@ -63,8 +65,8 @@ class NotesPage:
         self.page_ends = tk.Frame(top, bg=BG)
         more = FlatButton(self.page_ends, "More…", lambda: self.open_menu(more), kind="ghost", padx=int(8 * s))
         more.pack(side="right")
-        FlatButton(self.page_ends, "New folder", lambda: self.new_folder(), padx=int(10 * s)).pack(side="right",
-                                                                                                   padx=int(6 * s))
+        self.folder_btn = FlatButton(self.page_ends, "New folder", lambda: self.new_folder(), padx=int(10 * s))
+        self.folder_btn.pack(side="right", padx=int(6 * s))
         self.new_btn = FlatButton(self.page_ends, "", lambda: self.new(), kind="primary", padx=int(10 * s))
         self.new_btn.pack(side="right")
         self.ends = tk.Frame(top, bg=BG)
@@ -72,9 +74,10 @@ class NotesPage:
         self._build_left(f)
         self._build_bottom(f)
         self.note, self.graph, self.links = NotePane(self, f), GraphPane(self, f), LinkMapPane(self, f)
+        self.scripts = ScriptingPane(self, f)
         self._send_to: str | None = None                # the graph that something was sent to last, or was chosen for it
         self.tree.tree.bind("<KeyPress>", self.graph.mouse.pen_key, add="+")
-        self.panes = {"notes": self.note, "graph": self.graph, "links": self.links}
+        self.panes = {"notes": self.note, "graph": self.graph, "links": self.links, "scripts": self.scripts}
         self.tab = store.setting("notes_tab") if store.setting("notes_tab") in TABS else "notes"
         self._show_tab()
         mgr.top.bind("<FocusIn>", self._window_focus, add="+")
@@ -150,8 +153,12 @@ class NotesPage:
                 pane.frame.grid(row=1, column=1, sticky="nsew")
             else:
                 pane.frame.grid_remove()
-        self.new_btn.config(text="New graph" if self.tab == "graph" else "New note")
-        self.show_list(self.tab != "graph" or self.app.store.setting("graph_list") == "1")
+        self.new_btn.config(text={"graph": "New graph", "scripts": "New script"}.get(self.tab, "New note"))
+        if self.tab == "scripts":
+            self.folder_btn.pack_forget()
+        else:
+            self.folder_btn.pack(side="right", padx=int(6 * self.s), before=self.new_btn)
+        self.show_list(self.tab != "scripts" and (self.tab != "graph" or self.app.store.setting("graph_list") == "1"))
         self.show_ends()
         self.lay_left()
         self.say()
@@ -306,7 +313,9 @@ class NotesPage:
 
     def list(self):
         """Show the folders, and the notes and graphs in them."""
-        self._entries = self.book.walk()
+        its = self.book.walk()                          # (the scripts have a tab of their own)
+        there = any(not e.folder and inside(e.path, SCRIPTS) for e in its)
+        self._entries = [e for e in its if there or e.path != SCRIPTS]
         try:
             opened = set(json.loads(self.app.store.setting("notes_open")))
         except ValueError:
@@ -460,6 +469,9 @@ class NotesPage:
         """The first button: a new note or a new graph, as the tab has it."""
         if self.tab == "graph":
             self.new_graph()
+        elif self.tab == "scripts":
+            b = self.new_btn
+            self.scripts.choose_new(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
         else:
             self.new_note()
 
@@ -643,6 +655,7 @@ class NotesPage:
 
     def _put_back(self, path: str):
         """Something came back from the trash."""
+        self.desk.scripts.look()
         for e in self.book.walk():
             if not e.folder and inside(e.path, path):
                 try:
@@ -658,14 +671,21 @@ class NotesPage:
         """Open the window with what's been deleted."""
         NotesTrash(self.app, self.mgr.top, self.book, self._put_back)
 
-    def open_folder(self):
-        """Show the notes' folder in the system's own file window."""
-        os.makedirs(self.book.folder, exist_ok=True)
-        system.open_path(self.book.folder)
+    def open_folder(self, folder: str = ""):
+        """Show the notes' folder, or one in it, in the system's own file window."""
+        where = self.book.full(folder)
+        os.makedirs(where, exist_ok=True)
+        system.open_path(where)
 
     def open_script(self, name: str):
         """Open a script where it's written, or with "" begin another."""
-        self.say("The Scripting tab isn't here yet.")
+        if not self.show_tab("scripts"):
+            return
+        if name:
+            self.scripts.open(name)
+        elif self.desk.scripts.scripts:
+            self.frame.update_idletasks()
+            self.new()
 
     # ------------------------------------------------------------ the tutorial
     def _add_tutorial(self) -> str:
@@ -772,6 +792,12 @@ class NotesPage:
             g.fill_layout(m, lambda: menu(self.frame))
             m.add_separator()
             m.add_command(label="New graph", command=self.new_graph)
+        if self.tab == "scripts":
+            m.add_command(label="Docs", accelerator=keys.said("script.docs"), command=self.scripts.open_docs)
+            m.add_command(label="Trash…", command=self.open_trash)
+            m.add_command(label="Open the scripts' folder", command=self.scripts.open_folder)
+            m.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
+            return
         m.add_command(label="From a template…", command=self.from_template)
         m.add_command(label="Trash…", command=self.open_trash)
         m.add_command(label="Open the notes folder", command=self.open_folder)

@@ -148,6 +148,9 @@ class Sources:
             elif n.of.get("urn") not in self._asked and not contents.waiting(n):
                 self._waiting.discard(i)
                 n = self._as_shown(n)
+                its_wide = contents.shown(n).wide if contents.shown(n) is not None else 0
+                if its_wide and abs(n.w - KINDS[n.of["kind"]].size[0] * n.scale) < 1:       # (it hasn't been made another width)
+                    n = replace(n, w=its_wide * n.scale)
                 high = min(KINDS[n.of["kind"]].highest * n.scale, self.pane.board.full_height(n))
                 its.append(replace(n, h=max(high, KINDS[n.of["kind"]].lowest * n.scale)))
         if its:

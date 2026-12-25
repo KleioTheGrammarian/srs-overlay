@@ -64,11 +64,11 @@ GROUPS = (
     Group("In every window", "", (
         _its("every.find", "Search", "Ctrl+F", "main reader"),
         _its("every.new", "A new card; on the Notes page, a new note or graph", "Ctrl+N", "main"),
-        _its("every.save", "Save", "Ctrl+S", "note graph typing", "a card, a note, a graph, a sentence, a hint"),
+        _its("every.save", "Save", "Ctrl+S", "note graph script typing", "a card, a note, a graph, a script, a sentence, a hint"),
         _its("every.done", "Done: save, check or compare what you've written", "Ctrl+Enter", "typing"),
-        _its("every.undo", "Undo, in a note or on a graph", "Ctrl+Z", "note graph"),
-        _its("every.redo", "Do it again", "Ctrl+Y Ctrl+Shift+Z", "note graph"),
-        _its("every.all", "Choose everything", "Ctrl+A", "list note graph"),
+        _its("every.undo", "Undo, in a note, on a graph or in a script", "Ctrl+Z", "note graph script"),
+        _its("every.redo", "Do it again", "Ctrl+Y Ctrl+Shift+Z", "note graph script"),
+        _its("every.all", "Choose everything", "Ctrl+A", "list note graph script"),
         _its("every.larger", "Larger text", "Ctrl++ Ctrl+=", "reader beside", "in the reader and the windows beside it"),
         _its("every.smaller", "Smaller text", "Ctrl+-", "reader beside"),
         _its("every.close", "Close the window", "Ctrl+W", "reader beside paper", "not the main one, or a question"))),
@@ -103,7 +103,11 @@ GROUPS = (
         _its("note.italic", "Italic", "Ctrl+I", "note"),
         _its("note.lit", "Light it up", "Ctrl+H", "note"),
         _its("note.link", "Make it a link", "Ctrl+K", "note"),
-        _its("note.greek", "Type Greek with English letters, on or off", "Ctrl+G", "note"))),
+        _its("note.greek", "Type Greek with English letters, on or off", "Ctrl+G", "note script"))),
+    Group("Writing a script", "", (
+        _its("script.offer", "Offer what goes on from what's typed", "Ctrl+Space", "script"),
+        _its("script.comment", "Make lines comments, or not any more", "Ctrl+/", "script"),
+        _its("script.docs", "Open the docs", "F1", "script"))),
     Group("The Notes graph", "The arrow keys move what's chosen, and Enter writes in it.", (
         _its("graph.add", "Add something, with what's chosen in Settings", "Ctrl+Space", "graph"),
         _its("graph.menu", "Add something, from a menu of categories", "A", "graph"),

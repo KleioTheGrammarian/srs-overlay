@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from scriptorium.core.vocab import KNOWN_FROM
 from scriptorium.lang.languages import LANGUAGES, lang_of, lang_of_urn, match_key
 from scriptorium.notebook.nodes.base import Failed, NotYet, Things
-from scriptorium.notebook.nodes.finding import Search
+from scriptorium.notebook.nodes.finding import MOST, Search
 from scriptorium.notebook.nodes.kin import headwords_of
 from scriptorium.notebook.nodes.reading import Scanned, marks_over
 from scriptorium.notebook.nodes.texts import Passage
@@ -130,9 +130,9 @@ def _search(things: Things, _given, words=None, most=None) -> list[dict]:
     found = search.found(things, offers[min(len(offers), len(words.split())) > 1].of)
     if isinstance(found, str):
         return []
-    most = int(most) if isinstance(most, (int, float)) and not isinstance(most, bool) else 40
+    most = int(most) if isinstance(most, (int, float)) and not isinstance(most, bool) else MOST
     return [{"title": things.called(things.work(p.urn) or {}), "cite": p.cite, "text": " ".join(p.sentence.split()),
-             "language": lang_of_urn(p.urn)} for p in found[0][:max(1, min(200, most))]]
+             "language": lang_of_urn(p.urn)} for p in found[0][:max(1, most)]]
 
 
 def _texts(things: Things, _given) -> list[dict]:

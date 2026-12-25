@@ -24,6 +24,7 @@ from scriptorium.texts.reading_sets import MySets, ReadingSet, SetText
 from scriptorium.texts.sentences import Sentences
 from scriptorium.ui import (compare_window, dialogs, manager, pack_windows, reader, reading_panel, reading_set_dialog,
                             stuck_card)
+from scriptorium.ui.scripting_pane import EMPTY
 from scriptorium.ui.scroller import Scroller
 from scriptorium.ui.theme import Chip, FitLabel, FlatButton, apply_ttk_style, shortened, ui_font
 from tests.test_cutouts import VENETUS, png
@@ -132,7 +133,7 @@ class SmallWindowsTest(unittest.TestCase):
                                                                                  "production")),
                                    ("stats", ("cards", "reading", "week")), ("grammars", ""),
                                    ("library", ("texts", "recommended", "quotes", "notes", "cutouts", "search")),
-                                   ("dicts", ""), ("notes", ("read", "edit", "graph"))):
+                                   ("dicts", ""), ("notes", ("read", "edit", "graph", "scripts empty", "scripts"))):
                     m.show_page(page)
                     if page == "notes":
                         m.pages["notes"].open_tutorial()
@@ -146,6 +147,10 @@ class SmallWindowsTest(unittest.TestCase):
                                 self.settle()
                                 self.assertEqual(cut_off(adder.menu.f), [], "the search for what to put on a graph")
                                 adder.close()
+                            elif tab == "scripts empty":
+                                m.pages["notes"].show_tab("scripts")
+                            elif tab == "scripts":
+                                m.pages["notes"].scripts.new("A node with quite a long name", EMPTY)
                             else:
                                 m.pages["notes"].note.set_mode(tab)
                             if tab == "read":

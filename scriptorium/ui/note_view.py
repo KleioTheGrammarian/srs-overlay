@@ -251,6 +251,8 @@ class NoteView(LinkText):
         self.t.tag_configure(how, wrap="none")
         self._put("\n", self._layout(0, 0, above, 0), "space")
         for n, row in enumerate(b.rows):
+            if n == 0 and not any(r.text.strip() for cell in row for r in cell):        # (a table without a heading)
+                continue
             start = self.t.index("end-1c")
             for i, cell in enumerate(row):
                 if i or b.sides[0] != "left":

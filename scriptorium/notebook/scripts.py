@@ -4,13 +4,15 @@ another computer) keeps them too. A script is called what its file is, and what 
 One that came from somebody else (a class pack) has a file that ends in .lua-off until you've said it may run."""
 from __future__ import annotations
 
+import json
 import os
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from scriptorium.lang.greek import nfc
 from scriptorium.notebook.files import NameProblem, Notebook, Page, Saved, clean_name, join
+from scriptorium.notebook.graph import APP, NotAGraph, read
 from scriptorium.texts.shelf import natural_key
 
 FOLDER, LUA, OFF = "Scripts", ".lua", ".lua-off"
@@ -156,3 +158,19 @@ class Shelf:
         gone = self.book.delete(its.path)
         self.look()
         return gone
+
+
+def renamed_in(text: str, old: str, new: str) -> str:
+    """A graph's file, with the nodes of the script `old` being of `new`."""
+    if json.dumps(old)[1:-1] not in text and old not in text:
+        return text
+    try:
+        g = read(text)
+    except NotAGraph:
+        return text
+    its = [replace(n, of={**n.of, "script": new}, title=new if n.title == old else n.title) for n in g.nodes.values()
+           if n.kind == APP and n.of.get("kind") == "script" and n.of.get("script") == old]
+    if not its:
+        return text
+    g.change(its)
+    return g.dump()

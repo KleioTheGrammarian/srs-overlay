@@ -288,6 +288,8 @@ DEFAULT_SETTINGS = {
     "graph_bar": "1",           # whether there's a small bar over what's selected
     "graph_tints": "1",         # and whether a node's title has the colour of its category
     "graph_recent": "",         # the kinds of node put on a graph last, as JSON
+    "script_last": "",          # the script that was open last on the Scripting tab, by its name,
+    "script_try": "Il. 1.1-7",  # and what's connected to the node that shows what it does
     "keys": "",                 # the shortcuts you've given other keys (core/keys.py), as JSON
     "notes_line": "1",          # whether the side panel says which of your notes have a word
     "both_part": "match",       # the part of Practice → Greek and Latin that's shown

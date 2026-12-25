@@ -5,6 +5,7 @@ What a script is given is plain values, and so is what it gives back. It never g
 away, no attribute of anything can be read, and the functions it calls are Lua's, around Python's."""
 from __future__ import annotations
 
+import difflib
 import importlib
 import json
 import os
@@ -17,6 +18,7 @@ from collections.abc import Callable
 from scriptorium.lang.greek import beta_to_unicode
 from scriptorium.lang.languages import bare, lang_of, sort_key
 from scriptorium.paths import RESOURCES
+from scriptorium.scripting import reference
 
 PRELUDE = os.path.join(RESOURCES, "scripting", "prelude.lua")
 LUA = "lupa.lua54"                                      # the version of Lua, of those that Lupa has
@@ -57,6 +59,16 @@ def letters(text: str) -> list[str]:
     return out
 
 
+def _meant(message: str) -> str:
+    """What was meant by a name that there isn't, if it's nearly one that there is."""
+    m = re.search(r"attempt to (?:call|index) a nil value \((global|field|method) '(\w+)'\)", message)
+    if m is None:
+        return ""
+    names = {f.rpartition(".")[2]: f for f in reference.functions() if (m[1] == "global") == ("." not in f)}
+    near = difflib.get_close_matches(m[2], [n for n in names if n != m[2]], 1, .7)
+    return f". Did you mean {names[near[0]]}?" if near else ""
+
+
 def _denied(_obj, name, _setting):
     raise AttributeError(f"{name} can't be used in a script")
 
@@ -79,6 +91,8 @@ class Sandbox:
         """Run a script on what's connected to its node, an entry for each thing; None to find out only what it says of itself.
         What it gives back, or {"message": what's wrong, "line": where}."""
         its = self._run(source, given, settings, state, click)
+        if "message" in its:
+            its["message"] += _meant(its["message"])
         if "message" in its and "line" not in its and not self._late():
             # (Lua doesn't know the line of `return color(x, "pink")`: go through it once more, a line at a time)
             say, self._say = self._say, lambda text: None

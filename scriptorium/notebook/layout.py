@@ -332,6 +332,8 @@ class _Setter:
                    for i in range(len(b.sides))]
         widths = _shared(need, room, longest)
         for n, row in enumerate(rows):
+            if n == 0 and not any(r.text.strip() for cell in row for r in cell):        # (a table without a heading)
+                continue
             columns, x = [], left
             for cell, wide, side in zip(row, widths, b.sides):
                 text = "".join(r.text for r in cell)
