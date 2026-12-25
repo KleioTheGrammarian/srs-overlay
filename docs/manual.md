@@ -1325,7 +1325,7 @@ How both work, and where everything comes from: [Data and tools](data-and-tools.
 The **Notes** page has four tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
 **Graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). **Link map**
 draws itself, from the links between them: see [The link map](#the-link-map). The folders at the left are the same for all
-three. On **Scripting** you can write nodes of your own for the graph: see [Nodes you write yourself](#nodes-you-write-yourself).
+three, and a click in them opens a note on **Notes** and a graph on **Graph**, whichever tab you're on. On **Scripting** you can write nodes of your own for the graph: see [Nodes you write yourself](#nodes-you-write-yourself).
 
 Notes are for what you want to write down about what you read: a page on a book, a word you're following
 through several authors, questions for class. (What you mark in a text as you read is a
@@ -1448,7 +1448,8 @@ same categories where the pointer is, and so does the right mouse button. All of
 **Basics** has the graph's own things:
 
 - **Note**: one of your own, whole: a new one, or one you have. It's the same note as on the Notes tab, so what you change in one
-  place is changed in the other. You can also drag one over from the list, or a whole folder.
+  place is changed in the other. You can also drag one over from the list, or a whole folder. Right-click one in the list to
+  put it on the graph, or to go to it if it's there already.
 - **Text box** (or a double-click where there's nothing): a few words that are only on this graph. They can have everything a note
   can. If it grows, right-click → **Make it a note of its own**.
 - **Heading**: large words, which you can still read from far away.
@@ -1691,6 +1692,7 @@ the more links it has, and what's linked is near each other. It's made again whe
 
 - **Click** a dot to light up what it's linked to, and double-click it to open it. Drag one to move it. The wheel and the right
   button work as on a graph.
+- **Right-click** a note or graph in the list and choose **Show it on the link map** to find its dot.
 - **Tags** adds your tags as dots of their own, so that notes with the same one come together.
 - **Notes without links** shows or hides the ones that nothing leads to. They're in rows underneath.
 - **Only what's round it** leaves the chosen one, what it's linked to, and what those are linked to.

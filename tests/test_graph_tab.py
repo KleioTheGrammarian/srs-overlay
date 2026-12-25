@@ -10,6 +10,7 @@ import random
 import sys
 import unittest
 from dataclasses import replace
+from types import SimpleNamespace as NS
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -623,15 +624,38 @@ class FilesTest(GraphTest):
                          rooty=t.winfo_rooty() + far[1])
         self.root.update()
         self.assertEqual([n.text for n in g.graph.nodes.values()], ["one", "Il.md"])
-        self.page.clicked("Il.md")
-        self.assertEqual(len(self.b.chosen), 1)
-        self.page.clicked("H/a.md")
-        self.root.update()
-        self.page.actions.winfo_children()[0].event_generate("<ButtonRelease-1>")
+        self.b.choose(())
+        self.page._row_menu(NS(x_root=0, y_root=0), "Il.md")
+        self.menus[-1].click("Show it on the graph")
+        self.assertEqual([g.graph.nodes[i].text for i in self.b.chosen], ["Il.md"])
+        self.page._row_menu(NS(x_root=0, y_root=0), "H/a.md")
+        self.assertNotIn("Show it on the graph", self.menus[-1].items)
+        self.menus[-1].click("Put it on the graph")
         self.assertIn("H/a.md", [n.text for n in g.graph.nodes.values()])
         c = self.c
         self.assertTrue(g.dropped("H", c.winfo_rootx() + 30, c.winfo_rooty() + 30))
         self.assertEqual(len(g.graph.nodes), 5)
+
+    def test_a_click_in_the_list_opens_the_right_tab(self):
+        g = self.draw(A, Il="x", H__a="1")
+        p, its = self.page, self.g.path
+        p.show_list(True)
+
+        def click(path):
+            p.tree.choose(path)
+            self.root.update()
+            x, y, w, h = p.tree.tree.bbox(path)
+            for what in ("<ButtonPress-1>", "<ButtonRelease-1>"):
+                p.tree.tree.event_generate(what, x=x + w // 2, y=y + h // 2)
+            self.root.update()
+            return p.tab, p.pane.path, p.tree.chosen
+        for tab in ("graph", "notes", "links"):
+            for path, its_tab in (("Il.md", "notes"), (its, "graph"), ("H/a.md", "notes")):
+                with self.subTest(tab=tab, path=path):
+                    p.show_tab(tab)
+                    self.root.update()
+                    self.assertEqual(click(path), (its_tab, path, path))
+        self.assertEqual([n.text for n in g.graph.nodes.values()], ["one"])          # (nothing was put on it)
 
     def test_copying(self):
         g = self.draw(A, B, edges=[("e", "a", "b")])

@@ -1,4 +1,4 @@
 """Scriptorium's version. packaging/build.py stamps it on the program and its installer,
 and the manuscript window gives it when it asks a library for pictures."""
 
-VERSION = "2.1.0"
+VERSION = "2.0.0"

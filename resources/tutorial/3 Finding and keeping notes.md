@@ -1,6 +1,6 @@
 ## Folders
 
-The list at the left has your folders. **Drag** a note onto a folder to put it there. **Right-click** for the rest: a new note in it, another name (`F2`), or deleting it.
+The list at the left has your folders. **Click** a note or a graph to open it, whichever tab you're on. **Drag** a note onto a folder to put it there. **Right-click** for the rest: a new note in it, another name (`F2`), or deleting it.
 
 Notes are black or white in the list, and graphs have a colour. This folder has another in it, **Homer and Vergil**.
 

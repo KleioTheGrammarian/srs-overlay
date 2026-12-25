@@ -108,7 +108,7 @@ class NotesPage:
         self.search.bind("<Return>", lambda e: self.found.open())
         self.search.bind("<Down>", lambda e: (self.found.step(1), "break")[1])
         self.search.bind("<Up>", lambda e: (self.found.step(-1), "break")[1])
-        self.tree = NoteTree(left, s, self.clicked, self._row_menu, self.rename, self.move, self.delete, self._folded,
+        self.tree = NoteTree(left, s, self.open, self._row_menu, self.rename, self.move, self.delete, self._folded,
                              lambda path, x, y: self.graph.dropped(path, x, y) if self.tab == "graph" else False)
         self.tree.frame.grid(row=2, column=0, columnspan=2, sticky="nsew")
         self.found = FoundNotes(left, s, self.desk.family, self._open_found, lambda tag: self.search_for(f"#{tag}"))
@@ -369,7 +369,8 @@ class NotesPage:
 
     # ------------------------------------------------------------ opening
     def open(self, path: str, mode: str = "", line: int = -1):
-        """Open a note or a graph on its tab. What was open is saved first."""
+        """Open a note or a graph on its tab, whichever tab it's asked on, as a click in the tree does. What was open is saved
+        first."""
         tab = "graph" if is_graph(path) else "notes"
         if not (self.show_tab(tab) and self.pane.leave()):
             return
@@ -377,16 +378,6 @@ class NotesPage:
             self.graph.open(path)
         else:
             self.note.open(path, mode, line)
-
-    def clicked(self, path: str):
-        """A row of the tree was clicked: open it. But a note that's clicked beside a graph is shown there, or offered to
-        it."""
-        if self.tab == "links":
-            self.links.go_to(path)
-        elif self.tab == "graph" and not is_graph(path):
-            self.graph.offered(path)
-        else:
-            self.open(path)
 
     # ------------------------------------------------------------ names, folders, the trash
     def _change_path(self, old: str, name: str, do) -> str | None:
@@ -812,7 +803,11 @@ class NotesPage:
             m.add_command(label="Open", command=lambda: self.open(path, "read"))
             if not is_graph(path):
                 m.add_command(label="Edit", command=lambda: self.open(path, "edit"))
+            if self.tab == "links":
+                m.add_command(label="Show it on the link map", command=lambda: self.links.go_to(path))
             if self.tab == "graph" and self.graph.path and path != self.graph.path:
+                if self.graph.has(path):
+                    m.add_command(label="Show it on the graph", command=lambda: self.graph.go_to(path))
                 m.add_command(label="Put it on the graph",
                               command=lambda: self.graph.add_graph(path) if is_graph(path) else self.graph.add_note(path))
             m.add_command(label="Copy a link to it",

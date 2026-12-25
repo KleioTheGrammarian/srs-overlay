@@ -6,7 +6,7 @@ import os
 import sys
 import time
 import unittest
-
+from types import SimpleNamespace as NS
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -313,6 +313,12 @@ class LinkMapTest(PageTest):
             self.root.update()
             time.sleep(.005)
         self.root.update()
+
+    def test_a_dot_is_found_from_the_list(self):
+        m = self.show_map(a="[[b]]", b="")
+        self.page._row_menu(NS(x_root=0, y_root=0), "b.md")
+        self.menus[-1].click("Show it on the link map")
+        self.assertEqual((self.page.tab, m.chosen), ("links", "b.md"))
 
     def test_what_it_shows(self):
         m = self.show_map(a="[[b]] #x", b="[[c]] #x", c="", d="alone")

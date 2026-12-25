@@ -200,7 +200,7 @@ class LinkMapPane:
         self.fit()
 
     def go_to(self, path: str):
-        """A note was clicked in the list: choose its dot, and have it in the middle."""
+        """Choose the dot of a note or a graph, and have it in the middle."""
         d = self.map.dots.get(path) if self.map is not None else None
         if d is None:
             return

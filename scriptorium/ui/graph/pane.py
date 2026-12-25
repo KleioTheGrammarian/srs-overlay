@@ -897,13 +897,21 @@ class GraphPane:
             self.add_graph(path, at)
         return True
 
+    def has(self, path: str) -> list[Node]:
+        """Where a note, or another graph, is on this graph."""
+        return [n for n in self.graph.nodes.values() if n.kind in (NOTE, FILE) and n.text == path] if self.path else []
+
+    def go_to(self, path: str):
+        """Go to a note, or another graph, that's on this one, and choose it."""
+        its = self.has(path)[0]
+        self.board.show_node(its)
+        self.board.choose({its.id})
+        self.chosen_changed()
+
     def offered(self, path: str):
-        """A note was clicked in the list: go to it if it's on the graph, or offer to put it there."""
-        its = [n for n in self.graph.nodes.values() if n.kind == NOTE and n.text == path]
-        if its and self.path:
-            self.board.show_node(its[0])
-            self.board.choose({its[0].id})
-            self.chosen_changed()
+        """A link to a note was clicked in a node: go to the note if it's on the graph, or offer to put it there."""
+        if self.has(path):
+            self.go_to(path)
             return
         more = (("Put it there", lambda: self.add_note(path)),) if self.path else ()
         self.notes.say(f"“{title(path)}” isn't on this graph." if self.path else f"“{title(path)}” is a note.", *more,
