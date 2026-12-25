@@ -131,6 +131,13 @@ class SameAsTheAppTest(unittest.TestCase):
         rating = re.search(r"^RATING_COLORS = \{(.+?)\}", read("scriptorium", "ui", "theme.py"), re.M | re.S)[1]
         self.assertEqual(re.findall(r"\['(#\w{6})', '(#\w{6})'\]", read("website", "assets", "reader.js")), re.findall(two, rating))
 
+    def test_its_dark_until_somebody_chooses_light(self):
+        """As the app is, whatever the visitor's system is set to."""
+        css = read("website", "assets", "style.css")
+        self.assertRegex(css, r":root\{color-scheme:dark;")
+        for text in (css, read("website", "assets", "site.js"), read("maintenance", "build_site.py")):
+            self.assertNotIn("prefers-color-scheme", text)
+
     def test_the_lines_to_click(self):
         its = json.loads(read("website", "assets", "lines.json"))
         self.assertEqual([t["id"] for t in its["texts"]], ["iliad", "john", "aeneid"])

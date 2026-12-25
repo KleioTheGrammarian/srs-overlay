@@ -1,16 +1,15 @@
 // The theme, the menu on a small screen, the clips, the downloads' table and the manual's search. Every page works without this.
 {
-  const root = document.documentElement, wide = matchMedia('(prefers-color-scheme: dark)');
+  const root = document.documentElement;
   const theme = document.getElementById('theme'), menu = document.getElementById('menu'), side = document.getElementById('side');
-  const now = () => root.dataset.theme || (wide.matches ? 'dark' : 'light');
-  const show = () => { root.dataset.now = now(); theme.textContent = now() === 'dark' ? 'Light theme' : 'Dark theme'; };
+  const light = () => root.dataset.theme === 'light';        // (dark, unless somebody chose this)
+  const show = () => { theme.textContent = light() ? 'Dark theme' : 'Light theme'; };
   theme.hidden = false;
   theme.onclick = () => {
-    root.dataset.theme = now() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = light() ? 'dark' : 'light';
     try { localStorage.setItem('theme', root.dataset.theme); } catch { /* it isn't remembered, then */ }
     show();
   };
-  wide.addEventListener('change', show);
   show();
 
   // in the manual, the chapter that's open is in sight in the side column

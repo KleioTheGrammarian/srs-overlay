@@ -210,8 +210,8 @@ def page(title: str, description: str, nav: str, body: str, path: str, side: str
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}img/icon.png" type="image/png">
 <link rel="stylesheet" href="{up}assets/style.css">
-<script>{{const r=document.documentElement;let t;try{{t=localStorage.getItem('theme')}}catch{{}}if(t==='dark'||t==='light')r.dataset.theme=t;r.dataset.now=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}}</script>
-<noscript><style>.for-dark{{display:block}}.side{{display:flex!important;height:auto}}#menu{{display:none}}</style></noscript>
+<script>try{{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light'}}catch{{}}</script>
+<noscript><style>.side{{display:flex!important;height:auto}}#menu{{display:none}}</style></noscript>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the text</a>

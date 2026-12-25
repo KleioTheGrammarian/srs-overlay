@@ -1,13 +1,13 @@
 /* The app's own look (scriptorium/ui/theme.py and core/vocab.py): tests/test_website.py checks that these colours are still the
-   app's. Dark or light, as the visitor's system has it, or as they choose at the bottom of the side column. */
-:root{color-scheme:dark light;
+   app's. Dark, as the app is to begin with, or light if a visitor chooses it at the bottom of the side column. */
+:root{color-scheme:dark;
 --bg:light-dark(#FAF9F6,#1C1D22);--sidebar:light-dark(#EDEAE2,#16171B);--surface:light-dark(#F0EEE8,#25262C);--surface-hi:light-dark(#E2DFD6,#30313A);
 --hover:light-dark(#D6D2C6,#3B3C47);--line:light-dark(#D3CFC4,#383944);--text:light-dark(#1F2024,#ECEDF1);--text-dim:light-dark(#43454D,#C4C6CF);
 --muted:light-dark(#62646E,#8E909C);--accent:light-dark(#6A48E8,#7C5CFF);--accent-hi:light-dark(#5A38D6,#9277FF);--select:light-dark(#E4DDFF,#3B3357);
 --gold:light-dark(#7A5C00,#E9CF8C);--warn:light-dark(#B04A0C,#EE7D45);
 --l0:light-dark(#6D4AE0,#A792FF);--l1:light-dark(#8F2A00,#EE7D45);--l2:light-dark(#7C6900,#EFC94C);--l3:light-dark(#00737E,#5FD0C5);
 --link:light-dark(#5A38D6,#A792FF);--serif:"Gentium Plus","Gentium Book Plus","Palatino Linotype",Palatino,Cambria,"Times New Roman","Noto Serif",serif}
-:root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Segoe UI",system-ui,"Helvetica Neue","Noto Sans",sans-serif;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
@@ -35,7 +35,7 @@ main{padding:34px clamp(18px,3.4vw,52px) 60px;max-width:1290px;width:100%}
 .steps{counter-reset:s}.steps>div{counter-increment:s}.steps h3::before{content:counter(s) ". ";color:var(--link)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;margin:14px 0 20px;width:100%;font-size:15.5px;line-height:1.45}th,td{text-align:left;padding:9px 16px 9px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:14px}tbody tr:hover{background:var(--surface)}td:first-child{color:var(--text)}
 figure{margin:18px 0 8px;background:var(--surface)}figure img,figure video{width:100%;border:1px solid var(--line)}figcaption{padding:9px 12px;font-size:14px;color:var(--muted)}figcaption p{max-width:none;margin:0}
-.for-dark,.for-light{display:none}:root[data-now=dark] .for-dark,:root[data-now=light] .for-light{display:block}
+.for-dark,.for-light{display:none}:root:not([data-theme=light]) .for-dark,:root[data-theme=light] .for-light{display:block}
 .show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:12px 34px;align-items:start;margin:44px 0}.show h2{margin:0 0 10px}.show figure{margin:0}
 .note{border-left:3px solid var(--accent);background:var(--surface);padding:12px 18px;margin:18px 0}.note p:last-child{margin:0}
 
