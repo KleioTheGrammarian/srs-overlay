@@ -25,7 +25,6 @@ from __future__ import annotations
 import json
 import os
 import platform
-import re
 import shutil
 import subprocess
 import sys
@@ -63,19 +62,25 @@ def on_screen(cmd: list[str]) -> list[str]:
     return ["xvfb-run", "-a", "-s", "-screen 0 1920x1080x24", *cmd]
 
 
-def system_licenses(app: str, python_prefix: str, out: str) -> list[str]:
+def packages_libraries(packages: list[str], py: str = PY) -> set[str]:
+    """The names of the libraries that these packages of the build environment brought, with any they carry themselves
+    (Pillow's libjpeg): the packages' own licenses cover them."""
+    code = ("import importlib.metadata as m, os, sys; "
+            "print(*(os.path.basename(str(f)) for p in sys.argv[1:] for f in m.distribution(p).files or ()), sep='\\n')")
+    found = subprocess.run([py, "-c", code, *packages], capture_output=True, text=True, check=True).stdout
+    return {n for n in found.splitlines() if ".so" in n}
+
+
+def system_licenses(app: str, python_prefix: str, packaged: set[str], out: str) -> list[str]:
     """Copy the license (Debian's and Ubuntu's copyright file) of each system library the program carries, as
-    out/<package>.txt; Python's own and the Python packages' are elsewhere (a package's own libraries have a
-    checksum in their names, as libjpeg-8296d2fa.so.62: Pillow's license covers them). The libraries whose
-    package couldn't be found."""
-    carried = sorted({n for folder, _, names in os.walk(app) for n in names
-                      if ".so" in n and ".libs" not in folder and not n.startswith(("_", "libpython"))
-                      and not re.search(r"-[0-9a-f]{8}\.so", n)})
+    out/<package>.txt; Python's own and the Python packages' (`packaged`: packages_libraries) are elsewhere. The
+    libraries whose package couldn't be found."""
+    carried = sorted({n for _, _, names in os.walk(app) for n in names if ".so" in n})
     own = {n for _, _, names in os.walk(python_prefix) for n in names}
     missing = []
     os.makedirs(out, exist_ok=True)
     for name in carried:
-        if name in own:                     # Python's (licenses/Python.txt)
+        if name in own or name in packaged:         # (licenses/Python.txt, Pillow.txt and so on)
             continue
         found = subprocess.run(["dpkg", "-S", name], capture_output=True, text=True) if shutil.which("dpkg") else None
         packages = sorted({line.split(":")[0] for line in (found.stdout if found else "").splitlines()
@@ -135,7 +140,7 @@ def main():
     shutil.copy2(python_license, os.path.join(licenses, "Python.txt"))
     for name, path in licensed.items():
         shutil.copy2(path, os.path.join(licenses, f"{name}.txt"))
-    missing = system_licenses(APP, base, os.path.join(licenses, "ubuntu"))
+    missing = system_licenses(APP, base, packages_libraries(list(licensed)), os.path.join(licenses, "ubuntu"))
     if missing:
         print(f"   No license found for {', '.join(missing)}: not from a package dpkg knows.")
         if os.environ.get("GITHUB_ACTIONS"):

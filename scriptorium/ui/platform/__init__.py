@@ -102,6 +102,7 @@ def _chosen_place(widget: tk.Misc) -> tuple[int, int]:
         row = next(iter(widget.selection()), widget.focus())
         if row:
             widget.see(row)
+            widget.update_idletasks()               # (on Linux it scrolls there only then)
             box = widget.bbox(row)
             box = box and (box[0] + min(box[2], 80) // 2, box[1], 0, box[3])
     elif isinstance(widget, tk.Text):

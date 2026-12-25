@@ -87,7 +87,9 @@ Greek; the build stops if it's given one.
 **What it carries.** Python, Tk 8.6, Xft and Xss, and the libraries Python was built with, are inside. The
 X11, font (fontconfig, FreeType) and compression libraries every desktop has are the system's (the spec
 leaves them out), so the desktop's font settings are read by its own fontconfig. The licenses of what's
-carried are in `app/licenses`; those of Ubuntu's libraries are Ubuntu's copyright files. Websites'
+carried are in `app/licenses`; those of Ubuntu's libraries are Ubuntu's copyright files, and a Python package's own cover
+the libraries it brought. On GitHub the build stops at a library without one: a package that's added to the build goes in
+`licensed`, in `build_linux.py`, too. Websites'
 certificates are the system's own file (`/etc/ssl/certs/ca-certificates.crt` on Debian, Ubuntu and Arch,
 and Fedora's, openSUSE's and others' where they keep theirs: `paths.CA_BUNDLES`), or certifi's, which the app
 carries, where there's none.

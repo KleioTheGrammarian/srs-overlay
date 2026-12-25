@@ -39,6 +39,10 @@ class Window(unittest.TestCase):
         self.root.report_callback_exception = lambda *e: self.errors.append("".join(traceback.format_exception(*e)))
 
     def tearDown(self):
+        for w in self.root.winfo_children():
+            if isinstance(w, tk.Toplevel):
+                w.destroy()             # (first, and the keyboard back at the root: on Linux, Tk goes on looking for it there)
+        self.root.focus_force()
         self.root.update()
         for job in self.root.tk.splitlist(self.root.tk.call("after", "info")):
             self.root.tk.call("after", "cancel", job)
