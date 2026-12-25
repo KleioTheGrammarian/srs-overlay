@@ -232,6 +232,24 @@ class SentencesTest(WindowTest):
         self.wait(lambda: "Translated by" in self.answers(page), "the translation never comes")
         self.assertEqual(self.downloads, ["rep-eng"])
 
+    def test_one_youve_translated_doesnt_come_straight_back(self):
+        """The page may look for sentences again while one is showing: your cards changed, or a text was still being gone
+        through. When it's the only one, it's then in the queue itself."""
+        page = self.make()
+        here = self.shown(page)
+        self.app.store.version += 1
+        page.refresh()
+        self.settled(page)
+        self.assertEqual((self.shown(page), len(page.queue)), (here, 1))
+        page.next()
+        self.assertEqual(self.shown(page), here, "it's still to be translated")
+        page.box.insert("1.0", "The word is good at speaking.")
+        page._line_up()
+        page.next()
+        self.assertEqual((self.shown(page), page.box.get("1.0", "end-1c")), ("", ""))
+        page.back()
+        self.assertEqual((self.shown(page), page.box.get("1.0", "end-1c")), (here, "The word is good at speaking."))
+
     def marked(self, page) -> str:
         """The part of the published translation that's marked as the sentence's."""
         t = page.answers.text

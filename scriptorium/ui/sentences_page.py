@@ -504,8 +504,7 @@ class SentencesPage:
             chip.config(text=f"{HOW_MANY[n]} · {self.counts[n]:,}")
             chip.set(n == self.new and not self.listing)
         self.bar.show(*self.bar.shown)
-        done = self.app.my_translations.places()
-        its = [f for f in fit if len(f.new) == self.new and (f.urn, *f.start) not in done]
+        its = self._to_do([f for f in fit if len(f.new) == self.new])
         fresh = [f for f in its if f.id not in self.seen]
         if not fresh:                                   # you've seen them all: again from the start
             self.seen -= {f.id for f in its}
@@ -514,6 +513,11 @@ class SentencesPage:
         random.shuffle(fresh)
         self.queue = fresh
         self._say()
+
+    def _to_do(self, its: list[sentences.Found]) -> list[sentences.Found]:
+        """Those you haven't translated."""
+        done = self.app.my_translations.places()
+        return [f for f in its if (f.urn, *f.start) not in done]
 
     counts = [0] * len(HOW_MANY)
 
@@ -586,6 +590,7 @@ class SentencesPage:
             self.past.append(self.sentence.quote)
             if time.monotonic() - self._since >= A_LOOK:
                 FirstWeeks(self.app.store).count_sentence(self.lang)
+        self.queue = self._to_do(self.queue)            # (they may have been lined up before you translated this one)
         if not self.queue:
             self._line_up()
         self._show_next()
