@@ -37,7 +37,8 @@ Every public class and function has one: please give yours one too, saying what 
 
 ## Testing a change
 
-    python -m unittest                          all of them, about a minute
+    python -m unittest                          all of them, which can take well over half an hour
+    python -m tests.part 1 6                    the first of six parts; run a few at once to be done sooner
     python -m unittest tests.test_scheduler -v  one file
 
 They need no downloads, no models and no network. They make what they need in temporary folders, and never
