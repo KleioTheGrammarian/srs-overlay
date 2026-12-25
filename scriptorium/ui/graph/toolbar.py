@@ -17,7 +17,7 @@ from scriptorium.ui.graph.colors import COLORS, EDGE, PANEL
 from scriptorium.ui.graph.listed import LISTED
 from scriptorium.ui.graph.pen import ERASER, NIB_NAMES, PEN, SIZE_NAMES
 from scriptorium.ui.icons import IconButton
-from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, F_UI, LINE, SURFACE_HI, TEXT, TEXT_DIM, Chip
+from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, F_UI, LINE, SURFACE_HI, TEXT, TEXT_DIM, Chip, Clickable, by_key
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.pane import GraphPane
@@ -196,7 +196,7 @@ class Toolbar:
         f = self.corner = self._own(self._float())
         self._button(f, "less", "Further away", lambda: self.pane.zoom_by(.8), key="graph.further", size=15,
                      pad=(7, 6)).pack(side="left")
-        self.zoom_said = tk.Label(f, bg=PANEL, fg=TEXT_DIM, font=F_SMALL, width=8, cursor="hand2")
+        self.zoom_said = Clickable(f, bg=PANEL, fg=TEXT_DIM, font=F_SMALL, width=8, cursor="hand2")
         self.zoom_said.pack(side="left", fill="y")
         self.zoom_said.bind("<ButtonRelease-1>", lambda e: self.pane.zoom_to(1.0))
         self._button(f, "add", "Closer", lambda: self.pane.zoom_by(1.25), key="graph.closer", size=15,
@@ -347,10 +347,12 @@ class Toolbar:
             c = self.color_dots[key] = tk.Canvas(p, width=round(23 * s), height=round(25 * s), bg=PANEL, highlightthickness=0,
                                                  cursor="hand2")
             c.bind("<ButtonRelease-1>", lambda e, k=key: self.pane.pen.set(color=k))
+            by_key(c)
         for key, name in SIZE_NAMES.items():
             c = self.pen_opts[key] = tk.Canvas(p, width=round(29 * s), height=round(25 * s), bg=PANEL, highlightthickness=0,
                                                cursor="hand2")
             c.bind("<ButtonRelease-1>", lambda e, k=key: self.pane.pen.set(size=k))
+            by_key(c)
         few = {"font": F_SMALL, "padx": round(7 * s), "pady": round(3 * s)}
         for key, name in NIB_NAMES.items():
             self.nib_opts[key] = Chip(p, name, lambda k=key: self.pane.pen.set(nib=k), PANEL, **few)

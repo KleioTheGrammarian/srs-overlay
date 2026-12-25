@@ -14,7 +14,7 @@ from typing import NamedTuple
 from scriptorium import paths
 from scriptorium.lang.greek import nfc
 from scriptorium.lang.languages import bare
-from scriptorium.texts.across import FROM_GREEK, FROM_LATIN, KIN, SIDES, Across, meaning
+from scriptorium.texts.across import FROM_GREEK, FROM_LATIN, KIN, Across, meaning
 from scriptorium.texts.profiles import Profiles
 
 FOLDER = os.path.join(paths.RESOURCES, "greek_latin")
@@ -250,8 +250,3 @@ def half_known(across: Across, lang: str, level, folder: str = "", least: int = 
                 out.append(HalfKnown(head, meaning(link) or gloss, word.head, word.gloss, how[0], n))
                 break
     return sorted(out, key=lambda h: (-h.texts, h.word))
-
-
-def side_of(lang: str) -> str:
-    """The other language's code."""
-    return SIDES[lang].other

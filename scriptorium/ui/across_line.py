@@ -2,11 +2,9 @@
 It's for those who study both, and can be turned off in Settings. Click it for the entry (texts/across.py)."""
 from __future__ import annotations
 
-import tkinter as tk
-
 from scriptorium.lang.languages import lang_of
 from scriptorium.texts.across import AcrossDictionary
-from scriptorium.ui.theme import ACCENT_HI, SURFACE, TEXT_DIM
+from scriptorium.ui.theme import ACCENT_HI, SURFACE, TEXT_DIM, Clickable
 
 MOST = 4                                                # words in the line
 
@@ -19,7 +17,7 @@ def to_other(app, lang: str) -> AcrossDictionary | None:
     return its if set(app.lexicon.across) <= set(app.store.languages()) else None
 
 
-class AcrossLine(tk.Label):
+class AcrossLine(Clickable):
     """The line. say() fills it for a headword, and open_it() is called with the word when it's clicked."""
 
     def __init__(self, app, parent, family: str, wrap: int, open_it, bg=SURFACE,

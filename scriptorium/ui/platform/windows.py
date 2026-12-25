@@ -357,9 +357,17 @@ def open_path(target: str) -> None:
 def work_area_of_main_monitor() -> tuple[int, int, int, int]:
     """(left, top, right, bottom) of the work area on the main (primary) monitor,
     the one Windows puts at (0, 0)."""
+    return _work_area(user32.MonitorFromPoint(wt.POINT(0, 0), MONITOR_DEFAULTTOPRIMARY))
+
+
+def work_area_in_use() -> tuple[int, int, int, int]:
+    """The same of the monitor with the window that has the keyboard."""
+    return _work_area(user32.MonitorFromWindow(user32.GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY))
+
+
+def _work_area(monitor: int) -> tuple[int, int, int, int]:
     mi = MONITORINFO(ctypes.sizeof(MONITORINFO))
-    mon = user32.MonitorFromPoint(wt.POINT(0, 0), MONITOR_DEFAULTTOPRIMARY)
-    user32.GetMonitorInfoW(mon, ctypes.byref(mi))
+    user32.GetMonitorInfoW(monitor, ctypes.byref(mi))
     w = mi.rcWork
     return w.left, w.top, w.right, w.bottom
 

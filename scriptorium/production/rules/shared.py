@@ -136,6 +136,10 @@ def subjects(s: Sentence):
         if lang == "la" and len(s.words) <= 8 and v.lkey in INTRANSITIVE and nom:       # milites fortiter pugnat
             left = {x for x in mine if x[0] != "Acc"}
             loose, mine = loose or left != mine, left
+        if lang == "la" and len(s.words) <= 8 and len(s.finite) == 1 and nom and w.i < v.i and any(
+                x.i != w.i and noun(x) and x.cases == {"Acc"} and x.dep.startswith("obj") for x in s.words):
+            left = {x for x in mine if x[0] != "Acc"}       # milites urbem oppugnavit: it has its object already
+            loose, mine = loose or left != mine, left
         article = lang == "grc" and w.i and is_article(s.words[w.i - 1])
         if any(x.lkey in EACH for x in s.words) or not nom or not (noun(w) or article and adjective(w)) or not near or joined or \
                 not (lang == "la" or article) or \

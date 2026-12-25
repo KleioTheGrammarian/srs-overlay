@@ -3,12 +3,11 @@ it to open one. It can be turned off in Settings."""
 from __future__ import annotations
 
 import os
-import tkinter as tk
 from typing import TYPE_CHECKING
 
 from scriptorium.notebook.files import is_graph, title
 from scriptorium.notebook.in_notes import forms_of, having, named
-from scriptorium.ui.theme import ACCENT_HI, F_SMALL, SURFACE, TEXT_DIM, menu
+from scriptorium.ui.theme import ACCENT_HI, F_SMALL, SURFACE, TEXT_DIM, Clickable, menu
 
 if TYPE_CHECKING:
     from scriptorium.ui.notes_desk import Desk
@@ -16,7 +15,7 @@ if TYPE_CHECKING:
 SOON, AGAIN = 40, 500                                   # thousandths of a second: a click on a word doesn't wait for this
 
 
-class InNotesLine(tk.Label):
+class InNotesLine(Clickable):
     """The line. say() fills it for a headword, a moment later, and shows it with `place()`; `but()` gives the note that
     the panel itself belongs to, if it's a note's."""
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 import difflib
 import importlib
 import json
+import math
 import os
 import re
 import sys
@@ -82,10 +83,16 @@ class Sandbox:
         self.seconds, self.memory, self._ask, self._say = seconds, memory, ask, say
         with open(PRELUDE, encoding="utf-8") as f:
             self.prelude = f.read()
-        self._until = 0.0
+        self._until = math.inf
 
     def _late(self) -> bool:
         return time.monotonic() > self._until
+
+    @property
+    def overdue(self) -> float:
+        """For how many seconds the script that's being run has had no time left. Lua sees to that itself, within a moment,
+        unless it can't get out of one of its own functions: a search for a pattern, say."""
+        return time.monotonic() - self._until
 
     def run(self, source: str, given: list[dict] | None, settings: dict, state: dict, click: str | None = None) -> dict:
         """Run a script on what's connected to its node, an entry for each thing; None to find out only what it says of itself.
@@ -98,6 +105,7 @@ class Sandbox:
             say, self._say = self._say, lambda text: None
             its |= {k: v for k, v in self._run(source, given, settings, state, click, True).items() if k == "line"}
             self._say = say
+        self._until = math.inf
         return its
 
     def _run(self, source: str, given: list[dict] | None, settings: dict, state: dict, click: str | None, trace: bool = False
@@ -107,13 +115,13 @@ class Sandbox:
         lua.globals().python = None
 
         def ask(what, args):
-            began = time.monotonic()
+            began, until, self._until = time.monotonic(), self._until, math.inf      # (the app's time isn't the script's)
             try:
                 ok, its = True, self._ask(what, [args[k] if args[k] is not False else None for k in sorted(args)])
             except LookupError as e:
                 ok, its = False, str(e.args[0] if e.args else e)
             finally:
-                self._until += time.monotonic() - began     # (the app's time isn't the script's)
+                self._until = until + time.monotonic() - began
             return ok, table(its)
 
         def table(x):

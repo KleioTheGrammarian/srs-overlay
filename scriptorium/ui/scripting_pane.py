@@ -25,7 +25,8 @@ from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.script_docs import ScriptDocs
 from scriptorium.ui.script_editor import ScriptEditor
 from scriptorium.ui.script_preview import Preview
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton, menu, ui_semibold)
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Clickable, FlatButton,
+                                  menu, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.notes_page import NotesPage
@@ -110,7 +111,7 @@ class ScriptingPane:
         for name, says, text in reference.examples():
             row = tk.Frame(f, bg=SURFACE)
             row.pack(anchor="w", fill="x")
-            its = tk.Label(row, text=name, bg=SURFACE, fg=ACCENT_HI, font=F_UI, cursor="hand2", pady=int(2 * s))
+            its = Clickable(row, text=name, bg=SURFACE, fg=ACCENT_HI, font=F_UI, cursor="hand2", pady=int(2 * s))
             its.pack(side="left")
             its.bind("<ButtonRelease-1>", lambda e, name=name, text=text: self.new(name, text))
             tk.Label(row, text=f"   {says}", bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w").pack(side="left", fill="x")

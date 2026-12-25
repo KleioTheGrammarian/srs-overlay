@@ -20,8 +20,8 @@ from scriptorium.ui.graph.colors import CATEGORY_COLORS, EDGE, PANEL
 from scriptorium.ui.graph.listed import LISTED, THINGS, Thing, ranked
 from scriptorium.ui.icons import icon, shortened
 from scriptorium.ui.platform import notches
-from scriptorium.ui.theme import (F_LABEL, F_SMALL, F_UI, HOVER, LINE, MUTED, SURFACE_HI, TEXT, TEXT_DIM, mix, ui_font,
-                                  ui_semibold)
+from scriptorium.ui.theme import (F_LABEL, F_SMALL, F_UI, HOVER, LINE, MUTED, SURFACE_HI, TEXT, TEXT_DIM, Clickable,
+                                  mix, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.adding import Adder
@@ -542,7 +542,7 @@ class AllMenu(Menu):
         its = self.its(key)
         for t in its if key != "mine" or len(its) <= self.MINE + 1 else [*its[:self.MINE], its[-1]]:
             name = t.name if len(t.name) < 26 else t.name[:24].rstrip() + "…"
-            b = self.buttons[t.kind] = tk.Label(column, text=name, bg=PANEL, fg=TEXT, font=F_UI, anchor="w",
+            b = self.buttons[t.kind] = Clickable(column, text=name, bg=PANEL, fg=TEXT, font=F_UI, anchor="w",
                                                 padx=round(5 * s),
                                                 pady=round(3 * s), cursor="hand2")
             b.pack(fill="x")

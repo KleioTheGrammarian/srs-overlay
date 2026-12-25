@@ -11,9 +11,8 @@ from scriptorium.ui.graph.colors import CATEGORY_COLORS
 from scriptorium.ui.graph.listed import LISTED, THINGS, Thing, ranked
 from scriptorium.ui.icons import icon, shortened
 from scriptorium.ui.scroller import Scroller, wrapped
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  entry,
-                                  placeholder, typed)
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT,
+                                  TEXT_DIM, by_key, entry, placeholder, typed)
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.pane import GraphPane
@@ -124,6 +123,7 @@ class NodePanel(tk.Frame):
             c.bind("<ButtonPress-1>", lambda e, t=t: self._press(e, t))
             c.bind("<B1-Motion>", self._motion)
             c.bind("<ButtonRelease-1>", self._release)
+            by_key(c)
 
     def _draw(self, c: tk.Canvas, t: Thing):
         s, wide = self.s, c.winfo_width()

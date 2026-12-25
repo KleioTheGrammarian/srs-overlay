@@ -2,6 +2,7 @@
 the window where you choose how many cards a day."""
 from __future__ import annotations
 
+import threading
 import time
 import tkinter as tk
 from datetime import datetime
@@ -11,6 +12,9 @@ from scriptorium.core.catch_up import USUAL
 from scriptorium.core.scheduler import DAY
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.theme import ACCENT, BG, F_SMALL, MUTED, TEXT, TEXT_DIM, FlatButton, ui_font, ui_semibold
+
+
+SOON = 0.15                     # seconds to wait for the paces before the window says they're being worked out
 
 
 def cards(n: int) -> str:
@@ -73,6 +77,8 @@ class CatchUpDialog:
         self.pace = tk.IntVar(top, plan.per_day if plan else 0)
         self.list = tk.Frame(top, bg=BG)
         self.list.pack(fill="x")
+        self.ways: list | None = None               # None: they're still being worked out
+        self.asked = 0
         self.show_paces()
         ttk.Checkbutton(top, text="Bring up new cards too", variable=self.new_too, command=self.show_paces
                         ).pack(anchor="w", pady=(int(12 * s), 0))
@@ -95,9 +101,32 @@ class CatchUpDialog:
         bring_forward(top)
 
     def show_paces(self):
-        """List the paces, with how long each takes. It's longer when new cards come too."""
-        now = time.time()
-        ways = self.ways = self.app.store.ways_to_catch_up(now, self.new_too.get(), self.plan.per_day if self.plan else 0)
+        """List the paces, with how long each takes. It's longer when new cards come too. With thousands of cards it takes a
+        while to work out, in a thread, and the window says so."""
+        now, self.ways = time.time(), None
+        self.asked += 1
+        asked, sums = self.asked, self.app.store.catching_up_sums(now, self.new_too.get(), self.plan.per_day if self.plan else 0)
+        found: list = []
+        work = threading.Thread(target=lambda: found.append(sums()), name="catching up", daemon=True)
+        work.start()
+        work.join(SOON)
+
+        def look():
+            if not self.top.winfo_exists() or asked != self.asked:
+                return                              # (closed, or asked again since)
+            if work.is_alive():
+                self.app.root.after(50, look)
+            else:
+                self._list(found[0] if found else [], now)
+        if work.is_alive():
+            for w in self.list.winfo_children():
+                w.destroy()
+            tk.Label(self.list, text="Working out how long it takes…\n\n\n", bg=BG, fg=MUTED, font=ui_font(10), justify="left"
+                     ).pack(anchor="w")
+        look()
+
+    def _list(self, ways: list, now: float):
+        self.ways = ways
         if self.pace.get() not in dict(ways) and ways:
             self.pace.set(min(ways, key=lambda w: abs((w[1] or 99) - USUAL))[0])
         for w in self.list.winfo_children():
@@ -108,9 +137,14 @@ class CatchUpDialog:
         if not ways:
             tk.Label(self.list, text="You can do these in a day or two as they are.", bg=BG, fg=TEXT,
                      font=ui_font(10)).pack(anchor="w")
+        self.top.update_idletasks()
+        if self.top.winfo_viewable() and self.top.winfo_reqheight() != self.top.winfo_height():
+            self.top.geometry(f"{self.top.winfo_width()}x{self.top.winfo_reqheight()}")
 
     def start(self):
         """Go by the pace chosen."""
+        if self.ways is None:
+            return                                  # (there's nothing to choose from yet)
         if self.pace.get():
             self.app.store.start_catching_up(self.pace.get(), self.new_too.get(), time.time())
         self.top.destroy()

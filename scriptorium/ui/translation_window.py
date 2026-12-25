@@ -22,8 +22,8 @@ from scriptorium.texts.library import work_names
 from scriptorium.texts.passages import cite_range
 from scriptorium.ui import keys
 from scriptorium.ui.dialogs import bring_forward, style_window
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FlatButton,
-                                  greek_family, mix, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Clickable,
+                                  FlatButton, greek_family, mix, ui_font, ui_semibold)
 
 FOLDER = "translations"                 # in the data folder: what's been downloaded
 LIT = mix(BG, ACCENT_HI, 0.22)          # behind the passage that goes with your place
@@ -137,7 +137,7 @@ class TranslationWindow:
         links = tk.Frame(foot, bg=SURFACE)
         links.grid(row=2, column=0, sticky="w")
         for name, url in (("Its licence", self._licence), ("Its file", self._page), ("The collection", self._collection)):
-            link = tk.Label(links, text=name, bg=SURFACE, fg=ACCENT_HI, font=F_SMALL, cursor="hand2")
+            link = Clickable(links, text=name, bg=SURFACE, fg=ACCENT_HI, font=F_SMALL, cursor="hand2")
             link.pack(side="left", padx=(0, int(14 * s)))
             link.bind("<ButtonRelease-1>", lambda e, url=url: webbrowser.open(url()))
         foot.bind("<Configure>", lambda e: [w.config(wraplength=max(200, e.width - int(32 * s)))

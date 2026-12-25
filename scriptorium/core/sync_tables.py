@@ -853,7 +853,7 @@ def replayer(state: State, retry: int) -> Callable[[str, list[str]], tuple[list,
     memory = fitting.from_text(text)[0]
 
     def replay(uid: str, keys: list[str]) -> tuple[list, list]:
-        final, trail = scheduler.replay([answer_of(k)[:2] for k in keys], retention, retry, uid, memory)
+        final, trail = scheduler.replay_memory([answer_of(k)[:2] for k in keys], retention, retry, uid, memory)
         return [getattr(final, f) for f in STATE_FIELDS], trail
     return replay
 
@@ -979,8 +979,7 @@ def _write_sched(files: Files, seen: Scanned, after: State, retry: int) -> bool:
             n = len(keys) - len(live(keys, sched))
             starts = sorted({0, n, len(keys), *(i for i, k in enumerate(keys) if k in sched.get("n", ()))})
             trail = [step for i, j in zip(starts, starts[1:]) for step in replay(uid, keys[i:j])[1]]
-            for key, (state_before, then) in zip(keys, trail):
-                history = (state_before, then.stability, then.difficulty)
+            for key, history in zip(keys, trail):               # (the state before, the stability and the difficulty after)
                 if key in had:
                     for row in had[key]:
                         files.run("UPDATE reviews SET prev_state = ?, stability = ?, difficulty = ? WHERE id = ?",

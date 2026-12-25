@@ -8,7 +8,7 @@ from dataclasses import replace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from scriptorium.notebook.graph import (FILE, FRAME, HEADING, NOTE, TEXT, WEB, Edge, Graph, Node, NotAGraph, about, bounds,
+from scriptorium.notebook.graph import (FILE, FRAME, HEADING, NOTE, TEXT, WEB, Edge, Graph, Node, NotAGraph, about, added, bounds,
                                         copied, links, new_id, pasted, read, relinked)
 
 OBSIDIAN = """{
@@ -105,6 +105,9 @@ class FileTest(unittest.TestCase):
     def test_links(self):
         self.assertEqual(links(OBSIDIAN), [("Homer/Il 1.md", 2), ("pot.png", 2), ("Il 1", 1)])
         self.assertEqual(about(OBSIDIAN)[0], "Openings\n# Wrath\nsee [[Il 1]]\nhttps://x.org\nbegins")
+        for empty in ("", "\n"):
+            self.assertEqual(read(relinked(empty, lambda target, kind: "x")).nodes, {}, "an empty file is an empty graph")
+            self.assertEqual(list(read(added(empty, read(OBSIDIAN).nodes["t"])).nodes), ["t"])
         new = relinked(OBSIDIAN, lambda target, kind: {"Homer/Il 1.md": "H/Il 1.md", "Il 1": "H/Il 1"}.get(target))
         want = OBSIDIAN.replace("Homer/", "H/").replace("[[Il 1]]", "[[H/Il 1]]")
         self.assertEqual(json.loads(new), json.loads(want))

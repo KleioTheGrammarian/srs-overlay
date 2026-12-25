@@ -20,7 +20,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 
 from scriptorium.core.store import KINDS, SIDES, clean_deck
-from scriptorium.lang.languages import LANGUAGES, lang_of_urn
+from scriptorium.lang.languages import LANGUAGES
 from scriptorium.texts import own, quotes
 from scriptorium.texts.cutouts import Cutouts, picture_kind, picture_size
 from scriptorium.texts.notes import COLORS, Notes
@@ -471,8 +471,3 @@ def _cutout(c: dict, pack: Pack, store) -> int:
         pack.pictures[c["picture"]], c, {"name": c["ms"], "shelfmark": c["shelfmark"], "manifest": c["manifest"]}, page, region,
         c["place"], c["label"], (c["credit"], c["rights"], c["homepage"]))
     return have.id
-
-
-def lang_names(pack: Pack) -> list[str]:
-    """The languages of its texts, by their codes."""
-    return sorted({lang_of_urn(u) for u in names_of(pack)})

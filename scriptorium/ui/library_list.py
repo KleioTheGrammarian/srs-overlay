@@ -36,8 +36,13 @@ class TextList(ShelfList):
 
     @property
     def items(self) -> dict:
-        """The texts shown just now, by urn: those in the languages you study, or the one picked."""
-        return self.page.works
+        """The texts shown just now, by urn: those in the languages you study, or the one picked, or what's looked for."""
+        return self.page.found
+
+    @property
+    def narrowed(self) -> bool:
+        """Whether a text is being looked for."""
+        return bool(self.page.finding())
 
     def _level(self, urn) -> str:
         g = self.page.grades.get(urn)

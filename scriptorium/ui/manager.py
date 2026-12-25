@@ -509,22 +509,10 @@ class Manager:
         return self.page == "practice" and self.pages["practice"].tab == tab
 
     def _find(self):
-        """Ctrl+F: the search box of the dictionary or grammar being read, or of your quotes, else the cards'."""
+        """Ctrl+F: the search box of the page that's showing. Where there's nothing to search, nothing."""
         page = self.pages.get(self.page)
-        if self.page in ("dicts", "grammars") and page.showing == "view":
+        if self.page in ("library", "notes", "cards") or self.page in ("dicts", "grammars") and page.showing == "view":
             page.focus_search()
-        elif self.page == "library" and page.tab == "quotes":
-            page.quotes.focus_search()
-        elif self.page == "library" and page.tab == "cutouts":
-            page.cutouts.focus_search()
-        elif self.page == "library" and page.tab == "notes":
-            page.notes.focus_search()
-        elif self.page == "notes":
-            page.focus_search()
-        elif self.page == "practice":
-            return                          # (nothing to search, and you may be typing in it)
-        else:
-            self.pages["cards"].focus_search()
 
     def show_sidebar(self, on: bool):
         """Show the column at the left, or give its room to the page."""
@@ -565,8 +553,9 @@ class Manager:
         if colors:
             self.pages["library"].colors_changed()
 
-    def refresh(self):
-        """Bring everything in the window up to date: the buttons, the decks and the page that's showing."""
+    def refresh(self, answered: int | None = None):
+        """Bring everything in the window up to date: the buttons, the decks and the page that's showing. `answered`: only
+        this card has changed, as it was answered."""
         due = self.app.store.due_count(time.time(), self.deck) if self.deck else \
             self.app.store.due_count(time.time())
         self.review_btn.config(text=f"Review now  ·  {due} for today" if due else "Review now")
@@ -575,7 +564,10 @@ class Manager:
         self.catch_up_btn.refresh()
         self.refresh_tree()
         self.refresh_pause()
-        self.refresh_page()
+        if answered is not None and self.page == "cards":
+            self.pages["cards"].answered(answered)
+        else:
+            self.refresh_page()
 
     def show(self):
         """Show the window, up to date and in front."""

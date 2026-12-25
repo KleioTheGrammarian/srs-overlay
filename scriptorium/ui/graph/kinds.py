@@ -9,7 +9,8 @@ from collections.abc import Callable
 from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.colors import BOARD, COLORS
 from scriptorium.ui.graph.painter import DASHES
-from scriptorium.ui.theme import BG, F_LABEL, F_SMALL, LINE, MUTED, TEXT, Chip, FlatButton, entry, ui_font, ui_semibold
+from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, LINE, MUTED, TEXT, Chip, Clickable, FlatButton, entry, ui_font,
+                                  ui_semibold)
 
 USUAL = [{"name": "alludes to", "color": "6"}, {"name": "contrasts with", "color": "2", "line": "dashed"},
          {"name": "supports", "color": "4"}, {"name": "is an example of", "color": "5"},
@@ -61,7 +62,7 @@ class KindsWindow:
         row.pack(anchor="w")
         self.dots = {}
         for key in ("", *COLORS):
-            dot = tk.Label(row, text="●", bg=BG, fg=COLORS.get(key, MUTED), font=ui_font(15), cursor="hand2", padx=int(3 * s))
+            dot = Clickable(row, text="●", bg=BG, fg=COLORS.get(key, MUTED), font=ui_font(15), cursor="hand2", padx=int(3 * s))
             dot.pack(side="left")
             dot.bind("<ButtonRelease-1>", lambda e, k=key: self.pick(color=k))
             self.dots[key] = dot

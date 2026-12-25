@@ -46,6 +46,9 @@ github.com/gcelano/LemmatizedAncientGreekXML, CC BY-NC 4.0, and is downloaded on
 - elided words are joined back to their apostrophe and given the full headword
   (ἀλλ’ → ἀλλά, ποτ’ → ποτέ, ἐφ’ → ἐπί), and so is prodelision (’κ → ἐκ);
 - crasis is kept whole (κἀγώ → ἐγώ, κἄν → ἄν);
+- of two headwords that differ only by a capital, a word written with one inside its sentence is the name: Μῆδοι are the
+  Medes (Μῆδος), not counsels (μῆδος). `library.db` keeps the two under one headword and tells them apart by the part of
+  speech, *proper name*;
 - capitalised words the dictionaries know as names become names (Μέλητε → Μέλητος);
 - headwords no dictionary has are checked against Morpheus and swapped for the one it
   gives, preferring the lemmatizer's choice when it is among them;
@@ -94,7 +97,14 @@ read with Whitaker's Words alone.
 
 The welcome window, or **Download and set up** on the Dictionaries page, downloads and
 builds them; from a terminal, `python -m scriptorium.tools.build_lexicon` and
-`python -m scriptorium.tools.build_latin` do the same. The Greek ones (about 300 MB of sources, a
+`python -m scriptorium.tools.build_latin` do the same. They're downloaded in the version that this Scriptorium was
+tried with, which `scriptorium/upstream.py` names by its commit: these repositories go on changing, and a new version
+could be one that the builders can't read. `python -m maintenance.newer_sources` says which have changed since, and with
+`--write` moves on to the newest; set everything up in a scratch data folder afterwards to see that it still works. Texts
+are downloaded as they are now, for their corrections, unless one is no longer where it was: then it comes from the
+version named there. (The Dickinson list and the Latin Bible come from web pages, which have no versions.)
+
+The Greek ones (about 300 MB of sources, a
 minute or two to build) are **LSJ** and **Middle Liddell** from the Perseus Digital Library
 (CC BY-SA 4.0; Middle Liddell in Helma Dik's Unicode edition for Logeion, which states no
 license and asks that both Tufts and she be credited), and short definitions from the

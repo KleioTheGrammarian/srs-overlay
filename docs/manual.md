@@ -130,6 +130,11 @@ named in this manual are the ones they have to begin with.
   *Hold cards back while a fullscreen app is in front* in Settings. When cards are being
   held back, the manager's sidebar says why.
 - It shows up to *Cards per pop-up* cards, then waits *Pop up every* minutes.
+- It comes up at the bottom right of the main screen. With **Settings → Reviews → Pop-ups come up on**, it can be the screen
+  you're using instead. (On a second screen that's set to another scale, Windows stretches Scriptorium's windows to fit, so
+  they look a little soft there.)
+- A card with more on it than the screen has room for scrolls, with the wheel, the arrow keys or Page Up and Page Down. The
+  ratings stay in sight.
 - When nothing is due (the day's reviews and new cards are done), it stops, unless you
   turn on *When nothing is due, keep popping up cards you've already studied, as practice*
   in Settings (off to start). Then each pop-up brings studied cards as practice (see below),
@@ -334,6 +339,10 @@ Click the tray icon (or right-click → Manage cards) to open it.
   progress but never comes up in pop-ups or reviews and isn't counted as due, until you
   tick it again. A half-filled box means some of the decks under it are off. Useful for
   chapters you haven't reached yet. The **Turned off** filter lists every card that's off.
+- **The keyboard** reaches everything. **Tab** goes from one button, box or list to the next (**Shift+Tab** back), and a line
+  round a button shows that it's the one: **Space** or **Enter** presses it. **Shift+F10**, or the menu key, opens what a
+  right-click opens, on the row that's chosen. **Ctrl+F** goes to the search box of the page you're on. A screen reader can't
+  tell the buttons from other text: the toolkit Scriptorium's windows are made with doesn't let it.
 - **Practice**: has a tab for each kind of practice. **First weeks** takes you from the first letter to a page of a real text
   (see [The first weeks](#the-first-weeks)), and **Letters** says how each letter is pronounced (see [Letters](#letters)). **Sentences** gives you real sentences you can read already
   (see *Sentences* below), **Forms** drills the forms of words (see [Forms](#forms)), **Greek and Latin** is for those who study both
@@ -580,6 +589,8 @@ time. The page fills in as it counts, so it opens at once even when the computer
   (shown under the text's details) and underlined in the reader. In a narrow window there isn't room for every
   column, so *Running text*, *In cards* and *Words* are left out, in that order (in the narrowest, *Known* and *Level*
   too), to leave room for the titles; a wider window brings them back, and the column the list is sorted by always stays.
+- **Search** (Ctrl+F), above the list: type part of an author's or a title's name, in English, Greek or Latin, and only those
+  texts are listed. Esc brings the others back.
 - **Categories**: sort your texts into your own categories (Greek, Latin, Plato, Year 2,
   Poetry…), and categories into categories, as deep as you like: Greek → Poetry → Homer.
   **New category…** makes one at the top level; right-click a category (or select it) →
@@ -629,7 +640,7 @@ well you know them:
 | violet | not in your cards |
 | orange | new, or failed and not yet passed again |
 | yellow | young: next review under a week away |
-| green | growing: 1–3 weeks |
+| teal | growing: 1–3 weeks |
 | plain | known: 3 weeks or more |
 
 Those are the usual colours: **Settings → Colours** changes any of them (click a
@@ -2192,7 +2203,7 @@ you delete it), `backups\`, `sources\` (downloaded files the tools build from), 
 translations you've opened; delete any you like, and it's downloaded again when you want it) and `manuscript_cache\`
 (manuscript pages kept for reading offline; Settings clears it). `editions\` has the other editions you've compared a
 text with. `sentences.db` is the list of sentences that the Sentences tab and fill-the-gap cards choose from; if you
-delete it, it's made again. Errors are logged to `error.log`. Keep the `data` folder when you update or move the
+delete it, it's made again. Errors are logged to `error.log`, which keeps the newest of them, up to a megabyte. Keep the `data` folder when you update or move the
 program. Set `SCRIPTORIUM_DATA` to use another folder. While Scriptorium runs, `library.db` has two companions,
 `library.db-wal` and `library.db-shm`: the library is in WAL mode, so the window reads it while an import saves texts.
 They go when it closes; to copy the folder by hand, quit Scriptorium first.
@@ -2224,16 +2235,23 @@ The texts from the catalog aren't in these copies, as they can be downloaded aga
 `library.db` is ever lost, they're still listed in **Import texts…**, to tick and import again. When a new version has to change something in
 `library.db`, it copies the whole file to `backups` first, once: the first one to do so was the version that put right
 the headwords of texts already in the library (τις and τίς, εἷς, and names without their capital), and its copy is
-`library.db.before-headwords.bak`. You can delete that when you're happy with how your texts look. `cards.db` is copied
+`library.db.before-headwords.bak`. A later one put right names that had been read as an ordinary word (Μῆδοι, the Medes, as
+μῆδος, a counsel), and Homer's ῥ’; its copy is `library.db.before-names.bak`. You can delete both when you're happy with how your
+texts look. `cards.db` is copied
 the same way, once, before a version adds something to every card: `cards.db.before-card-ids.bak` is from the version that
 gave each card a number of its own that stays the same on every computer.
 
-It isn't kept in `%APPDATA%` because a program started from inside a Store-installed app
+### If you run it from the sources
+
+The data is next to the program then, and not in `%APPDATA%`, because a program started from inside a Store-installed app
 (an AI assistant's terminal, for instance) gets that app's private copy of AppData. The
 same program started from the desktop would then find an empty one: no cards, no
 dictionaries. The first time it starts without a `data` folder, the program copies in
 what it finds in `%APPDATA%\SRS Overlay` (where it kept its files when it was called SRS
 Overlay); if the program's folder can't be written to, it uses `%APPDATA%\Scriptorium`.
+
+### OdyCy and LatinCy
+
 OdyCy goes in `%LOCALAPPDATA%\Scriptorium`: its Python in `python\`, its environment in
 `nlp-venv\` (about 320 MB together). LatinCy shares the Python and has its environment in
 `latin-venv\` (about 240 MB). One made by hand under the old name, in

@@ -28,9 +28,9 @@ from scriptorium.ui.half_known import offer_cards
 from scriptorium.ui.models_open import open_model
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.table import Column, Table
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, GOLD, GOOD, MUTED, ON_ACCENT, SURFACE, SURFACE_HI,
-                                  TEXT,
-                                  TEXT_DIM, WARN, Chip, FlatButton, Flow, entry, greek_family, text_box, ui_font, ui_semibold)
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, GOLD, GOOD, MUTED, ON_ACCENT, SURFACE,
+                                  SURFACE_HI, TEXT, TEXT_DIM, WARN, Chip, Clickable, FlatButton, Flow, entry,
+                                  greek_family, text_box, ui_font, ui_semibold)
 
 TITLE = "Greek and Latin"
 DECK = "Greek and Latin"
@@ -160,7 +160,7 @@ class MatchPairs:
         self.board.columnconfigure((0, 1), weight=1, uniform="pairs")
         for col, words in enumerate((self.round.left, self.round.right)):
             for r, word in enumerate(words):
-                t = self.tiles[col, word] = tk.Label(self.board, text=word, bg=SURFACE, fg=TEXT, font=(self.page.family, 15),
+                t = self.tiles[col, word] = Clickable(self.board, text=word, bg=SURFACE, fg=TEXT, font=(self.page.family, 15),
                                                      cursor="hand2", pady=int(7 * s))
                 t.grid(row=r, column=col, sticky="ew", padx=(0, int(10 * s)), pady=(0, int(6 * s)))
                 t.bind("<ButtonRelease-1>", lambda e, c=col, w=word: self.click(c, w))

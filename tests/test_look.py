@@ -89,10 +89,17 @@ def contrast(a: str, b: str) -> float:
     return (x + .05) / (y + .05)
 
 
-def apart(a: str, b: str) -> float:
-    """How different two colours look (their distance in OKLab, times 100)."""
+# what somebody sees who has no red cones, or no green ones (Machado, Oliveira and Fernandes, 2009)
+BLIND = {"no red": ((.152286, 1.052583, -.204868), (.114503, .786281, .099216), (-.003882, -.048116, 1.051998)),
+         "no green": ((.367322, .860646, -.227968), (.280085, .672501, .047413), (-.011820, .042940, .968881))}
+
+
+def apart(a: str, b: str, eyes: str = "") -> float:
+    """How different two colours look (their distance in OKLab, times 100), to everybody or to somebody of BLIND."""
     def lab(h):
         r, g, b = linear(h)
+        if eyes:
+            r, g, b = (min(1, max(0, sum(w * c for w, c in zip(row, (r, g, b))))) for row in BLIND[eyes])
         l, m, s = (round(sum(w * c for w, c in zip(ws, (r, g, b))), 12) ** (1 / 3) for ws in (
             (.4122214708, .5363325363, .0514459929), (.2119034982, .6806995451, .1073969566),
             (.0883024619, .2817188376, .6299787005)))
@@ -125,6 +132,14 @@ class ThemesTest(unittest.TestCase):
                 near = [(a, b, round(apart(a, b), 1)) for i, a in enumerate(colors) for b in colors[:i]
                         if apart(a, b) < 6]
                 self.assertEqual(near, [], f"{name}, {theme}")
+
+    def test_the_levels_can_be_told_apart_without_red_and_green(self):
+        for theme, got in self.colors.items():
+            levels = got["sets"]["levels"]
+            for eyes in BLIND:
+                near = [(a, b, round(apart(a, b, eyes), 1)) for i, a in enumerate(levels) for b in levels[:i]
+                        if apart(a, b, eyes) < 8]
+                self.assertEqual(near, [], f"{eyes}, {theme}")
 
     def test_the_themes_are_what_they_say(self):
         back = {theme: next(b for n, _, b, _ in got["pairs"] if n == "TEXT") for theme, got in self.colors.items()}

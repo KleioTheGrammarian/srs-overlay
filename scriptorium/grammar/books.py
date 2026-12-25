@@ -26,10 +26,11 @@ import zlib
 
 from scriptorium.lang.greek import beta_to_unicode, nfc
 from scriptorium.lang.languages import bare
+from scriptorium.upstream import raw
 
 SOURCES = {
     "smyth": {
-        "url": "https://raw.githubusercontent.com/alpheios-project/grammar-smyth/master/src/smyth_eng_u.xml",
+        "url": raw("alpheios-project/grammar-smyth", "src/smyth_eng_u.xml"),
         "file": "smyth_eng_u.xml",
         "size_mb": 11,
         "title": "A Greek Grammar for Colleges",
@@ -42,8 +43,7 @@ SOURCES = {
         "lang": "grc",
     },
     "ag": {
-        "url": "https://raw.githubusercontent.com/PerseusDL/canonical-pdlrefwk/master/data/viaf39744457/001/"
-               "viaf39744457.001.perseus-eng1.xml",
+        "url": raw("PerseusDL/canonical-pdlrefwk", "data/viaf39744457/001/viaf39744457.001.perseus-eng1.xml"),
         "file": "allen_greenough.xml",
         "size_mb": 4,
         "title": "New Latin Grammar for Schools and Colleges",
@@ -756,11 +756,6 @@ class Grammar:
         book, not its number."""
         row = self.db.execute("SELECT page FROM sections WHERE book=? AND ord=?", (book, ord_)).fetchone()
         return row[0] if row else None
-
-    def section_label(self, book: str, ord_: int) -> str:
-        """"§ 1824" for a section, or nothing if it has no number."""
-        row = self.db.execute("SELECT n FROM sections WHERE book=? AND ord=?", (book, ord_)).fetchone()
-        return f"§ {row[0]}" if row and row[0] else ""
 
     def find_number(self, book: str, text: str) -> int | None:
         """The section a reference like '§ 1234', '1234 b' or '124 D' names, if it's one."""

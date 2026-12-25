@@ -689,11 +689,6 @@ class Board:
         self._add((again | ids) & now)
         self.show_chosen()
 
-    def stop_moving(self):
-        """Show them where the graph has them."""
-        its, self.moving, self.guides = set(self.moving), {}, []
-        self.redraw(its)
-
     def scaled(self, n: Node, box: Box, scale: float | None = None) -> Node:
         """A node with another box, and what's in it larger or smaller by as much as `scale` says."""
         return replace(n, x=box[0], y=box[1], w=box[2] - box[0], h=box[3] - box[1],

@@ -241,11 +241,6 @@ class Graph:
         """Whether there's one to do again."""
         return bool(self._undone)
 
-    def forget_steps(self) -> None:
-        """Nothing can be undone from here."""
-        self._done.clear()
-        self._undone.clear()
-
     def on_pad(self, pad: str) -> list[Stroke]:
         """What's written on a pad."""
         return [s for s in self.strokes.values() if s.pad == pad]
@@ -597,17 +592,24 @@ def relinked(text: str, new: Callable[[str, int], str | None]) -> str:
                     end = m.end
             if parts:
                 graph.nodes[n.id] = replace(n, text="".join(parts) + n.text[end:])
-    return graph.dump(lambda e: written_sides(text, e))
+    return graph.dump(written_sides(text))
 
 
 def added(text: str, node: Node) -> str:
     """A graph's file with one more node, over the others."""
     graph = read(text)
     graph.nodes[node.id] = node
-    return graph.dump(lambda e: written_sides(text, e))
+    return graph.dump(written_sides(text))
 
 
-def written_sides(text: str, edge: Edge) -> tuple[str, str]:
-    """The sides a file says a line has, whether they're the nearest or chosen."""
-    raw = next((r for r in json.loads(text).get("edges", []) if isinstance(r, dict) and r.get("id") == edge.id), {})
-    return tuple(side if (side := raw.get(k)) in SIDES else "" for k in ("fromSide", "toSide"))
+def written_sides(text: str) -> Callable[[Edge], tuple[str, str]]:
+    """What tells the sides a file says a line has, whether they're the nearest or chosen. An empty file is a graph too."""
+    its = {}
+    for raw in json.loads(text).get("edges", []) if text.strip() else ():
+        if isinstance(raw, dict) and isinstance(raw.get("id"), str):
+            its.setdefault(raw["id"], raw)
+
+    def sides(edge: Edge) -> tuple[str, str]:
+        raw = its.get(edge.id, {})
+        return tuple(side if (side := raw.get(k)) in SIDES else "" for k in ("fromSide", "toSide"))
+    return sides

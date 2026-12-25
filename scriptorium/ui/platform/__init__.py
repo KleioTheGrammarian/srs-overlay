@@ -15,6 +15,7 @@ import struct
 import sys
 import tkinter as tk
 import zlib
+from tkinter import ttk
 
 MAC = sys.platform == "darwin"
 WINDOWS = sys.platform == "win32"
@@ -39,6 +40,7 @@ INTERFACE = (
     "title_bar",
     # the keyboard, the screen and the user
     "foreground", "activate", "idle_ms", "foreground_is_fullscreen", "work_area_of_main_monitor",
+    "work_area_in_use",
     "font_folders", "open_path",
     # the tray icon (a Mac's menu-bar icon) and the global shortcuts
     "Shell",
@@ -75,10 +77,38 @@ def right_clicks(mac: bool, tk_version: float) -> tuple[str, ...]:
 RIGHT_CLICKS = right_clicks(MAC, tk.TkVersion)
 
 
+# the keys that open what a right-click opens: Shift+F10, and the menu key, where keyboards have one
+MENU_KEYS = () if MAC else ("<Shift-F10>", "<App>" if WINDOWS else "<Menu>")
+
+
 def bind_right_click(widget: tk.Misc, fn) -> None:
-    """Call fn(event) when the widget is right-clicked (or, on a Mac, Control-clicked)."""
+    """Call fn(event) when the widget is right-clicked (or, on a Mac, Control-clicked), or when it has the keyboard and
+    one of MENU_KEYS is pressed: the event's place is then the row that's chosen, or the cursor's."""
+    def by_key(e):
+        e.x, e.y = _chosen_place(widget)
+        e.x_root, e.y_root = widget.winfo_rootx() + e.x, widget.winfo_rooty() + e.y
+        fn(e)
+        return "break"
     for sequence in RIGHT_CLICKS:
         widget.bind(sequence, fn)
+    for sequence in MENU_KEYS:
+        widget.bind(sequence, by_key)
+
+
+def _chosen_place(widget: tk.Misc) -> tuple[int, int]:
+    """Where in a widget the keyboard is at: in a list, the middle of the row that's chosen."""
+    box = None
+    if isinstance(widget, ttk.Treeview):
+        row = next(iter(widget.selection()), widget.focus())
+        if row:
+            widget.see(row)
+            box = widget.bbox(row)
+            box = box and (box[0] + min(box[2], 80) // 2, box[1], 0, box[3])
+    elif isinstance(widget, tk.Text):
+        box = widget.bbox("insert")
+    if not box:
+        return min(20, widget.winfo_width() // 2), min(20, widget.winfo_height() // 2)
+    return box[0], box[1] + box[3] // 2
 
 
 # ---------------------------------------------------------------- the keyboard

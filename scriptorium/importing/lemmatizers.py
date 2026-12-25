@@ -11,9 +11,9 @@ from scriptorium.lang.languages import match_key
 from scriptorium.lang.lemmafix import MORPHEUS_URL, Resolver, build_morph_db, morph_ready
 from scriptorium.lang.tis import settle
 from scriptorium.toolrun import tool_command
+from scriptorium.upstream import ODYCY_MODEL
 
-ODYCY_TABLE = ("https://huggingface.co/chcaa/grc_odycy_joint_sm/resolve/main/"
-               "frequency_lemmatizer/table.json")
+ODYCY_TABLE = f"https://huggingface.co/chcaa/grc_odycy_joint_sm/resolve/{ODYCY_MODEL}/frequency_lemmatizer/table.json"
 
 
 class OdyCy:

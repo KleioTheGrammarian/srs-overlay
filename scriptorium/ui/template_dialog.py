@@ -14,8 +14,7 @@ from scriptorium.ui.dialogs import bring_forward, place_center, style_window
 from scriptorium.ui.graph.planned import lay
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_UI, GOOD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, WARN,
-                                  FlatButton, entry,
-                                  ui_semibold)
+                                  Clickable, FlatButton, entry, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.notes_page import NotesPage
@@ -48,7 +47,7 @@ class TemplateDialog:
             tk.Label(self.list.body, text=head, bg=BG, fg=MUTED, font=F_LABEL, anchor="w").pack(fill="x",
                                                                                                 pady=(int(8 * s), int(2 * s)))
             for t in some:
-                row = self.rows[t.key] = tk.Label(self.list.body, text=t.name, bg=BG, fg=TEXT, font=F_UI, anchor="w",
+                row = self.rows[t.key] = Clickable(self.list.body, text=t.name, bg=BG, fg=TEXT, font=F_UI, anchor="w",
                                                   cursor="hand2",
                                                   padx=int(10 * s), pady=int(5 * s))
                 row.pack(fill="x")

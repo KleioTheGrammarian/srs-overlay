@@ -314,7 +314,8 @@ def foreground_is_fullscreen() -> bool:
 
 def top_left(frame, visible) -> tuple[int, int, int, int]:
     """(left, top, right, bottom) of the part of a screen that's free (`visible`: below the menu bar, beside
-    the Dock), from AppKit's frames, which count up from the bottom, to Tk's way, down from the top."""
+    the Dock), from AppKit's frames, which count up from the bottom of the main screen (`frame`), to Tk's way, down from
+    its top."""
     top = frame.origin.y + frame.size.height - (visible.origin.y + visible.size.height)
     return (int(visible.origin.x), int(top), int(visible.origin.x + visible.size.width),
             int(top + visible.size.height))
@@ -329,6 +330,13 @@ def work_area_of_main_monitor() -> tuple[int, int, int, int]:
         w, h = (_root.winfo_screenwidth(), _root.winfo_screenheight()) if _root is not None else (1440, 900)
         return 0, 25, w, h              # a guess: the menu bar's height, and no Dock
     return top_left(screens[0].frame(), screens[0].visibleFrame())
+
+
+def work_area_in_use() -> tuple[int, int, int, int]:
+    """The same of the screen with the window that has the keyboard, which AppKit calls the main one."""
+    ak = appkit()
+    screens, its = (ak.NSScreen.screens(), ak.NSScreen.mainScreen()) if ak is not None else (None, None)
+    return top_left(screens[0].frame(), its.visibleFrame()) if screens and its is not None else work_area_of_main_monitor()
 
 
 def font_folders() -> list[str]:

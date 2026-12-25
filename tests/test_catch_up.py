@@ -7,11 +7,13 @@ import os
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from scriptorium.core import catch_up, scheduler
 from scriptorium.core.catch_up import CatchUp
 from scriptorium.core.scheduler import DAY, CardState, day_start_after
 from scriptorium.core.store import Store
+from scriptorium.ui import catch_up_dialog
 from scriptorium.ui.catch_up_dialog import CatchUpButton, CatchUpDialog, cards, how_long
 from tests.test_quotes_window import WindowTest
 
@@ -204,6 +206,26 @@ class WindowsTest(WindowTest):
         self.store = self.app.store
         self.now = time.time()
         self.ids = backlog(self.store, 90, self.now)
+        p = mock.patch.object(catch_up_dialog, "SOON", 60)          # (a slow computer isn't what these are about)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_while_its_being_worked_out(self):
+        with mock.patch.object(catch_up_dialog, "SOON", 0), mock.patch.object(
+                self.store, "catching_up_sums", lambda *a: lambda: (time.sleep(0.3), [(40, 3), (60, 2)])[1]):
+            d = CatchUpDialog(self.app, self.app.root)
+            self.assertIn("Working out", d.list.winfo_children()[0].cget("text"))
+            d.start()                                           # nothing to choose from yet
+            self.assertTrue(d.top.winfo_exists())
+            end = time.time() + 10
+            while d.ways is None and time.time() < end:
+                self.app.root.update()
+                time.sleep(0.01)
+            self.assertEqual([w.cget("text").split(":")[0] for w in d.list.winfo_children()], ["40 a day", "60 a day"])
+            d.show_paces()
+            d.top.destroy()                                     # closed before it's done
+            time.sleep(0.4)
+            self.app.root.update()
 
     def button(self):
         b = CatchUpButton(self.app, self.app.root, fill="x")

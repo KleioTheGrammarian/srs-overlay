@@ -8,8 +8,8 @@ from scriptorium.core.keys import GROUPS, MOST, Action, Group
 from scriptorium.ui import keys
 from scriptorium.ui.platform import CTRL, system
 from scriptorium.ui.scroller import wrapped
-from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  WARN, FlatButton, Flow, entry, placeholder, typed)
+from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT,
+                                  TEXT_DIM, WARN, FlatButton, Flow, by_key, entry, placeholder, typed)
 
 HELD = ("Shift", "Control", "Alt", "Meta", "Super", "Win", "Caps", "Num", "Command", "Option", "ISO_Level")   # by themselves
 EVERYWHERE = {"anywhere.review": system.HOTKEY_REVIEW, "anywhere.add": system.HOTKEY_ADD}
@@ -171,6 +171,7 @@ class Row(tk.Frame):
                            highlightbackground=ACCENT if on else LINE)
             cap.pack(side="left", padx=(int(5 * s), 0))
             cap.bind("<ButtonRelease-1>", lambda e, n=n: self.ask(n))
+            by_key(cap, lambda n=n: self.ask(n), TEXT)
         if len(its) < (1 if hk is not None else MOST) and not new:
             self._word("+" if its else "add one", lambda: self.ask(len(its)))
 
@@ -186,6 +187,7 @@ class Row(tk.Frame):
         w.bind("<Enter>", lambda e: w.config(fg=TEXT))
         w.bind("<Leave>", lambda e: w.config(fg=MUTED))
         w.bind("<ButtonRelease-1>", lambda e: do())
+        by_key(w, do)
 
     # ------------------------------------------------------------ a key is being changed
     def ask(self, n: int):

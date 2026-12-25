@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 from scriptorium.core.look import pick
 from scriptorium.texts.notes import COLORS
-from scriptorium.ui.theme import F_UI, MUTED, text_box
+from scriptorium.ui.theme import F_UI, MUTED, Clickable, text_box
 
 # behind highlighted words, and the same colours stronger: the line under a word with a note, and the dots
 PAINT = {"yellow": pick("#443808", "#FFF0A0"), "green": pick("#113F2C", "#C9F2CF"),
@@ -37,7 +37,7 @@ class ColorDots(tk.Frame):
         super().__init__(parent, bg=parent.cget("bg"))
         self.dots = {}
         for color in COLORS:
-            dot = self.dots[color] = tk.Label(self, text="○", bg=self.cget("bg"), fg=STRONG[color], font=font,
+            dot = self.dots[color] = Clickable(self, text="○", bg=self.cget("bg"), fg=STRONG[color], font=font,
                                               cursor="hand2", padx=2)
             dot.pack(side="left")
             dot.bind("<ButtonRelease-1>", lambda e, c=color: chosen(c))

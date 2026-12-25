@@ -20,7 +20,9 @@ from scriptorium.lang.greek import WORD_RE, bare, match_key
 from scriptorium.lang.lemmafix import MORPH_VERSION, Resolver, possible_parse
 from scriptorium.production.words import ENCLITIC, ENCLITIC_BARE
 from scriptorium.texts import mend, schema
+from scriptorium.texts.dictionaries import Lexicon
 from scriptorium.texts.library import Library
+from tests.tables import DICTIONARY
 
 TEXT = "urn:cts:greekLit:tlg0001.tlg001"
 LATIN = "urn:cts:latinLit:phi0001.phi001"
@@ -97,7 +99,7 @@ class RepairTest(unittest.TestCase):
         db.executescript("CREATE TABLE shortdefs (head TEXT, key TEXT, bare TEXT, rank INTEGER);"
                          "CREATE TABLE entries (head TEXT, key TEXT);")
         for head in ("εἷς", "εἵς", "Ἰησοῦς", "λόγος", "ἕνος", "Οὐρανία", "οὐράνιος", "μηδίζω", "Ἑλληνικός", "Ἀφροδίσιος", "ἀφροδισιάζω",
-                     "Καλλιστώ", "καλός"):
+                     "Καλλιστώ", "καλός", "μῆδος", "Μῆδος", "Ὠκεανός", "ὠκεανός", "ἄρα", "ῥαίνω"):
             db.execute("INSERT INTO shortdefs VALUES (?, ?, '', 1)", (head, match_key(head)))
         db.commit()
         db.close()
@@ -108,7 +110,8 @@ class RepairTest(unittest.TestCase):
             ("οὐράνια", "Οὐρανία", "n-s---fn-"), ("οὐράνια", "οὐράνιος", "a-p---nn-"), ("οὐράνια", "οὐράνιος", "a-p---na-"),
             ("ἐμήδιζον", "μηδίζω", "v1siia---"), ("ἐμήδιζον", "μηδίζω", "v3piia---"),
             ("ἀφροδισίων", "Ἀφροδίσιος", "a-p---ng-"), ("ἀφροδισίων", "ἀφροδισιάζω", "t-sfpamn-"),
-            ("καλλίστου", "καλός", "a-s---mgs"), ("καλλίστου", "Καλλιστώ", "n-s---fg-"))])
+            ("καλλίστου", "καλός", "a-s---mgs"), ("καλλίστου", "Καλλιστώ", "n-s---fg-"),
+            ("μῆδοι", "Μῆδος", "n-p---mn-"), ("μήδων", "Μῆδος", "n-p---mg-"), ("μήδων", "μῆδος", "n-p---ng-"))])
         db.execute("INSERT INTO meta VALUES ('version', ?)", (MORPH_VERSION,))
         db.commit()
         db.close()
@@ -143,6 +146,50 @@ class RepairTest(unittest.TestCase):
         for word in ("γ’", "τ’", "μ’", "ποτ’"):
             self.assertIn(match_key(word), ENCLITIC)
         self.assertNotIn("δ", ENCLITIC_BARE, "δέ isn't one")
+
+
+    def read(self, text: str, **lemmas: str) -> list[tuple]:
+        """[(headword, part of speech)] of each word, when the lemmatizer says this of them, or the word itself."""
+        toks = [(m.start(), m.end(), m[0], lemmas.get(bare(m[0]), m[0]), "NOUN", "") for m in WORD_RE.finditer(text)]
+        return [t[3:5] for t in self.resolver.repair(toks, text)]
+
+    def test_of_two_that_differ_by_a_capital_the_name(self):
+        """Μῆδοι had been read as counsels, 133 times in Herodotus and Thucydides."""
+        median = ("Μῆδος", "PROPN")
+        self.assertEqual(self.read("λόγος Μήδων", μηδων="μῆδος")[1], median)
+        self.assertEqual(self.read("λόγος. Μῆδοι", μηδοι="μῆδος")[1], median, "a sentence begins, but it can't be the other")
+        self.assertEqual(self.read("λόγος. Μήδων", μηδων="μῆδος")[1], ("μῆδος", "NOUN"), "and here it can")
+        self.assertEqual(self.read("λόγος μήδων", μηδων="μῆδος")[1], ("μῆδος", "NOUN"))
+        self.assertEqual(self.read("λόγος Μήδων", μηδων="Μῆδος")[1], median, "a name even so, not a noun")
+        self.assertEqual(self.read("λόγος Λόγος")[1], ("Λόγος", "NOUN"), "there's no such name")
+
+    def test_homers_rha(self):
+        self.assertEqual(self.read("ὅς ῥ’ ὠκεανός", ρ="ῥαίνω")[1], ("ἄρα", "PART"), "it isn't sprinkling")
+
+
+class DictionaryTest(unittest.TestCase):
+    def test_a_name_and_a_word_that_look_alike(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "lexicon.db")
+            db = sqlite3.connect(path)
+            db.executescript(DICTIONARY)
+            db.executemany("INSERT INTO shortdefs VALUES (?, ?, ?, ?, 'x', 1)", [
+                (h, match_key(h), bare(h), g) for h, g in (("μῆδος", "counsels"), ("ῥώμη", "strength"), ("λόγος", "word"))])
+            db.executemany("INSERT INTO entries (dict, head, key, bare, forms, gloss, runs) VALUES (?, ?, ?, ?, '', ?, '')", [
+                (d, h, match_key(h), bare(h), g) for d, h, g in (("ml", "μῆδος", "counsels, plans"), ("ml", "Μῆδος", "a Mede"),
+                                                                ("ml", "ῥώμη", "strength"), ("lsj", "Ῥώμη", ""))])
+            db.commit()
+            db.close()
+            lex = Lexicon(path)
+            self.assertEqual([lex.name_of(h) for h in ("μῆδος", "Μῆδος", "λόγος")], ["Μῆδος", "Μῆδος", ""])
+            self.assertEqual([lex.gloss(h) for h in ("μῆδος", "Μῆδος", "ῥώμη", "Λόγος")],
+                             ["counsels", "a Mede", "strength", "word"])
+            self.assertEqual(lex.gloss("Ῥώμη"), "", "Rome isn't strength, even where nothing says what it is")
+            self.assertEqual([[e["head"] for e in lex.entries(h)] for h in ("Μῆδος", "μῆδος")],
+                             [["Μῆδος", "μῆδος"], ["μῆδος", "Μῆδος"]], "the one that was asked for comes first")
+            for part in lex.parts.values():
+                if part.db is not None:
+                    part.db.close()
 
 
 def library(path: str) -> None:
@@ -262,6 +309,48 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(self.words(db)[1], ("τις", "τίς"))
         self.assertEqual(self.counts(db)[("τίς", "τις")], 1)
         db.close()
+
+    def dictionaries(self, *heads: str) -> None:
+        """Beside the library, dictionaries with these headwords."""
+        db = sqlite3.connect(os.path.join(self.folder, "lexicon.db"))
+        db.executescript("CREATE TABLE shortdefs (head TEXT, key TEXT, bare TEXT, rank INTEGER);"
+                         "CREATE TABLE entries (head TEXT, key TEXT);")
+        db.executemany("INSERT INTO shortdefs VALUES (?, ?, '', 1)", [(h, match_key(h)) for h in heads])
+        db.commit()
+        db.close()
+
+    def test_names_are_put_right_too(self):
+        """Without reading the text again: the Phoenix in line 3 is a name, the one in line 2 isn't; and ῥ’ is ἄρα."""
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO lemmas VALUES (20, 'ῥαίνω', 'ῥαίνω', 'VERB')")
+            for urn in (TEXT, LATIN):
+                db.execute("INSERT INTO passages (urn, seq, cite, kind, text, toks) "
+                           "VALUES (?, 5, '5', 'l', 'ὅς ῥ’ ἦν', '[[3,5,20,2]]')",
+                           (urn,))
+                db.execute("INSERT INTO work_forms VALUES (?, 20, 'ῥ’', 'NOUN', 1)", (urn,))
+        db.close()
+        self.dictionaries("φοῖνιξ", "Φοῖνιξ", "Ἰάσων", "ἄρα")
+        db = self.open()
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], schema.VERSION)
+        rows = dict(((k, f, pos), n) for k, f, pos, n in db.execute(
+            "SELECT l.key, f.form_key, f.pos, f.count FROM work_forms f JOIN lemmas l ON l.id = f.lemma_id WHERE f.urn=? "
+            "AND f.form_key IN ('φοῖνιξ', 'ῥ’')", (TEXT,)))
+        self.assertEqual(rows, {("φοῖνιξ", "φοῖνιξ", "NOUN"): 1, ("φοῖνιξ", "φοῖνιξ", "PROPN"): 1, ("ἄρα", "ῥ’", "PART"): 1})
+        parses = dict(db.execute("SELECT id, pos FROM morphs"))
+        said = [parses[w[3]] for toks, in db.execute("SELECT toks FROM passages WHERE urn=? AND text LIKE '%οῖνιξ%' "
+                                                     "ORDER BY seq", (TEXT,)) for w in json.loads(toks) if w[2] == 6]
+        self.assertEqual(said, ["NOUN", "PROPN"])
+        self.assertEqual(self.counts(db, LATIN)[("ῥαίνω", "ῥ’")], 1, "a Latin text is left alone")
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "backups", "library.db.before-names.bak")))
+        before = list(db.iterdump())
+        db.execute("PRAGMA user_version = 2")
+        schema.prepare(db)
+        self.assertEqual(list(db.iterdump()), before, "twice is the same as once")
+
+    def test_names_wait_for_the_dictionaries(self):
+        db = self.open()
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(os.listdir(os.path.join(self.folder, "backups")), ["library.db.before-headwords.bak"])
 
     def test_your_own_choices_follow(self):
         store = Store(":memory:")

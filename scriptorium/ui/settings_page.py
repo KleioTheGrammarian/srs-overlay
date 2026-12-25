@@ -26,8 +26,8 @@ from scriptorium.ui.own_schedule import OwnSchedule
 from scriptorium.ui.platform import notches, system
 from scriptorium.ui.restore_dialog import RestoreDialog
 from scriptorium.ui.scroller import wrapped
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, Chip, FlatButton,
-                                  Flow, ui_semibold)
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, TEXT, TEXT_DIM, Chip,
+                                  FlatButton, Flow, by_key, ui_semibold)
 from scriptorium.ui.two_computers import TwoComputers
 from scriptorium.version import VERSION
 
@@ -280,6 +280,8 @@ class SettingsPage:
         self._check(body, "Hold cards back while a fullscreen app is in front "
                           "(games, videos)", self.fullscreen,
                     lambda: store.set_setting("skip_fullscreen", int(self.fullscreen.get())))
+        self._label(body, "Pop-ups come up on")
+        self.popup_screen = self._choice(body, "popup_screen", {"main": "the main screen", "used": "the screen you're using"})
         self.practice = tk.BooleanVar(value=store.setting("practice_popups") == "1")
         self._check(body, "When nothing is due, keep popping up cards you've already studied, as practice",
                     self.practice, lambda: (store.set_setting("practice_popups", int(self.practice.get())),
@@ -550,6 +552,7 @@ class SettingsPage:
             tk.Label(wrap, text=hint, bg=BG, fg=MUTED, font=F_SMALL).pack(side="left", padx=(4, 0))
         for w in (sw, code):
             w.bind("<ButtonRelease-1>", lambda e: pick())
+        by_key(sw, pick, TEXT)
         self.row += 1
         return name, wrap, sw, code
 

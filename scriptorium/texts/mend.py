@@ -5,24 +5,27 @@ does for new ones. It goes by the words as they're printed, so it needs nothing 
 - «ἑνός» and the other forms of «εἷς» go with it, not with «εἵς», which there isn't;
 - a headword that's always written with a capital is a name, and gets one (Ἰάσων, not ἰάσων).
 
-mend() is a step of texts/schema.py, run once on a library from before; capitals() is also run on each new text.
+mend() is a step of texts/schema.py, run once on a library from before; capitals() is also run on each new text. So is
+names(), a later step, which looks in the dictionaries too:
+
+- a word written with a capital is a name, of two that differ only by that: Μῆδοι are the Medes, not counsels (μῆδος);
+- ῥ’ is Homer's ἄρα: the lemmatizer had taken it for ῥαίνω, to sprinkle.
 """
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
-from collections import Counter, defaultdict
+from collections import Counter
 
 from scriptorium.lang import tis
-from scriptorium.lang.greek import bare, match_key, nfc
+from scriptorium.lang.greek import APOSTROPHES, bare, match_key, nfc
+from scriptorium.lang.lemmafix import CUT_SHORT, STARTS, Resolver
 
 ONE = "εἷς"
 NOT_ONE = "εἵς"                         # what the lemmatizer sometimes makes of ἑνός
 ONES = {"ενοσ", "ενι", "ενα", "εν", "μια", "μιασ", "μιαν"}
 REKEYED = "rekeyed"                     # in the meta table: [[headword before, headword now], …], for core/carry.py
 READ = ("p", "l")                       # the passages whose words count: not speakers' names or headings
-STARTS = re.compile(r"(?:^|[.;·!?:\u0387\u037e—–\"“”«»†<>(\[])\s*$")   # before a word that would have a capital anyway
 
 
 def _greek(db: sqlite3.Connection) -> list[str]:
@@ -43,13 +46,14 @@ def _headword_id(db: sqlite3.Connection, lemma: str, pos: str) -> int:
 
 
 def _move(db: sqlite3.Connection, urn: str, changed: Counter) -> None:
-    """Count forms under another headword: {(headword before, now, form, part of speech): how many}."""
-    for (was, now, form, pos), n in changed.items():
+    """Count forms as something else: {(form, headword before, part of speech before, headword now, part of speech
+    now): how many}."""
+    for (form, was, pos, now, its_pos), n in changed.items():
         db.execute("UPDATE work_forms SET count = count - ? WHERE urn = ? AND lemma_id = ? AND form_key = ? "
                    "AND pos = ?", (n, urn, was, form, pos))
         if not db.execute("UPDATE work_forms SET count = count + ? WHERE urn = ? AND lemma_id = ? AND form_key = ? "
-                          "AND pos = ?", (n, urn, now, form, pos)).rowcount:
-            db.execute("INSERT INTO work_forms VALUES (?, ?, ?, ?, ?)", (urn, now, form, pos, n))
+                          "AND pos = ?", (n, urn, now, form, its_pos)).rowcount:
+            db.execute("INSERT INTO work_forms VALUES (?, ?, ?, ?, ?)", (urn, now, form, its_pos, n))
     db.execute("DELETE FROM work_forms WHERE urn = ? AND count <= 0", (urn,))
 
 
@@ -90,7 +94,8 @@ def mend(db: sqlite3.Connection) -> None:
                 if now not in ids:
                     ids[now] = _headword_id(db, now, "NUM" if now == ONE else "PRON")
                     key_of[ids[now]] = match_key(now)
-                changed[(w[2], ids[now], match_key(text[w[0]:w[1]]), pos_of.get(w[3], ""))] += 1
+                pos = pos_of.get(w[3], "")
+                changed[(match_key(text[w[0]:w[1]]), w[2], pos, ids[now], pos)] += 1
                 w[2] = ids[now]
                 touched = True
             if touched:
@@ -105,6 +110,48 @@ def mend(db: sqlite3.Connection) -> None:
         db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)",
                    (REKEYED, json.dumps([[one, two], [two, one], [NOT_ONE, match_key(ONE)]], ensure_ascii=False)))
     capitals(db)
+
+
+def names(db: sqlite3.Connection, resolver: Resolver) -> None:
+    """Put right, in every Greek text of the library, the names that were taken for an ordinary word, and ῥ’. Like mend(),
+    it can be run twice, in a transaction of the caller's."""
+    lemma_of = {i: l for i, l in db.execute("SELECT id, lemma FROM lemmas")}
+    parses = {i: (p, f) for i, p, f in db.execute("SELECT id, pos, feats FROM morphs")}
+    number = {its: i for i, its in parses.items()}
+
+    def parse(pos: str, feats: str) -> int:
+        if (pos, feats) not in number:
+            number[(pos, feats)] = i = db.execute("INSERT INTO morphs (pos, feats) VALUES (?, ?)", (pos, feats)).lastrowid
+            parses[i] = (pos, feats)
+        return number[(pos, feats)]
+
+    for urn in _greek(db):
+        changed: Counter = Counter()
+        last = ""
+        for row, _, kind, text, words in _words(db, urn):
+            if kind not in READ:
+                continue
+            touched = False
+            for w in words:
+                form = text[w[0]:w[1]]
+                pos, feats = parses.get(w[3], ("", ""))
+                now = w[2], pos, feats
+                if form[-1:] in APOSTROPHES and bare(form) in CUT_SHORT:
+                    now = _headword_id(db, *CUT_SHORT[bare(form)]), CUT_SHORT[bare(form)][1], ""
+                elif form[:1].istitle() and pos != "PROPN" and resolver.name_for(
+                        form, _small(lemma_of.get(w[2], "")), (last + text[:w[0]])[-4:]):
+                    now = w[2], "PROPN", feats          # (the two are one headword to a library, told apart by this)
+                if now != (w[2], pos, feats):
+                    changed[(match_key(form), w[2], pos, *now[:2])] += 1
+                    w[2], w[3], touched = now[0], parse(*now[1:]), True
+            if touched:
+                db.execute("UPDATE passages SET toks = ? WHERE id = ?", (json.dumps(words, separators=(",", ":")), row))
+            last = text + "\n"                          # (a line of verse goes on from the last)
+        _move(db, urn, changed)
+
+
+def _small(lemma: str) -> str:
+    return lemma[:1].lower() + lemma[1:]
 
 
 def capitals(db: sqlite3.Connection, urn: str | None = None) -> None:

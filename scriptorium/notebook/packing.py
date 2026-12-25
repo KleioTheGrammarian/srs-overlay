@@ -44,7 +44,7 @@ def without_you(text: str, script: Callable[[str], str | None] = lambda name: No
             of = {k: v for k, v in n.of.items() if k != "answer"}
             if its != n.text or of != n.of:
                 g.nodes[n.id] = replace(n, text=its, of=of)
-    return g.dump(lambda e: graph.written_sides(text, e))
+    return g.dump(graph.written_sides(text))
 
 
 def _script(of: dict) -> str:

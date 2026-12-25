@@ -246,6 +246,8 @@ class GreekSentences(SentenceBuilder):
             w.fin |= finite_of(tag)
             if tag[:1] == "n" and match_key(lemma) in EITHER_GENDER and tag[6:7] in "mf":
                 w.cng |= cng_of(tag[:6] + {"m": "f", "f": "m"}[tag[6:7]] + tag[7:])
+        if bare(w.form).endswith("εν"):         # ἔλαβεν: the tables have it for the poets' plural, too
+            w.fin -= {("3", "p", mood) for person, number, mood in w.fin if (person, number) == ("3", "s")}
         self._as_the_model_says(w)
 
 

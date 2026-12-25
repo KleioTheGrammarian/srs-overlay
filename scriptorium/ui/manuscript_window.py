@@ -37,8 +37,8 @@ from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.manuscript_cut import CutTool
 from scriptorium.ui.platform import notches
 from scriptorium.ui.reading_panel import PageReading
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, FitLabel,
-                                  FlatButton, room_taken)
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_UI, MUTED, SURFACE, TEXT, TEXT_DIM, Clickable,
+                                  FitLabel, FlatButton, room_taken)
 from scriptorium.version import VERSION
 
 try:
@@ -331,13 +331,13 @@ class ManuscriptWindow:
         self.credit.grid(row=0, column=0, sticky="ew")
         links = tk.Frame(foot, bg=SURFACE)
         links.grid(row=1, column=0, sticky="w")
-        self.licence = tk.Label(links, bg=SURFACE, fg=MUTED, font=F_SMALL)
+        self.licence = Clickable(links, bg=SURFACE, fg=MUTED, font=F_SMALL, cursor="")
         self.licence.pack(side="left")
-        self.home = tk.Label(links, bg=SURFACE, fg=ACCENT_HI, font=F_SMALL, cursor="hand2",
+        self.home = Clickable(links, bg=SURFACE, fg=ACCENT_HI, font=F_SMALL, cursor="hand2",
                              text="The library's page")
         self.home.bind("<ButtonRelease-1>", lambda e: self._open_link(self.manifest and self.manifest.homepage))
         self.send_btn = send_button(links, self.app, self._to_send, font=F_SMALL, padx=int(8 * s), pady=0)
-        self.marks_credit = tk.Label(foot, bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
+        self.marks_credit = Clickable(foot, cursor="", bg=SURFACE, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
         self.marks_credit.bind("<ButtonRelease-1>", lambda e: self._open_link(
             (self.entries[self.ms_i].get("marks_source") or {}).get("url") if self.entries else ""))
         foot.bind("<Configure>", lambda e: [w.config(wraplength=max(200, e.width - int(32 * s)))

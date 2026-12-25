@@ -58,6 +58,7 @@ class Dictionaries:
         self.path = path
         self.db = sqlite3.connect(path, timeout=15) if os.path.exists(path) else None
         self._short: dict[str, str | None] = {}
+        self._names: dict[str, str] = {}
         self._known: dict[str, bool] = {}          # headword as written -> in a dictionary?
         self._keys: set[str] | None = None         # every dictionary key, loaded once
         self.morph_path = morph_path or os.path.join(os.path.dirname(path), "morph.db")
@@ -91,9 +92,23 @@ class Dictionaries:
         if self.db is None:
             return None
         if lemma not in self._short:
-            rows = self._rows("gloss FROM shortdefs", lemma, "ORDER BY rank LIMIT 1")
-            self._short[lemma] = rows[0][0] if rows else None
+            rows = self._rows("gloss, head FROM shortdefs", lemma, "ORDER BY rank")
+            same = [r for r in rows if r[1][:1].istitle() == lemma[:1].istitle()]
+            if not same and lemma[:1].istitle() and self.name_of(lemma):
+                rows = []                       # (Μῆδος, a Mede: the short ones only have μῆδος, a counsel)
+            self._short[lemma] = (same or rows)[0][0] if rows else None
         return self._short[lemma]
+
+    def name_of(self, lemma: str) -> str:
+        """The headword that differs from this one only by its capital, or is this one, with a capital: Μῆδος (a Mede) for
+        μῆδος (a counsel). Or nothing."""
+        if self.db is None:
+            return ""
+        if lemma not in self._names:
+            heads = [h for table in ("shortdefs", "entries") for h, in self.db.execute(
+                f"SELECT head FROM {table} WHERE key=?", (match_key(lemma),)) if h[:1].istitle()]
+            self._names[lemma] = heads[0] if heads else ""
+        return self._names[lemma]
 
     def is_headword(self, word: str) -> bool:
         """A main headword with a short definition of its own (exact spelling)."""
@@ -140,7 +155,8 @@ class Dictionaries:
             return []
         extra, args = ("AND dict=? ORDER BY hom, id", (dict_name,)) if dict_name else ("ORDER BY hom, id", ())
         cols = ["id", "dict", "head", "hom", "forms", "gloss"]
-        return [dict(zip(cols, r)) for r in self._rows(f"{', '.join(cols)} FROM entries", word, extra, args)]
+        its = [dict(zip(cols, r)) for r in self._rows(f"{', '.join(cols)} FROM entries", word, extra, args)]
+        return sorted(its, key=lambda e: e["head"][:1].istitle() != word[:1].istitle())     # (Φοῖνιξ before φοῖνιξ, or after)
 
     def runs(self, entry_id: int) -> list[list[str]]:
         """An entry's text as [text, style] pairs, for drawing."""
@@ -152,14 +168,14 @@ class Dictionaries:
         g = self.short(lemma)
         if g:
             return g
+        its = self.entries(lemma)
+        if lemma[:1].istitle() and self.name_of(lemma):     # (Ῥώμη, Rome, isn't ῥώμη, strength)
+            its = [e for e in its if e["head"][:1].istitle()]
         for d in self.DICTS:
-            for e in self.entries(lemma, d):
-                if e["gloss"] and not e["gloss"].startswith("see "):
+            for e in its:
+                if e["dict"] == d and e["gloss"] and not e["gloss"].startswith("see "):
                     return e["gloss"]
-        for e in self.entries(lemma):
-            if e["gloss"]:
-                return e["gloss"]
-        return ""
+        return next((e["gloss"] for e in its if e["gloss"]), "")
 
     def lsj_forms(self, lemma: str) -> tuple[list[str], str]:
         """(endings, article) from LSJ: (['οῦ'], 'ὁ') for ἀγρός, (['ή', 'όν'], '') for ἀγαθός.
@@ -348,6 +364,10 @@ class Lexicon:
     def short(self, lemma: str) -> str | None:
         """A short gloss ('say, speak') for flashcards and hover text, or None."""
         return self.of(lemma).short(lemma)
+
+    def name_of(self, lemma: str) -> str:
+        """The headword that differs from this one by its capital at most, and has one; or nothing."""
+        return self.of(lemma).name_of(lemma)
 
     def is_headword(self, word: str) -> bool:
         """Whether the word, spelled just so, is a main headword with a short definition of its own."""

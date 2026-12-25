@@ -46,6 +46,7 @@ import math
 import random
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import lru_cache
 
 DAY = 86400.0
 MAX_INTERVAL_DAYS = 3650
@@ -161,7 +162,7 @@ class Memory:
             return max(self.w[g - 1], STABILITY_MIN), self._first_difficulty(g)
         d = c.difficulty if c.difficulty > 0 else self._first_difficulty(GOOD)
         last = c.last_review if c.last_review is not None else now
-        if study_day(last) == study_day(now):           # a retry, or seen again the same day
+        if now - last < 2 * DAY and study_day(last) == study_day(now):      # a retry, or seen again the same day
             s = self._same_day(c.stability, g)
         else:
             r = self.recall((now - last) / DAY, c.stability)
@@ -221,6 +222,7 @@ def due_after(now: float, days: int) -> float:
     return max(day_start_after(now, days), now + MIN_GAP_HOURS * 3600)
 
 
+@lru_cache(maxsize=1 << 17)
 def fuzz_draw(key: int | str, review: int) -> float:
     """Where in its spread a card's gap falls, from 0 to 1: fixed by the card
     (`key`, its id) and which answer this is (`review`: 1 for the first). So the
@@ -292,6 +294,34 @@ def replay(answers, retention: float = DEFAULT_RETENTION, retry_minutes: float =
         before = c.state
         c = schedule(c, rating, ts, None, retention, retry_minutes, key, memory)
         trail.append((before, c))
+    return c, trail
+
+
+class _Known:
+    """What Memory.after() goes by, of a card."""
+    __slots__ = ("state", "stability", "difficulty", "last_review")
+
+    def __init__(self):
+        self.state, self.stability, self.difficulty, self.last_review = "new", 0.0, 0.0, None
+
+
+def replay_memory(answers, retention: float = DEFAULT_RETENTION, retry_minutes: float = RETRY_MINUTES,
+                  key: int | str | None = None, memory: Memory = STANDARD) -> tuple[CardState, list[tuple[str, float, float]]]:
+    """replay(), when all that's wanted of each answer is (the state before it, the stability and the difficulty after it).
+    Several times as quick, as only the last answer's gap is worked out."""
+    its, reps, lapses, trail = _Known(), 0, 0, []
+    for ts, rating in answers[:-1]:
+        g, before = grade(rating), its.state
+        its.stability, its.difficulty = memory.after(its, g, ts)
+        lapses += g == AGAIN and before == "review"
+        its.state = "review" if g != AGAIN else "relearning" if before in ("review", "relearning") else "learning"
+        its.last_review, reps = ts, reps + 1
+        trail.append((before, its.stability, its.difficulty))
+    if not answers:
+        return CardState(), trail
+    c = schedule(CardState(its.state, 0.0, its.stability, its.difficulty, reps, lapses, 0.0, its.last_review), answers[-1][1],
+                 answers[-1][0], None, retention, retry_minutes, key, memory)
+    trail.append((its.state, c.stability, c.difficulty))
     return c, trail
 
 

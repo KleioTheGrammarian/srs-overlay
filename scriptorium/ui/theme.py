@@ -70,7 +70,61 @@ def hex_rgb(h: str) -> tuple[int, int, int]:
     return int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16)
 
 
-class FlatButton(tk.Label):
+RING = 2                        # how thick the line is round what has the keyboard, in pixels
+PRESS_KEYS = ("<space>", "<Return>", "<KP_Enter>")
+
+
+def click(w: tk.Misc) -> None:
+    """Click something, as the mouse does in the middle of it."""
+    at = {"x": w.winfo_width() // 2, "y": w.winfo_height() // 2}
+    for event in ("<ButtonPress-1>", "<ButtonRelease-1>"):
+        if w.winfo_exists():
+            w.event_generate(event, **at)
+
+
+def by_key(w: tk.Misc, do=None, ring: str = ACCENT_HI) -> None:
+    """Have something that's clicked work from the keyboard too: Tab comes to it, a line round it shows when it has the
+    keyboard, and Space or Enter does what a click does (`do`, or the click itself). It's as big as it was: the line takes the
+    room of the border and the padding. (What it is, Tk can't tell a screen reader.)"""
+    for key in PRESS_KEYS:
+        w.bind(key, lambda e: ((do() if do is not None else click(w)), "break")[1])
+    had, thick = (int(float(str(w.cget(k)))) for k in ("bd", "highlightthickness"))
+    if thick:                                       # (it has a line already, which only changes its colour)
+        w.config(takefocus=1, highlightcolor=TEXT)
+        return
+    more = RING - had
+    for side in ("width", "height") if isinstance(w, tk.Canvas) else ("padx", "pady"):
+        less = 2 * more if isinstance(w, tk.Canvas) else more
+        w.config(**{side: max(0, int(float(str(w.cget(side)))) - less)})
+    w.config(takefocus=1, bd=0, highlightthickness=RING, highlightcolor=ring, highlightbackground=w.cget("bg"))
+
+
+class Clickable(tk.Label):
+    """A label that does something when it's clicked, or when it has the keyboard and Space or Enter is pressed (by_key).
+    Tab passes over it while its cursor isn't a hand: then there's nothing to click."""
+
+    def __init__(self, parent, do=None, ring: str = ACCENT_HI, **kw):
+        kw.setdefault("cursor", "hand2")
+        reached = kw.pop("takefocus", None)
+        super().__init__(parent, **kw)
+        by_key(self, do, ring)
+        self.config(takefocus=reached if reached is not None else int(kw["cursor"] == "hand2"))
+
+    def configure(self, cnf=None, **kw):
+        """As a Label's. The line that shows it has the keyboard can't be seen while it hasn't."""
+        if cnf is None or isinstance(cnf, dict):
+            kw, cnf = {**(cnf or {}), **kw}, None
+            back = kw.get("bg", kw.get("background"))
+            if back is not None and int(str(self.cget("highlightthickness"))) == RING:
+                kw.setdefault("highlightbackground", back)
+            if "cursor" in kw:
+                kw.setdefault("takefocus", int(kw["cursor"] == "hand2"))
+        return super().configure(cnf, **kw)
+
+    config = configure
+
+
+class FlatButton(Clickable):
     """A flat, hoverable button drawn with a Label (native Tk buttons ignore
     most colours on Windows)."""
     KINDS = {
@@ -84,7 +138,8 @@ class FlatButton(tk.Label):
         bg = bg or parent.cget("bg")
         kw.setdefault("padx", 14)
         kw.setdefault("pady", 6)
-        super().__init__(parent, text=text, bg=bg, fg=fg, font=font, cursor="hand2", **kw)
+        super().__init__(parent, lambda: self.command(), TEXT if kind == "primary" else ACCENT_HI, text=text, bg=bg, fg=fg,
+                         font=font, **kw)
         self._bg, self._hover, self.command = bg, hover, command
         self.bind("<Enter>", lambda e: self.config(bg=self._hover))
         self.bind("<Leave>", lambda e: self.config(bg=self._bg))
@@ -355,11 +410,11 @@ def menu(parent, active: str = ACCENT) -> tk.Menu:
                    activeforeground=ON_ACCENT, font=F_UI, bd=0, relief="flat")
 
 
-class Chip(tk.Label):
+class Chip(Clickable):
     """Toggle chip used for the card filters and the sidebar navigation."""
 
     def __init__(self, parent, text, command, bg_off, **kw):
-        super().__init__(parent, text=text, bg=bg_off, fg=MUTED, cursor="hand2", **kw)
+        super().__init__(parent, lambda: self.command(), text=text, bg=bg_off, fg=MUTED, **kw)
         self.bg_off, self.on, self.command = bg_off, False, command
         self.bind("<Enter>", lambda e: self.on or self.config(fg=TEXT))
         self.bind("<Leave>", lambda e: self.on or self.config(fg=MUTED))

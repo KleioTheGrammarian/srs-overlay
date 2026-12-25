@@ -47,6 +47,11 @@ class SchemaTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.path = os.path.join(self.tmp.name, "library.db")
 
+        db = sqlite3.connect(os.path.join(self.tmp.name, "lexicon.db"))     # (a step looks names up in it)
+        db.executescript("CREATE TABLE shortdefs (head, key, bare, rank); CREATE TABLE entries (head, key);"
+                         "INSERT INTO shortdefs VALUES ('λόγος', 'λόγος', 'λογοσ', 1)")
+        db.close()
+
     def open(self, sql: str = "") -> sqlite3.Connection:
         db = sqlite3.connect(self.path)
         self.addCleanup(db.close)

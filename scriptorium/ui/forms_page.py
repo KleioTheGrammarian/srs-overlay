@@ -22,8 +22,8 @@ from scriptorium.ui.form_questions import VIEWS, FormTable, Marked
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.scroller import Scroller, wrapped
-from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM, WARN, Chip,
-                                  FlatButton, Flow, greek_family, ui_semibold)
+from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM, WARN,
+                                  Chip, FlatButton, Flow, by_key, greek_family, ui_semibold)
 
 TITLE = "Forms"
 ALL = "Everything"
@@ -288,6 +288,7 @@ class FormsPage:
                              (*F_SMALL[:2], "underline"), TEXT_DIM, gap=2)
             link.config(cursor="hand2")
             link.bind("<ButtonRelease-1>", lambda e: self.mgr.open_grammar(self.lang, p.section))
+            by_key(link)
         if self.drill != TABLE:
             row = Flow(body, gap=int(6 * self.s))
             row.pack(fill="x", pady=(int(14 * self.s), 0))

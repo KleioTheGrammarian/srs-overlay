@@ -30,8 +30,8 @@ from scriptorium.ui.notes_tree import FoundNotes, NoteTree
 from scriptorium.ui.platform import system
 from scriptorium.ui.scripting_pane import ScriptingPane
 from scriptorium.ui.template_dialog import TemplateDialog
-from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, MUTED, TEXT, WARN, Chip, FitLabel,
-                                  FlatButton, entry, menu, retype, typed)
+from scriptorium.ui.theme import (ACCENT_HI, BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, MUTED, TEXT, WARN, Chip,
+                                  Clickable, FitLabel, FlatButton, entry, menu, retype, typed)
 
 SEARCH_AFTER = 180                                      # thousandths of a second after the last key
 SAID_FOR = 9000                                         # how long something said at the bottom stays
@@ -250,7 +250,7 @@ class NotesPage:
         for w in self.actions.winfo_children():
             w.destroy()
         for name, do in actions:
-            lbl = tk.Label(self.actions, text=name, bg=BG, fg=ACCENT_HI, font=F_SMALL_BOLD, cursor="hand2")
+            lbl = Clickable(self.actions, text=name, bg=BG, fg=ACCENT_HI, font=F_SMALL_BOLD, cursor="hand2")
             lbl.pack(side="left", padx=(int(8 * self.s), 0))
             lbl.bind("<ButtonRelease-1>", lambda e, do=do: (self.say(), do()))
         if actions:

@@ -263,6 +263,10 @@ class SearchTab:
             line(name, q)
 
     # ------------------------------------------------------------ what can be done
+    def focus_search(self):
+        """Put the cursor in the box for the first word (Ctrl+F)."""
+        self.rows[0].box.focus_set()
+
     def add_part(self):
         """One more word."""
         self.count = min(MOST, self.count + 1)

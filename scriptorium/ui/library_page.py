@@ -14,10 +14,11 @@ from tkinter import messagebox
 from scriptorium.importing import vulgate
 from scriptorium.jobs.models import can_read_again, check_models, model_ok
 from scriptorium.lang import grade
-from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, lang_of_urn
+from scriptorium.lang.languages import LANGUAGES, LANG_NAMES, bare, lang_of_urn
 from scriptorium.texts import old_copies, own
 from scriptorium.texts.greek_and_latin import models_of
 from scriptorium.texts.library import work_names
+from scriptorium.ui import keys
 from scriptorium.ui.across_line import to_other
 from scriptorium.ui.borrowed_words import MENU, BorrowedWords
 from scriptorium.ui.both_bibles import BothBibles
@@ -36,7 +37,8 @@ from scriptorium.ui.own_text_dialog import OwnTextDialog
 from scriptorium.ui.rare_words import RareWordsWindow
 from scriptorium.ui.text_export_dialog import TextExportDialog
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, Chip, FitLabel, FlatButton, ui_semibold, wrap_inside)
+                                  TEXT_DIM, Chip, Clickable, FitLabel, FlatButton, entry, retype, typed, ui_semibold,
+                                  wrap_inside)
 
 ENGINE_NAMES = {"odycy": "with OdyCy", "lookup": "by lookup table", "whitaker": "with Whitaker's Words",
                 "latincy": "with LatinCy"}
@@ -88,7 +90,7 @@ class LibraryPage:
         self.lang_bar = tk.Frame(head, bg=BG)
         self.lang_chips = {}
         for key, name in (("all", "All"), *LANG_NAMES.items()):
-            c = tk.Label(self.lang_bar, text=name, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+            c = Clickable(self.lang_bar, text=name, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
                          padx=int(10 * s), pady=int(3 * s))
             c.pack(side="left", padx=(0, 2))
             c.bind("<ButtonRelease-1>", lambda e, k=key: self.show_lang(k))
@@ -97,9 +99,21 @@ class LibraryPage:
         FlatButton(head, "New category…", lambda: self.list.categories.new_category(), kind="ghost").pack(side="right", padx=(0, 8))
         # sorted by a column: this goes back to the order you've put things in
         self.order_btn = FlatButton(head, "Back to your order", lambda: self.list.your_order(), kind="ghost")
-        hint = self.hint = tk.Label(f, text=self._hint_text(self.app.store.languages()),
+        about = tk.Frame(f, bg=BG)
+        about.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 8))
+        # finding a text by its author or its title, in either language
+        self.find_box = entry(about, width=22)
+        self.find_box.pack(side="left", anchor="n", ipady=int(4 * s), ipadx=6, padx=(0, int(14 * s)), pady=(3, 0))
+        keys.search_hint(self.find_box)
+        self.find_box.bind("<KeyRelease>", self._find_changed)
+        self.find_box.bind("<Escape>", lambda e: self.find(""))
+        self.find_box.bind("<Return>", lambda e: self.list.tree.focus_set())
+        self._find_job = None
+        self.found: dict[str, dict] = {}        # the works listed: all of them, or those that are found
+        self._said: tuple[str, ...] = ("",)
+        hint = self.hint = tk.Label(about, text=self._hint_text(self.app.store.languages()),
                                     bg=BG, fg=MUTED, font=F_SMALL, anchor="w", justify="left")
-        hint.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(2, 8))
+        hint.pack(side="left", fill="x", expand=True)
         hint.bind("<Configure>", lambda e: hint.config(wraplength=max(200, e.width - 4)))
         self.banner = tk.Frame(f, bg=SURFACE, padx=int(14 * s), pady=int(8 * s))
         self.banner_lbl = tk.Label(self.banner, bg=SURFACE, fg=TEXT, font=F_UI, anchor="w", justify="left")
@@ -275,7 +289,7 @@ class LibraryPage:
             scale = f"1 to 10 ({'; '.join(f'{LANG_NAMES[l]}: {UI[l].levels}' for l in langs)})"
         return (f"Level: how hard a text is, from {scale}, judged by its vocabulary, sentence length and "
                 "style. Percentages count different words, leaving out names. Known: words whose card "
-                "you've passed (young, growing or known). In cards: any card, even one not studied yet. "
+                "you've passed (young, growing or known). In cards: any card, even one not studied yet, that isn't turned off. "
                 "Running text counts every word as you'd read it, repeats included. (A narrow window has no room "
                 "for the last columns.) Put texts and "
                 "categories in any order: drag one above or below another, or onto a category to put it "
@@ -337,12 +351,48 @@ class LibraryPage:
         else:
             how = " · " + ", ".join(f"{n} lemmatized {eng_txt.get(e, e)}" for e, n in sorted(eng.items()))
         said = f"{len(works)} texts · {total_words:,} words"
-        self.sub.say(*(said + how,) if works else (), said, f"{len(works)} texts")
-        self.list.fill()
+        self._said = (*((said + how,) if works else ()), said, f"{len(works)} texts")
+        self._narrow()
         self._banner()
         if self._todo:
             gen = self._gen
             self.app.root.after(20, lambda: self._count_next(gen))
+
+    # ------------------------------------------------------------ finding one
+    def focus_search(self):
+        """Put the cursor in the search box of the tab that's showing (Ctrl+F). Recommended has none."""
+        if self.tab == "texts":
+            self.find_box.focus_set()
+        elif self.tab != "recommended":
+            getattr(self, self.tab).focus_search()
+
+    def finding(self) -> str:
+        """What's being looked for in the list of texts, or ""."""
+        return typed(self.find_box)
+
+    def find(self, text: str):
+        """List only the texts with this in their author or title; with nothing, all of them."""
+        retype(self.find_box, text)
+        self._narrow()
+
+    def _find_changed(self, _=None):
+        if self._find_job:
+            self.frame.after_cancel(self._find_job)
+        self._find_job = self.frame.after(150, self._narrow)
+
+    def _narrow(self):
+        """Fill the list with what's looked for, or everything."""
+        self._find_job = None
+        wanted = bare(self.finding()).split()
+        self.found = {u: w for u, w in self.works.items() if all(x in self._names(w) for x in wanted)} if wanted else self.works
+        n = len(self.works)
+        self.sub.say(*((f"{len(self.found)} of {n} text{'s' if n != 1 else ''}",) if wanted else self._said))
+        self.list.fill()
+
+    @staticmethod
+    def _names(work: dict) -> str:
+        """What a text can be found by: its author and title, in English and in its own language."""
+        return bare(" ".join(str(work.get(k) or "") for k in ("author", "title", "author_grc", "title_grc")))
 
     def _count_next(self, gen):
         if gen != self._gen or not self._todo or not self.frame.winfo_exists():

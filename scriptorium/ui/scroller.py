@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from scriptorium.ui.platform import notches
-from scriptorium.ui.theme import BG, edges
+from scriptorium.ui.theme import BG, Clickable, edges
 
 STEP = 60               # pixels that a notch of the wheel scrolls
 
@@ -70,6 +70,6 @@ class Scroller(tk.Frame):
 def wrapped(parent, text: str = "", **kw) -> tk.Label:
     """A label that wraps its text at its own width."""
     kw.setdefault("bg", parent.cget("bg"))
-    lbl = tk.Label(parent, text=text, anchor="w", justify="left", **kw)
+    lbl = (Clickable if kw.get("cursor") == "hand2" else tk.Label)(parent, text=text, anchor="w", justify="left", **kw)
     lbl.bind("<Configure>", lambda e: lbl.config(wraplength=max(120, e.width - edges(lbl))))
     return lbl

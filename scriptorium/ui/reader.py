@@ -510,6 +510,7 @@ class Reader(TextWords):
         """Draw the page, or the one line or section that's to be shown of it: the text, each word coloured by its
         level, citations, your highlights, and the scansion if it's on. The chosen word stays chosen."""
         self.vocab.refresh()
+        self._fixes = self.vocab.fixed                  # (what the page is drawn with: _recolour)
         self.alone = self.line_box.alone()
         self._name_what_shows()
         self.panel.grammar.changed()
@@ -696,8 +697,10 @@ class Reader(TextWords):
         before = self._stamp
         if (self.app.store.version, self.lib.stamp) == before:
             return
-        y = self.text.yview()[0]
         library_changed = before is None or self.lib.stamp != before[1]
+        if not library_changed and self._recolour():
+            return
+        y = self.text.yview()[0]
         work = self.lib.work(self.urn) if library_changed else None
         if work is not None and work["imported"] != self.work.get("imported"):
             self._read_again()
@@ -706,6 +709,24 @@ class Reader(TextWords):
         if library_changed:
             self._check_copy()
         self.text.yview_moveto(y)
+
+    def _recolour(self) -> bool:
+        """Give the words on the page that you now know better, or less well, their new colours, and leave the rest alone,
+        what's selected too. False if that isn't enough: a headword was fixed, or a form counts as another word."""
+        self.vocab.refresh()
+        if self.vocab.fixed is not self._fixes or any(info["unit"] != self.vocab.unit_for(info["key"], info["form"])
+                                                for _, _, info in self.spans if info["unit"]):
+            return False
+        self._stamp = (self.app.store.version, self.lib.stamp)
+        for a, b, info in self.spans:
+            if info["unit"] and (level := self.vocab.level(info["unit"])) != info["level"]:
+                self.text.tag_remove(info["tag"], f"1.0+{a}c", f"1.0+{b}c")
+                info["level"], info["tag"] = level, f"L{level}"
+                self.text.tag_add(info["tag"], f"1.0+{a}c", f"1.0+{b}c")
+        self._legend()
+        if self.sel:
+            self.panel.show_word(self.sel, keep_dict=True)          # (when its card is due has changed, perhaps)
+        return True
 
     # ------------------------------------------------------------ mouse
     def _token_at(self, x, y) -> int | None:
@@ -1174,6 +1195,3 @@ class Reader(TextWords):
             if w := self._beside(name):
                 w.close()                   # they go with it
         self.top.destroy()
-
-
-# ---------------------------------------------------------------- dialogs

@@ -41,9 +41,9 @@ LEVEL_NAMES = ["Not in your cards", "New / learning", "Young", "Growing", "Known
 LEVEL_HINTS = ["", "new, or being learned", "next review under a week away",
                "1-3 weeks", "3 weeks or more"]
 # the usual colours, for the dark theme and the light one (tests/test_look.py holds both to being readable and
-# told apart); None: plain text
-LEVEL_COLORS = [pick("#A792FF", "#6D4AE0"), pick("#EE7D45", "#B4460A"), pick("#E9B93A", "#856100"),
-                pick("#8CC152", "#3C7612"), None]
+# told apart, by those too who can't tell red from green); None: plain text
+LEVEL_COLORS = [pick("#A792FF", "#6D4AE0"), pick("#EE7D45", "#8F2A00"), pick("#EFC94C", "#7C6900"),
+                pick("#5FD0C5", "#00737E"), None]
 # and by the case a word is in, when the reader colours by that
 CASE_COLORS = {"Nom": pick("#5BA7F7", "#1565C0"), "Gen": pick("#F08A4B", "#B04A0C"),
                "Dat": pick("#7BC96F", "#2E7A32"), "Acc": pick("#E8627A", "#C02048"),
@@ -486,6 +486,8 @@ class Vocab:
         f = self.fixes.get((form_key, lemma_key))
         if f:
             return f[0], match_key(f[0]), f[1], "everywhere"
+        if pos == "PROPN" and lemma[:1].islower():      # (a library has one headword for Μῆδος, a Mede, and μῆδος, a counsel)
+            lemma = self.lexicon.name_of(lemma) or lemma
         return lemma, lemma_key, pos, ""
 
     def kind(self, lemma: str, pos: str, chosen: bool = False) -> str:

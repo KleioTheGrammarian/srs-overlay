@@ -92,7 +92,7 @@ def noli(s: Sentence):
             rest.append(x)
         if any(x.d.get("VerbForm") == "Inf" or any(t[4:5] == "n" for _, t in x.readings) for x in rest):
             continue
-        v = next((x for x in rest if x.fin and not noun(x)), None)
+        v = next((x for x in rest if x.fin and not noun(x) and x.pos not in ("PRON", "DET")), None)     # (me: go!, of meo)
         if v is not None:
             yield Finding("noli", MISTAKE, (w.i, v.i),
                           f"«{w.form}» (“don't”) has an infinitive after it, but «{v.form}» is {mood_names(v)}.", "450")

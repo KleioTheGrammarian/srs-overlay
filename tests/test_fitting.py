@@ -254,9 +254,17 @@ class StoreTest(TempTest):
                 self.assertEqual(self.store.memory(), STANDARD)
 
     def test_nothing_is_changed_if_it_goes_wrong(self):
-        before = self.rows()
-        with mock.patch.object(scheduler, "replay", side_effect=RuntimeError), self.assertRaises(RuntimeError):
+        """Not even the cards that were done before the one it goes wrong with."""
+        before, replay, done = self.rows(), scheduler.replay_memory, []
+
+        def fails(*args):
+            if len(done) == 2:
+                raise RuntimeError
+            done.append(args)
+            return replay(*args)
+        with mock.patch.object(scheduler, "replay_memory", fails), self.assertRaises(RuntimeError):
             self.store.use_schedule(self.own)
+        self.assertEqual(len(done), 2)
         self.assertEqual((self.rows(), self.store.setting("own_schedule")), (before, ""))
 
 

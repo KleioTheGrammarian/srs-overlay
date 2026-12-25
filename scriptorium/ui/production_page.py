@@ -39,7 +39,8 @@ from scriptorium.ui.language_ui import UI
 from scriptorium.ui.model_readers import reader_for, readers_of
 from scriptorium.ui.platform import bind_right_click
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, F_UI, GOLD, MUTED, ON_ACCENT, SURFACE, SURFACE_HI,
-                                  TEXT, TEXT_DIM, Chip, FlatButton, greek_family, menu, ui_font, ui_semibold)
+                                  TEXT, TEXT_DIM, Chip, Clickable, FlatButton, greek_family, menu, ui_font,
+                                  ui_semibold)
 
 TITLE = "Production [EXPERIMENTAL]"
 OWN, EXERCISES = "own", "exercises"
@@ -506,7 +507,7 @@ class ProductionPage:
             opts = self.options.get(bare(m.group()))
             if not opts or len(opts) < 2 or bare(m.group()) == "ο" or not any(match_key(o) == match_key(m.group()) for o in opts):
                 continue
-            c = tk.Label(self.accents, text=m.group() + " ▾", bg=SURFACE, fg=TEXT_DIM, font=(self.family, 12),
+            c = Clickable(self.accents, text=m.group() + " ▾", bg=SURFACE, fg=TEXT_DIM, font=(self.family, 12),
                          cursor="hand2", padx=int(8 * self.s), pady=int(1 * self.s))
             c.bind("<ButtonRelease-1>", lambda e, a=m.start(), w=m.group(), o=opts: self._pick(e, a, w, o))
             self.chips.append(c)

@@ -253,6 +253,16 @@ class ProcessTest(unittest.TestCase):
         self.assertIsNotNone(proc.poll())
         self.assertEqual(self.run_it("function show() return 'on' end").shows["blocks"][0]["runs"][0]["t"], "on")
 
+    def test_the_process_says_so_itself(self):
+        """Before the app has to end it, and what it was."""
+        with mock.patch.object(host, "TO_RUN", 30):
+            got = self.run_it("function show() return string.find(('a'):rep(40), ('a?'):rep(40) .. ('a'):rep(40)) end")
+            self.assertIn("A pattern", got.wrong)
+            began = time.monotonic()                        # (the app's time isn't the script's)
+            got = self.run_it("function show() return app.meaning('ira') end",
+                              lambda what, args: WAITING if time.monotonic() < began + 5 else "wrath")
+            self.assertEqual(got.wrong, "")
+
     def test_the_process_ends(self):
         self.run_it("function show() return 1 end")
         self.lua.proc.kill()

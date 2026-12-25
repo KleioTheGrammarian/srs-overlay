@@ -129,8 +129,8 @@ release on GitHub builds them too, and adds the two .tar.gz files to the release
 Under WSL (Ubuntu 24.04, whose WSLg desktop is a Wayland one with XWayland), with GitHub's Python 3.14 and
 Ubuntu's Tk 8.6:
 
-- the whole test suite, as a Wayland desktop and as an X11 one, and the build with its self-test (all 32
-  checks), then install.sh, uninstall.sh, and install.sh refusing while a copy runs, in a scratch home folder;
+- the whole test suite, as a Wayland desktop and as an X11 one, and the build with its self-test (every
+  check it had then), then install.sh, uninstall.sh, and install.sh refusing while a copy runs, in a scratch home folder;
 - the X11 parts on XWayland: properties on windows, the work area, and two programs' shortcuts (the second
   gets the next choice, and the first's BadAccess doesn't stop it);
 - the tray icon on a D-Bus of its own, with a stand-in for the desktop's tray that starts after the app: it

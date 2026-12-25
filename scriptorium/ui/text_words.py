@@ -93,6 +93,8 @@ class TextWords:
         lemma, lk, pos, feats, fixed, parse_fixed = parsed.word(form, lid, mid, self.urn, seq, s0)
         info["parse_fixed"] = parse_fixed
         kind = self.vocab.kind(lemma, pos, bool(fixed))
+        if kind == "name" and not fixed and lemma[:1].islower():
+            lemma = self.lex.name_of(lemma) or lemma        # (as Vocab.resolve has it: Μῆδος, not μῆδος)
         # wclass: its part of speech (a name, whatever the parse says, when it's counted as one)
         info.update(lemma=lemma, key=lk, pos=pos, feats=feats, case=case_of(pos, feats), fixed=fixed, kind=kind,
                     wclass="PROPN" if kind == "name" else word_class(pos, self.lang))

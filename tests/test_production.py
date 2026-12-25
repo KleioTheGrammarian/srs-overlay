@@ -127,6 +127,19 @@ class RulesTest(Folder):
             with self.subTest(text):
                 self.assertEqual([r for r, _ in self.found("la", text)], [rule])
 
+    def test_a_verb_whose_forms_or_subject_can_be_something_else(self):
+        """The tables have ἔλαβεν for the poets' plural, too; milites could be an object, if it weren't for urbem; and me could
+        be a form of meo."""
+        for lang, wrong, right, rule in (
+                ("grc", "οἱ στρατιῶται τὴν πόλιν ἔλαβεν.", "οἱ στρατιῶται τὴν πόλιν ἔλαβον.", "verb number"),
+                ("la", "Milites urbem oppugnavit.", "Milites urbem oppugnaverunt.", "verb number"),
+                ("la", "Noli me tangis.", "Noli me tangere.", "noli")):
+            with self.subTest(wrong):
+                self.assertEqual([r for r, _ in self.found(lang, wrong)], [rule])
+                self.assertEqual(self.found(lang, right), [])
+        said = self.read("la", "Noli me tangis.").findings[0].text
+        self.assertIn("«tangis»", said, "not «me»")
+
     def test_a_broken_absolute(self):
         for lang, text, words, ref in (("grc", "τοῦ διδασκάλου λέγων, οἱ μαθηταὶ ἀκούουσιν.", (1, 2), "2070"),
                                        ("la", "Urbe captam, hostes fugerunt.", (0, 1), "419")):

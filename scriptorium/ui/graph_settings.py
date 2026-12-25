@@ -11,7 +11,7 @@ from scriptorium.ui.graph.choices import CHOICES, TICKS
 from scriptorium.ui.graph.colors import BOARD, CARD, CATEGORY_COLORS, EDGE, PANEL
 from scriptorium.ui.scroller import wrapped
 from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE, MUTED, ON_ACCENT, SURFACE, SURFACE_HI,
-                                  TEXT, TEXT_DIM, Flow, mix)
+                                  TEXT, TEXT_DIM, Flow, by_key, mix)
 
 WIDE, HIGH = 156, 98                                    # of a drawing
 COLORS = list(CATEGORY_COLORS.values())[:7]             # (as many as there is room for in so small a picture)
@@ -90,6 +90,7 @@ class Card(tk.Frame):
             w.bind("<ButtonRelease-1>", lambda e: do())
             w.bind("<Enter>", lambda e: on_over(value))
             w.bind("<Leave>", lambda e: on_over(""))
+        by_key(c, do, TEXT)
 
     def set(self, on: bool):
         """Whether it's the one that's chosen."""

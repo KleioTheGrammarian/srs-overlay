@@ -17,6 +17,7 @@ import sqlite3
 import time
 from bisect import bisect_right
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, fields, replace
 from datetime import date
 from typing import NamedTuple
@@ -263,6 +264,7 @@ DEFAULT_SETTINGS = {
     "cutout_reverse": "0",          # 1 = a card made from a cutout comes with one the other way round
     "popup_minutes": "15",      # how often a batch may pop up
     "batch_size": "3",          # cards per pop-up
+    "popup_screen": "main",     # the screen pop-ups come up on: main, or used (the one with the window you're in)
     "skip_fullscreen": "0",     # 1 = hold cards back while a fullscreen app is in front
     "type_answers": "0",        # 1 = a box to type the answers in, in a review you start yourself
     "type_accents": "0",        # 1 = accents and breathings count in it
@@ -534,11 +536,10 @@ class Store:
             for seg, live in ((before_reset, False), (since, True)):
                 if not seg:
                     continue
-                final, trail = scheduler.replay([(r["ts"], r["rating"]) for r in seg], retention, retry, cid, memory)
+                final, trail = scheduler.replay_memory([(r["ts"], r["rating"]) for r in seg], retention, retry, cid, memory)
                 self.db.executemany(
                     "UPDATE reviews SET prev_state=?, stability=?, difficulty=? WHERE id=?",
-                    [(before, after.stability, after.difficulty, r["id"])
-                     for r, (before, after) in zip(seg, trail)])
+                    [(*after, r["id"]) for r, after in zip(seg, trail)])
                 if live:
                     sets = ", ".join(f"{k}=?" for k in STATE_FIELDS)
                     self.q(f"UPDATE cards SET {sets} WHERE id=?",
@@ -607,8 +608,8 @@ class Store:
         """How many studied cards would be due now with that memory (waiting() is how many are)."""
         retention, retry = self.retention(), self.setting_int("popup_minutes")
         active = {r[0] for r in self.q(f"SELECT id FROM cards WHERE state != 'new' AND {ACTIVE}")}
-        return sum(scheduler.replay([(r["ts"], r["rating"]) for r in since], retention, retry, card["id"], memory
-                                    )[0].due <= now
+        return sum(scheduler.replay_memory([(r["ts"], r["rating"]) for r in since], retention, retry, card["id"], memory
+                                           )[0].due <= now
                    for card, _, since in answers_by_card(self.db) if since and card["id"] in active)
 
     def setting_int(self, key: str) -> int:
@@ -1090,17 +1091,24 @@ class Store:
     def ways_to_catch_up(self, now: float, new_too: bool, pace: int = 0) -> list[tuple[int, int | None]]:
         """The paces to choose from: [(cards a day, about how many days it takes)], and `pace` with them if it's
         given. None for the days: longer than two months."""
+        return self.catching_up_sums(now, new_too, pace)()
+
+    def catching_up_sums(self, now: float, new_too: bool, pace: int = 0) -> Callable[[], list[tuple[int, int | None]]]:
+        """What works out ways_to_catch_up(), with all it needs to know already taken from here: with many thousands of cards
+        that takes seconds, so it can be done in a thread."""
         cards = [(c.id, c.sched) for c in map(_row_to_card, self.q(
             f"SELECT * FROM cards WHERE state != 'new' AND {ACTIVE}"))]
         new = (self.new_pace(), self.new_waiting()) if new_too else (0, 0)
+        waiting, how = self.waiting(now), (self.retention(), self.setting_int("popup_minutes"), self.memory(), new)
 
-        def needed(per_day):
-            return catch_up.days_needed(cards, per_day, now, self.retention(), self.setting_int("popup_minutes"),
-                                        self.memory(), new)
-        ways = dict(catch_up.choices(self.waiting(now), needed))
-        if pace and pace not in ways:
-            ways[pace] = needed(pace)
-        return sorted(ways.items())
+        def sums() -> list[tuple[int, int | None]]:
+            def needed(per_day):
+                return catch_up.days_needed(cards, per_day, now, *how)
+            ways = dict(catch_up.choices(waiting, needed))
+            if pace and pace not in ways:
+                ways[pace] = needed(pace)
+            return sorted(ways.items())
+        return sums
 
     def _share_left(self, now: float) -> int | None:
         """How many more of the cards waiting come up today. None: all of them, as you aren't catching up."""
@@ -1213,13 +1221,14 @@ class Store:
     def due_count(self, now: float, deck: str | None = None) -> int:
         """How many cards there are to do: the ones due, and as many new ones as today still has room for. Cards
         turned off and paused decks don't count."""
+        return self.seen_due_count(now, deck) + self._new_due_count(now, deck)
+
+    def _new_due_count(self, now: float, deck: str | None) -> int:
+        """As many new cards as today still has room for."""
         cond, args = _in_deck(deck)
-        active = ACTIVE
-        reviews = self.seen_due_count(now, deck)
-        new = sum(min(room, self.q(f"SELECT COUNT(*) FROM cards WHERE state='new' AND {cond} AND {active} "
-                                   f"AND {which}", [*args, *which_args]).fetchone()[0])
-                  for which, which_args, room in self._new_room(now))
-        return reviews + new
+        return sum(min(room, self.q(f"SELECT COUNT(*) FROM cards WHERE state='new' AND {cond} AND {ACTIVE} "
+                                    f"AND {which}", [*args, *which_args]).fetchone()[0])
+                   for which, which_args, room in self._new_room(now))
 
     def next_due(self) -> float | None:
         """When the next card that isn't new comes up (unix time, perhaps already past), or None if there
@@ -1325,6 +1334,19 @@ class Store:
             its = self._searched[row["id"]] = front, back, (bare(front), bare(back))
         return its[2]
 
+    def counts(self, now: float, deck: str | None = None) -> tuple[int, int, int]:
+        """How many cards a deck has (None: there are), how many of them are due, and how many you haven't started."""
+        cond, args = _in_deck(deck)
+        total, new = self.q(f"SELECT COUNT(*), TOTAL(state = 'new') FROM cards WHERE {cond}", args).fetchone()
+        return total, self.seen_due_count(now, deck), int(new)
+
+    def matches(self, card_id: int, deck: str | None, filt: str, now: float) -> bool:
+        """Whether a card is in this deck and one that this filter shows (FILTERS)."""
+        cond, args = _in_deck(deck)
+        f_sql = FILTERS.get(filt, "1=1")
+        return self.q(f"SELECT 1 FROM cards WHERE id = ? AND {cond} AND {f_sql}",
+                      [card_id, *args, *[now] * f_sql.count("?")]).fetchone() is not None
+
     # statistics ---------------------------------------------------------
     def days(self, now: float, n: int, deck: str | None = None) -> list[StudyDay]:
         """What you did on each of the last n days, today last, for one deck or for all your cards. All of them counts the
@@ -1413,12 +1435,13 @@ class Store:
                              "AND due < ?", [*args, start + 14 * 86400]):
             forecast[max(0, int((due - start) // 86400))] += 1
 
+        seen = self.seen_due_count(now, deck)
         return {
-            "review_due": self.seen_due_count(now, deck), "held_back": self.held_back(now, deck),
+            "review_due": seen, "held_back": self.waiting(now, deck) - seen if self.catching_up() else 0,
             "total": sum(counts.values()),
             "new": counts.get("new", 0), "learning": counts.get("learning", 0),
             "review": counts.get("review", 0),
-            "due": self.due_count(now, deck) if deck else self.due_count(now),
+            "due": seen + self._new_due_count(now, deck),
             "reviewed_today": days[-1].answers, "streak": self._streak(now), "recall": recall, "recall_n": n,
             "retention": self.retention(),
             "ratings": ratings, "per_day": [d.answers for d in days], "month_start": month,

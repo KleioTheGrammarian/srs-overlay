@@ -24,7 +24,7 @@ from scriptorium.ui.platform import shortcut_held
 from scriptorium.ui.terms_window import ParseLine
 from scriptorium.ui.translators_window import TranslatorsWindow
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, F_SMALL_BOLD, F_UI, GOLD, LINE, MUTED, SURFACE,
-                                  SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, ui_font, ui_semibold)
+                                  SURFACE_HI, TEXT, TEXT_DIM, Clickable, FlatButton, entry, ui_font, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.text_words import TextWords
@@ -59,14 +59,14 @@ class WordPanel:
         others = {d: name for lang in getattr(self.lex, "across", {}) if (its := to_other(self.app, lang))
                   for d, name in its.DICTS.items()}
         for key, name in (self.lex.DICTS | others).items():
-            c = tk.Label(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+            c = Clickable(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
                          padx=int(10 * s), pady=int(4 * s))
             c.pack(side="left", padx=(0, 4))
             c.bind("<ButtonRelease-1>", lambda e, k=key: self.show_dict(self.dict_word, k))
             self.dict_chips[key] = c
         self.tab_chips = {}                 # those that aren't a dictionary
         for key, name, show in (("grammar", "Grammar", self.show_grammar), ("family", "Family", self.show_family)):
-            c = tk.Label(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+            c = Clickable(tabs, text=name, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
                          padx=int(10 * s), pady=int(4 * s))
             c.bind("<ButtonRelease-1>", lambda e, do=show: do())
             self.tab_chips[key] = c

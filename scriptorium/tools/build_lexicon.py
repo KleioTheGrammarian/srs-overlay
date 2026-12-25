@@ -35,12 +35,13 @@ from scriptorium import paths
 from scriptorium.importing.download import fetch_to
 from scriptorium.lang.greek import beta_to_unicode, nfc
 from scriptorium.lang.languages import bare, match_key
+from scriptorium.upstream import raw
 
-LSJ_BASE = "https://raw.githubusercontent.com/PerseusDL/lexica/master/CTS_XML_TEI/perseus/pdllex/grc/lsj"
+LSJ_BASE = raw("PerseusDL/lexica", "CTS_XML_TEI/perseus/pdllex/grc/lsj")
 LSJ_FILES = [f"grc.lsj.perseus-eng{i}.xml" for i in range(1, 28)]
-ML_BASE = "https://raw.githubusercontent.com/helmadik/MiddleLiddell/main"
+ML_BASE = raw("helmadik/MiddleLiddell", "").rstrip("/")
 ML_FILES = [f"middleLiddell{i:02d}.xml" for i in range(2, 26)]
-SHORT_URL = "https://raw.githubusercontent.com/alpheios-project/mjm/master/dat/grc-mjm-defs.dat"
+SHORT_URL = raw("alpheios-project/mjm", "dat/grc-mjm-defs.dat")
 SHORT_FILE = "grc-mjm-defs.dat"
 SHORT_RANK = {"Major": 0, "ML,Logeion": 1, "Logeion": 2, "ML": 3, "LSJ": 4}
 

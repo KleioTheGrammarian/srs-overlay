@@ -21,7 +21,7 @@ from scriptorium.texts.library import work_names
 from scriptorium.ui import keys
 from scriptorium.ui.language_ui import UI
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_UI, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  FitLabel, FlatButton, Flow, greek_family, ui_semibold)
+                                  Clickable, FitLabel, FlatButton, Flow, greek_family, ui_semibold)
 
 DIM = pick("#646669", "#9A9CA2")        # letters not typed yet
 GOLD = pick("#E2B714", "#8A6A00")
@@ -169,7 +169,7 @@ class MnemoTypePage:
 
     # ------------------------------------------------------------ small parts
     def _chip(self, parent, text, command) -> tk.Label:
-        c = tk.Label(parent, text=text, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
+        c = Clickable(parent, text=text, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2",
                      padx=int(10 * self.s), pady=int(3 * self.s))
         c.pack(side="left", padx=(0, 2))
         c.bind("<ButtonRelease-1>", lambda e: command())

@@ -25,6 +25,9 @@ from scriptorium.scripting.sandbox import NoLua, Sandbox
 
 IDLE = 900                                              # seconds with nothing to do, after which it ends
 MOST_SAID, LONGEST = 300, 2000                          # what a script prints: lines of it, and letters in one
+OVERDUE = .5                                            # seconds after its time that a script is ended with the process
+STUCK = ("It takes too long, in one of Lua's own functions. A pattern with several of * + - ? in it can, when it's looked "
+         "for in a long text.")
 
 
 def say(what: dict) -> None:
@@ -73,7 +76,10 @@ class Runner:
 
 def _watch(runner: Runner) -> None:
     while True:
-        time.sleep(20)
+        time.sleep(.2)
+        if runner.sandbox.overdue > OVERDUE:
+            say({"id": runner.id, "done": {"message": STUCK}})
+            os._exit(0)
         if time.monotonic() - runner.used > IDLE:
             os._exit(0)
 

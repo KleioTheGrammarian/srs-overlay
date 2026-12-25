@@ -12,8 +12,8 @@ from scriptorium.lang.first_forms import FIRST_FORMS, Table
 from scriptorium.lang.languages import LANG_NAMES, lang_of_urn
 from scriptorium.texts import reading_sets
 from scriptorium.ui.scroller import Scroller, wrapped
-from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM,
-                                  Chip, FlatButton, Flow, greek_family)
+from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
+                                  Clickable, FlatButton, Flow, by_key, greek_family)
 
 TITLE = "First weeks"
 DECKS = {"grc": "Greek Top 1000", "la": "Latin Top 1000"}
@@ -152,6 +152,7 @@ class FirstWeeksPage:
         for w in (box, head, mark, name, far):
             w.config(cursor="hand2")
             w.bind("<ButtonRelease-1>", lambda e, k=step.key: self.show_step(k))
+        by_key(head, lambda k=step.key: self.show_step(k))
         if step.key != self.open:
             return box
         inside = tk.Frame(box, bg=SURFACE, cursor="arrow")
@@ -192,8 +193,8 @@ class FirstWeeksPage:
             if cells[0].startswith("Plural"):           # (a little room before the plural)
                 grid.rowconfigure(r, pad=int(12 * s))
         if table.section:
-            more = tk.Label(parent, text="More about this in the grammar", bg=SURFACE, fg=TEXT_DIM, font=(*F_SMALL[:2], "underline"),
-                            cursor="hand2", anchor="w")
+            more = Clickable(parent, text="More about this in the grammar", bg=SURFACE, fg=TEXT_DIM,
+                             font=(*F_SMALL[:2], "underline"), anchor="w")
             more.pack(anchor="w", pady=(int(4 * s), 0))
             more.bind("<ButtonRelease-1>", lambda e: self.open_grammar(table.section))
 

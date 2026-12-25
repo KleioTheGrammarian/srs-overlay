@@ -96,20 +96,6 @@ class Sentence:
         a, b = sorted((i, j))
         return any(self.stop(k) for k in range(a, b))
 
-    def clause_verb(self, i: int) -> int | None:
-        """The finite verb of the clause word i is in, going up from word to word."""
-        seen, w = set(), self.words[i]
-        while w.head is not None and w.i not in seen:
-            seen.add(w.i)
-            w = self.words[w.head]
-            if w.is_finite:
-                return w.i
-            cop = next((k for k in self.kids.get(w.i, []) if self.words[k].dep.startswith(("cop", "aux"))
-                        and self.words[k].is_finite), None)
-            if cop is not None:
-                return cop
-        return None
-
 
 def agree(a: set, b: set, gender: bool = True) -> bool:
     """Can two words be the same case and number (and gender)?"""

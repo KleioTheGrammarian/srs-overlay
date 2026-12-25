@@ -166,17 +166,14 @@ class CardsPage:
             arrow = (" ▼" if self.mgr.sort_desc else " ▲") if key == self.mgr.sort else ""
             self.tree.heading(key, text=title + arrow)
 
-    def refresh(self):
-        """Fill the list again from the cards, with the same rows chosen and at the same place. What's being
-        typed in the editor isn't lost."""
-        m, store, now = self.mgr, self.app.store, time.time()
-        deck = m.deck
+    def _head(self, now: float, paused_decks: set[str]):
+        """The line over the list: the deck, and how many cards it has."""
+        deck, store = self.mgr.deck, self.app.store
         self.title.config(text=pretty_deck(deck) if deck else "All cards")
-        st = store.stats(now, deck)
-        paused_decks = store.paused()
+        total, due, new = store.counts(now, deck)
         paused = deck and all(d in paused_decks for d in store.decks()
                               if d == deck or d.startswith(deck + "::"))
-        bits = [f"{st['total']} cards", f"{st['review_due']} due", f"{st['new']} not started"]
+        bits = [f"{total} cards", f"{due} due", f"{new} not started"]
         if paused:
             bits.append("turned off")
         self.sub.say(*("  ·  ".join(bits[:n]) for n in range(len(bits), 0, -1)))
@@ -185,27 +182,56 @@ class CardsPage:
         else:
             self.undo_btn.pack_forget()
 
+    def _row(self, c, now: float, paused_decks: set[str], pics: dict, imgs: set) -> dict:
+        """A card's row in the list."""
+        sc = c.sched
+        if sc.state == "new":
+            nxt, gap, diff = "new", "", ""
+        else:
+            nxt = "now" if sc.due <= now else format_gap(sc.due - now)
+            gap = format_gap(sc.interval * DAY) if sc.state == "review" else "learning"
+            diff = f"{sc.difficulty:.1f}"
+        off = c.off or c.deck in paused_decks
+        return {"tags": ("off",) if off else ("struggling",) if struggling(c) else (),
+                "image": self.mgr.chk["off" if off else "on"],
+                "values": (side_line(one_line(c.front), "front" in pics, "front" in imgs),
+                           side_line(one_line(c.back, 70), "back" in pics, "back" in imgs),
+                           short_deck(c.deck), nxt, gap, diff, sc.reps or "", sc.lapses or "")}
+
+    def answered(self, card_id: int):
+        """A card was answered: show it as it is now, in its place. The rest of the list is as it was, so it isn't filled
+        again, nor sorted, till something else happens."""
+        store, now, row = self.app.store, time.time(), str(card_id)
+        there, shown = self.tree.exists(row), store.matches(card_id, self.mgr.deck, self.mgr.filter, now)
+        if shown and not there and not self.search_text():
+            self.refresh()                      # (one more for the filter that's on)
+            return
+        paused_decks = store.paused()
+        self._head(now, paused_decks)
+        if there and shown:
+            self.tree.item(row, **self._row(store.get(card_id), now, paused_decks, store.card_pictures(card_id),
+                                            set(store.card_images(card_id))))
+        elif there:
+            self.tree.delete(row)
+            n = len(self.tree.get_children())
+            self.count.say(f"Showing {n}", str(n))
+        if self.editor.shows(card_id):
+            self.load_editor(keep_dirty=True)
+
+    def refresh(self):
+        """Fill the list again from the cards, with the same rows chosen and at the same place. What's being
+        typed in the editor isn't lost."""
+        m, store, now = self.mgr, self.app.store, time.time()
+        deck, paused_decks = m.deck, store.paused()
+        self._head(now, paused_decks)
         sel = set(self.tree.selection())
         yview = self.tree.yview()[0]
         self.tree.delete(*self.tree.get_children())
         cards = store.search(self.search_text(), deck, m.filter, m.sort, m.sort_desc, now)
         pictures, images = store.all_card_pictures(), store.all_card_image_sides()
         for c in cards:
-            sc = c.sched
-            if sc.state == "new":
-                nxt, gap, diff = "new", "", ""
-            else:
-                nxt = "now" if sc.due <= now else format_gap(sc.due - now)
-                gap = format_gap(sc.interval * DAY) if sc.state == "review" else "learning"
-                diff = f"{sc.difficulty:.1f}"
-            off = c.off or c.deck in paused_decks
-            tags = ("off",) if off else ("struggling",) if struggling(c) else ()
-            pics, imgs = pictures.get(c.id, {}), images.get(c.id, set())
-            self.tree.insert("", "end", iid=str(c.id), tags=tags, image=self.mgr.chk["off" if off else "on"],
-                             values=(side_line(one_line(c.front), "front" in pics, "front" in imgs),
-                                     side_line(one_line(c.back, 70), "back" in pics, "back" in imgs),
-                                     short_deck(c.deck),
-                                     nxt, gap, diff, sc.reps or "", sc.lapses or ""))
+            self.tree.insert("", "end", iid=str(c.id), **self._row(c, now, paused_decks, pictures.get(c.id, {}),
+                                                                   images.get(c.id, set())))
         keep = [i for i in sel if self.tree.exists(i)]
         if keep:
             self.tree.selection_set(keep)
@@ -380,6 +406,8 @@ class Editor:
             w.bind("<KeyRelease>", lambda e: self._dirty_hint())
         keys.bind(self.deck, "every.save", lambda e: (self.save(), "break")[1])
 
+        for slot in (*self.slots.values(), *self.images.values()):
+            slot.add_btn.lift()                 # Tab goes from one side to the other, and to these after Save
         # in a short window this is what's cut off first; then the boxes for the two sides are lower
         rest = tk.Frame(one, bg=SURFACE)
         rest.grid(row=12, column=0, sticky="new")
@@ -461,6 +489,10 @@ class Editor:
     def own_images(self) -> dict[str, bytes | None]:
         """The image of your own on each side: {"front": the picture or None, "back": …}."""
         return {side: slot.image for side, slot in self.images.items()}
+
+    def shows(self, card_id: int) -> bool:
+        """Whether it's this card that's in it."""
+        return bool(self.loaded) and self.loaded[0] == card_id
 
     def is_dirty(self) -> bool:
         """Whether the card shown has changes you haven't saved."""

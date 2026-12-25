@@ -27,9 +27,9 @@ from scriptorium.lang.greek import ACCENTS, ACUTE, APOSTROPHES, ELISION, GREEK_L
 from scriptorium.lang.languages import bare, match_key
 from scriptorium.lang.shared import Shared
 from scriptorium.lang.tis import settle
+from scriptorium.upstream import raw
 
-MORPHEUS_URL = ("https://github.com/gcelano/LemmatizedAncientGreekXML/raw/master/"
-                "Morpheus/MorpheusUnicode.xml.zip")
+MORPHEUS_URL = raw("gcelano/LemmatizedAncientGreekXML", "Morpheus/MorpheusUnicode.xml.zip")
 MORPH_VERSION = "1"
 
 # Morpheus part-of-speech letters (first letter of its 9-letter tag)
@@ -45,11 +45,15 @@ SKIP_POS = {"PUNCT", "SYM", "SPACE"}
 FIXED = {"εαντε": ("ἐάν", "SCONJ"), "ηντε": ("ἐάν", "SCONJ"), "αντε": ("ἄν", "PART"),
          "καγω": ("ἐγώ", "PRON"), "καμοι": ("ἐγώ", "PRON"), "καμε": ("ἐγώ", "PRON"),
          "καμου": ("ἐγώ", "PRON"), "καν": ("ἄν", "PART")}
+# ... and one that OdyCy takes for many words, none of them right: ῥ’ (Homer's ῥα, ἄρα)
+CUT_SHORT = {"ρ": ("ἄρα", "PART")}
 # the forms of εἷς (one) that OdyCy sometimes gives a headword there isn't, εἵς
 ONE = {"ενοσ", "ενι", "ενα", "εν", "μιασ", "μια", "μιαν"}
 # δεῖ is always the present: the past is ἔδει, but the tables have δεῖ for that too, and OdyCy believes them
 DEI = "Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act"
 VOWELS = set("αεηιουω")
+# before a word that would have a capital anyway: the beginning of a sentence, or of what's said in one
+STARTS = re.compile(r"(?:^|[.;·!?:\u0387\u037e—–\"“”«»†<>(\[])\s*$")
 # An elided word lost its last vowel; before a rough breathing π τ κ became φ θ χ
 ELIDED_VOWELS = "αεοι"
 DEASPIRATE = {"φ": "π", "θ": "τ", "χ": "κ"}
@@ -334,20 +338,26 @@ class Headwords:
         self.bare_heads: dict[str, set[str]] = defaultdict(set)
         self.name_keys: dict[str, str] = {}         # key -> name (every entry with this key is capitalised)
         self.capital_heads: dict[str, set[str]] = defaultdict(set)   # bare -> capitalised headwords
+        self._namesakes: dict[str, list[str]] = {}  # key -> its capitalised headwords, where there's a small one too
         if not os.path.exists(lexicon_path):
             return
         db = sqlite3.connect(f"file:{lexicon_path}?mode=ro", uri=True)
         caps: dict[str, list] = defaultdict(lambda: [0, 0, ""])
+        spelled: dict[str, list[str]] = defaultdict(list)
         for head, key, b in db.execute("SELECT head, key, bare FROM shortdefs ORDER BY rank DESC"):
             self.heads[key] = head
             self.bare_heads[b].add(head)
+            spelled[key].append(head)
             caps[key][head[:1].isupper()] += 1
             caps[key][2] = caps[key][2] or head
         for head, key in db.execute("SELECT head, key FROM entries"):
             self.entry_keys.add(key)
+            spelled[key].append(head)
             caps[key][head[:1].isupper()] += 1
             caps[key][2] = caps[key][2] or head
         self.name_keys = {k: h for k, (lower, upper, h) in caps.items() if upper and not lower}
+        self._namesakes = {k: [h for h in heads if h[:1].istitle()] for k, heads in spelled.items()
+                           if len({h[:1].istitle() for h in heads}) == 2}
         for h in self.name_keys.values():
             self.capital_heads[bare(h)].add(h)
         db.close()
@@ -365,6 +375,10 @@ class Headwords:
     def is_name(self, lemma: str) -> bool:
         """Whether the dictionaries have this headword only with a capital."""
         return match_key(lemma) in self.name_keys
+
+    def namesakes(self, lemma: str) -> list[str]:
+        """The names that differ from this headword only by their capital: Μῆδος (a Mede), of μῆδος (a counsel)."""
+        return self._namesakes.get(match_key(lemma), [])
 
     def name(self, lemma: str) -> str:
         """The dictionary's capitalised spelling of a name (σωκράτης -> Σωκράτης)."""
@@ -397,7 +411,26 @@ class Resolver:
         """toks: [(start, end, form, lemma, pos, feats)] for one chunk of text.
         Puts back together what the tokenizer split (οὐδ + ’, κἀ + γὼ, ʼ + μοῦ),
         then checks every headword, and tells τις from τίς."""
-        return settle(self._repair(toks, text), text)
+        out = self._repair(toks, text)
+        for i, (s, e, form, lemma, pos, feats) in enumerate(out):
+            name = self.name_for(form, lemma, text[max(0, s - 4):s]) if pos not in SKIP_POS else None
+            if name:
+                self.stats["capital-name"] += 1
+                out[i] = (s, e, form, name, "PROPN", feats)
+        return settle(out, text)
+
+    def name_for(self, form: str, lemma: str, before: str) -> str | None:
+        """The name that a form of an ordinary headword is, if it is one. A capital means a name in these texts, so of
+        what differs only by its capital it's that one: Μῆδοι are the Medes (Μῆδος), not counsels (μῆδος). Where a
+        sentence begins (`before`: the letters before it), only if the form can't come from the other."""
+        names = self.words.namesakes(lemma) if form[:1].istitle() else []
+        if not names or lemma in names:
+            return lemma if names else None
+        can_be = {l for l, _ in self.morph.analyses(form)}
+        if STARTS.search(before) and (not can_be or any(
+                l[:1].islower() and match_key(l) == match_key(lemma) for l in can_be)):
+            return None
+        return next((n for n in names if n in can_be), names[0])
 
     def _repair(self, toks: list[tuple], text: str) -> list[tuple]:
         toks = [list(t) for t in toks]
@@ -488,6 +521,8 @@ class Resolver:
         words = self.words
         cap = form[:1].istitle()                    # (isupper() says no to ᾍδης)
         fixed = FIXED.get(bare(form))
+        if form[-1:] in APOSTROPHES:
+            fixed = CUT_SHORT.get(bare(form), fixed)
         if fixed:
             return (fixed[0], fixed[1], ""), "fixed"
         if lemma == "εἵς" and bare(form) in ONE:

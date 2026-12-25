@@ -17,7 +17,7 @@ import tkinter as tk
 import traceback
 from collections import deque
 
-from scriptorium.core import backups, look, scheduler, shipped_decks, typed
+from scriptorium.core import backups, log, look, scheduler, shipped_decks, typed
 from scriptorium.core.carry import carry_over
 from scriptorium.core.reading import ReadingLog
 from scriptorium.core.store import Answered, Store, correct_welcome, seed_welcome
@@ -478,7 +478,7 @@ class App:
             self.answers.append(store.save_practice(card, rating, time.time()))
         else:
             self.answers.append(store.save_review(card, store.after_answer(card, rating, time.time()), rating))
-        self.changed()
+        self.changed(answered=card.id)
 
     def use_schedule(self, own: str):
         """Go by a schedule fitted to your answers (fitting.to_text), or by the standard one again (""). The cards
@@ -560,8 +560,8 @@ class App:
         """Whether pop-ups are paused just now."""
         return time.time() < self.paused_until
 
-    def changed(self, refresh_manager: bool = True):
-        """Something changed: update tray tooltip, menu and manager."""
+    def changed(self, refresh_manager: bool = True, answered: int | None = None):
+        """Something changed: update tray tooltip, menu and manager. `answered`: only that a card was, this one."""
         if self.library.stamp != self._library_seen:            # texts were imported
             self._library_seen = self.library.stamp
             carry_over(self.store, self.library)
@@ -589,7 +589,7 @@ class App:
             (MENU_QUIT, "Quit"),
         ]
         if refresh_manager and self.manager and self.manager.top.winfo_viewable():
-            self.manager.refresh()
+            self.manager.refresh(answered)
         for r in list(self.readers.values()):
             if r.top.winfo_exists():
                 r.cards_changed()
@@ -665,13 +665,10 @@ class App:
 
     def log_text(self, text: str):
         """Add something to error.log that didn't come as an exception."""
-        with open(self.log_path, "a", encoding="utf-8") as f:
-            f.write(time.strftime("\n[%Y-%m-%d %H:%M:%S]\n") + text.rstrip() + "\n")
+        log.add(self.log_path, text)
 
     def _log_exception(self, exc, val, tb):
-        with open(self.log_path, "a", encoding="utf-8") as f:
-            f.write(time.strftime("\n[%Y-%m-%d %H:%M:%S]\n"))
-            traceback.print_exception(exc, val, tb, file=f)
+        log.add(self.log_path, "".join(traceback.format_exception(exc, val, tb)))
         traceback.print_exception(exc, val, tb)
 
     def run(self):

@@ -16,7 +16,7 @@ from scriptorium.ui.dialogs import bring_forward, style_window
 from scriptorium.ui.mnemotype_page import COLORS, NAMES
 from scriptorium.ui.platform import MAC, WINDOWS, notches
 from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, F_TITLE, F_UI, LINE, MUTED, SURFACE, SURFACE_HI, TEXT,
-                                  TEXT_DIM, greek_family, ui_font)
+                                  TEXT_DIM, Clickable, greek_family, ui_font)
 
 # a US keyboard's rows: (key, its width in keys); the keys named with a capital type nothing here
 ROWS = (
@@ -135,7 +135,7 @@ class KeyboardSheet:
 
     # ------------------------------------------------------------ choosing
     def _chip(self, parent, alt: bool) -> tk.Label:
-        c = tk.Label(parent, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2", padx=int(10 * self.s),
+        c = Clickable(parent, bg=BG, fg=MUTED, font=F_SMALL_BOLD, cursor="hand2", padx=int(10 * self.s),
                      pady=int(3 * self.s))
         c.pack(side="left", padx=(0, 2))
         c.bind("<ButtonRelease-1>", lambda e: self.show_alt(alt))

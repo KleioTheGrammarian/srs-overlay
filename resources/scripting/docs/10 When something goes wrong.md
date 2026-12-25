@@ -46,4 +46,4 @@ end
 
 A script may work for a few seconds. After that it's stopped, and the node says so. Waiting for Scriptorium's answers doesn't count. A script can use about 90 MB of memory.
 
-If yours is slow, look for something that you do again for each word, such as asking for the same meaning twice.
+If yours is slow, look for something that you do again for each word, such as asking for the same meaning twice. Or it may be a pattern: one with several of `*` `+` `-` `?` in it can take minutes to be looked for in a long text, as every way of dividing the text among them is tried. Then look for one part of it at a time.

@@ -16,10 +16,12 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from collections.abc import Callable
 
+from scriptorium.lang.lemmafix import Resolver
 from scriptorium.texts import mend
 
-VERSION = 2
+VERSION = 3
 
 TABLES = """
 -- texts: made by the importer ----------------------------------------------------------
@@ -112,15 +114,34 @@ def _to_2(db: sqlite3.Connection) -> bool:
     """Files up to Scriptorium 1.3.2: the headwords of the Greek texts put right (texts/mend.py), after copying the file
     to the backups folder. Nothing in the tables themselves changes, so if it can't be done now (no room for the copy,
     or the importer is busy with the file), the library works as it did and it's done next time."""
+    return _put_right(db, 2, "library.db.before-headwords.bak", mend.mend)
+
+
+def _to_3(db: sqlite3.Connection) -> bool:
+    """Files up to Scriptorium 2.0.0: names that had been read as ordinary words (texts/mend.names), by the dictionaries
+    beside the file; without them, next time."""
+    folder = os.path.dirname(_path(db))
+    resolver = Resolver(os.path.join(folder, "lexicon.db"), os.path.join(folder, "morph.db"))
+    try:
+        if not resolver.available and db.execute("SELECT 1 FROM works LIMIT 1").fetchone() is not None:
+            return False
+        return _put_right(db, 3, "library.db.before-names.bak", lambda db: mend.names(db, resolver))
+    finally:
+        if resolver.morph.db is not None:
+            resolver.morph.db.close()
+
+
+def _put_right(db: sqlite3.Connection, number: int, copy: str, do: Callable[[sqlite3.Connection], None]) -> bool:
+    """Do what a step does to the texts, all of it or nothing, once there's a copy of the file. Whether it's done."""
     if db.execute("SELECT 1 FROM works LIMIT 1").fetchone() is None:
         return True
     try:
         db.commit()
-        _copy(db, "library.db.before-headwords.bak")
+        _copy(db, copy)
         db.execute("BEGIN IMMEDIATE")
         try:
-            if db.execute("PRAGMA user_version").fetchone()[0] < 2:     # (the other of the two may just have done it)
-                mend.mend(db)
+            if db.execute("PRAGMA user_version").fetchone()[0] < number:    # (the other of the two may just have done it)
+                do(db)
         except BaseException:
             db.rollback()
             raise
@@ -130,9 +151,13 @@ def _to_2(db: sqlite3.Connection) -> bool:
         return False
 
 
+def _path(db: sqlite3.Connection) -> str:
+    return next((r[2] for r in db.execute("PRAGMA database_list") if r[1] == "main"), "")
+
+
 def _copy(db: sqlite3.Connection, name: str) -> None:
     """Copy the file as it is now into the backups folder beside it, unless there's a copy already."""
-    path = next((r[2] for r in db.execute("PRAGMA database_list") if r[1] == "main"), "")
+    path = _path(db)
     if not path:                                # (one kept in memory)
         return
     folder = os.path.join(os.path.dirname(path), "backups")
@@ -154,7 +179,7 @@ def _copy(db: sqlite3.Connection, name: str) -> None:
 
 
 # {number: what brings a file of the number before up to it}
-UPGRADES = {1: _to_1, 2: _to_2}
+UPGRADES = {1: _to_1, 2: _to_2, 3: _to_3}
 
 
 def prepare(db: sqlite3.Connection) -> None:

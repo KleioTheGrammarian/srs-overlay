@@ -167,8 +167,3 @@ def _dash(its: str, width: float) -> tuple[float, ...]:
         return tuple(float(x) for x in its.split())
     k = max(1.0, width)
     return tuple(v * k for sign in its for v in ({".": 2, "-": 6, "_": 8, ",": 4}.get(sign, 4), 4))
-
-
-def in_light(color: str) -> str:
-    """The colour that the light theme has in place of one of the dark theme's."""
-    return look.light_for(color)

@@ -10,8 +10,8 @@ from scriptorium.lang.first_forms import GRAMMAR
 from scriptorium.lang.languages import LANG_NAMES
 from scriptorium.production.exercises import KINDS, LEVELS, Compared, Exercise, choose, compare, exercises
 from scriptorium.ui.scroller import wrapped
-from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, GOLD, MUTED, SURFACE, TEXT, TEXT_DIM, Chip, Flow, ui_font,
-                                  ui_semibold)
+from scriptorium.ui.theme import (BG, F_SMALL, F_SMALL_BOLD, GOLD, MUTED, SURFACE, TEXT, TEXT_DIM, Chip, Clickable,
+                                  Flow, ui_font, ui_semibold)
 
 
 class ExerciseCard(tk.Frame):
@@ -38,7 +38,7 @@ class ExerciseCard(tk.Frame):
         card.columnconfigure(0, weight=1)
         self.about = tk.Label(card, bg=SURFACE, fg=MUTED, font=F_SMALL_BOLD, anchor="w")
         self.about.grid(row=0, column=0, sticky="w")
-        self.section = tk.Label(card, bg=SURFACE, fg=MUTED, font=(*F_SMALL[:2], "underline"), cursor="hand2")
+        self.section = Clickable(card, bg=SURFACE, fg=MUTED, font=(*F_SMALL[:2], "underline"), cursor="hand2")
         self.section.grid(row=0, column=1, sticky="e")
         self.section.bind("<ButtonRelease-1>", lambda e: self.now and self.open_section(self.now.ref))
         self.task = wrapped(card, fg=TEXT_DIM, font=ui_font(11))

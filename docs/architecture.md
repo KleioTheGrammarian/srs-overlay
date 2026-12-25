@@ -36,7 +36,8 @@ Inside `scriptorium/`:
 | `ui/` | Every window and page | all of the above but `tools` |
 
 At the top are `start.py` (chooses the theme, then starts the app), `app.py` (puts it all together),
-`paths.py` (where files go), `toolrun.py` (how a tool is started), `startup.py` (starting when you sign in),
+`paths.py` (where files go), `upstream.py` (which version of the dictionaries is downloaded), `toolrun.py` (how a
+tool is started), `startup.py` (starting when you sign in),
 `credits.py`, `version.py` and `selftest.py`.
 
 `core` and `texts` are side by side: cards know which dictionary word they teach, and searching texts

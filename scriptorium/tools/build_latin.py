@@ -48,17 +48,18 @@ from scriptorium.lang import latin, latin_morph
 from scriptorium.lang.latin import bare, match_key, nfc
 from scriptorium.texts.dictionaries import LATIN_ID_BASE, lewis_greek
 from scriptorium.tools.build_lexicon import SCHEMA, Runs, clean_gloss, gather_gloss
+from scriptorium.upstream import raw
 
-LEXICA = "https://raw.githubusercontent.com/PerseusDL/lexica/master/CTS_XML_TEI/perseus/pdllex/lat"
-WHITAKER = "https://raw.githubusercontent.com/mk270/whitakers-words/master"
+LEXICA = raw("PerseusDL/lexica", "CTS_XML_TEI/perseus/pdllex/lat")
 SOURCES = {
     "lat.ls.perseus-eng2.xml": f"{LEXICA}/ls/lat.ls.perseus-eng2.xml",
     "lewis.xml": f"{LEXICA}/viaf2845558/viaf001/viaf2845558.viaf001.xml",
-    "DICTLINE.GEN": f"{WHITAKER}/DICTLINE.GEN",
-    "INFLECTS.LAT": f"{WHITAKER}/INFLECTS.LAT",
+    "DICTLINE.GEN": raw("mk270/whitakers-words", "DICTLINE.GEN"),
+    "INFLECTS.LAT": raw("mk270/whitakers-words", "INFLECTS.LAT"),
     "dcc_core.html": "https://dcc.dickinson.edu/latin-core-list1",
 }
-LOOKUPS_PYPI = "https://pypi.org/pypi/la-latincy-lookups/json"
+LOOKUPS_PYPI = "https://pypi.org/pypi/la-latincy-lookups/1.0.0/json"
+LOOKUPS_SHA256 = "629c84d7664be8fecdeeeb9bb39d41a752f7aee6a200fc6243d63c7511850d48"
 LOOKUPS_FILE = "la_latincy_lookups.whl"
 EXTRA_SCHEMA = """
 CREATE TABLE IF NOT EXISTS core (key TEXT PRIMARY KEY, head TEXT NOT NULL, rank INTEGER, gloss TEXT,
@@ -91,7 +92,7 @@ def fetch_all(src: str):
                     LOOKUPS_PYPI, headers={"User-Agent": "scriptorium/1.0"}), timeout=60) as r:
                 info = json.load(r)
             url = next(u["url"] for u in info["urls"] if u["filename"].endswith(".whl"))
-            fetch_to(url, path, "LatinCy's table of word forms (3 MB)")
+            fetch_to(url, path, "LatinCy's table of word forms (3 MB)", LOOKUPS_SHA256)
         except Exception as e:  # noqa: BLE001
             log(f"LatinCy's table of forms isn't available ({e}); Whitaker's Words is used alone")
 

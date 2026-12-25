@@ -25,7 +25,7 @@ from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.reading_set_dialog import ReadingSetDialog
 from scriptorium.ui.scroller import Scroller, wrapped
 from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, TEXT, TEXT_DIM, Chip,
-                                  FlatButton, Flow, ui_semibold)
+                                  FlatButton, Flow, by_key, ui_semibold)
 
 if TYPE_CHECKING:
     from scriptorium.ui.library_page import LibraryPage
@@ -308,6 +308,7 @@ class RecommendedTab:
                 why.bind("<Enter>", lambda e, w=why: w.config(fg=TEXT))
                 why.bind("<Leave>", lambda e, w=why: w.config(fg=TEXT_DIM))
                 why.bind("<ButtonRelease-1>", lambda e, t=t: self.read(t.urn, t.part))
+                by_key(why)
         if missing:
             n = len(missing)
             text = "Add this set" if n == len(x.urns()) else f"Add the other {n}" if n > 1 else "Add the other one"

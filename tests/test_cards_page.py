@@ -6,6 +6,7 @@ Run with:  python -m unittest tests.test_cards_page -v
 
 Small windows open while it runs, nearly see-through."""
 import tempfile
+import time
 import tkinter as tk
 import traceback
 import unittest
@@ -169,6 +170,51 @@ class EditorTest(Base):
         self.page.delete()
         self.root.update()
         self.assertEqual((self.store.get(self.field), self.ed.loaded), (None, None))
+
+    # ---- a card is answered while the page is open
+    def study(self, card: int, rating: int = 7):
+        """Answer it, as the pop-up does, and have the window told of just that."""
+        its = self.store.get(card)
+        self.store.save_review(its, self.store.after_answer(its, rating, time.time()), rating)
+        self.page.answered(card)
+        self.root.update()
+
+    def test_an_answer_changes_its_own_row(self):
+        with mock.patch.object(self.store, "search", side_effect=AssertionError("the list was filled again")):
+            self.study(self.horse)
+        row = self.page.tree.item(str(self.horse), "values")
+        self.assertEqual(row[3:5], ("2 days", "2 days"))
+        self.assertEqual(self.page.tree.get_children(), (str(self.field), str(self.horse)))
+        self.assertIn("2 cards  ·  0 due  ·  1 not started", self.page.sub.texts[0])
+        its = {i: self.page.tree.item(i) for i in self.page.tree.get_children()}
+        self.page.refresh()
+        self.assertEqual({i: self.page.tree.item(i) for i in self.page.tree.get_children()}, its, "as if it had been")
+
+    def test_the_card_in_the_editor_is_answered(self):
+        self.study(self.field)
+        self.assertIn("REVIEW", self.ed.badge.cget("text"))
+        self.type("field, land")
+        self.study(self.field)
+        self.assertEqual(self.typed(), "field, land")
+
+    def test_a_filter_it_no_longer_fits(self):
+        self.page.set_filter("new")
+        self.root.update()
+        self.study(self.horse)
+        self.assertEqual(self.page.tree.get_children(), (str(self.field),))
+        self.assertEqual(self.page.count.texts[0], "Showing 1")
+        self.page.set_filter("review")
+        self.assertEqual(self.page.tree.get_children(), (str(self.horse),))
+        self.study(self.field)
+        self.assertEqual(set(self.page.tree.get_children()), {str(self.horse), str(self.field)}, "and one that now does")
+
+    def test_the_line_over_the_list_is_what_the_statistics_say(self):
+        for i in range(5):
+            self.store.add(f"w{i}", "x", "Greek::More" if i % 2 else "Latin")
+        self.store.q("UPDATE cards SET state = 'review', due = 1, last_review = 0 WHERE id % 3 = 0")
+        for deck in (None, "Greek", "Greek::More", "Latin", "none"):
+            st = self.store.stats(time.time(), deck)
+            self.assertEqual(self.store.counts(time.time(), deck), (st["total"], st["review_due"], st["new"]), deck)
 
     def test_the_app_closes(self):
         self.type("field, land")

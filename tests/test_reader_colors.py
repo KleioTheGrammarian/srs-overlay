@@ -101,6 +101,39 @@ class ColorsTest(unittest.TestCase):
 
 
 class ReaderTest(ColorsTest):
+    def test_a_name_has_its_capital(self):
+        """Even when a library's one headword for it and for the word it looks like has none."""
+        with self.app.library.db as db:
+            db.execute("UPDATE lemmas SET lemma = 'ἀχιλῆος' WHERE lemma = 'Ἀχιλῆος'")
+        self.app.lexicon.name_of = lambda lemma: "Ἀχιλῆος"
+        r = self.app.open_reader(ILIAD)
+        its = next(info for _, _, info in r.spans if info["form"] == "Ἀχιλῆος")
+        self.assertEqual((its["kind"], its["lemma"], its["orig_lemma"]), ("name", "Ἀχιλῆος", "ἀχιλῆος"))
+
+    def test_an_answered_card_leaves_the_page_alone(self):
+        """Its word gets its colour, and nothing else happens: what's selected stays, and the text isn't drawn again."""
+        r = self.app.open_reader(ILIAD)
+        self.root.update()
+        word = next(info for _, _, info in r.spans if info["form"] == "μῆνιν")
+        self.assertEqual(word["level"], 0)
+        r.text.tag_add("sel", "1.0", "1.0+9c")
+        chosen = [str(x) for x in r.text.tag_ranges("sel")]
+        card = self.store.add("μῆνις", "wrath", word=word["unit"])
+        self.store.q("UPDATE cards SET state = 'review', interval = 3 WHERE id = ?", (card,))
+        self.store.save()
+        with mock.patch.object(r, "render", side_effect=AssertionError("drawn again")):
+            r.cards_changed()
+            self.assertEqual(self.colors(r)["μῆνιν"], LEVEL_COLORS[2])
+            self.assertEqual(r.legend[2].cget("text"), "Young  1")
+            self.assertEqual([str(x) for x in r.text.tag_ranges("sel")], chosen)
+            self.store.set_setting("popup_minutes", 20)                 # nor for a setting
+            r.cards_changed()
+        self.assertEqual(r.spans[0][2]["level"], word["level"])
+        with mock.patch.object(r, "render", side_effect=r.render) as drawn:
+            self.store.set_lemma_fix(word["form_key"], word["orig_key"], "ἄλλος", "ADJ")
+            r.cards_changed()
+        self.assertTrue(drawn.called, "a headword is another one")
+
     def test_words_are_coloured_by_case(self):
         self.store.set_setting("reader_colors", reader.BY_CASE)
         c = CASE_COLORS

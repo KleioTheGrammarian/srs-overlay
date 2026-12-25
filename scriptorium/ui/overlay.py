@@ -15,18 +15,20 @@ from __future__ import annotations
 
 import time
 import tkinter as tk
+from tkinter import ttk
 
 from scriptorium.core import scheduler
 from scriptorium.core.keys import alone
 from scriptorium.core.store import short_deck, struggling
 from scriptorium.ui import keys
 from scriptorium.ui.card_pictures import SideView
-from scriptorium.ui.platform import system
+from scriptorium.ui.platform import notches, system
 from scriptorium.ui.theme import (BG, F_BACK, F_CARD, F_CHIP, F_SMALL, F_SMALL_BOLD, LINE, MUTED, ON_COLOR,
                                   RATING_COLORS, SURFACE, SURFACE_HI, TEXT, TEXT_DIM, FlatButton, entry, hex_rgb,
                                   ui_font, ui_semibold)
 
 F_SENTENCE = ui_font(14)            # a sentence with a gap, longer than what's on a card
+SCROLL_KEYS = ("Up", "Down", "Prior", "Next")       # on a card that's higher than the screen
 LEGEND = [("Forgot", 0, 3), ("Hard", 3, 2), ("Good", 5, 4), ("Easy", 9, 1)]   # scheduler.BANDS
 
 
@@ -57,6 +59,7 @@ class Overlay:
         self.suggested: int | None = None   # the rating that what you typed comes to
         self.gaps: dict[int, tuple] = {}    # the sentences shown since it came up: {card's id: (Gap or None, clue)}
         self.meaning_shown = False          # you've asked what this card's missing word means
+        self._scrolls = False               # there's more on the card than the screen has room for
 
         win = self.win = tk.Toplevel(app.root, bg=BG)
         win.overrideredirect(True)
@@ -90,6 +93,17 @@ class Overlay:
         self.practice_lbl = tk.Label(head, text="PRACTICE", bg=SURFACE_HI, fg=TEXT_DIM,
                                      font=ui_semibold(7), padx=6, pady=1)
 
+        # what's on the card: it scrolls when the screen isn't high enough for all of it, so that the ratings stay in sight
+        view = self.view = tk.Canvas(body, bg=BG, highlightthickness=0, bd=0, width=self.width - 2 * pad, height=1,
+                                     yscrollincrement=1)
+        view.pack(fill="x")
+        body, outer = tk.Frame(view, bg=BG), body
+        self.mid = body
+        view.create_window(0, 0, window=body, anchor="nw", width=self.width - 2 * pad)
+        self.bar = ttk.Scrollbar(outer, orient="vertical", command=view.yview)
+        view.configure(yscrollcommand=self.bar.set)
+        win.bind("<MouseWheel>", lambda e: self.scroll(-round(notches(e) * 60 * s)))
+
         room = (self.width - 2 * pad, int(self.PICTURE_HEIGHT * s))
         self.front_lbl = tk.Label(body, bg=BG, fg=TEXT, font=F_CARD, justify="left",
                                   anchor="w", wraplength=self.width - 2 * pad)
@@ -113,6 +127,7 @@ class Overlay:
         self.own_hint_lbl = tk.Label(body, bg=BG, fg=TEXT_DIM, font=F_SMALL, justify="left", anchor="w",
                                      wraplength=self.width - 2 * pad)
 
+        body = outer
         self.actions = tk.Frame(body, bg=BG)
         self.actions.pack(fill="x")
         self.reveal_btn = FlatButton(self.actions, "Show answer", self.reveal,
@@ -167,7 +182,8 @@ class Overlay:
         answers in."""
         self.cards, self.index, self.typing, self.gaps = cards, 0, typing, {}
         self.prev_fg = prev_fg or system.foreground()
-        self.area = system.work_area_of_main_monitor()
+        used = self.app.store.setting("popup_screen") == "used"
+        self.area = system.work_area_in_use() if used else system.work_area_of_main_monitor()
         self._show_card()
         system.show_no_activate(self.hwnd)
         self.visible = True
@@ -194,12 +210,13 @@ class Overlay:
             self.own_hint_btn.pack(side="right", before=self.hint_lbl)
         self.answer_box.delete(0, "end")
         if self.asks():
-            self.answer_box.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)), ipady=int(4 * self.s))
+            self.answer_box.pack(fill="x", pady=(0, int(10 * self.s)), ipady=int(4 * self.s))
         self._name_reveal()
         self.reveal_btn.pack(fill="x")
         self._take_keys()
         self._default_hint()
         self._layout()
+        self.view.yview_moveto(0)
 
     def asks(self) -> bool:
         """Whether there's a box now to type the answer in: a card with only a picture to answer with has none."""
@@ -234,8 +251,8 @@ class Overlay:
             self._say_verdict(typed)
         self.previews = {} if self.card.practice else self.app.store.previews(self.card, time.time())
         self.reveal_btn.pack_forget()
-        self.divider.pack(fill="x", before=self.actions, pady=(0, int(12 * self.s)))
-        self.back_side.frame.pack(fill="x", before=self.actions, pady=(0, int(14 * self.s)))
+        self.divider.pack(fill="x", pady=(0, int(12 * self.s)))
+        self.back_side.frame.pack(fill="x", pady=(0, int(14 * self.s)))
         self.rating.pack(fill="x")
         gap, _ = self._gap(self.card)
         if gap is not None:
@@ -247,6 +264,10 @@ class Overlay:
         self._take_keys()
         self._default_hint()
         self._layout()
+        if self._scrolls:                               # a long question: go on to the answer
+            at = (self.verdict_lbl if typed is not None else self.divider).winfo_y()
+            if at > int(self.view.cget("height")) // 3:
+                self.scroll(at - self.view.canvasy(0))
 
     def _say_verdict(self, typed: str):
         """What was typed, and what it came to."""
@@ -255,7 +276,7 @@ class Overlay:
         typed = " ".join(typed.split())
         self.verdict_lbl.config(text=f"You typed: {typed}\n{verdict.said}" if typed else verdict.said,
                                 fg=TEXT if verdict.rating is None else RATING_COLORS[verdict.rating])
-        self.verdict_lbl.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)))
+        self.verdict_lbl.pack(fill="x", pady=(0, int(10 * self.s)))
         self._mark_suggested()
 
     def _mark_suggested(self):
@@ -269,7 +290,7 @@ class Overlay:
         self.own_hint_btn.pack_forget()
         if self.card and self.card.hint:
             self.own_hint_lbl.config(text=f"Your hint: {self.card.hint}")
-            self.own_hint_lbl.pack(fill="x", before=self.actions, pady=(0, int(10 * self.s)))
+            self.own_hint_lbl.pack(fill="x", pady=(0, int(10 * self.s)))
             self._layout()
 
     def show_meaning(self):
@@ -385,7 +406,10 @@ class Overlay:
             return
         if typed and key not in ("Enter", "Esc"):
             return                          # it's being typed
-        if self.suggested and key == "Enter":
+        if e.keysym in SCROLL_KEYS and self._scrolls:
+            whole = self.view.winfo_height()
+            self.scroll({"Up": -60 * self.s, "Down": 60 * self.s, "Prior": -.9 * whole, "Next": .9 * whole}[e.keysym])
+        elif self.suggested and key == "Enter":
             self.rate(self.suggested)
         elif keys.is_for(e, "card.undo"):
             self.undo()
@@ -520,11 +544,29 @@ class Overlay:
         gap = self.card.sched.due - time.time() if self.card else 0
         return f"in {scheduler.format_gap(gap)}" if gap > 0 else "now"
 
+    def scroll(self, by: float):
+        """Go so many pixels down the card, if there's more of it than can be seen."""
+        if self._scrolls:
+            self.view.yview_scroll(int(by), "units")
+
     def _layout(self):
-        self.win.update_idletasks()
-        h = self.body.winfo_reqheight()
         left, top, right, bottom = self.area
         m = int(self.MARGIN * self.s)
+        self.win.update_idletasks()
+        high = self.mid.winfo_reqheight()
+        self.view.config(height=high, scrollregion=(0, 0, self.mid.winfo_reqwidth(), high))
+        self.win.update_idletasks()
+        h = self.body.winfo_reqheight()
+        over = h - (bottom - top - 2 * m)
+        self._scrolls = over > 0
+        if self._scrolls:                                   # as much of it as there's room for
+            self.view.config(height=max(int(80 * self.s), high - over))
+            self.win.update_idletasks()
+            h = self.body.winfo_reqheight()
+            self.bar.place(in_=self.view, relx=1.0, x=int(4 * self.s), rely=0, relheight=1.0)
+        else:
+            self.bar.place_forget()
+            self.view.yview_moveto(0)
         x, y = right - self.width - m, max(top + m, bottom - h - m)
         self.win.geometry(f"{self.width}x{h}+{x}+{y}")
         self.win.update_idletasks()

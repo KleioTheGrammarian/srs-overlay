@@ -14,8 +14,9 @@ from scriptorium.speech.letters import ALPHABETS, Group, Letter, question
 from scriptorium.ui.graph.send import send_button
 from scriptorium.ui.library_shelf import panel_width
 from scriptorium.ui.scroller import Scroller, wrapped
-from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, SURFACE_HI, TEXT, TEXT_DIM,
-                                  WARN, Chip, FlatButton, Flow, greek_family, ui_font, ui_semibold)
+from scriptorium.ui.theme import (BG, F_LABEL, F_SMALL, F_SMALL_BOLD, F_UI, GOOD, MUTED, SURFACE, SURFACE_HI, TEXT,
+                                  TEXT_DIM, WARN, Chip, Clickable, FlatButton, Flow, greek_family, ui_font,
+                                  ui_semibold)
 
 TITLE = "Letters"
 
@@ -141,7 +142,7 @@ class LettersPage:
             row.pack(fill="x", pady=(int(6 * s), int(4 * s)))
             tiles = []
             for x in group.letters:
-                t = tk.Label(row, text=x.shown, bg=SURFACE, fg=TEXT, font=(self.family, 16), padx=int(11 * s),
+                t = Clickable(row, text=x.shown, bg=SURFACE, fg=TEXT, font=(self.family, 16), padx=int(11 * s),
                              pady=int(5 * s), cursor="hand2")
                 t.bind("<ButtonRelease-1>", lambda e, x=x: self.choose(x))
                 self.tiles[x.key] = t
@@ -221,7 +222,7 @@ class LettersPage:
         self._line("What does it mean?" if quiz.group.key == "marks" else "How is it said?", F_UI, TEXT_DIM)
         self.answers = {}
         for choice in quiz.choices:
-            b = self.answers[choice] = tk.Label(
+            b = self.answers[choice] = Clickable(
                 self.panel.body, text=choice, bg=SURFACE_HI, fg=TEXT, font=F_UI, anchor="w", justify="left", cursor="hand2",
                 padx=int(12 * s), pady=int(7 * s))
             b.bind("<Configure>", lambda e, b=b: b.config(wraplength=max(120, e.width - int(26 * s))))

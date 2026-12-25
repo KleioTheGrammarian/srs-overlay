@@ -753,6 +753,19 @@ def work_area_of_main_monitor() -> tuple[int, int, int, int]:
     return main_work_area(monitors(), numbers(root_window(), "_NET_WORKAREA"), whole)
 
 
+def work_area_in_use() -> tuple[int, int, int, int]:
+    """The same of the screen that the mouse is on. (Wayland doesn't say which window has the keyboard.)"""
+    if display() is None or _root is None:
+        return work_area_of_main_monitor()
+    x, y = _root.winfo_pointerxy()
+    screens = [(left <= x < right and top <= y < bottom, left, top, right, bottom)
+               for _, left, top, right, bottom in monitors()]
+    if not any(s[0] for s in screens):
+        return work_area_of_main_monitor()
+    return main_work_area(screens, numbers(root_window(), "_NET_WORKAREA"),
+                          (_root.winfo_screenwidth(), _root.winfo_screenheight()))
+
+
 def font_folders() -> list[str]:
     """Where the files of the fonts are: everybody's, and your own."""
     return ["/usr/share/fonts", "/usr/local/share/fonts", os.path.expanduser("~/.local/share/fonts"), os.path.expanduser("~/.fonts")]

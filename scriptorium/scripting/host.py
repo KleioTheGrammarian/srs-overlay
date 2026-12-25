@@ -1,8 +1,8 @@
 """Has scripts run in a process of their own (tools/run_scripts.py), one after another, without the window waiting for any.
 
 Lua.running() is an iterator to be gone through a step at a time (notebook/nodes/base.py: Helpers.steps): it gives WAITING
-while there's nothing to do but wait, and returns what came of the script, a Result. One that takes too long is ended with its
-process, and the next has a new one."""
+while there's nothing to do but wait, and returns what came of the script, a Result. One that takes too long is ended, with its
+process if need be, and the next has a new one."""
 from __future__ import annotations
 
 import json

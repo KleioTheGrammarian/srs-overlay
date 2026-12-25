@@ -7,8 +7,8 @@ import unittest
 from datetime import datetime
 
 from scriptorium.core.scheduler import (DAY, FUZZ_RANGES, MIN_GAP_HOURS, STANDARD, VERSION, W, CardState, band_name,
-                                        due_after, fuzz_draw, grade, preview, recall_chance, regap, replay, schedule,
-                                        study_day)
+                                        due_after, fuzz_draw, grade, preview, recall_chance, regap, replay,
+                                        replay_memory, schedule, study_day)
 
 NOW = datetime(2027, 3, 10, 9, 0).timestamp()      # a Wednesday morning, fixed clock
 HOUR = 3600.0
@@ -301,6 +301,22 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(c4.interval, 2)
             self.assertEqual(st.q("SELECT COUNT(*) FROM reviews").fetchone()[0], 7)
             st.db.close()
+
+
+class QuickReplayTests(unittest.TestCase):
+    def test_the_quick_way_comes_to_the_same(self):
+        """replay_memory() against replay(), over made-up histories: retries the same day, answers long overdue, a night's work
+        that goes past four in the morning, and no answers at all."""
+        rng = random.Random(11)
+        self.assertEqual(replay_memory([]), (CardState(), []))
+        for key in range(300):
+            ts, answers = NOW + rng.random() * 86400, []
+            for _ in range(rng.randint(1, 25)):
+                answers.append((ts, rng.randint(1, 10)))
+                ts += rng.choice((20, 900, 3600 * 5, 86400, 86400 * 3, 86400 * 40, 86400 * 400)) * rng.uniform(.5, 1.5)
+            final, trail = replay(answers, 0.9, 15, key=key)
+            self.assertEqual(replay_memory(answers, 0.9, 15, key=key),
+                             (final, [(before, c.stability, c.difficulty) for before, c in trail]), answers)
 
 
 if __name__ == "__main__":

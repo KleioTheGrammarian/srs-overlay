@@ -10,9 +10,8 @@ import tkinter.font as tkfont
 from collections.abc import Callable
 
 from scriptorium.ui import keys
-from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, HOVER, LINE, MUTED, OFF_FG, ON_ACCENT, SURFACE_HI, TEXT,
-                                  TEXT_DIM, mix,
-                                  ui_font)
+from scriptorium.ui.theme import (ACCENT, ACCENT_HI, F_SMALL, HOVER, LINE, MUTED, OFF_FG, ON_ACCENT, RING, SURFACE_HI,
+                                  TEXT, TEXT_DIM, by_key, mix, ui_font)
 
 try:
     from PIL import Image, ImageDraw, ImageTk
@@ -165,6 +164,7 @@ class IconButton(tk.Frame):
             w.bind("<Leave>", self._leave)
             w.bind("<ButtonRelease-1>", self._click)
         self.bind("<Destroy>", lambda e: self._hide_tip(), add="+")
+        by_key(self, self._press, TEXT if strong else ACCENT_HI)
         self.look()
 
     def _say_key(self):
@@ -179,7 +179,7 @@ class IconButton(tk.Frame):
         """Leave out what's written on it, where there's no room, or have it back."""
         if not self.pic.winfo_manager():
             return
-        self.config(padx=round(self._pad * (.65 if short else 1)))
+        self.config(padx=max(0, round(self._pad * (.65 if short else 1)) - RING))
         if short:
             self.lbl.pack_forget()
         elif self.text and not self.lbl.winfo_manager():
@@ -197,7 +197,7 @@ class IconButton(tk.Frame):
         else:
             bg = (HOVER if self.on else SURFACE_HI) if over else SURFACE_HI if self.on else self.bg0
             fg = OFF_FG if self.off else self.color or (TEXT if over or self.on else TEXT_DIM)
-        self.config(bg=bg)
+        self.config(bg=bg, highlightbackground=bg, takefocus=int(self.do is not None and not self.off))
         for w in self.its[1:]:
             w.config(bg=bg, fg=fg)
         if self.pic.winfo_manager():
@@ -238,6 +238,12 @@ class IconButton(tk.Frame):
         if self.do is not None and not self.off and self._inside(e):
             self.do()
         return "break"
+
+    def _press(self):
+        """Space or Enter, while it has the keyboard."""
+        self._hide_tip()
+        if self.do is not None and not self.off:
+            self.do()
 
     # ------------------------------------------------------------ its name, when the mouse rests on it
     def _enter(self, e):

@@ -13,9 +13,6 @@ from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_LABEL, F_SMALL, LINE,
                                   TEXT_DIM, WARN, FlatButton, entry, text_box, ui_font, ui_semibold)
 
 
-# ---------------------------------------------------------------- startup
-
-
 # ---------------------------------------------------------------- helpers
 
 def style_window(win: tk.Toplevel):
@@ -147,6 +144,8 @@ class CardDialog:
             ttk.Checkbutton(top, variable=self.reverse, text="Also make one the other way round: what it says "
                             "first, then the picture").grid(row=10, column=0, sticky="w", pady=(0, 8))
 
+        for slot in (*self.slots.values(), *self.images.values()):
+            slot.add_btn.lift()                 # Tab goes from one side to the other first, and to these after
         self.status = tk.Label(top, text=keys.said("every.done", after=" saves"), bg=BG, fg=MUTED, font=F_SMALL)
         self.status.grid(row=11, column=0, sticky="w", pady=(0, 10))
 

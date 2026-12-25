@@ -14,7 +14,7 @@ from scriptorium.lang.languages import bare, lang_of, match_key
 from scriptorium.lang.latin import LATIN_WORD
 from scriptorium.ui.platform import notches, shortcut_held
 from scriptorium.ui.theme import (ACCENT, ACCENT_HI, BG, F_SMALL, GOLD, LINE, MUTED, ON_ACCENT, SELECT_BG, SURFACE,
-                                  SURFACE_HI, TEXT, TEXT_DIM, FlatButton, ui_font, ui_semibold)
+                                  SURFACE_HI, TEXT, TEXT_DIM, Clickable, FlatButton, ui_font, ui_semibold)
 
 HIT_BG = pick("#5A4A1C", "#FFE39A")         # search hits
 FLASH_BG = SELECT_BG                        # the section a link jumped to
@@ -445,7 +445,7 @@ class WordPopup:
         top = tk.Frame(inner, bg=bg)
         top.pack(fill="x")
         tk.Label(top, text=word, bg=bg, fg=TEXT, font=(family, 16, "bold")).pack(side="left")
-        x_btn = tk.Label(top, text="✕", bg=bg, fg=MUTED, font=F_SMALL, cursor="hand2")
+        x_btn = Clickable(top, text="✕", bg=bg, fg=MUTED, font=F_SMALL, cursor="hand2")
         x_btn.pack(side="right", anchor="n")
         x_btn.bind("<ButtonRelease-1>", lambda e: self.close())
         choices = word_choices(lex, word)
@@ -460,7 +460,7 @@ class WordPopup:
             row = tk.Frame(inner, bg=bg)
             row.pack(fill="x", pady=(6, 0))
             same = match_key(lemma) == match_key(word)
-            lbl = tk.Label(row, text=("" if same else "from ") + lemma, bg=bg, fg=ACCENT_HI,
+            lbl = Clickable(row, text=("" if same else "from ") + lemma, bg=bg, fg=ACCENT_HI,
                            font=(family, 13), cursor="hand2", anchor="w")
             lbl.pack(anchor="w")
             lbl.bind("<ButtonRelease-1>", lambda e, w=lemma: (self.close(), open_dict(w, None)))
@@ -646,7 +646,7 @@ def book_styles(root, s: float):
 
 def chip(parent, text: str, command, bg=SURFACE, font=ui_semibold(9), s: float = 1.0) -> tk.Label:
     """A small button that can be lit, such as the one for each dictionary. set_chip() lights it."""
-    c = tk.Label(parent, text=text, bg=bg, fg=MUTED, font=font, cursor="hand2", padx=int(10 * s), pady=int(4 * s))
+    c = Clickable(parent, text=text, bg=bg, fg=MUTED, font=font, cursor="hand2", padx=int(10 * s), pady=int(4 * s))
     c._bg = bg
     c.bind("<ButtonRelease-1>", lambda e: command())
     return c

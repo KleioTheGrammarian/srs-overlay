@@ -17,7 +17,7 @@ from scriptorium.tools import NAMES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE = os.path.join(ROOT, "scriptorium")
-# what each folder may import from the others, besides paths.py and itself
+# what each folder may import from the others, besides paths.py, upstream.py and itself
 MAY_IMPORT = {
     "lang": set(),
     "forms": {"lang", "texts"},
@@ -90,7 +90,7 @@ class StructureTest(unittest.TestCase):
                           if x.startswith("ui") and m not in STARTS_THE_APP]
                 continue
             wrong += [f"{m} imports {x}" for x in sorted(every)
-                      if x and x.split(".")[0] not in MAY_IMPORT[part] | {part, "paths"}]
+                      if x and x.split(".")[0] not in MAY_IMPORT[part] | {part, "paths", "upstream"}]
         self.assertEqual(wrong, [])
 
     def test_only_the_windows_use_tkinter(self):

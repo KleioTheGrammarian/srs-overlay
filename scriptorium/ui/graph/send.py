@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from scriptorium.notebook.files import title
-from scriptorium.ui.theme import ACCENT_HI, F_SMALL, F_SMALL_BOLD, LINE, SURFACE, TEXT, FlatButton, menu
+from scriptorium.ui.theme import ACCENT_HI, F_SMALL, F_SMALL_BOLD, LINE, SURFACE, TEXT, Clickable, FlatButton, menu
 
 if TYPE_CHECKING:
     from scriptorium.ui.notes_page import NotesPage
@@ -85,7 +85,7 @@ def say(near: tk.Misc, app, said: str, path: str = ""):
     f.says_sent = True
     tk.Label(f, text=said, bg=SURFACE, fg=TEXT, font=F_SMALL, justify="left", wraplength=int(420 * s)).pack(side="left")
     if path:
-        go = tk.Label(f, text="Go there", bg=SURFACE, fg=ACCENT_HI, font=F_SMALL_BOLD, cursor="hand2")
+        go = Clickable(f, text="Go there", bg=SURFACE, fg=ACCENT_HI, font=F_SMALL_BOLD, cursor="hand2")
         go.pack(side="left", padx=(int(12 * s), 0))
         go.bind("<ButtonRelease-1>", lambda e: (f.destroy(), show(app, path)))
     f.place(relx=.5, rely=1.0, y=-int(22 * s), anchor="s")

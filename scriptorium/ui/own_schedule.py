@@ -165,12 +165,17 @@ class OwnSchedule(tk.Frame):
         self._changed()
 
     def _go_by(self, own: str) -> bool:
+        top = self.winfo_toplevel()
+        top.config(cursor="watch")                      # (every answer is gone through again: a moment, or two)
+        top.update_idletasks()
         try:
             self.app.use_schedule(own)
         except Exception as e:  # noqa: BLE001  (a full disk, a locked file: nothing was changed)
             self.app.log_text(f"The schedule wasn't changed: {e!r}")
             self.found, self.said = None, "no copy"
             return False
+        finally:
+            top.config(cursor="")
         self.said = ""
         return True
 
