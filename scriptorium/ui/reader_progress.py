@@ -169,9 +169,7 @@ class Progress:
         self.read_marks()
         self.reader.name_pages()
         if not quiet:
-            y = self.reader.text.yview()[0]
-            self.reader.render()
-            self.reader.text.yview_moveto(y)
+            self.reader.redraw()
         self.app.reading_changed(self.reader)
 
     def changed_elsewhere(self):

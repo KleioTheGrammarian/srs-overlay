@@ -632,6 +632,23 @@ class Reader(TextWords):
                 self.sel = None
                 self.panel.show_word(None)
 
+    def redraw(self):
+        """Draw the page again where you are: the text doesn't move, and what's selected stays selected. If you're dragging
+        over the text just then, that goes on from where it began."""
+        t = self.text
+        y, ends = t.yview()[0], [self._offset(at) for at in t.tag_ranges("sel")]
+        parts = [(self._letter_at(a), self._letter_at(b, before=True)) for a, b in zip(ends[::2], ends[1::2])]
+        marks = {name: self._letter_at(self._offset(name)) for name in t.mark_names() if name != "current"}
+        self.render()
+        for first, last in parts:
+            a, b = self._offset_of(first), self._offset_of(last, before=True)
+            if a is not None and b is not None and a < b:
+                t.tag_add("sel", f"1.0+{a}c", f"1.0+{b}c")
+        for name, place in marks.items():                   # (Tk has one where a drag began)
+            if (at := self._offset_of(place)) is not None:
+                t.mark_set(name, f"1.0+{at}c")
+        t.yview_moveto(y)
+
     def _legend(self):
         seen: dict[str, int] = {}
         for _, _, info in self.spans:
@@ -705,7 +722,7 @@ class Reader(TextWords):
         if work is not None and work["imported"] != self.work.get("imported"):
             self._read_again()
         else:
-            self.render()
+            self.redraw()
         if library_changed:
             self._check_copy()
         self.text.yview_moveto(y)
@@ -893,6 +910,27 @@ class Reader(TextWords):
         r = self.text.count("1.0", index, "indices")
         return (r[0] if isinstance(r, tuple) else r) or 0
 
+    def _letter_at(self, at: int, before: bool = False) -> tuple[int, int] | None:
+        """Which letter of the text is this far into the page, as (its passage, where it is there). Where there's none, as at
+        a line's number, it's the next one; or for where something ends, the end of what's `before`."""
+        for pos, i, letter, n in reversed(self.runs) if before else self.runs:
+            if before and pos < at:
+                return i, letter + min(n, at - pos)
+            if not before and at < pos + n:
+                return i, letter + max(0, at - pos)
+        return None
+
+    def _offset_of(self, place: tuple[int, int] | None, before: bool = False) -> int | None:
+        """How far into the page a letter is that _letter_at() gave, now that it's drawn again."""
+        if place is None:
+            return None
+        for pos, i, letter, n in reversed(self.runs) if before else self.runs:
+            if before and (i, letter) < place:
+                return pos + (min(n, place[1] - letter) if i == place[0] else n)
+            if not before and place < (i, letter + n):
+                return pos + (max(0, place[1] - letter) if i == place[0] else 0)
+        return None
+
     def _in_selection(self, e) -> bool:
         """Whether the pointer is on the selected text."""
         t = self.text
@@ -905,12 +943,8 @@ class Reader(TextWords):
         where = self.text.tag_ranges("sel")
         if not where:
             return None
-        a, b = self._offset(where[0]), self._offset(where[-1])
-        part = [(i, letter, at, n) for at, i, letter, n in self.runs if at < b and at + n > a]
-        if not part:
-            return None
-        (i, letter, at, _), (j, letter2, at2, n2) = part[0], part[-1]
-        ends = whole_words(self.passages, (i, letter + max(0, a - at)), (j, letter2 + min(n2, b - at2)))
+        a, b = self._letter_at(self._offset(where[0])), self._letter_at(self._offset(where[-1]), before=True)
+        ends = whole_words(self.passages, a, b) if a and b and a < b else None
         if ends is None:
             return None
         first, last = ends
@@ -1063,9 +1097,7 @@ class Reader(TextWords):
                 return
             self.strips.trim(self._line_room())
             if self.strips.other_lines_fit(self._line_room()):
-                y = self.text.yview()[0]
-                self.render()
-                self.text.yview_moveto(y)
+                self.redraw()
 
         if self._resize_job:
             self.text.after_cancel(self._resize_job)
@@ -1083,7 +1115,7 @@ class Reader(TextWords):
         y = self.text.yview()[0]
         self._configure_text()
         if self.scansion_on and self.metres:
-            self.render()              # the marks are placed by measuring the text
+            self.redraw()              # the marks are placed by measuring the text
         self.text.yview_moveto(y)
 
     def toggle_scansion(self):
@@ -1091,9 +1123,7 @@ class Reader(TextWords):
         self.scansion_on = not self.scansion_on
         self.app.store.set_setting("reader_scansion", "1" if self.scansion_on else "0")
         self._fit_header()
-        y = self.text.yview()[0]
-        self.render()
-        self.text.yview_moveto(y)
+        self.redraw()
 
     def toggle_colors(self):
         """Colour words by the next thing: how well you know them, their case, their part of speech, nothing. It's

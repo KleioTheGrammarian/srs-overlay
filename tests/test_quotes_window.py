@@ -213,6 +213,59 @@ class ReaderTest(WindowTest):
         self.assertEqual((part.text, part.cite, part.words), (quote.text, quote.cite, quote.words))
         self.assertEqual(r.sel["form"], "ἄειδε")
 
+    def test_it_stays_selected_when_the_page_is_drawn_again(self):
+        r = self.open(ILIAD)
+        r.top.geometry("1000x700")
+        self.wait(lambda: r.top.winfo_width() == 1000 and r._resize_job is None, "it's never that wide")
+
+        def narrower():
+            r.top.geometry("900x700")
+            self.wait(lambda: r.top.winfo_width() == 900 and r._resize_job is None, "it's never that narrow")
+
+        def another_headword():
+            word = r.spans[-1][2]
+            self.app.store.set_lemma_fix(word["form_key"], word["orig_key"], "ἄλλος", "ADJ")
+            r.cards_changed()
+
+        self.assertTrue(r.scansion_on and r.metres)
+        self.drag(r, "ἄειδε", "Ἀχαιοῖς")
+        had = r.selection()
+        self.assertEqual(had.text, "ἄειδε θεὰ Πηληϊάδεω Ἀχιλῆος\nοὐλομένην, ἣ μυρί Ἀχαιοῖς")
+        letters = [r._letter_at(r._offset(at), before=k == 1) for k, at in enumerate(r.text.tag_ranges("sel"))]
+        for what in (narrower, r.toggle_scansion, r.toggle_scansion, lambda: r.zoom(1), lambda: r.zoom(-1), r.progress.changed,
+                     another_headword):
+            with self.subTest(what), mock.patch.object(r, "render", side_effect=r.render) as drawn:
+                what()
+                self.root.update()
+                self.assertTrue(drawn.called, "it's drawn again")
+                self.assertEqual(r.selection(), had)
+                now = r.text.tag_ranges("sel")                      # in one piece, and to the letter
+                self.assertEqual([r._letter_at(r._offset(at), before=k == 1) for k, at in enumerate(now)], letters)
+        r.go_to(3, 0)                                               # going somewhere lets go of it, on this page too
+        self.assertIsNone(r.selection())
+
+    def test_a_quote_gone_back_to_stays_selected_too(self):
+        quote = self.save(ILIAD, "ἄειδε", "Ἀχαιοῖς")
+        r = self.open(ILIAD)
+        r.show_quote(quote)
+        had, pieces = r.selection(), len(r.text.tag_ranges("sel"))
+        self.assertGreater(pieces, 2)                               # the line's number isn't lit up
+        r.toggle_scansion()
+        self.assertEqual((r.selection(), len(r.text.tag_ranges("sel"))), (had, pieces))
+
+    def test_the_page_is_drawn_again_while_you_drag(self):
+        """As when the window has just got its size: what's selected still starts where you began."""
+        for what in ("redraw", "toggle_scansion"):
+            with self.subTest(what):
+                r = self.open(ILIAD)
+                r.clear_selection()
+                once = [getattr(r, what)]
+                r.text.bind("<B1-Motion>", lambda e: once and once.pop()(), add="+")
+                self.drag(r, "ἄειδε", "Ἀχαιοῖς")
+                self.assertFalse(once)
+                self.assertEqual(r.selection().text.split()[:2], ["ἄειδε", "θεὰ"])
+                r.close()
+
     def test_going_back_when_the_text_has_changed(self):
         quote = self.save(ILIAD, "ἄειδε", "Ἀχαιοῖς")
         r = self.open(ILIAD)
