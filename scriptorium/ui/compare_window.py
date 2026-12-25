@@ -115,7 +115,7 @@ class CompareWindow:
         self._results: queue.Queue = queue.Queue()
         self._asked = 0                                 # which one is wanted: the answers to earlier ones are dropped
         self._even = None
-        self.top_row: int | None = None         # the row to keep at the top while the window's laid out
+        self.top_row: int | None = None         # the row to keep at the top, until it's scrolled
         self.marks = app.store.setting("compare_marks") == "1"
         self.size = max(SIZES[0], min(SIZES[1], app.store.setting_int("compare_font")))
         s = self.s
@@ -542,10 +542,11 @@ class CompareWindow:
     def _evenly(self):
         self._even = None
         if self.top.winfo_exists() and self.its is not None and self.view == PAGES:
-            top = self.texts[0].index("@0,0 linestart") if self.top_row is None else f"{self.top_row + 1}.0"
+            if self.top_row is None:
+                self.top_row = int(self.texts[0].index("@0,0").split(".")[0]) - 1
             self._make_even()
             for t in self.texts:
-                t.yview(top)
+                t.yview(f"{self.top_row + 1}.0")
 
     def _make_even(self):
         base = int(self.size * (0.12 if is_verse(self.passages) else 0.7) * self.s)
@@ -571,6 +572,8 @@ class CompareWindow:
 
     def _scrolled(self, col: int, first: str, last: str):
         self.bar.set(first, last)
+        if self.top_row is not None:                    # (each is put at that row by itself. How far down it is can be from
+            return                                      # before all the lines were measured, and would pull the other away)
         other = self.texts[1 - col]
         if abs(other.yview()[0] - float(first)) > 0.0005:
             other.yview_moveto(first)

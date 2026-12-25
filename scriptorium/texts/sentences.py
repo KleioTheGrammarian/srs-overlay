@@ -234,6 +234,7 @@ at INTEGER,
 CREATE INDEX IF NOT EXISTS sentences_urn ON sentences(urn);
 CREATE TABLE IF NOT EXISTS uses(word INTEGER, sentence INTEGER, PRIMARY KEY(word, sentence)) WITHOUT ROWID;
 """
+TRIES = 3                                               # at bringing the list up to date, if something's in the way
 COLUMNS = "id, urn, verse, seq, at, seq2, at2, n, words"
 
 
@@ -250,8 +251,30 @@ class Found:
     new: tuple[str, ...]
 
 
+def reading(path: str) -> sqlite3.Connection | None:
+    """Open the list to read it. None if it isn't made yet, or has to be made again. (Only update() does that. If whoever
+    reads it began it too, the two could be in each other's way, and there'd be no list.)"""
+    if not os.path.exists(path):
+        return None
+    db = sqlite3.connect(path, timeout=15)
+    try:
+        db.execute("PRAGMA query_only = 1")
+        db.execute("BEGIN")                             # (all of it as it is now, whatever is added meanwhile)
+        if db.execute("SELECT value FROM meta WHERE key = 'format'").fetchone() == (FORMAT,):
+            return db
+    except sqlite3.OperationalError as e:
+        if "no such table" not in str(e):
+            db.close()
+            raise
+    except sqlite3.DatabaseError:                       # (it's damaged)
+        pass
+    db.close()
+    return None
+
+
 def connect(path: str) -> sqlite3.Connection:
-    """Open the list. One made by another version, or that can't be read, is started again: it's all in library.db."""
+    """Open the list to change it. One made by another version, or that can't be read, is started again: it's all in
+    library.db."""
     for last in (False, True):
         db = sqlite3.connect(path, timeout=15)
         try:
@@ -402,9 +425,9 @@ def _found(row, new: tuple[str, ...]) -> Found:
 def readable(path: str, vocab: Vocab, lang: str, most: int = MOST_NEW) -> list[Found]:
     """The sentences in a language with at most this many words that are new to you, in no order. One that's word for
     word like another is there once. vocab: a snapshot(), as this is for the background."""
-    if not os.path.exists(path):
+    db = reading(path)
+    if db is None:
         return []
-    db = connect(path)
     try:
         new, seen, out = _new_words(db, vocab), set(), []
         for row in db.execute(f"SELECT {COLUMNS} FROM sentences WHERE lang = ?", (lang,)):
@@ -421,9 +444,9 @@ def with_word(path: str, vocab: Vocab, unit: str, limit: int = 40, rng=random) -
     """Sentences with a word in it, those with the fewest others that are new to you first, and the shorter ones first
     among those. Quick enough to be asked while you wait."""
     key, _ = parse_unit(unit)
-    if not key or not os.path.exists(path):
+    db = reading(path) if key else None
+    if db is None:
         return []
-    db = connect(path)
     try:
         where = [("key = ?", (key,))] + [("key = ? AND form = ?", (was, form)) for (form, was), (lemma, _) in
                                          vocab.fixes.items() if match_key(lemma) == key]
@@ -461,9 +484,9 @@ class Form(NamedTuple):
 
 def forms(path: str, vocab: Vocab, lang: str) -> list[Form]:
     """Every form of a language's words in the whole sentences of your texts, in no order: for the background."""
-    if not os.path.exists(path):
+    db, out = reading(path), []
+    if db is None:
         return []
-    db, out = connect(path), []
     try:
         for i, listed, key, pos, form in db.execute("SELECT id, lemma, key, pos, form FROM words"):
             if lang_of(listed) == lang and (unit := _unit(vocab, listed, key, pos, form)):
@@ -476,7 +499,9 @@ def forms(path: str, vocab: Vocab, lang: str) -> list[Form]:
 
 def with_form(path: str, vocab: Vocab, form: Form, rng=random) -> Found | None:
     """A sentence with this form in it, one of those with the fewest words that are new to you."""
-    db = connect(path)
+    db = reading(path)
+    if db is None:
+        return None
     try:
         rows = db.execute(f"SELECT {COLUMNS} FROM sentences WHERE id IN (SELECT sentence FROM uses WHERE word = ?) "
                           "LIMIT ?", (form.id, LOOK_AT)).fetchall()
@@ -577,13 +602,17 @@ class Sentences:
         self._thread.start()
 
     def _work(self):
+        tries = 0
         while True:
             self._again = False
             try:
                 update(self.path, self.library_path, self._stop, self._progress)
                 self.error = ""
             except (sqlite3.Error, OSError) as e:       # (a full disk, or a folder that can't be written to)
-                self.error = str(e)
+                tries += 1
+                if tries < TRIES and not self._stop.wait(tries / 2):
+                    continue
+                self.error, self._seen = str(e), None   # (it's tried again when a page next asks)
             self.version += 1
             if not self._again or self._stop.is_set():
                 return

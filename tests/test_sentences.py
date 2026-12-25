@@ -7,6 +7,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 from scriptorium.core.store import Store
 from scriptorium.core.vocab import Vocab, lemma_unit
@@ -172,6 +173,41 @@ class ListTest(unittest.TestCase):
                 self.assertFalse(os.path.exists(self.path + end))
             spoil()
             self.assertEqual(sentences.update(self.path, self.library_path), 3)
+
+    def test_reading_it_changes_nothing(self):
+        """Only update() makes the list. If whoever reads it did as well, the two would be in each other's way."""
+        for spoil, size in ((lambda: open(self.path, "wb").close(), 0), (self.scribble, 2100), (self.other_version, None)):
+            sentences.update(self.path, self.library_path)
+            spoil()
+            size = os.path.getsize(self.path) if size is None else size
+            self.assertEqual((self.readable(), sentences.with_word(self.path, self.vocab, "λόγος"),
+                              sentences.forms(self.path, self.vocab, "grc")), ({}, [], []))
+            self.assertEqual(os.path.getsize(self.path), size)
+        db = sqlite3.connect(self.path)
+        self.assertEqual(db.execute("SELECT count(*) FROM texts").fetchone(), (3,))
+        db.close()
+
+    def test_something_in_the_way(self):
+        """It's tried again, soon by itself, and then whenever somebody asks."""
+        its, update, left = sentences.Sentences(self.dir, self.library_path), sentences.update, [2]
+        self.addCleanup(its.close)
+
+        def locked(*args):
+            left[0] -= 1
+            if left[0] >= 0:
+                raise sqlite3.OperationalError("database is locked")
+            return update(*args)
+        with mock.patch.object(sentences, "update", locked):
+            its.bring_up_to_date(1)
+            its._thread.join(20)
+            self.assertEqual((its.version, its.error, left), (1, "", [-1]))
+            left[0] = 3
+            its.bring_up_to_date(2)
+            its._thread.join(20)
+            self.assertEqual((its.version, its.error), (2, "database is locked"))
+            its.bring_up_to_date(2)
+            its._thread.join(20)
+            self.assertEqual((its.version, its.error), (3, ""))
 
     def scribble(self):
         with open(self.path, "wb") as f:

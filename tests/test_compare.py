@@ -363,6 +363,31 @@ class WindowTest(unittest.TestCase):
             time.sleep(0.02)
         self.assertEqual(w.page, 1)
         self.assertEqual([t.index("@0,4 linestart") for t in w.texts], ["5.0", "5.0"])
+        w._scrolled(0, "0.0", "0.3")                    # (as if said before the lines were measured)
+        self.root.update()
+        self.assertEqual([t.index("@0,4 linestart") for t in w.texts], ["5.0", "5.0"])
+
+    def test_both_are_scrolled_together(self):
+        w = self.open()
+        w.pasted("Page", self.changed())
+        self.settle(w)
+        w.top.geometry("800x400")
+        end = time.time() + 20
+        while (w._even is not None or w.top.winfo_width() != 800 or w.top_row is None) and time.time() < end:
+            self.root.update()
+            time.sleep(0.01)
+        for col, do in ((0, lambda t: t.event_generate("<MouseWheel>", delta=-360)),
+                        (1, lambda t: t.event_generate("<MouseWheel>", delta=-240)),
+                        (1, lambda t: t.event_generate("<Next>")), (0, lambda t: w._scroll("moveto", "0.2")),
+                        (0, lambda t: t.event_generate("<MouseWheel>", delta=120))):
+            t, was = w.texts[col], w.texts[col].yview()[0]
+            t.focus_force()
+            self.root.update()
+            do(t)
+            self.root.update()
+            here, other = t.yview()[0], w.texts[1 - col].yview()[0]
+            self.assertNotEqual(here, was)
+            self.assertAlmostEqual(here, other, delta=0.002)
 
     def test_the_rows_are_as_high_as_each_other(self):
         w = self.open()
