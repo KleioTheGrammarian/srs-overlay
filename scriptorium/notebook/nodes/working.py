@@ -30,7 +30,7 @@ from scriptorium.notebook.nodes.reading import CONTENT, EVERYWHERE
 from scriptorium.notebook.words import by_script, headwords
 
 # the kinds that use what's connected to them: those below, and those of documents.py
-WORKING = frozenset("inwords count compare tocards review quiz outline references sheet".split())
+WORKING = frozenset("inwords count compare tocards review quiz outline references sheet script".split())
 DEEPEST = 6                                             # working nodes that use each other, one after another, at most
 GREEK_WORD = re.compile(r"[Ͱ-ϡἀ-῿][Ͱ-ϡἀ-῿̀-ͯ]*[’'ʼ]?")
 KNOWN_WELL = 4                                          # the level of words that a quiz on a passage needn't ask

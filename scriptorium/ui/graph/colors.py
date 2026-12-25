@@ -15,7 +15,7 @@ EDGE = pick("#42444F", "#C9C4B7")                       # and the line round tha
 CATEGORY_COLORS = {
     "basics": pick("#9AA3B2", "#5B6474"), "texts": pick("#5FA8F5", "#1F6FC4"), "words": pick("#63C07A", "#2A7F42"),
     "grammar": pick("#E3B341", "#8A6500"), "pages": pick("#E08A55", "#A9521C"), "study": pick("#E77FB3", "#B23A78"),
-    "actions": pick("#A585F0", "#6D45CF")}
+    "actions": pick("#A585F0", "#6D45CF"), "mine": pick("#4FBFC4", "#0F7A80")}
 
 
 def color_of(color: str, usual: str) -> str:

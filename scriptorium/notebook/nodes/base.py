@@ -16,6 +16,7 @@ from scriptorium.core.vocab import LEVEL_NAMES, case_colors, level_colors, pos_c
 from scriptorium.lang.languages import lang_of_urn, match_key
 from scriptorium.lang.parses import case_of, word_class
 from scriptorium.notebook.markdown import BOLD, Block, Link, Run
+from scriptorium.scripting.host import wait
 from scriptorium.texts.library import work_names
 from scriptorium.texts.numbering import Numbering
 from scriptorium.texts.parsed import Read
@@ -31,6 +32,8 @@ BY_LEVEL, BY_CASE, BY_POS, PLAIN = "1", "2", "3", "0"   # what words are coloure
 
 
 REST = "rest"                                           # a bar's colour: of what there's still to do
+CHART_HIGH, SHARE_HIGH, LEGEND_HIGH = 118, 34, 40       # units: room for a chart; for one that lies on its side, and its names
+ROW_HIGH = 21                                           # a bar of a chart that has one to a line
 
 
 class Chart(NamedTuple):
@@ -40,6 +43,54 @@ class Chart(NamedTuple):
     bars: tuple[tuple[str, float, str, str], ...]
     share: bool = False
     rows: bool = False
+    whole: float | None = 0.0                           # what their shares, in rows, are of: 0: all of them together; None: not said
+
+    def high(self) -> float:
+        """How much room it needs."""
+        if self.share:
+            return SHARE_HIGH + LEGEND_HIGH * bool(self.bars[0][0])
+        return 8 + ROW_HIGH * len(self.bars) if self.rows else CHART_HIGH
+
+    def room(self, wide: float) -> tuple[float, float]:
+        """How wide and how high it is, among other blocks, if there's this much width."""
+        return wide, self.high()
+
+    def said(self) -> list[str]:
+        """What it shows, in words."""
+        return [f"{label}: {n:,g}" for label, n, _, _ in self.bars if label]
+
+
+class Mark(NamedTuple):
+    """Something in a drawing: a "line" through `points` (x, y in a row), an "area", a "box" or an "oval" (the corners that it's
+    in), or a "text". `size` is a text's, in points, and `side` which side of its place it's on."""
+    kind: str
+    points: tuple[float, ...]
+    color: str = ""
+    fill: str = ""
+    width: float = 1.4
+    dash: bool = False
+    arrow: bool = False
+    text: str = ""
+    size: float = 10
+    side: str = "left"
+    bold: bool = False
+
+
+class Drawing(NamedTuple):
+    """A drawing in a node, so wide and so high. It's made smaller if there isn't as much room."""
+    wide: float
+    tall: float
+    marks: tuple[Mark, ...]
+
+    def room(self, wide: float) -> tuple[float, float]:
+        """How wide and how high it is, if there's this much width."""
+        k = min(1.0, wide / self.wide)
+        return self.wide * k, self.tall * k
+
+    def said(self) -> list[str]:
+        """What's written in it."""
+        its = " ".join(m.text for m in self.marks if m.kind == "text" and m.text.strip())
+        return [its] if its else []
 
 
 @dataclass
@@ -75,11 +126,13 @@ class Offer(NamedTuple):
 
 
 class Option(NamedTuple):
-    """Something about a node that can be changed: what the menu says, what `of` is then, and whether it's so already."""
+    """Something about a node that can be changed: what the menu says, what `of` is then, and whether it's so already. If
+    something has to be typed for it, `ask` has (what's asked, what's there now, what `of` is with what was typed)."""
     name: str
     of: dict
     on: bool = False
     under: str = ""                                     # the submenu it's in
+    ask: tuple[str, str, Callable[[str], dict]] | None = None
 
 
 @dataclass
@@ -173,13 +226,8 @@ class Helpers:
 
     def steps(self, key: tuple, version: object, begin: Callable[[], Iterator]) -> object:
         """The same for what has to read the app's own databases: an iterator, that's gone through a step at a time and returns
-        what's wanted."""
-        its = begin()
-        while True:
-            try:
-                next(its)
-            except StopIteration as e:
-                return e.value
+        what's wanted. It gives WAITING if there's nothing it could do just now."""
+        return wait(begin())
 
     def tokens(self, lang: str, text: str) -> list | str:
         """What the language's model makes of a sentence; or why it can't be asked."""
@@ -218,6 +266,7 @@ class Things:
         self.app, self.paint, self.strong, self.is_latin = app, paint or {}, strong or {}, is_latin
         self.translation, self.find = translation, find
         self.helpers = helpers or Helpers()
+        self.scripts = self.lua = None                  # the scripts there are (notebook/scripts.py), and what runs them
         self._numbers: dict[str, tuple[float, Numbering]] = {}
         self._works: tuple = (None, {})
         self._colors: tuple = (None, ())

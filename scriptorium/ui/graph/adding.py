@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from scriptorium.notebook.files import title
 from scriptorium.notebook.nodes import KINDS, Failed, NotYet, Offer
 from scriptorium.ui.graph.add_menus import AllMenu, CategoryMenu, Menu, SearchMenu, WheelMenu
-from scriptorium.ui.graph.listed import THINGS, USING, Thing
+from scriptorium.ui.graph.listed import NEW_SCRIPT, OF_SCRIPT, THINGS, USING, Thing
 
 if TYPE_CHECKING:
     from scriptorium.ui.graph.pane import GraphPane
@@ -116,7 +116,18 @@ class Adder:
         pane = self.pane
         new: dict[str, Callable] = {"textbox": pane.new_text, "heading": pane.new_heading, "question": pane.new_question,
                                     "pad": pane.new_pad, "picture": pane.new_picture, "web": pane.new_web}
-        if kind not in ("note", "graph") and (kind not in KINDS or kind in USING):
+        if kind == NEW_SCRIPT.kind:
+            self.close()
+            pane.notes.open_script("")
+        elif kind.startswith(OF_SCRIPT):
+            self.close()
+            self._used(kind)
+            of = KINDS["script"].of(script=kind[len(OF_SCRIPT):])
+            if pane.board.chosen and connect is None and not here:
+                pane.sources.use("script", of)
+            else:
+                pane.sources.put(of, at, connect)
+        elif kind not in ("note", "graph") and (kind not in KINDS or kind in USING):
             self.close()
             self._used(kind)
             if kind == "frame":

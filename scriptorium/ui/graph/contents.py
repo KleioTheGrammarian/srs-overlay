@@ -122,7 +122,7 @@ class Contents:
     def _of(self, n: Node) -> dict:
         if works(n):
             now = {"now": self.state[n.id]} if n.id in self.state else {}
-            return {**n.of, "with": self.connected(n), **now}
+            return {**n.of, "with": self.connected(n), "me": n.id, **now}
         return {**n.of, "turned": True} if n.id in self.turned else n.of
 
     def connected(self, n: Node) -> list[dict]:

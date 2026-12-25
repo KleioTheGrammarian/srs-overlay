@@ -175,26 +175,11 @@ class Scanned(Source):
 
     def shown(self, things: Things, of: dict) -> Shown | None:
         """See Source."""
-        part, lib = part_of(things, of), things.app.library
+        part = part_of(things, of)
         if part is None:
             return None
-        q, urn = part.quote, part.urn
-        rows = part.passages
-        first, last = rows[part.first[0]][0], rows[part.last[0]][0]
-
-        def begin():
-            all_, lemmas, morphs = lib.passages(urn), lib.lemmas(), lib.morphs()
-            a = next(k for k, r in enumerate(all_) if r[0] == first)
-            b = next(k for k in range(len(all_) - 1, -1, -1) if all_[k][0] <= last)
-
-            def do(stop):
-                metres = text_metres(all_, lang_of_urn(urn), is_verse(all_), lemmas, (a, b + 1), morphs)
-                if not metres:
-                    return "", {}
-                return metres.describe((a, b + 1)), {all_[k][0]: metres.scan(k, all_[k][3]) for k in range(a, b + 1)
-                                                     if all_[k][2] == "l" and not stop.is_set()}
-            return do
-        said, lines = things.helpers.later(("scan", urn, first, last), lib.stamp, begin)
+        q, urn, rows = part.quote, part.urn, part.passages
+        said, lines = self.scanned(things, part)
         blocks = Passage._lines(things, part, [], PLAIN)
         starts: dict[int, int] = {}                     # where a line would begin among the quote's letters, by a word of it
         for w in part.words:
@@ -213,6 +198,26 @@ class Scanned(Source):
         elif said:
             blocks.append(para(run(said, look="muted")))
         return Shown(f"{q.source} {q.cite}".strip(), blocks, q, opens=("text", urn, *q.start))
+
+    @staticmethod
+    def scanned(things: Things, part: Part) -> tuple[str, dict[int, Scansion | None]]:
+        """(what metre the lines are in, {a line's seq: how it scans})"""
+        lib, urn, rows = things.app.library, part.urn, part.passages
+        first, last = rows[part.first[0]][0], rows[part.last[0]][0]
+
+        def begin():
+            all_, lemmas, morphs = lib.passages(urn), lib.lemmas(), lib.morphs()
+            a = next(k for k, r in enumerate(all_) if r[0] == first)
+            b = next(k for k in range(len(all_) - 1, -1, -1) if all_[k][0] <= last)
+
+            def do(stop):
+                metres = text_metres(all_, lang_of_urn(urn), is_verse(all_), lemmas, (a, b + 1), morphs)
+                if not metres:
+                    return "", {}
+                return metres.describe((a, b + 1)), {all_[k][0]: metres.scan(k, all_[k][3]) for k in range(a, b + 1)
+                                                     if all_[k][2] == "l" and not stop.is_set()}
+            return do
+        return things.helpers.later(("scan", urn, first, last), lib.stamp, begin)
 
     def gives(self, things: Things, of: dict) -> Gives:
         """See Source."""

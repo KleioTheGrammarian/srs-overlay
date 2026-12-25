@@ -20,10 +20,9 @@ from scriptorium.ui.graph.camera import Camera
 from scriptorium.ui.graph.colors import BOARD
 from scriptorium.ui.graph.contents import Contents
 from scriptorium.ui.graph.ink import InkLayer
-from scriptorium.ui.graph.painter import GRID, HEAD, PADDING, ROW_HIGH, Painter
+from scriptorium.ui.graph.painter import GRID, HEAD, PADDING, Painter
 from scriptorium.ui.theme import ACCENT, ACCENT_HI, SELECT_BG
 
-CHART_HIGH, SHARE_HIGH, LEGEND_HIGH = 118, 34, 40       # units: room for a chart; for one that lies on its side, and its names
 A_FRAME, A_SLICE = 0.030, 0.012                         # seconds spent on setting text while drawing, and at a time afterwards
 GRID_LEAST = 45                                         # pixels between the grid's lines, at least
 DOT, DOT_OUT = 5, 13                                    # pixels: the dots that lines are pulled from, and how far out they are
@@ -626,9 +625,7 @@ class Board:
 
     def height_for(self, n: Node, page: Page, its: Shown | None) -> float:
         """How high a node must be for this."""
-        chart = its.chart if its is not None else None
-        more = 0 if chart is None else SHARE_HIGH + LEGEND_HIGH * bool(chart.bars[0][0]) if chart.share else \
-            8 + ROW_HIGH * len(chart.bars) if chart.rows else CHART_HIGH
+        more = its.chart.high() if its is not None and its.chart is not None else 0
         over = HEAD + PADDING * .7 if self.contents.name(n) else PADDING * .8
         return (page.height + over + PADDING * .9 + more) * n.scale
 

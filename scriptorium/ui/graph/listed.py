@@ -1,10 +1,11 @@
-"""What can be put on a graph, all of it, in LISTED: the graph's own things (BASICS), and what there is of the app's, by its
-categories (notebook/nodes)."""
+"""What can be put on a graph, all of it, in LISTED: the graph's own things (BASICS), what there is of the app's, by its
+categories (notebook/nodes), and the nodes that you've written (list_scripts)."""
 from __future__ import annotations
 
 from typing import NamedTuple
 
 from scriptorium.notebook.nodes import CATEGORIES, KINDS, WORKING
+from scriptorium.notebook.scripts import Script
 
 
 class Thing(NamedTuple):
@@ -32,8 +33,20 @@ LISTED: dict[str, tuple[str, str, list[Thing]]] = {
     "basics": ("Basics", "To write, draw and arrange", BASICS),
     **{c.key: (c.name, c.about, [Thing(k, KINDS[k].name, KINDS[k].about, KINDS[k].known_as, c.key, c.key) for k in c.kinds])
        for c in CATEGORIES.values()}}
+NEW_SCRIPT = Thing("new script", "Write one…", "In Lua, on the Scripting tab", "script lua code own", "mine", "add")
+OF_SCRIPT = "script:"                                   # what the kind of a script's Thing begins with, before its name
+LISTED["mine"] = (*LISTED["mine"][:2], [NEW_SCRIPT])
 THINGS: dict[str, Thing] = {t.kind: t for _, _, its in LISTED.values() for t in its}
 USING = {w.kind for w in WORKING}                       # those that use what's connected to them
+
+
+def list_scripts(scripts: list[Script]):
+    """These are the scripts there are now."""
+    for kind in [k for k in THINGS if k.startswith(OF_SCRIPT)]:
+        del THINGS[kind]
+    its = [Thing(OF_SCRIPT + s.name, s.name, s.about, "script lua my own", "mine", "mine") for s in scripts]
+    LISTED["mine"][2][:] = [*its, NEW_SCRIPT]
+    THINGS.update((t.kind, t) for t in its)
 
 
 def ranked(text: str) -> list[Thing]:

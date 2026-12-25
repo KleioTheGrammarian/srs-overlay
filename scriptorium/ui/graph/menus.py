@@ -10,9 +10,10 @@ from typing import TYPE_CHECKING
 
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, TEXT, WEB, Edge, Node
 from scriptorium.notebook.markdown import Link
-from scriptorium.notebook.nodes import CATEGORIES, KINDS, options
+from scriptorium.notebook.nodes import CATEGORIES, KINDS, Option, options
 from scriptorium.notebook.nodes.working import works
 from scriptorium.ui import keys
+from scriptorium.ui.dialogs import ask_text
 from scriptorium.ui.graph.colors import COLOR_NAMES, COLORS, color_of
 from scriptorium.ui.graph.kinds import LINES, KindsWindow, kinds
 from scriptorium.ui.graph.listed import LISTED
@@ -247,6 +248,11 @@ class Menus:
     def _fill_uses(self, m):
         for kind in CATEGORIES["actions"].kinds:
             m.add_command(label=KINDS[kind].name, command=lambda kind=kind: self.pane.sources.use(kind))
+        scripts = self.pane.desk.scripts.scripts
+        if scripts:
+            m.add_separator()
+        for s in scripts:
+            m.add_command(label=s.name, command=lambda s=s: self.pane.sources.use("script", KINDS["script"].of(script=s.name)))
 
     def _thing(self, m, n: Node, piece):
         """What can be done with something of the app's: going to it, and what can be changed about it."""
@@ -262,8 +268,19 @@ class Menus:
                 m.add_cascade(label=o.under, menu=subs[o.under])
             where = subs[o.under] if o.under else m
             where.add_command(label=_ticked(o.name, o.on) if o.under or o.on else o.name,
-                              command=lambda of=o.of: pane.sources.set_of(n, of))
+                              command=lambda o=o: self._set(n, o))
         m.add_command(label="Make it a text of its own", command=lambda: pane.sources.to_text(n))
+
+    def _set(self, n: Node, o: Option):
+        """Change what an option says about a node, which may have to be typed first."""
+        of = o.of
+        if o.ask is not None:
+            what, now, made = o.ask
+            typed = ask_text(self.pane.app, self.pane.mgr.top, n.title or "A setting", what, now)
+            if typed is None:
+                return
+            of = made(typed)
+        self.pane.sources.set_of(n, of)
 
     def _edge(self, m, i: str):
         """What can be done with a line."""

@@ -107,10 +107,20 @@ class Search(Source):
 
     def shown(self, things: Things, of: dict) -> Shown | None:
         """See Source."""
-        q, lib = search.from_text(text(of, "query")), things.app.library
+        q = search.from_text(text(of, "query"))
         if q is None or q.lang not in LANGUAGES:
             return None
         most, title = how_many(of), q.said()
+        found = self.found(things, of)
+        blocks = [para(run(found, ITALIC, "muted"))] if isinstance(found, str) else \
+            places_blocks(things, found, most, "None of the texts searched has that.")
+        where = {"text": lambda: things.called(things.work(q.scope[1]) or {})}.get(q.scope[0], lambda: q.scope[1])()
+        return Shown(f"{title}, in {where}" if where else f"{title}: your texts", blocks, opens=("search", q.text()))
+
+    @staticmethod
+    def found(things: Things, of: dict) -> tuple[list, int, int] | str:
+        """What gather() makes of the search, or why nothing can be found."""
+        q, lib = search.from_text(text(of, "query")), things.app.library
 
         def begin():
             things.app.vocab.refresh()
@@ -122,11 +132,7 @@ class Search(Source):
                 except search.Unknown as e:
                     return f"None of your {LANG_NAMES[q.lang]} texts has the word {e}."
             return do
-        found = things.helpers.later(("search", q), (lib.stamp, things.app.vocab.parsed(q.lang)), begin)
-        blocks = [para(run(found, ITALIC, "muted"))] if isinstance(found, str) else \
-            places_blocks(things, found, most, "None of the texts searched has that.")
-        where = {"text": lambda: things.called(things.work(q.scope[1]) or {})}.get(q.scope[0], lambda: q.scope[1])()
-        return Shown(f"{title}, in {where}" if where else f"{title}: your texts", blocks, opens=("search", q.text()))
+        return things.helpers.later(("search", q), (lib.stamp, things.app.vocab.parsed(q.lang)), begin)
 
     def options(self, things: Things, of: dict) -> list[Option]:
         """See Source."""

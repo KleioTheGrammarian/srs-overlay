@@ -500,7 +500,8 @@ class CategoryMenu(Menu):
 
 class AllMenu(Menu):
     """Everything there is, side by side, and under it what the one with the pointer over it is."""
-    COLUMNS = (("basics",), ("texts",), ("words",), ("grammar", "pages"), ("study",), ("actions",))
+    COLUMNS = (("basics",), ("texts",), ("words",), ("grammar", "pages"), ("study", "mine"), ("actions",))
+    MINE = 6                                            # of your own nodes: there may be any number (the search has them all)
 
     def __init__(self, adder: Adder, at=None, connect=None, spot=None):
         super().__init__(adder, at, connect, spot)
@@ -538,8 +539,10 @@ class AllMenu(Menu):
         if pic is not None:
             tk.Label(head, bg=PANEL, image=pic).pack(side="left")
         tk.Label(head, text=LISTED[key][0], bg=PANEL, fg=color, font=F_LABEL).pack(side="left", padx=round(5 * s))
-        for t in self.its(key):
-            b = self.buttons[t.kind] = tk.Label(column, text=t.name, bg=PANEL, fg=TEXT, font=F_UI, anchor="w",
+        its = self.its(key)
+        for t in its if key != "mine" or len(its) <= self.MINE + 1 else [*its[:self.MINE], its[-1]]:
+            name = t.name if len(t.name) < 26 else t.name[:24].rstrip() + "…"
+            b = self.buttons[t.kind] = tk.Label(column, text=name, bg=PANEL, fg=TEXT, font=F_UI, anchor="w",
                                                 padx=round(5 * s),
                                                 pady=round(3 * s), cursor="hand2")
             b.pack(fill="x")

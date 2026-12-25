@@ -40,6 +40,7 @@ from scriptorium.ui import keys
 from scriptorium.ui import setup_window as firstrun
 from scriptorium.ui.dialogs import CardDialog, bring_forward
 from scriptorium.ui.in_step import Keeper
+from scriptorium.ui.lua import close_lua
 from scriptorium.ui.manager import Manager
 from scriptorium.ui.overlay import Overlay
 from scriptorium.ui.platform import RELEASE_FILE, system, write_icon
@@ -633,6 +634,7 @@ class App:
             self.manager.pages["notes"].close()     # (what you're writing there is saved)
         for r in self.sentence_readers.values():
             r.close()
+        close_lua(self)
         self.sentences.close()
         if self.manager is not None:
             self.manager.top.withdraw()

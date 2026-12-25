@@ -17,6 +17,7 @@ from scriptorium.lang.languages import LANG_NAMES, LANGUAGES, lang_of_urn
 from scriptorium.manuscripts import iiif
 from scriptorium.notebook.nodes.base import Failed, Helpers, NotYet
 from scriptorium.production.reading import as_read
+from scriptorium.scripting.host import WAITING
 from scriptorium.texts.other_editions import Pasted
 from scriptorium.texts.passages import is_verse
 from scriptorium.ui.compare_window import beside, edition_name, editions_of
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
 
 KEPT = 120                                              # results that are kept
 EVERY = 40                                              # thousandths of a second between two looks at what has come
+WAIT = 4                                                # and while something here waits for what's outside
 SLICE = .012                                            # seconds that something done here takes at a time
 ROOM = (1500, 2000)                                     # pixels: a manuscript's page is fetched to fit in this
 Stop = threading.Event
@@ -47,7 +49,7 @@ class Background(Helpers):
         self._steps: dict[tuple, Iterator] = {}
         self._reading: dict[tuple, queue.Queue] = {}
         self._results: queue.Queue = queue.Queue()
-        self._job = None
+        self._job, self._pause = None, 1
         self._allowed: set[tuple] = set()               # what you've asked to have from the web
         self._manifests: dict[str, object] = {}
 
@@ -107,11 +109,13 @@ class Background(Helpers):
 
     def _go_on(self):
         """Do a little of what has to be done here."""
-        until = time.perf_counter() + SLICE
-        while self._steps and time.perf_counter() < until:
+        until, waited = time.perf_counter() + SLICE, set()
+        while len(waited) < len(self._steps) and time.perf_counter() < until:
             key, its = next(iter(self._steps.items()))
             try:
-                next(its)
+                if next(its) is WAITING:                # (the others have their turn)
+                    waited.add(key)
+                    self._steps[key] = self._steps.pop(key)
                 continue
             except StopIteration as e:
                 done = e.value
@@ -120,10 +124,11 @@ class Background(Helpers):
                 done = Failed(str(e) or type(e).__name__)
             del self._steps[key]
             self._results.put((key, self._asked[key][0], done, self._asked[key][1]))
+        self._pause = WAIT if waited else 1
 
     def _watch(self):
         if self._job is None and not self._ended:
-            self._job = self.pane.frame.after(EVERY if not self._steps else 1, self._poll)
+            self._job = self.pane.frame.after(EVERY if not self._steps else self._pause, self._poll)
 
     def _poll(self):
         self._job = None

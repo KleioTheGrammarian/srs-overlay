@@ -92,7 +92,7 @@ class TutorialTest(unittest.TestCase):
             self.assertIn(name, names)
         with open(os.path.join(tutorial.SOURCE, "5 Adding things" + GRAPH), encoding="utf-8") as f:
             frames = {n["label"] for n in json.load(f)["nodes"] if n["type"] == "group"}
-        self.assertEqual(frames, {"Basics"} | {c.name for c in CATEGORIES.values()})
+        self.assertEqual(frames, {"Basics"} | {c.name for c in CATEGORIES.values() if c.key != "mine"})
 
     def test_where_it_is(self):
         self.assertIsNone(tutorial.find(self.book.walk()))

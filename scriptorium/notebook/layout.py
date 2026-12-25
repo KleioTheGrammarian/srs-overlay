@@ -76,6 +76,7 @@ class Page:
     shades: list[Shade] = field(default_factory=list)
     texts: list[str] = field(default_factory=list)
     height: float = 0.0
+    figures: list[tuple[float, float, float, float, object]] = field(default_factory=list)      # (x, y, how wide, how high, what)
 
 
 def line_height(level: int) -> float:
@@ -137,6 +138,11 @@ class _Setter:
             self.y += 8
             return
         self.y += above
+        if b.kind == "figure":
+            wide, high = b.figure.room(self.width - left)
+            self.page.figures.append((left, self.y + 3, wide, high, b.figure))
+            self.y += high + 6
+            return
         if b.kind == "table":
             self._table(b, left)
             return
@@ -194,6 +200,7 @@ class _Setter:
                     p.x, p.block = p.x + left, p.block + texts
             self.page.shades += [replace(s, x=s.x + left, y=s.y + top) for s in its.shades]
             self.page.texts += its.texts
+            self.page.figures += [(x + left, y + top, *more) for x, y, *more in its.figures]
             lines += its.lines
             high = max(high, its.height)
         self.page.lines += sorted(lines, key=lambda line: line.y)

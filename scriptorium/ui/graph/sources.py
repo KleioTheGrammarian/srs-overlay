@@ -27,6 +27,7 @@ from scriptorium.ui.compare_window import CompareWindow
 from scriptorium.ui.graph.doing import Doing
 from scriptorium.ui.graph.helpers import Background
 from scriptorium.ui.graph.mouse import new_edge
+from scriptorium.ui.lua import lua_of
 from scriptorium.ui.manuscript_window import ManuscriptWindow
 from scriptorium.ui.note_parts import PAINT, STRONG
 from scriptorium.ui.notes_desk import PICTURES
@@ -50,7 +51,7 @@ WAYS = {"text": "Open it in the reader", "entry": "Open it in Dictionaries", "se
         "translation": "Open it in Sentences", "stats": "Open Statistics", "clauses": "Open it in its own window",
         "editions": "Open the two side by side", "search": "Show every place", "highlights": "Show them in Highlights",
         "rare": "Open the whole list", "page": "Open it in the manuscript window", "profile": "Open its profile",
-        "letter": "Open it in Letters", "recommended": "Open it in Recommended"}
+        "letter": "Open it in Letters", "recommended": "Open it in Recommended", "script": "Open the script"}
 
 
 class Sources:
@@ -60,6 +61,7 @@ class Sources:
         self.pane, self.app, self.mgr = pane, pane.app, pane.mgr
         self.helpers = Background(pane, self._come)
         self.things = Things(self.app, PAINT, STRONG, self.translation, pane.desk.find, self.helpers, pane.desk.is_latin)
+        self.things.scripts, self.things.lua = pane.desk.scripts, lua_of(self.app)
         self.doing = Doing(self)
         # {a text: (the library's stamp, its translation lined up, or what's wrong)}
         self._lined: dict[str, tuple[float, object]] = {}
@@ -504,6 +506,9 @@ class Sources:
             if k is not None:
                 start = max((t[0] for t in reader.passages[k][4] if t[0] <= letter), default=0)
                 reader.go_to(k, start)
+
+    def _open_script(self, name: str):
+        self.pane.notes.open_script(name)
 
     def _open_entry(self, word: str, name: str | None):
         self.mgr.show_page("dicts")

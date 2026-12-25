@@ -18,6 +18,7 @@ from scriptorium.notebook.files import Notebook, is_graph, parent, title
 from scriptorium.notebook.index import Index, plain
 from scriptorium.notebook.markdown import Link
 from scriptorium.notebook.references import References
+from scriptorium.notebook.scripts import Shelf
 from scriptorium.notebook.words import is_latin
 from scriptorium.texts.citations import LANG, Cite
 from scriptorium.ui.pictures import IMAGE_TYPES, MAX_NOTES_IMAGE, clipboard_image, image_file
@@ -37,6 +38,7 @@ class Desk:
     def __init__(self, mgr, frame: tk.Misc, say: Callable, looked: Callable[[bool], None]):
         self.mgr, self.app, self.frame, self.say, self.looked = mgr, mgr.app, frame, say, looked
         self.book = Notebook(os.path.join(self.app.dir, "notes"))
+        self.scripts = Shelf(self.book)                 # what its graphs' own nodes are written in
         self.family = greek_family(self.app.root)
         self._index: Index | None = None
         self._refs: tuple = (None, None)
@@ -64,6 +66,7 @@ class Desk:
         if self.thread is not None or not now and time.monotonic() - self._looked < LOOK_AGAIN:
             return
         self._looked = time.monotonic()
+        self.scripts.look()
         index, first = self.index, not self._looked_before
         self._looked_before = True
 

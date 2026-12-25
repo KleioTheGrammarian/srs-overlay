@@ -33,6 +33,14 @@ class Doing:
     def _wrong(self, e: OSError):
         self.pane.notes.say(f"It couldn't be saved there: {e.strerror or e}", wrong=True)
 
+    def scripts(self):
+        """A script that came from somebody else may run now."""
+        self.pane.things_changed()
+
+    def script(self, name: str):
+        """Open a script where it's written."""
+        self.pane.notes.open_script(name)
+
     def cards(self, words: ToLearn):
         """Offer cards for these words."""
         name = title(self.pane.path)

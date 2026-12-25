@@ -25,6 +25,7 @@ from scriptorium.ui.graph.choices import CHOICES
 from scriptorium.ui.graph.chosen_bar import ChosenBar
 from scriptorium.ui.graph.contents import Contents
 from scriptorium.ui.graph.finder import Finder
+from scriptorium.ui.graph.listed import list_scripts
 from scriptorium.ui.graph.menus import Menus
 from scriptorium.ui.graph.mouse import Mouse, new_edge
 from scriptorium.ui.graph.overview import Overview
@@ -100,6 +101,7 @@ class GraphPane:
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
         self.sources = Sources(self)
+        self.desk.scripts.watch(self._scripts_changed)
         self.contents = Contents(self.desk, GraphPictures(body), self.sources.things)
         self.board = Board(body, s, self.desk.family, self.contents, self._seen)
         self.graph = self.board.graph
@@ -631,6 +633,13 @@ class GraphPane:
         if now != self._things_seen:
             self._things_seen = now
             self.things_changed()
+
+    def _scripts_changed(self):
+        """There's another script, or one is different."""
+        list_scripts(self.desk.scripts.scripts)
+        if self.notes.panel is not None:
+            self.notes.panel.fill()
+        self.things_changed()
 
     def things_changed(self):
         """Something of the app's is different: show the nodes that are of it as it is now."""

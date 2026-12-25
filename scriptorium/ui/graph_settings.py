@@ -14,7 +14,7 @@ from scriptorium.ui.theme import (ACCENT, BG, F_SMALL, F_SMALL_BOLD, F_UI, LINE,
                                   TEXT, TEXT_DIM, Flow, mix)
 
 WIDE, HIGH = 156, 98                                    # of a drawing
-COLORS = list(CATEGORY_COLORS.values())
+COLORS = list(CATEGORY_COLORS.values())[:7]             # (as many as there is room for in so small a picture)
 
 
 class GraphSettings(tk.Frame):

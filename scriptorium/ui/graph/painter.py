@@ -10,12 +10,13 @@ import tkinter.font as tkfont
 from typing import TYPE_CHECKING
 
 from scriptorium.core.look import pick
+from scriptorium.lang.greek import is_greek
 from scriptorium.notebook.arrange import Box, on_curve, seen_part
 from scriptorium.notebook.graph import APP, FRAME, HEADING, NOTE, PAD, Edge, Node
 from scriptorium.notebook.layout import BIG, OVER_HIGH, SIZES, SMALL, UNIT, Page, Piece
 from scriptorium.notebook.markdown import CODE, MARKED, STRUCK
 from scriptorium.notebook.nodes import CATEGORY_OF, Chart
-from scriptorium.notebook.nodes.base import REST
+from scriptorium.notebook.nodes.base import REST, ROW_HIGH, Drawing
 from scriptorium.ui.bookview import HIT_BG
 from scriptorium.ui.graph import miniature
 from scriptorium.ui.graph.colors import BOARD, CARD, CATEGORY_COLORS, color_of
@@ -45,7 +46,6 @@ DASHES = {"dashed": "-", "dotted": "."}
 # Markdown's signs, more or less
 MARKS = re.compile(r"\\(?=[^\w\s])|[*_`#>=~|]+|\[\[|\]\]|(?<=[-*] )\[.\]|^\s*[-*] ", re.MULTILINE)
 FAR = 20_000                                            # pixels past the canvas's sides where a box is cut off
-ROW_HIGH = 21                                           # units: a bar of a chart that has one to a line
 TITLE = 16                                              # units: a frame's title
 
 
@@ -235,7 +235,7 @@ class Painter:
         self.words(n.id, page, left, top, box[3] - PADDING * u * .5, u, high >= EVERY_WORD, (tag, "node", "drawn"), dim)
         if its is not None and its.chart is not None:
             self._chart(its.chart, (left, top + page.height * u + 6 * u, box[2] - PADDING * u, box[3] - PADDING * u), u, tag)
-        elif top + page.height * u > box[3] + 1 and page.lines and box[3] - box[1] > 3 * high:
+        elif top + page.height * u > box[3] + 1 and (page.lines or page.figures) and box[3] - box[1] > 3 * high:
             strip = max(box[1], box[3] - 1.5 * high)
             self.c.create_rectangle(box[0] + 1, strip, box[2] - 1, box[3] - 1, fill=fill, outline="", tags=(tag, "node",
                                                                                                             "more", "drawn"))
@@ -343,12 +343,31 @@ class Painter:
         if most:
             self.c.create_text(x0, y0 - 2 * u, text=f"{most:,.0f}", font=its_font, fill=MUTED, anchor="nw", tags=tags)
 
+    def _drawing(self, drawing: Drawing, box: Box, u: float, tag: str):
+        """A drawing that a script made, in the size that there's room for."""
+        c, tags, k = self.c, (tag, "node", "drawn"), (box[2] - box[0]) / drawing.wide
+        for m in drawing.marks:
+            at = [box[n % 2] + p * k for n, p in enumerate(m.points)]
+            line, width = self._color(m.color) if m.color else "", max(1.0, m.width * k)
+            if m.kind == "line":
+                c.create_line(*at, fill=line or TEXT_DIM, width=width, tags=tags, capstyle="round", joinstyle="round",
+                              dash="-" if m.dash else "", arrow="last" if m.arrow else "none",
+                              arrowshape=(9 * k + width, 11 * k + width, 4 * k + width / 2))
+            elif m.kind == "text":
+                its = font(self.family, 0, "b" if m.bold else "", is_greek(m.text), m.size / SIZES[0] * k)
+                c.create_text(*at[:2], text=m.text, font=its, fill=line or TEXT, tags=tags,
+                              anchor={"left": "w", "right": "e"}.get(m.side, "center"))
+            else:
+                make = {"area": c.create_polygon, "box": c.create_rectangle, "oval": c.create_oval}[m.kind]
+                fill = self._color(m.fill) if m.fill else ""
+                make(*at, fill=fill, outline=line or ("" if fill else TEXT_DIM), width=width, tags=tags)
+
     def _rows(self, chart: Chart, box: Box, u: float, tags: tuple):
         """The bars of a chart, one to a line, each after its name and before its number."""
         x0, y0, x1, y1 = box
         its_font, high = font(self.family, SMALL, "", False, u), ROW_HIGH * u
-        most, whole = max(b[1] for b in chart.bars) or 1, sum(b[1] for b in chart.bars) or 1
-        said = [f"{b[1]:,.0f}   {100 * b[1] / whole:.0f}%" for b in chart.bars]
+        most, whole = max(b[1] for b in chart.bars) or 1, chart.whole or sum(b[1] for b in chart.bars) or 1
+        said = [f"{b[1]:,.6g}" + (f"   {100 * b[1] / whole:.0f}%" if chart.whole is not None else "") for b in chart.bars]
         left = x0 + max(self.width(its_font, b[0]) for b in chart.bars) + 10 * u
         right = x1 - max(self.width(its_font, t) for t in said) - 8 * u
         for n, ((label, value, color, _), text) in enumerate(zip(chart.bars, said)):
@@ -390,6 +409,10 @@ class Painter:
             if y0 < bottom and y1 > above - FAR and y0 < below + FAR:
                 c.create_rectangle(left + s.x * u, max(y0, above - FAR), left + (s.x + s.w) * u, max(y1, y0 + 1), outline="",
                                    fill=LINE if s.rule else SHADE, tags=tags)
+        for x, y, wide, high, figure in page.figures:
+            area = left + x * u, top + y * u, left + (x + wide) * u, top + (y + high) * u
+            if area[3] < bottom + 8 * u and area[3] > above - 100 and area[1] < below + 100:
+                (self._drawing if isinstance(figure, Drawing) else self._chart)(figure, area, u, tags[0])
         for line in page.lines:
             y, high = top + line.y * u, line.h * u
             if y + high > bottom + high * .3:

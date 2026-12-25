@@ -663,6 +663,10 @@ class NotesPage:
         os.makedirs(self.book.folder, exist_ok=True)
         system.open_path(self.book.folder)
 
+    def open_script(self, name: str):
+        """Open a script where it's written, or with "" begin another."""
+        self.say("The Scripting tab isn't here yet.")
+
     # ------------------------------------------------------------ the tutorial
     def _add_tutorial(self) -> str:
         """Put the tutorial (notebook/tutorial.py) among the notes. Its folder; "" if it couldn't be."""

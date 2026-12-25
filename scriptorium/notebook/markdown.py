@@ -71,7 +71,8 @@ class Run:
 class Block:
     """A piece of a note that's drawn by itself. `kind` is "para", "head", "code", "rule", "table", "foot" (what a
     footnote says) or "front" (the lines at the top that say something about the note). A node of something of the app's
-    can have a "line" of verse, whose number is its `mark`, and "beside": its `columns` stand beside each other."""
+    can have a "line" of verse, whose number is its `mark`, "beside": its `columns` stand beside each other, and a
+    "figure"."""
     kind: str
     line: int                                           # the line of the source it starts on, from 0
     runs: list[Run] = field(default_factory=list)
@@ -85,6 +86,7 @@ class Block:
     gap: bool = False                                   # is there an empty line before it?
     columns: list[list[Block]] = field(default_factory=list)
     sense: str = ""                                     # which sense of a dictionary's entry it is
+    figure: object = None                               # what a "figure" is: a chart, or a drawing (notebook/nodes/base.py)
 
     @property
     def text(self) -> str:
@@ -740,6 +742,8 @@ def written(blocks: list[Block]) -> str:
             lines = "\n\n".join(written(its) for its in b.columns).split("\n")
         elif b.kind == "rule":
             lines = ["***"]                             # (three dashes at the top would begin something else)
+        elif b.kind == "figure":
+            lines = ["- " + escaped(x) for x in b.figure.said()]
         elif b.kind == "table":
             rows = ["| " + " | ".join(_inline(cell).replace("\n", " ") for cell in row) + " |" for row in b.rows]
             dashes = {"left": "---", "right": "--:", "center": ":-:"}

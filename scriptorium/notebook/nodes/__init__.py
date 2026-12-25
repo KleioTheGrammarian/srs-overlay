@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from scriptorium.notebook.markdown import Block
-from scriptorium.notebook.nodes import (both, documents, finding, kin, learning, manuscripts, progress, reading, texts,
-                                            words, working)
+from scriptorium.notebook.nodes import (both, documents, finding, kin, learning, manuscripts, progress, reading, scripted,
+                                            texts, words, working)
 from scriptorium.notebook.nodes.base import Chart, Failed, Helpers, NotYet, Offer, Option, Shown, Source, Things, para, run
 
 
@@ -19,7 +19,7 @@ class Category(NamedTuple):
     kinds: tuple[str, ...]
 
 
-WORKING = [*working.SOURCES, *documents.SOURCES]
+WORKING = [*working.SOURCES, *documents.SOURCES, scripted.Scripted()]
 KINDS: dict[str, Source] = {s.kind: s for s in (
     *texts.SOURCES, *reading.SOURCES, *finding.SOURCES, *words.SOURCES, *kin.SOURCES, both.PAIR, *learning.GRAMMAR,
     finding.EXAMPLES, progress.LETTER, both.COUNTERPART, *manuscripts.SOURCES, *learning.SOURCES, *progress.SOURCES, *WORKING)}
@@ -33,7 +33,8 @@ CATEGORIES: dict[str, Category] = {key: Category(key, name, about, tuple(kinds.s
     ("pages", "Manuscripts", "Pages, and what you read on them", "page cutout read"),
     ("study", "Study", "Your own work and progress", "written translation exercise goal next week stats"),
     ("actions", "Actions", "Connect things to one, and it does something with them",
-     "inwords tocards quiz review compare count outline references sheet"))}
+     "inwords tocards quiz review compare count outline references sheet"),
+    ("mine", "My nodes", "Nodes that you write yourself, in Lua", "script"))}
 CATEGORY_OF: dict[str, str] = {kind: c.key for c in CATEGORIES.values() for kind in c.kinds}
 
 __all__ = ["CATEGORIES", "CATEGORY_OF", "KINDS", "Chart", "Failed", "Helpers", "NotYet", "Offer", "Option", "Shown",

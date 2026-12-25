@@ -68,7 +68,7 @@ class Passage(Source):
                                run("  " + n.text.strip(), look="dim")))
         english = of.get("english")
         if english in ("below", "beside"):
-            its = self._english(things, part)
+            its = self.english(things, part)
             if english == "beside":
                 blocks = [Block("beside", 0, columns=[blocks, its])]
             else:
@@ -133,7 +133,8 @@ class Passage(Source):
         return out
 
     @staticmethod
-    def _english(things: Things, part: Part) -> list[Block]:
+    def english(things: Things, part: Part) -> list[Block]:
+        """The published translation of a part of a text."""
         lined = things.translation(part.urn)
         if lined is None or isinstance(lined, str):
             its = [run(lined or "Getting the translation…", ITALIC, "muted")]

@@ -285,7 +285,7 @@ class ButtonsTest(ThingsTest):
                 t = g.toolbar
                 self.assertEqual(self.over_the_side(), [])
                 self.assertEqual((len(t.menus), t.has_bar, bool(g.bar.winfo_manager())),
-                                 (7 if nodes == "menus" else 0, nodes == "menus" or tools == "top",
+                                 (8 if nodes == "menus" else 0, nodes == "menus" or tools == "top",
                                   nodes == "menus" or tools == "top"))
                 self.click(t.tools["pen"])
                 self.assertEqual((g.pen.tool, t.tools["pen"].on, t.tools["select"].on, t.options.winfo_ismapped()),

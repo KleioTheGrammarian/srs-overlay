@@ -50,10 +50,36 @@ def _output() -> None:
                 pass
 
 
+def _input() -> None:
+    """The same for what the app writes to a tool: a program without a console has no sys.stdin."""
+    if sys.stdin is not None:
+        try:
+            sys.stdin.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+        return
+    fd = 0
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+        h = ctypes.windll.kernel32.GetStdHandle(-10)
+        if not h or h == ctypes.c_void_p(-1).value:
+            return
+        try:
+            fd = msvcrt.open_osfhandle(h, os.O_RDONLY)
+        except OSError:
+            return
+    try:
+        sys.stdin = io.TextIOWrapper(io.FileIO(fd, "r", closefd=False), encoding="utf-8")
+    except OSError:                                     # (nothing there to read)
+        pass
+
+
 def run_tool(script: str, args: list[str]) -> int:
     """Run one of the tools in this process, as if it had been started from a terminal with these arguments,
     and return its exit code."""
     _output()
+    _input()
     if script not in TOOLS:
         print(f"There's no tool called {script}. The tools: {', '.join(TOOLS)}", file=sys.stderr)
         return 2
