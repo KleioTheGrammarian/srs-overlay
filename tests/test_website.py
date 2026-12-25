@@ -26,7 +26,7 @@ class Page(HTMLParser):
 
     def __init__(self, text: str):
         super().__init__()
-        self.links, self.loads, self.names, self.undescribed = [], [], [], []
+        self.links, self.loads, self.names, self.undescribed, self.videos = [], [], [], [], []
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
@@ -40,6 +40,8 @@ class Page(HTMLParser):
         self.loads += [a[k] for k in ("src", "poster") if a.get(k)]
         if tag == "img" and "alt" not in a or tag == "video" and not a.get("aria-label"):
             self.undescribed.append(a)
+        if tag == "video":
+            self.videos.append(a)
 
 
 def read(*path: str) -> str:
@@ -90,6 +92,16 @@ class SiteTest(unittest.TestCase):
         for name, page in self.pages.items():
             self.assertEqual(page.undescribed, [], name)
             self.assertEqual(sorted(set(page.names)), sorted(page.names), name)
+
+    def test_no_clip_plays_by_itself(self):
+        """Somebody has to start it, so it has the buttons for that."""
+        its = [(name, v) for name, page in self.pages.items() for v in page.videos]
+        self.assertGreater(len(its), 6)
+        for name, v in its:
+            self.assertNotIn("autoplay", v, name)
+            self.assertIn("controls", v, name)
+        for script in ("site.js", "reader.js"):
+            self.assertNotRegex(read("website", "assets", script), r"\.play\(|autoplay", script)
 
     def test_every_chapter_has_its_place(self):
         _, its = build_site.chapters()

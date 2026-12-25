@@ -18,13 +18,11 @@
 
   menu.onclick = () => menu.setAttribute('aria-expanded', side.classList.toggle('open'));
 
-  // a clip plays while it's in sight, unless the visitor wants less movement or less data
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) {
-    const seen = new IntersectionObserver(all => {
-      for (const { target, isIntersecting } of all) isIntersecting ? target.play().catch(() => {}) : target.pause();
-    }, { threshold: .6 });
-    document.querySelectorAll('video').forEach(v => seen.observe(v));
-  }
+  // a clip plays only when it's started, and stops when it's scrolled out of sight
+  const seen = new IntersectionObserver(all => {
+    for (const { target, isIntersecting } of all) if (!isIntersecting) target.pause();
+  });
+  document.querySelectorAll('video').forEach(v => seen.observe(v));
 
   const files = document.getElementById('files');
   if (files) {

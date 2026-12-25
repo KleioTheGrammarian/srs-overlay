@@ -181,7 +181,7 @@ def grouped(all_chapters: list[Chapter]) -> list[tuple[str, list[Chapter]]]:
 
 
 def clip(name: str, says: str, up: str = "") -> str:
-    """A short film, that plays when it's in sight (site.js), or when it's clicked."""
+    """A short film, that plays when somebody starts it, and not before."""
     return (f'<figure><video controls muted loop playsinline preload="none" width="1280" height="720" poster="{up}clips/{name}.webp" '
             f'aria-label="{html.escape(says)}"><source src="{up}clips/{name}.mp4" type="video/mp4"></video></figure>')
 
