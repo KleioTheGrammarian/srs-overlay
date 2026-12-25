@@ -15,6 +15,7 @@ from scriptorium.core.store import Store
 from scriptorium.notebook import graph, packing
 from scriptorium.notebook.files import Notebook
 from scriptorium.notebook.graph import APP, FILE, NOTE, TEXT, Graph, Node
+from scriptorium.notebook.scripts import Shelf
 from tests.test_cutouts import png
 
 
@@ -194,6 +195,70 @@ class StrangerTest(Case):
         packing.bring_in(self.make(*(f"{n}.canvas" for n in range(150)), name="Odd"), self.student, self.store)
         self.assertEqual(len(self.there()), 150)
         self.assertEqual(os.listdir(self.student.folder), ["Odd"])
+
+
+class ScriptsTest(Case):
+    """The scripts that a graph's own nodes are written in go along with it."""
+
+    def graph(self, *names: str, text: str = "● Known\nshown") -> str:
+        return a_graph(*(node(f"n{k}", APP, text, title=name, of={"kind": "script", "script": name, "set": {"n": 3}})
+                         for k, name in enumerate(names)))
+
+    def scripts(self, book: Notebook | None = None) -> dict[str, tuple[str, bool]]:
+        shelf = Shelf(book or self.student)
+        shelf.look()
+        return {s.name: (shelf.text(s.name), s.off) for s in shelf.scripts}
+
+    def test_only_those_that_are_used(self):
+        for name in ("Mine", "Other", "Private"):
+            self.write(f"Scripts/{name}.lua", f"-- {name}: μῆνις")
+        self.write("A.canvas", self.graph("Mine", "Other", "Gone"))
+        its = self.make("A.canvas")
+        self.assertEqual(its.scripts, {"Mine": "-- Mine: μῆνις", "Other": "-- Other: μῆνις"})
+        packing.bring_in(its, self.student, self.store)
+        self.assertEqual(self.scripts(), {"Mine": ("-- Mine: μῆνις", True), "Other": ("-- Other: μῆνις", True)}, "they don't run yet")
+        nodes = graph.read(self.there()["Greek 101/A.canvas"]).nodes.values()
+        self.assertEqual([(n.of["script"], n.of["set"]) for n in nodes], [("Mine", {"n": 3}), ("Other", {"n": 3}), ("Gone", {"n": 3})])
+        self.assertEqual(packing.bring_in(its, self.student, self.store), [])
+
+    def test_one_that_has_the_name_already(self):
+        self.write("Scripts/Mine.lua", "-- the teacher's")
+        self.write("Scripts/Same.lua", "-- the same")
+        self.write("A.canvas", self.graph("Mine", "Same"))
+        self.write("Scripts/mine.lua", "-- the student's", self.student)
+        self.write("Scripts/Same.lua", "-- the same", self.student)
+        its = self.make("A.canvas")
+        self.assertEqual(packing.new_scripts(its, self.student), ["Mine"])
+        packing.bring_in(its, self.student, self.store)
+        self.assertEqual(self.scripts(), {"mine": ("-- the student's", False), "Mine 2": ("-- the teacher's", True), "Same": ("-- the same", False)})
+        self.assertEqual([n.of["script"] for n in graph.read(self.there()["Greek 101/A.canvas"]).nodes.values()], ["Mine 2", "Same"])
+
+    def test_nothing_about_you(self):
+        """What a node shows stays out if its script asks how well you know something."""
+        self.write("Scripts/Plain.lua", "function show() return 'x' end")
+        self.write("Scripts/Levels.lua", "function show(i) return i.words[1].level end")
+        self.write("A.canvas", self.graph("Plain", "Levels", "Gone"))
+        self.make("A.canvas")
+        self.assertEqual([n.text for n in graph.read(pack.read(self.path).papers[0].text).nodes.values()], ["shown", "", ""])
+
+    def test_a_strangers(self):
+        self.write("A.canvas", self.graph("Mine"))
+        self.write("Scripts/Mine.lua", "x")
+        self.make("A.canvas")
+        with zipfile.ZipFile(self.path) as z:
+            index = json.loads(z.read(pack.INDEX))
+        for path in ("../Mine.lua", "a/Mine.lua", "Mine.exe", "con.lua", "", 5):
+            with self.subTest(path):
+                index["scripts"] = [{"path": path, "text": "x"}]
+                with zipfile.ZipFile(self.path, "w") as z:
+                    z.writestr(pack.INDEX, json.dumps(index))
+                with self.assertRaises(BadPack):
+                    pack.read(self.path)
+        index["scripts"] = [{"path": "Mine.lua", "text": "x"}, {"path": "mine.lua", "text": "y"}]
+        with zipfile.ZipFile(self.path, "w") as z:
+            z.writestr(pack.INDEX, json.dumps(index))
+        with self.assertRaises(BadPack):
+            pack.read(self.path)
 
 
 if __name__ == "__main__":

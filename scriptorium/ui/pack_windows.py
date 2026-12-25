@@ -294,6 +294,9 @@ class OpenPack:
             both = " and ".join(things(*x) for x in ((len(its.papers) - n, "note"), (n, "graph")) if x[0])
             out.append((f"{both}, for the folder “{packing.folder_of(its)}” on the Notes page"
                         f"{had(found.papers) if found.papers_had else ''}", some([title(p.path) for p in its.papers])))
+        if its.scripts:
+            out.append((f"{things(len(its.scripts), 'script')} for the graphs", [
+                *some(list(its.scripts)), "They don't run until you say so, on their nodes or on the Scripting tab."]))
         names, mine = pack.names_of(its), {t.urn for t in its.own}
         def there(new: int, n: int) -> str:
             return "" if new else " (you have it)" if n == 1 else " (you have them all)"

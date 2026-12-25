@@ -71,7 +71,8 @@ class MakingTest(Case):
             self.assertEqual(z.namelist(), ["pack.json"])
             its = json.loads(z.read("pack.json"))
         self.assertEqual(its["cards"], [{"front": "λόγος", "back": "word", "deck": "Greek"}])
-        self.assertEqual(set(its), {"format", "name", "by", "about", "made", "cards", "cutouts", "texts", "notes", "own", "sets", "papers", "shown"})
+        self.assertEqual(set(its), {"format", "name", "by", "about", "made", "cards", "cutouts", "texts", "notes", "own", "sets", "papers", "shown",
+                                    "scripts"})
         self.assertEqual(set(its["notes"][0]), {"urn", "author", "title", "author_grc", "title_grc", "cite", "verse", "text", "words",
                                                 "seq", "start", "end_seq", "stop", "opening", "color", "note", "raw", "before",
                                                 "after"})

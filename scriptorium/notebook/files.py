@@ -325,7 +325,9 @@ class Notebook:
 
     def _set_aside(self, path: str) -> str:
         """Copy the file that's there to a name of its own, and with a graph its handwriting. Its path."""
-        to = self.free(parent(path), f"{title(path)} (changed elsewhere {time.strftime('%Y-%m-%d %H.%M')}){ending(path)}")
+        name = path.rpartition("/")[2]
+        end = ending(path) or os.path.splitext(name)[1]         # (a script's too)
+        to = self.free(parent(path), f"{name[:len(name) - len(end)]} (changed elsewhere {time.strftime('%Y-%m-%d %H.%M')}){end}")
         shutil.copy2(self.full(path), self.full(to))
         if is_graph(path) and self.exists(ink_of(path)):
             shutil.copy2(self.full(ink_of(path)), self.full(ink_of(to)))

@@ -40,8 +40,9 @@ CUT_NUMBERS = ("x", "y", "w", "h")
 MOST_INDEX, MOST_PICTURE, MOST_PICTURES = 100 * 2 ** 20, 12 * 2 ** 20, 600 * 2 ** 20
 MOST_SIDE = 8000                    # pixels
 MOST = {"cards": 100_000, "cutouts": 5_000, "own": 1_000, "texts": 5_000, "notes": 100_000, "sets": 1_000, "papers": 5_000,
-        "shown": 5_000}
+        "shown": 5_000, "scripts": 500}
 LONG_PAPER = 8 * 2 ** 20            # letters in a note or a graph
+LONG_SCRIPT = 400_000               # and in a script
 PAPERS = (".md", ".canvas")         # what a note's file and a graph's end in
 SHOWN = (".png", ".jpg", ".jpeg")   # and the pictures in them
 NO_NAME = re.compile(r'[\\:*?"<>|\x00-\x1f]|(^|/)(\.|\s|(con|prn|aux|nul|com\d|lpt\d)(\.|/|$)|/|$)|[. ](/|$)', re.IGNORECASE)
@@ -97,6 +98,7 @@ class Pack:
     pictures: dict[str, bytes] = field(default_factory=dict)
     papers: list[Paper] = field(default_factory=list)       # notes and graphs
     shown: dict[str, str] = field(default_factory=dict)     # and the pictures in them: {a path: its name in pictures}
+    scripts: dict[str, str] = field(default_factory=dict)   # and what their own nodes are written in: {a name: a script}
 
     def decks(self) -> dict[str, int]:
         """How many cards each deck has."""
@@ -130,6 +132,7 @@ class Brought:
     sets: int = 0
     papers: int = 0                                         # notes and graphs (notebook/packing.py brings them in),
     papers_had: int = 0                                     # and those you've had from it before
+    scripts: int = 0
     to_get: list[str] = field(default_factory=list)         # the texts that have to be imported now, by their urns
 
 
@@ -200,7 +203,8 @@ def save(pack: Pack, path: str) -> None:
         "own": [{"urn": t.urn, "author": t.author, "title": t.title, "text": t.text, "verse": t.verse} for t in pack.own],
         "sets": [{"id": x.id, **x.as_dict()} for x in pack.sets],
         "papers": [{"path": p.path, "text": p.text} | ({"ink": p.ink} if p.ink else {}) for p in pack.papers],
-        "shown": [{"path": path, "picture": name} for path, name in pack.shown.items()]}
+        "shown": [{"path": path, "picture": name} for path, name in pack.shown.items()],
+        "scripts": [{"path": f"{name}.lua", "text": text} for name, text in pack.scripts.items()]}
     part = path + ".part"
     try:
         with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
@@ -326,6 +330,12 @@ def _look_at(its: dict, z: zipfile.ZipFile) -> Pack:
         out.papers.append(Paper(_path(r, PAPERS, paths), _text(r, "text", LONG_PAPER), _text(r, "ink", LONG_PAPER)))
     for r in _list(its, "shown"):
         out.shown[_path(r, SHOWN, paths)] = picture(r["picture"])
+    paths = set()
+    for r in _list(its, "scripts"):
+        name = _path(r, (".lua",), paths)
+        if "/" in name:
+            raise ValueError(name)
+        out.scripts[name[:-4]] = _text(r, "text", LONG_SCRIPT)
     return out
 
 

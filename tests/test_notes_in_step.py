@@ -214,6 +214,26 @@ class RoundTest(Case):
         self.assertEqual((its["x.md"], set(its.values())), (b"from 2", {b"from 0", b"from 1", b"from 2"}))
 
 
+class ScriptsTest(Case):
+    def test_they_go_along(self):
+        """Also one that hasn't been allowed, which isn't allowed on the other computer either, until it is on one."""
+        self.a.write("Scripts/One.lua", "-- μῆνις")
+        self.a.write("Scripts/Theirs.lua-off", "x")
+        self.assertEqual(self.same(), {"Scripts/": b"", "Scripts/One.lua": "-- μῆνις".encode(), "Scripts/Theirs.lua-off": b"x"} | {
+            "Scripts/": self.same()["Scripts/"]})
+        os.rename(self.b.book.full("Scripts/Theirs.lua-off"), self.b.book.full("Scripts/Theirs.lua"))
+        self.assertEqual({k for k in self.same() if not k.endswith("/")}, {"Scripts/One.lua", "Scripts/Theirs.lua"})
+
+    def test_changed_on_both(self):
+        self.a.write("Scripts/One.lua", "-- a")
+        self.same()
+        self.a.write("Scripts/One.lua", "-- from the desk")
+        self.b.write("Scripts/One.lua", "-- from the laptop")
+        its = {k: v for k, v in self.same().items() if not k.endswith("/")}
+        self.assertEqual(set(its.values()), {b"-- from the desk", b"-- from the laptop"})
+        self.assertTrue(all(k.endswith(".lua") for k in its), its)
+
+
 class NothingLostTest(Case):
     def test_what_s_known_is_lost(self):
         """The file that says what was there is gone: it's as if for the first time, and nothing is."""
