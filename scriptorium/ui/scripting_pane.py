@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import sys
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import filedialog, messagebox, ttk
 from typing import TYPE_CHECKING
 
@@ -16,7 +17,7 @@ from scriptorium.notebook.scripts import FOLDER, renamed_in
 from scriptorium.scripting import reference
 from scriptorium.ui import keys
 from scriptorium.ui.graph.colors import CATEGORY_COLORS
-from scriptorium.ui.icons import icon
+from scriptorium.ui.icons import icon, shortened
 from scriptorium.ui.lua import lua_folder, lua_of
 from scriptorium.ui.name_box import NameBox
 from scriptorium.ui.note_pane import SAVE_AFTER, TRY_AGAIN, keep_unsaved
@@ -85,7 +86,7 @@ class ScriptingPane:
         left = self.left = tk.Frame(r, bg=BG)
         left.grid(row=0, column=0, rowspan=2, sticky="ns", padx=(0, int(14 * s)))
         left.rowconfigure(0, weight=1)
-        t = self.tree = ttk.Treeview(left, show="tree", selectmode="browse")
+        t = self.tree = ttk.Treeview(left, style="Notes.Treeview", show="tree", selectmode="browse")     # (notes_tree.py)
         t.column("#0", width=int(178 * s))
         t.grid(row=0, column=0, sticky="ns")
         t.tag_configure("off", foreground=MUTED)
@@ -119,7 +120,7 @@ class ScriptingPane:
         FlatButton(row, "Docs", self.open_docs).pack(side="left", padx=int(8 * s))
         FlatButton(row, "From a file…", self.from_file, kind="ghost").pack(side="left")
         r.bind("<Configure>", lambda e: (about.config(wraplength=max(140, min(int(620 * s), e.width - int(70 * s)))),
-                                         self.tree.column("#0", width=int((178 if e.width > 800 * s else 124) * s))), add="+")
+                                         self._widen(int((178 if e.width > 800 * s else 124) * s))), add="+")
 
     def _share(self, e):
         """The editor has a little more than half of the room, until the line between them is moved."""
@@ -198,6 +199,18 @@ class ScriptingPane:
         self.preview.close()
 
     # ------------------------------------------------------------ the list
+    def _widen(self, wide: int):
+        if self.tree.column("#0", "width") != wide:
+            self.tree.column("#0", width=wide)
+            self._names()
+
+    def _names(self):
+        """Every script's name, as much of it as there's room for."""
+        t, font = self.tree, tkfont.Font(font=F_UI)
+        room = t.column("#0", "width") - int(48 * self.s)               # (the icon, and what's at both sides of it)
+        for name in t.get_children():
+            t.item(name, text=f" {shortened(font, name, room)}")
+
     def _listed(self):
         """There are others, or one has another name."""
         t = self.tree
@@ -207,7 +220,8 @@ class ScriptingPane:
             pic = icon(t, "mine", int(15 * self.s), CATEGORY_COLORS["mine"])
             grey = icon(t, "mine", int(15 * self.s), MUTED)
             for name, off in its:
-                t.insert("", "end", name, text=f" {name}", image=(grey if off else pic) or "", tags=("off",) * off)
+                t.insert("", "end", name, image=(grey if off else pic) or "", tags=("off",) * off)
+            self._names()
         if self.script and t.exists(self.script) and t.selection() != (self.script,):
             t.selection_set(self.script)
             t.see(self.script)

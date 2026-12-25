@@ -17,8 +17,8 @@ another folder (PowerShell):
 Only one copy runs at a time, so quit the one in the tray first. A copy run from the sources shows error
 messages in the terminal, and keeps them in `error.log` in its data folder.
 
-`pip install pillow lupa` is optional. Pillow shows the manuscripts whose libraries send only JPEG. Lupa runs the scripts on the
-Notes page's Scripting tab, which otherwise asks to download it. The tests that need them are skipped without them.
+`pip install pillow lupa` is optional. Pillow shows the manuscripts whose libraries send only JPEG. Lupa runs the scripts on
+the Notes page's Scripting tab, which otherwise asks to download it. The tests that need them are skipped without them.
 
 ## Finding your way
 

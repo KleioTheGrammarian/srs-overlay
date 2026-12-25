@@ -1442,8 +1442,8 @@ The arrow keys go through the list and `Enter` puts it on the graph. If a thing 
 box asks. `Shift+Enter` puts one there and stays open for the next.
 
 Everything is also in the **eight menus over the graph**, by category: **Basics**, **Texts**, **Words**, **Grammar**,
-**Manuscripts**, **Study**, **Actions** and **My nodes** (those [you write yourself](#nodes-you-write-yourself)). `A` opens the same categories where the pointer is, and so does the right mouse button.
-All of this can be somewhere else: see [Where the graph's buttons are](#where-the-graphs-buttons-are).
+**Manuscripts**, **Study**, **Actions** and **My nodes** (those [you write yourself](#nodes-you-write-yourself)). `A` opens the
+same categories where the pointer is, and so does the right mouse button. All of this can be somewhere else: see [Where the graph's buttons are](#where-the-graphs-buttons-are).
 
 **Basics** has the graph's own things:
 
