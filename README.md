@@ -23,6 +23,8 @@ which words your cards already cover.
   pages, grammar and statistics go on it too, and a line can join one word to another. Some nodes work with
   what's connected to them: they count its cases, quiz you on it, or make cards or an outline of it. Begin from a template,
   show a graph to a class like slides, save it as a picture, and see on a map how your notes lead to each other.
+- **Nodes of your own**, written in Lua on the **Scripting** tab: count, chart, mark or draw whatever you like about a passage, with a
+  live preview, examples to begin from, and the documentation built in.
 - **Search** all your texts for words near each other, by word, form or parse: *ut* with a subjunctive within ten words. See who
   uses a word, in which forms and with which others, and export a text with every word's headword and parse.
 - **Dictionaries**: LSJ and Middle Liddell; Lewis & Short and Lewis's *Elementary Latin

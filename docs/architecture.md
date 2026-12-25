@@ -28,9 +28,10 @@ Inside `scriptorium/`:
 | `speech/` | How Greek sounded: spelling into sounds, and which vowels are long; and what the Letters tab says of each letter | `lang`, `texts` |
 | `manuscripts/` | The list of manuscripts, and IIIF, which fetches their pictures | nothing else |
 | `notebook/` | Your notes and graphs: files in folders, read, laid out, linked and searched | `lang`, `texts`, `forms`, `core`, `grammar` |
+| `scripting/` | Running the scripts that people write nodes in: the sandbox, its process, the docs read | `lang` |
 | `production/` | Reading and checking sentences you write yourself | `lang`, `grammar` |
 | `importing/` | A text from download, or from what you pasted, to `library.db`; reading a translation's file | `lang`, `texts`, `production` |
-| `tools/` | The programs run in the background: each has a `main()` | `lang`, `core`, `texts`, `grammar`, `importing` |
+| `tools/` | The programs run in the background: each has a `main()` | `lang`, `core`, `texts`, `grammar`, `importing`, `scripting` |
 | `jobs/` | Starting those programs from the app, setting a language up, and asking GitHub for a newer version | `lang` |
 | `ui/` | Every window and page | all of the above but `tools` |
 
@@ -118,6 +119,15 @@ texts, call `app.changed()`, which redraws what's showing.
   `NotesPage._change_path` does: that's what makes the links follow.
 - **The tutorial**: `resources/tutorial/`, ordinary notes and graphs, made in the app itself. `notebook/tutorial.py` copies them
   among the notes, which `ui/notes_page.py` asks for the first time the page is shown if there are none.
+- **Nodes written in Lua**: `ui/scripting_pane.py` is the tab (`script_editor.py`, `script_preview.py`, `script_docs.py`), and
+  `notebook/scripts.py: Shelf` has the files. On a graph they're one kind of node, `notebook/nodes/scripted.py: Scripted`: it makes
+  plain values of what's connected (`Given`), and blocks of what comes back (`_Reader`, which trusts none of it). Between them
+  `scripting/host.py: Lua` runs one script after another in a process of its own, `tools/run_scripts.py`, which can be ended; it's
+  an iterator that gives `WAITING`, for `Helpers.steps`. In that process `scripting/sandbox.py` runs
+  `resources/scripting/prelude.lua`, where every function that a script finds is defined, and which decides what of Lua is left
+  in. **A new function** goes in the prelude and on a page of `resources/scripting/docs`: the editor's hints and the docs' window
+  read it there, and the tests compare the two and run every example. One that asks the app something goes in
+  `notebook/nodes/answers.py` as well. **What's there already has to go on working**, as people's scripts use it.
 - **The notes graph**: `ui/graph/`. A graph is a `notebook/graph.py: Graph` of `Node`s and `Edge`s, which never change: every
   change goes through `GraphPane.change()`, which puts others in their place, so it can be undone, is drawn and is saved.
   `board.py` is the canvas. It draws only what the `Camera` sees; moving about scrolls the canvas and draws what comes into

@@ -35,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
-from build import PILLOW, PYINSTALLER, PYTHON, run, step     # noqa: E402  (the same versions as Windows')
+from build import LUPA, PILLOW, PYINSTALLER, PYTHON, run, step     # noqa: E402  (the same versions as Windows')
 from build_mac import CERTIFI, license_file     # noqa: E402  (and as the Mac's)
 from scriptorium.ui.platform import write_icon_png     # noqa: E402
 from scriptorium.version import VERSION     # noqa: E402
@@ -95,12 +95,12 @@ def main():
         sys.exit("This builds the Linux app, on Linux. On Windows, packaging/build.py makes the installer.")
     arch = platform.machine()
     if not os.path.exists(PY):
-        step(f"Making the build environment (Python {PYTHON} with PyInstaller, Pillow, certifi and jeepney)")
+        step(f"Making the build environment (Python {PYTHON} with PyInstaller, Pillow, Lupa, certifi and jeepney)")
         this = f"{sys.version_info[0]}.{sys.version_info[1]}"
         python = (sys.executable if this == PYTHON else shutil.which(f"python{PYTHON}")) or \
             sys.exit(f"Python {PYTHON} isn't installed.")
         run([python, "-m", "venv", VENV])
-        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW, CERTIFI, JEEPNEY])
+        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW, LUPA, CERTIFI, JEEPNEY])
     found = subprocess.run(on_screen([PY, "-c", TK_CHECK]), capture_output=True, text=True).stdout.split()
     if len(found) != 2:
         sys.exit("The build environment's Python has no Tkinter (or it couldn't open a window).")
@@ -109,7 +109,8 @@ def main():
         sys.exit("The build environment's Tk draws only with X11's own fonts, which have no Greek: make it with a "
                  "Python whose Tk uses Xft (GitHub's, or a Linux's own Python with its Tk package).")
     # the licenses the app carries, looked for now so that a missing one stops the build before PyInstaller
-    licensed = {"Pillow": license_file("pillow", PY), "certifi": license_file("certifi", PY),
+    licensed = {"Pillow": license_file("pillow", PY), "Lupa": license_file("lupa", PY),
+                "certifi": license_file("certifi", PY),
                 "jeepney": license_file("jeepney", PY)}
 
     step("Icon")

@@ -199,6 +199,8 @@ class ChoosingTest(ThingsTest):
         self.draw()
         self.quote()
         for kind in KINDS:
+            if kind == "script":                        # (each script is listed by itself: test_scripting_pane.py)
+                continue
             w = self.ask(kind)
             self.assertEqual(w.what.cget("text"), KINDS[kind].name)
             self.assertTrue(w.list.rows or w.said.cget("text"), kind)

@@ -59,7 +59,7 @@ How the Mac half works:
 1. Install Python 3.10 or later from python.org (its Python has Tk; Homebrew's needs `python-tk` as well).
    At the end, run **Install Certificates.command** (the installer opens its folder): without it, python.org's
    Python can't check websites' certificates, and every download fails. (The Mac app carries its own.)
-2. `python3 -m pip install pyobjc-framework-Cocoa pillow`: PyObjC for the menu-bar icon and the pop-up,
+2. `python3 -m pip install pyobjc-framework-Cocoa pillow lupa`: PyObjC for the menu-bar icon and the pop-up,
    Pillow for pictures (optional, as on Windows).
 3. `python3 Scriptorium.pyw`. As on Windows, its data goes in `data/` next to it.
 

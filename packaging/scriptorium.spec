@@ -40,14 +40,18 @@ a = Analysis(
     [os.path.join(ROOT, "Scriptorium.pyw")],
     pathex=[ROOT],
     # what ships with the app: the decks, the lists of manuscripts, their marks and translations, who people are, the
-    # words of the catalog's texts, and the tutorial of the Notes page
+    # words of the catalog's texts, the tutorial of the Notes page, and what the scripts of its
+    # graphs find and their docs
     datas=sources + files("resources", ".tsv") + files("resources", ".json") + files("resources", ".txt")
-    + files("resources", ".db") + [f for ext in (".md", ".canvas", ".ink") for f in files("resources/tutorial", ext)],
+    + files("resources", ".db") + [f for ext in (".md", ".canvas", ".ink") for f in files("resources/tutorial", ext)]
+    + [f for ext in (".md", ".lua") for f in files("resources/scripting", ext)],
     # (a Mac's menu-bar icon needs PyObjC; Linux's tray icon jeepney; both carry certifi's certificates. On
     # Linux, Pillow finds Tk for its pictures with _tkinter_finder.)
-    hiddenimports=modules + ["PIL.ImageTk"] + (["AppKit", "Foundation", "certifi"] if MAC else [])
+    hiddenimports=modules + ["PIL.ImageTk", "lupa.lua54"] + (["AppKit", "Foundation", "certifi"] if MAC else [])
     + (["certifi", "jeepney", "jeepney.bus_messages", "jeepney.io.blocking", "PIL._tkinter_finder"] if LINUX else []),
-    excludes=["idlelib", "turtledemo", "turtle", "lib2to3", "test"] + [f"scriptorium.ui.platform.{n}" for n in OTHERS]
+    excludes=["idlelib", "turtledemo", "turtle", "lib2to3", "test", "lupa.tests"]
+    + [f"lupa.{n}" for n in ("lua51", "lua52", "lua53", "lua55", "luajit20", "luajit21")]     # (scripting/sandbox.py: only one)
+    + [f"scriptorium.ui.platform.{n}" for n in OTHERS]
     + ([] if MAC else ["AppKit", "Foundation", "objc"])
     + (["readline"] if LINUX else ["jeepney"]),     # (the app has no console: Linux's Python would bring GNU's)
 )

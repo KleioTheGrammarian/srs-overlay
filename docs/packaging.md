@@ -2,11 +2,12 @@
 
     py packaging\build.py
 
-makes `packaging\dist\Scriptorium-Setup-<version>.exe` (about 17 MB; the version is in
+makes `packaging\dist\Scriptorium-Setup-<version>.exe` (about 32 MB; the version is in
 `scriptorium/version.py`, which the build stamps on the program and the manuscript window gives
 libraries). It needs Python 3.14 (the program is built with it and carries
 it) and **Inno Setup** 6 or 7 (jrsoftware.org; installed for the current user is fine).
-The first run makes `packaging\.venv` with PyInstaller and Pillow (which the manuscript
+The first run makes `packaging\.venv` with PyInstaller, Lupa (Lua, which runs the scripts of the notes' graphs;
+only one of the versions in it is built in) and Pillow (which the manuscript
 window uses to show JPEG pictures and to zoom smoothly; without it, run from the sources,
 the window asks libraries for PNG instead, which Tk shows itself; the Vatican's and the
 Homer Multitext's send only JPEG, so theirs need Pillow). Then:
@@ -19,13 +20,13 @@ Homer Multitext's send only JPEG, so theirs need Pillow). Then:
    `read_sentences.py`). The shipped decks and the
    list of manuscripts go in `_internal\resources`; Scriptorium's license (`LICENSE.txt`), `CREDITS.md` and Python's
    license (`licenses\Python.txt`, which covers the libraries Python carries too) and
-   Pillow's (`licenses\Pillow.txt`) go next to `Scriptorium.exe`.
+   Pillow's and Lupa's (`licenses\Pillow.txt`, `licenses\Lupa.txt`) go next to `Scriptorium.exe`.
 2. If a certificate is set up, `Scriptorium.exe` is **signed** ([below](#signing)).
 3. The build **tests itself** as a brand-new copy (`Scriptorium.exe --selftest <folder>`,
    on empty folders, without touching the registry): the welcome window, the shipped
    decks in the deck list, the manuscript list and its marks files, every page, the
    credits window, Pillow and the manuscript window (with no network), the offer of a newer
-   version (with a made-up one: GitHub isn't asked), every tool's code,
+   version (with a made-up one: GitHub isn't asked), a script in Lua, every tool's code,
    and tools run in the background the way the app runs them. Its
    report and a picture of each page go in `packaging\build\selftest`. If anything fails,
    no installer is made.

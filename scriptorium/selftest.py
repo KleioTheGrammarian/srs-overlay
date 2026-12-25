@@ -349,6 +349,21 @@ def _run(out, report, check):
         _capture(m.top, os.path.join(out, "notes_links.png"), pump)
         check((made[0], first) in {tuple(sorted(x)) for x in desk.links.map.lines} | set(desk.links.map.lines),
               f"the link map shows a graph that's on another ({len(desk.links.map.lines)} links)")
+        desk.show_tab("scripts")                        # and a node of one's own, in Lua
+        from scriptorium.scripting import reference
+        name, _, source = next(x for x in reference.examples() if x[0] == "First letters")
+        desk.scripts.preview.box.delete(0, "end")
+        desk.scripts.preview.box.insert(0, "Il. 1.1-7")
+        desk.scripts.new(name, source)
+        end = time.time() + 40
+        while time.time() < end and desk.scripts.preview.result is None and not a.lua.missing:
+            pump(0.1)
+        pump(0.4)
+        _capture(m.top, os.path.join(out, "notes_scripts.png"), pump)
+        ran = desk.scripts.preview.result
+        seen = " ".join(b.text for b in desk.scripts.preview.contents.shown(desk.scripts.preview.contents.graph.nodes["script"]).blocks)
+        check(ran is not None and not ran.wrong and "Mostly α" in seen,
+              f"a script in Lua is run ({'no Lua' if a.lua.missing else ran.wrong or f'{ran.ms} ms' if ran is not None else 'nothing came'})")
         desk.graph.open(first)
         desk.show_tab("graph")
         pump(0.3)

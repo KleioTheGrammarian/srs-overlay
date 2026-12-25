@@ -39,6 +39,7 @@ PILLOW = "pillow==12.2.0"       # JPEG pages in the manuscript window (ui/manusc
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
+from scriptorium.tools.install_lua import LUPA     # noqa: E402  (Lua, for the scripts of the notes' graphs)
 from scriptorium.version import VERSION     # noqa: E402  (the one place it's written)
 VENV = os.path.join(HERE, ".venv")
 PY = os.path.join(VENV, "Scripts", "python.exe")
@@ -125,12 +126,12 @@ def main():
     sys.stdout.reconfigure(errors="replace")        # Greek in a self-test's line mustn't stop the build
     sign = signing()            # (first: what's missing for it shouldn't come out at the end)
     if not os.path.exists(PY):
-        step(f"Making the build environment (Python {PYTHON} with PyInstaller and Pillow)")
+        step(f"Making the build environment (Python {PYTHON} with PyInstaller, Pillow and Lupa)")
         run(["py", f"-{PYTHON}", "-m", "venv", VENV])
-        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW])
-    elif subprocess.run([PY, "-c", "import PIL"], capture_output=True).returncode:
-        step("Adding Pillow to the build environment")
-        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PILLOW])
+        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW, LUPA])
+    elif subprocess.run([PY, "-c", "import PIL, lupa.lua54"], capture_output=True).returncode:
+        step("Adding Pillow and Lupa to the build environment")
+        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PILLOW, LUPA])
 
     step("Icon and version")
     os.makedirs(BUILD, exist_ok=True)
@@ -155,10 +156,11 @@ def main():
                           text=True, check=True).stdout.strip()
     os.makedirs(os.path.join(APP, "licenses"), exist_ok=True)
     shutil.copy2(os.path.join(base, "LICENSE.txt"), os.path.join(APP, "licenses", "Python.txt"))
-    pil = subprocess.run([PY, "-c", "import importlib.metadata as m, os; d = m.distribution('pillow'); "
-                          "print(next(str(d.locate_file(f)) for f in d.files if os.path.basename(str(f)) == 'LICENSE'))"],
-                         capture_output=True, text=True, check=True).stdout.strip()
-    shutil.copy2(pil, os.path.join(APP, "licenses", "Pillow.txt"))
+    for name in ("Pillow", "Lupa"):                     # (Lupa's has Lua's with it)
+        its = subprocess.run([PY, "-c", f"import importlib.metadata as m, os; d = m.distribution('{name.lower()}'); "
+                              "print(next(str(d.locate_file(f)) for f in d.files if os.path.basename(str(f)) in ('LICENSE', "
+                              "'LICENSE.txt')))"], capture_output=True, text=True, check=True).stdout.strip()
+        shutil.copy2(its, os.path.join(APP, "licenses", f"{name}.txt"))
 
     step("Signing")
     exe = os.path.join(APP, "Scriptorium.exe")

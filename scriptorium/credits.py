@@ -46,6 +46,10 @@ CREDITS = [
          "MIT-CMU (HPND)", "https://python-pillow.github.io",
          "Built into the installed program; shows the manuscripts' pictures. Its license is in the "
          "program folder's licenses\\Pillow.txt."),
+        ("Lua, by way of Lupa", "Lua.org, PUC-Rio (Roberto Ierusalimschy, Waldemar Celes, Luiz Henrique de Figueiredo); Lupa by "
+         "Stefan Behnel and contributors", "MIT", "https://github.com/scoder/lupa",
+         "Built into the installed program; runs the scripts that nodes of the notes' graphs are written in. Its license is in "
+         "the program folder's licenses\\Lupa.txt."),
         ("List of manuscripts", "The Scriptorium authors, from the libraries' own descriptions, Pinakes "
          "(IRHT–CNRS) and the editions' lists of manuscripts", "CC BY-SA 4.0", "",
          "Which manuscripts of a text are online, and where the text is in them "

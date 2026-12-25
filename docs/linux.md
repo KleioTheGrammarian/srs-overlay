@@ -67,7 +67,7 @@ The rest is the same on both:
 
 1. Python 3.10 or later with Tkinter: on Debian and Ubuntu `sudo apt install python3-tk`, on Fedora
    `sudo dnf install python3-tkinter`, on Arch `sudo pacman -S tk`.
-2. Optional: `python3 -m pip install pillow jeepney` (or the distribution's `python3-pil` and
+2. Optional: `python3 -m pip install pillow lupa jeepney` (or the distribution's `python3-pil` and
    `python3-jeepney`): Pillow for pictures, as on Windows; jeepney for the tray icon.
 3. `python3 Scriptorium.pyw`. As on Windows, its data goes in `data/` next to it.
 

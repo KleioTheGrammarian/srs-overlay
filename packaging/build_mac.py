@@ -35,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
-from build import PILLOW, PYINSTALLER, PYTHON, run, step     # noqa: E402  (the same versions as Windows')
+from build import LUPA, PILLOW, PYINSTALLER, PYTHON, run, step     # noqa: E402  (the same versions as Windows')
 from scriptorium.ui.platform import write_icon_png     # noqa: E402
 from scriptorium.version import VERSION     # noqa: E402
 
@@ -82,12 +82,12 @@ def main():
         sys.exit("This builds the Mac app, on a Mac. On Windows, packaging/build.py makes the installer.")
     arch = platform.machine()
     if not os.path.exists(PY):
-        step(f"Making the build environment (Python {PYTHON} with PyInstaller, Pillow, PyObjC and certifi)")
+        step(f"Making the build environment (Python {PYTHON} with PyInstaller, Pillow, Lupa, PyObjC and certifi)")
         this = f"{sys.version_info[0]}.{sys.version_info[1]}"
         python = (sys.executable if this == PYTHON else shutil.which(f"python{PYTHON}")) or \
             sys.exit(f"Python {PYTHON} isn't installed (python.org).")
         run([python, "-m", "venv", VENV])
-        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW, PYOBJC, CERTIFI])
+        run([PY, "-m", "pip", "install", "--disable-pip-version-check", PYINSTALLER, PILLOW, LUPA, PYOBJC, CERTIFI])
     tk = subprocess.run([PY, "-c", "import tkinter; print(tkinter.Tcl().call('info', 'patchlevel'))"],
                         capture_output=True, text=True).stdout.strip()
     if not tk:
@@ -95,7 +95,8 @@ def main():
     print(f"   Tk {tk}")
     # The licenses the app carries, looked for now so that a missing one stops the build before PyInstaller's
     # minutes. PyObjC's is in pyobjc-framework-Cocoa: pyobjc-core's wheel has none.
-    licensed = {"Pillow": license_file("pillow"), "PyObjC": license_file("pyobjc-framework-Cocoa"),
+    licensed = {"Pillow": license_file("pillow"), "Lupa": license_file("lupa"),
+                "PyObjC": license_file("pyobjc-framework-Cocoa"),
                 "certifi": license_file("certifi")}
 
     step("Icon")

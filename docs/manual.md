@@ -55,6 +55,7 @@ instead of the tray, Ctrl+Option+R and Ctrl+Option+N for the shortcuts, Cmd wher
   - [The Notes graph](#the-notes-graph)
   - [Scriptorium's own things on a graph](#scriptoriums-own-things-on-a-graph)
   - [Nodes that use what's connected to them](#nodes-that-use-whats-connected-to-them)
+  - [Nodes you write yourself](#nodes-you-write-yourself)
   - [Lines, and what they mean](#lines-and-what-they-mean)
   - [Writing and drawing by hand](#writing-and-drawing-by-hand)
   - [Moving about on a graph](#moving-about-on-a-graph)
@@ -1321,10 +1322,10 @@ How both work, and where everything comes from: [Data and tools](data-and-tools.
 
 ## Notes
 
-The **Notes** page has three tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
+The **Notes** page has four tabs. On **Notes** you write and read them, one at a time, and that comes first here. On
 **Graph** you lay them out beside each other and connect them: see [The Notes graph](#the-notes-graph). **Link map**
 draws itself, from the links between them: see [The link map](#the-link-map). The folders at the left are the same for all
-three.
+three. On **Scripting** you can write nodes of your own for the graph: see [Nodes you write yourself](#nodes-you-write-yourself).
 
 Notes are for what you want to write down about what you read: a page on a book, a word you're following
 through several authors, questions for class. (What you mark in a text as you read is a
@@ -1440,8 +1441,8 @@ the plan of an essay. You can have as many as you like. They're in the folders a
 The arrow keys go through the list and `Enter` puts it on the graph. If a thing needs to know which word or which lines, the same
 box asks. `Shift+Enter` puts one there and stays open for the next.
 
-Everything is also in the **seven menus over the graph**, by category: **Basics**, **Texts**, **Words**, **Grammar**,
-**Manuscripts**, **Study** and **Actions**. `A` opens the same categories where the pointer is, and so does the right mouse button.
+Everything is also in the **eight menus over the graph**, by category: **Basics**, **Texts**, **Words**, **Grammar**,
+**Manuscripts**, **Study**, **Actions** and **My nodes** (those [you write yourself](#nodes-you-write-yourself)). `A` opens the same categories where the pointer is, and so does the right mouse button.
 All of this can be somewhere else: see [Where the graph's buttons are](#where-the-graphs-buttons-are).
 
 **Basics** has the graph's own things:
@@ -1571,6 +1572,33 @@ and they change too.
 - **They can use each other**: connect a passage to **Get words**, have that show only verbs, and connect it to a **Quiz**.
 - **Everything on this graph**, in their menu, uses it all without any lines.
 - The words are counted as the reader counts them, with your corrections, and names aren't among them.
+
+### Nodes you write yourself
+
+If there's no node for what you want to see, you can write one, in a few lines of **Lua**. That's done on the **Scripting** tab.
+
+Your scripts are listed at the left. In the middle is the one that's open, and at the right is the node as it would be on a graph.
+It changes as you type. The box over it says what's connected there while you try it out: some lines of a text (`Il. 1.1-7`), a word, or
+words of your own, with `;` between them if there are a few. Under it is what the script prints, and what's wrong with it. Click the
+number of the line to go there.
+
+**New script** begins one, empty or from an example: a chart of first letters, the words of a passage in one case, alliteration, the
+metre drawn, the words you don't know. Changing one of those is the easiest way to learn it. **Docs**, or `F1`, opens the
+documentation in a window of its own. It begins with a first script in five steps, has everything a script can do with an example
+of each, and can be searched. **Copy all of it as text** is for giving it to an assistant that's to write a script for you.
+
+As you type, Scriptorium's functions are offered: `Tab` or `Enter` puts one in, `Ctrl+Space` asks for them. What the one at the
+cursor does is said under the script. `Ctrl+/` makes lines comments, and `Ctrl+G` types Greek inside texts and comments.
+
+**On a graph** your scripts are under **My nodes**, and `Ctrl+Space` finds them by their names. **Put it on a graph** does it
+from the Scripting tab. Connect to one what it needs. If it has settings, they're on its right-click menu.
+
+A script can only show something in its node. It can't reach your files, your cards or the internet, and one that never ends is
+stopped. Scripts are files in the folder *Scripts* among your notes, so they're in the backup and on your other computer too. If a
+graph that you put in a [class pack](#class-packs) uses some, they go along with it. **One that comes from somebody else doesn't run
+until you say so**, on its node or on the Scripting tab.
+
+If you run Scriptorium from its sources, it asks to download Lua the first time (about 4 MB). The installed app has it.
 
 ### Lines, and what they mean
 
@@ -2118,7 +2146,8 @@ their files. What you ticked is remembered for the next time.
 - **Texts** from the collections go in as a list: each student's Scriptorium downloads them. Texts of your own go in
   whole, so make sure that you may pass them on.
 - **Notes and graphs** go in as you wrote them, with their pictures and handwriting. If a graph has notes on it that you
-  haven't ticked, the line at the bottom says so. How well you know a card, your statistics and your answers are taken out of
+  haven't ticked, the line at the bottom says so. Scripts that its nodes are [written in](#nodes-you-write-yourself) go along, and
+  don't run at your students' until they say so. How well you know a card, your statistics and your answers are taken out of
   the copies on a graph.
 - **Highlights and their notes** go in text by text, with the texts they're about.
 - **Reading sets** are the ones you made (see [What to read next](#what-to-read-next)). Their texts go with them too.
